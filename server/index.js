@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -18,7 +19,8 @@ function database() {
       database: 'intex',
       user: secret.username,
       password: secret.password,
-      ssl: { rejectUnauthorized: true }
+      ssl: { ca: fs.readFileSync(path.join(root, 'certs/us-west-2-bundle.pem'), 'utf8'), rejectUnauthorized: true },
+      connectionTimeoutMillis: 5000
     } : { connectionString: process.env.DATABASE_URL });
   }
   return pool;
