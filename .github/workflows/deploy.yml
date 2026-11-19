@@ -37,7 +37,7 @@ jobs:
           aws-region: us-west-2
       - name: Upload application version
         run: |
-          zip -r deploy.zip package.json server client/dist
+          zip -r deploy.zip package.json server client/dist certs
           aws s3 cp deploy.zip "s3://elasticbeanstalk-us-west-2-272175291884/intex/${GITHUB_SHA}.zip"
           aws elasticbeanstalk create-application-version --application-name intex-team-308 --version-label "$GITHUB_SHA" --source-bundle S3Bucket=elasticbeanstalk-us-west-2-272175291884,S3Key="intex/${GITHUB_SHA}.zip"
           aws elasticbeanstalk update-environment --environment-name intex-production --version-label "$GITHUB_SHA"
