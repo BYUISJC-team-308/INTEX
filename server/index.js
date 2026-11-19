@@ -18,7 +18,7 @@ function database() {
       database: 'intex',
       user: secret.username,
       password: secret.password,
-      ssl: { rejectUnauthorized: false }
+      ssl: { rejectUnauthorized: true }
     } : { connectionString: process.env.DATABASE_URL });
   }
   return pool;
