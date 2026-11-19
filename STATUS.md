@@ -1,5 +1,5 @@
 # Status
 
-Preparation: starter app and CI configuration are being proposed in `chore/intex-starter`.
+The starter app and GitHub Actions check are in PR #1. Latest observed PR check: passing. AWS resources for INTeX have been created in us-west-2: a separate single-instance Elastic Beanstalk environment, private PostgreSQL 18 RDS instance, dedicated security groups and instance role, managed database secret, and a GitHub OIDC deployment role restricted to this repository's main branch. The existing monthly AWS budget is $15; this is an alert, not a spending cap.
 
-Pending: official rubric and deadline; team role assignments; AWS budget and infrastructure; RDS and application credentials; OIDC role and repository variables; branch protection; end-to-end deployment rehearsal.
+To complete the rehearsal: enable main branch protection (one approval and passing `check` job); have another teammate review and merge PR #1; verify the deployment run and live `/api/health` and `/api/db-health`; adjust permissions or TLS trust if the first run identifies a concrete issue. Confirm four-member access, official rubric, deadline, Trello/Figma workspaces, and course knowledge sharing.
