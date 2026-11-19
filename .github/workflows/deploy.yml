@@ -33,16 +33,11 @@ jobs:
       - run: npm run build
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-to-assume: arn:aws:iam::272175291884:role/intex-github-deploy
           aws-region: us-west-2
       - name: Upload application version
-        env:
-          EB_BUCKET: ${{ vars.EB_BUCKET }}
-          EB_APPLICATION_NAME: ${{ vars.EB_APPLICATION_NAME }}
-          EB_ENVIRONMENT_NAME: ${{ vars.EB_ENVIRONMENT_NAME }}
         run: |
-          test -n "$EB_BUCKET" && test -n "$EB_APPLICATION_NAME" && test -n "$EB_ENVIRONMENT_NAME"
           zip -r deploy.zip package.json server client/dist
-          aws s3 cp deploy.zip "s3://$EB_BUCKET/intex/${GITHUB_SHA}.zip"
-          aws elasticbeanstalk create-application-version --application-name "$EB_APPLICATION_NAME" --version-label "$GITHUB_SHA" --source-bundle S3Bucket="$EB_BUCKET",S3Key="intex/${GITHUB_SHA}.zip"
-          aws elasticbeanstalk update-environment --environment-name "$EB_ENVIRONMENT_NAME" --version-label "$GITHUB_SHA"
+          aws s3 cp deploy.zip "s3://elasticbeanstalk-us-west-2-272175291884/intex/${GITHUB_SHA}.zip"
+          aws elasticbeanstalk create-application-version --application-name intex-team-308 --version-label "$GITHUB_SHA" --source-bundle S3Bucket=elasticbeanstalk-us-west-2-272175291884,S3Key="intex/${GITHUB_SHA}.zip"
+          aws elasticbeanstalk update-environment --environment-name intex-production --version-label "$GITHUB_SHA"
