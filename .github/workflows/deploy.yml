@@ -1,0 +1,43 @@
+name: Check and deploy
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm test
+      - run: npm run build
+  deploy:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm run build
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::272175291884:role/intex-github-deploy
+          aws-region: us-west-2
+      - name: Upload application version
+        run: |
+          zip -r deploy.zip package.json server client/dist certs
+          aws s3 cp deploy.zip "s3://elasticbeanstalk-us-west-2-272175291884/intex/${GITHUB_SHA}.zip"
+          aws elasticbeanstalk create-application-version --application-name intex-team-308 --version-label "$GITHUB_SHA" --source-bundle S3Bucket=elasticbeanstalk-us-west-2-272175291884,S3Key="intex/${GITHUB_SHA}.zip"
+          aws elasticbeanstalk update-environment --environment-name intex-production --version-label "$GITHUB_SHA"
