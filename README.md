@@ -4,9 +4,11 @@ PERN foundation for the Solomon Rise & Care Association project. The released IN
 
 ## Stack
 
+Routine team PRs use [AI review and automatic merging](docs/AI_REVIEW.md), per Lot's November 30 direction. Teammate approval is no longer an operational merge prerequisite; actual course review evidence remains a separate requirement.
+
 **Team and coding agents:** start with [AGENTS.md](AGENTS.md), [TEAM_START](docs/TEAM_START.md), and the [source index](docs/SOURCE_INDEX.md). Each teammate should run the startup verification in TEAM_START from their own account. [Lot's workflow](docs/LOT-WORKFLOW.txt) and [teammate dependency checklist](docs/LOT-DEPENDENCIES.txt) are dated planning references, not live Trello or completion evidence.
 
-PostgreSQL, Express, React + Vite, Node.js 22. Production uses a separate Amazon RDS database and one Elastic Beanstalk Node.js environment in us-west-2. The PR check builds the app; a reviewed merge to `main` triggers GitHub Actions deployment using an AWS OIDC role restricted to this repository and branch.
+PostgreSQL, Express, React + Vite, Node.js 22. Production uses a separate Amazon RDS database and one Elastic Beanstalk Node.js environment in us-west-2. The PR check builds the app; a AI-reviewed merge to `main` triggers GitHub Actions deployment using an AWS OIDC role restricted to this repository and branch.
 
 ## Local development
 
@@ -16,7 +18,7 @@ See [docs/FOUNDATION.md](docs/FOUNDATION.md) for code ownership, API boundaries,
 
 The public site includes an [impact map shell and proposed data contract](docs/PUBLIC_MAP_CONTRACT.md). It shows no project markers until the approved, consent-safe database projection is integrated and reviewed.
 
-The three app areas were created in PR #4 and are on `main`. Matthew can build public pages in `client/features/public/`, Bryce can build staff screens in `client/features/admin/`, and Jacob can build the field app in `client/features/field/`. Lot coordinates shared APIs and database integration. Run `npm run dev` to open all three routes locally; a reviewed merge to `main` deploys through GitHub Actions to the shared AWS environment. Team members do not need individual AWS credentials to deploy.
+The three app areas were created in PR #4 and are on `main`. Matthew can build public pages in `client/features/public/`, Bryce can build staff screens in `client/features/admin/`, and Jacob can build the field app in `client/features/field/`. Lot coordinates shared APIs and database integration. Run `npm run dev` to open all three routes locally; a PR that passes the AI review and trusted checks deploys through GitHub Actions to the shared AWS environment. Team members do not need individual AWS credentials to deploy.
 
 For structural changes, run `npm run docs:sync` and commit [the generated project map](docs/PROJECT_MAP.md). Update [DECISIONS.md](DECISIONS.md) and [STATUS.md](STATUS.md) when architecture or deployment changes. The pull request check enforces both. See [AGENTS.md](AGENTS.md) for the full team rule.
 
@@ -26,4 +28,4 @@ See [the team deployment guide](docs/DEPLOY.md) for the GitHub-to-AWS steps, liv
 
 Production uses a private RDS instance and a managed master password secret. Elastic Beanstalk injects `DB_SECRET` and `DB_HOST` into a dedicated instance role; it can reach the database through a restricted security group. AWS account 272175291884 has a $15 monthly budget alert, which does not cap spending. The web and database resources incur charges while running.
 
-Keep changes in feature branches and review them before merging. The released rubric and deadline are authoritative. Staff sign-in, offline sync, and product tables are not yet implemented; their API areas currently fail closed.
+Keep changes in feature branches and pass the AI review and CI gates before merging. The released rubric and deadline are authoritative. Staff sign-in, offline sync, and product tables are not yet implemented; their API areas currently fail closed.
