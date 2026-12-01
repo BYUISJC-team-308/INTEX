@@ -11,6 +11,10 @@ The released INTEX brief calls for a public site, a staff admin site, and a mobi
 
 The app areas are currently routes within one React app, not separate deployments or databases. Navigation uses ordinary links so direct URLs and refreshes work through the Express fallback. Keep shared edits small and coordinate them in a reviewed PR.
 
+PR #4 created these three starting spots on `main`. A teammate can clone the repository, run `npm ci` and `npm run dev`, then open each browser path above. All production deployments run from reviewed merges to `main` through the one GitHub Actions workflow and OIDC role. Teammates need GitHub write access and a review path, not personal AWS deploy keys.
+
+The current file and command inventory is generated in [PROJECT_MAP.md](PROJECT_MAP.md). Running `npm run dev` or `npm run build` refreshes it; `npm run docs:check` verifies it. When architecture or deployment changes, update the written decision and status notes in the same PR. CI enforces these updates so the team instructions do not quietly fall behind the code.
+
 ## Data flow
 
 ```text

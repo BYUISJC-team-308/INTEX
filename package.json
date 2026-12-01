@@ -3,12 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "npm run docs:sync",
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "node --watch server/index.js",
     "dev:client": "vite --config client/vite.config.js",
+    "prebuild": "npm run docs:sync",
     "build": "vite build --config client/vite.config.js",
     "start": "node server/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "docs:sync": "node scripts/sync-project-map.js",
+    "docs:check": "node scripts/sync-project-map.js --check",
+    "docs:policy": "node scripts/check-change-docs.js"
   },
   "dependencies": {
     "express": "^5.1.0",
