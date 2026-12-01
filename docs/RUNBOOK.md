@@ -25,10 +25,10 @@ The source of truth for these responses is `server/index.js` and `server/routes/
 
 1. Work in a feature branch. Push a PR, wait for its `check` job, obtain another teammate's review and merge to `main`. A green PR check does not deploy.
 2. The `main` push triggers [GitHub Actions deployment](https://github.com/BYUISJC-team-308/INTEX/actions/workflows/deploy.yml) to `intex-production` Elastic Beanstalk in AWS `us-west-2`. The workflow builds, uploads a version, updates the environment, checks its version against the merge commit, then probes `/api/health`. Teammates deploy through GitHub; individual AWS keys are not required.
-3. After the deploy job is green, open the [test site](http://intex-production.eba-99vcpkug.us-west-2.elasticbeanstalk.com/) and its `/admin`, `/field`, `/api/health`, `/api/db-health`, and `/api/public/overview` paths. Confirm expected behavior for the feature changed, including denied access where applicable. Record the Actions run, commit, observed URLs and test results in the handoff. Do not infer database or feature success from `/api/health` alone.
+3. After the deploy job is green, open the [public HTTPS site](https://intex.3-08.is404.net/) and its `/admin`, `/field`, `/api/health`, `/api/db-health`, and `/api/public/overview` paths. Confirm expected behavior for the feature changed, including denied access where applicable. Record the Actions run, commit, observed URLs and test results in the handoff. Do not infer database or feature success from `/api/health` alone.
 4. If `check` or `deploy` fails, open that job's log first. For deployment problems, inspect Elastic Beanstalk `intex-production` health, events and deployed version in `us-west-2`. Compare the version to the merge commit. If it is old, report a failed release. Re-run a failed job only after identifying the cause. The workflow supports retrying the same commit without recreating its application version.
 
-See [deployment details](DEPLOY.md). The Elastic Beanstalk URL is a temporary HTTP test address. A CloudFront HTTPS distribution currently fronts that origin, but no custom domain or course-required HTTPS redirect is configured. Do not describe the custom-domain requirement as complete.
+See [deployment details](DEPLOY.md). The custom class hostname `intex.3-08.is404.net` now points to CloudFront. Its viewer certificate is valid, HTTP redirects to HTTPS, and the three application routes and database health returned 200 over HTTPS on November 30. GitHub Actions still deploys to the underlying Elastic Beanstalk environment, so compare the deployed commit there if a release looks stale. CloudFront currently contacts Beanstalk over HTTP; the environment is single-instance in the course-excluded VPC. Do not describe R12, end-to-end encryption, or the complete IS 404 handoff as finished.
 
 ## Common failures
 
@@ -40,7 +40,8 @@ See [deployment details](DEPLOY.md). The Elastic Beanstalk URL is a temporary HT
 | `/api/db-health` is 503 | `DATABASE_URL` locally; production RDS status, EB settings/secret access, network rules | Confirm an authorized database connection. Do not print secret values. |
 | Staff/field API returns 503 | Current route guards | Expected until M11/M25 and downstream integration are implemented. Do not bypass the guard for a demo. |
 | Public impact is empty | `/api/public/overview` and approval pipeline | Expected until the schema and approved-only query exist. Never seed invented impact figures. |
-| New commit is not visible | Actions deploy job and EB deployed version | Repair the deploy; then refresh and compare commit evidence. |
+| New commit is not visible | Actions deploy job, EB deployed version, then CloudFront cache/response | Repair the deploy; verify the origin version, then refresh the HTTPS site and compare commit evidence. |
+| HTTPS site fails or certificate warning appears | Class DNS CNAME, CloudFront distribution status and alias, `us-east-1` ACM certificate | Check public DNS and certificate status; do not redirect users to the HTTP origin as a workaround. |
 
 ## Administration and data safety
 
