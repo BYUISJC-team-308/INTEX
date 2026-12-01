@@ -1,5 +1,11 @@
 # Decisions
 
+## Public site simplification and route consolidation — December 1, 2026
+
+- Consolidate the public site from four pages to three (`/` Home, `/about` About, `/contact` Contact) and retire `OurWorkPage.jsx`. Redirect `/our-work` (and `/our-work.html`) client-side to `/about` while preserving `#education`, `#water-shelter`, and `#jobs` anchors so existing links continue working.
+- Keep the Home intro copy verbatim on the cream canvas without containers, trim repetitive cards and alternating bands, and preserve the approved-data boundary (`GET /api/public/overview` and `/api/public/map`) plus the unavailable contact state (`USE_MOCK_API = true`) until persistence is connected.
+- Keep existing `work.education.*`, `work.water.*`, and `work.jobs.*` field IDs inside `publicContent.about` and preserve all shared CSS tokens and preview classes (`.src-band--sand`, `.src-pillars-grid`, `.src-card`, `.src-photo-replacement`) so Bryce's `/admin` Website Content editor and browser-stored previews continue working cleanly.
+
 ## M16 browser preview version history — December 1, 2026
 
 - Record saved page edits, homepage post actions and restores as versions of the full browser preview. Let admins preview a historical version and confirm before restoring it. Keep the previous current version so a restore can be undone.
