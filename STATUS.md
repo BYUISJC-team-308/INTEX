@@ -5,6 +5,10 @@
 Bryce's admin prototype covers M15 and provides previews for R11 and M22. The local `feature/admin-home-mock` branch adds the Overview, Field Reports, Website Content, and CRM tabs at `/admin`. It uses fictitious records and browser-local post edits. CRM shows an empty state.
 
 The project map, production build, and three foundation tests passed. In a browser, the tabs and sample details opened, and post creation, editing, deletion, and persistence after reload were verified. The mock does not complete the linked cards. Connecting real reports and publishing requires Lot's staff-authentication and backend work and Jacob's field-report integration.
+## M27 operator documentation draft — November 30, 2026
+
+A runbook draft now documents the actual foundation setup, release checks, troubleshooting and admin/field limitations. M27 remains open: Bryce must review the admin instructions, an unfamiliar teammate must follow them, and real procedures must be added as admin and field workflows land. No staff workflow or production feature was claimed complete by this documentation change.
+
 ## Custom HTTPS live — November 30, 2026
 
 `https://intex.3-08.is404.net` now serves the public, admin, and field shells through the existing CloudFront distribution. The group DNS CNAME points to CloudFront; the exact-hostname ACM certificate in `us-east-1` is issued and attached. Public tests returned HTTP 301 to the same HTTPS host/path/query, successful certificate verification, and HTTPS 200 for `/`, `/admin`, `/field`, `/api/health`, and `/api/db-health`. The GitHub deploy workflow still targets `intex-production` Beanstalk. CloudFront reaches that origin over HTTP, and the environment remains single-instance in the excluded `10.10.0.0/16` VPC. R12 and the full R14 course handoff remain open pending the compliant VPC, two-AZ ALB, origin HTTPS/redirect, and evidence. Instructor permission for INTEX use of the class namespace remains to confirm; SRCA does not own the class domain.
