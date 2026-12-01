@@ -52,6 +52,8 @@ test('deployment and gate changes, including renames, require separate approval'
     { filename: '.github/workflows/deploy.yml' },
     { filename: 'scripts/ai-auto-merge.js' },
     { filename: 'package-lock.json' },
+    { filename: 'npm-shrinkwrap.json' },
+    { filename: '.npmrc' },
     { filename: 'client/vite.config.js' },
     { filename: 'elsewhere.txt', previous_filename: '.github/workflows/deploy.yml' },
   ]) {

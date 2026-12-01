@@ -33,4 +33,4 @@ Configure native Codex reviews for all team PRs/every push where repository sett
 
 References: [Codex GitHub review](https://learn.chatgpt.com/docs/third-party/github), [GitHub token event behavior](https://docs.github.com/en/actions/concepts/security/github_token).
 
-Trust boundary: automatic merging rejects changes or renames affecting `.github/`, `scripts/`, `package.json`, `package-lock.json`, or `client/vite.config.js`. These can change the privileged gate, deployment, or trusted build toolchain and require separate Lot approval and a manual reviewed merge. Routine application and documentation PRs continue automatically.
+Trust boundary: automatic merging rejects changes or renames affecting `.github/`, `scripts/`, `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `.npmrc`, or `client/vite.config.js`. These can change the privileged gate, deployment, or trusted build toolchain and require separate Lot approval and a manual reviewed merge. Routine application and documentation PRs continue automatically.
