@@ -6,6 +6,8 @@ The admin editor now starts with the existing public copy and previews the same 
 
 The browser rehearsal checked all four public page previews, a saved home headline, a consent-checked post, and the public page's separate content. Existing main-page text matched the live public site on Home, About, Our Work and Contact in the release build.
 
+The admin preview renders all sections immediately. The public site's scroll animation uses its own observer, which the preview does not mount.
+
 ## M15 admin preview release candidate — December 1, 2026
 
 The browser-only Website Content editor is live on the class site's `/admin` page from PR #25 and deployment run 46701467333. Use the preview role selector to submit as staff and publish as admin in the same browser. Bryce owns M15 and Lot reviews. Production login and private data access remain an M11 handoff with Lot.

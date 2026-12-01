@@ -54,7 +54,6 @@
 }
 
 .src-photo-replacement { display: block; width: 100%; object-fit: cover; }
-.content-render-preview [data-reveal] { opacity: 1; transform: none; }
 
 /* TODO [SELF_HOSTED_FONTS]: Drop Latin WOFF2 subsets into /client/public/assets/fonts/
    and uncomment these @font-face rules so fonts load with zero third-party CDN calls.
@@ -203,6 +202,13 @@ html.src-public-active body {
 .js .src-site [data-reveal="visible"] {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* The admin preview does not mount the public page's scroll observer. */
+.js .content-render-preview .src-site [data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
 /* --------------------------------------------------------------------------
