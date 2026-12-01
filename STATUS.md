@@ -1,10 +1,10 @@
 # Status
 
-## AI merge setup â€” November 30, 2026
+## AI merge setup — November 30, 2026
 
 Lot authorized replacing routine teammate approval with AI review plus passing CI and automatic merge/deployment. Prepared the guarded merge workflow, policy tests and docs/AI_REVIEW.md. Trust, deployment and build-toolchain changes are excluded from routine automatic merging and require separate Lot approval. Codex's authenticated summary on PR #6 completed with no findings for `f3285c8`; PR #6 was then merged using that result and its successful CI. This does not establish final branch-settings or live automation verification; record those observations after setup.
 
-## Shared instruction setup â€” November 30, 2026
+## Shared instruction setup — November 30, 2026
 
 Prepared repository startup/source instructions, per-account access verification, and dated Lot workflow/dependency references. These documentation changes do not establish that teammates have loaded them or can reach external sources. Each teammate must update a clean checkout after merge, start a new task in this repository, and run the TEAM_START verification prompt. Live Trello member assignments observed November 30: R6/R7 Bryce, R8 Jacob; those descriptions still name Lot and need reconciliation. No Trello assignment was changed.
 
@@ -17,5 +17,7 @@ The following existing report is retained as historical context, not a fresh ver
 PR #4 is merged into main. It created public, staff admin, and mobile field spots at `/`, `/admin`, and `/field`, with separate React feature folders and Express API modules. The public overview has an explicit empty state; staff and field API boundaries remain closed until authentication exists. AWS resources for INTeX are in us-west-2: a separate single-instance Elastic Beanstalk environment, private PostgreSQL 18 RDS instance, dedicated security groups and instance role, managed database secret, and a GitHub OIDC deployment role restricted to this repository's main branch. The existing monthly AWS budget is $15; this is an alert, not a spending cap.
 
 PR #5 is merged. Its GitHub Actions deployment initially exposed missing permissions in the deployment role; those were corrected for the Elastic Beanstalk bucket, environment object prefix, CloudFormation stack, and Auto Scaling read. The failed deploy job was retried successfully. GitHub Actions confirmed the deployed commit and live health endpoint; Elastic Beanstalk reported version `297941de615e7e179cbd009c55b20805e277f0d6`, Ready status, and Green/Ok health. The live `/`, `/admin`, `/field`, `/api/health`, and `/api/public/overview` paths returned HTTP 200; `/api/admin/reports` returned the intended closed HTTP 503. For the current deployment status, use the Actions run linked in [docs/DEPLOY.md](docs/DEPLOY.md) and the AWS environment health, not this historical snapshot.
+
+After PR #6 merged, a new-version GitHub deployment exposed a further dependency in Elastic Beanstalk's downstream operations. Associating the existing `intex-eb-service-role` as the environment operations role resolved it. The [main-branch GitHub run](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46557501141) then deployed commit `2c6fcab10f24756b8fab23a16cba3a8fe8249180` without an admin starting the release. AWS reported Ready/Green; `/`, `/admin`, `/field`, `/api/health`, and `/api/public/overview` returned HTTP 200, while `/api/admin/reports` returned the intended HTTP 503. This is the first verified fresh-version release through the shared GitHub workflow. Check the latest run for the current state.
 
 Next: verify the deployed `/`, `/admin`, `/field`, and health endpoints. Build actual staff authentication with MFA and roles before opening staff or field APIs. Complete the normalized schema/ERD, approved-results query, offline draft/sync workflow, and feature work through separate reviewed PRs.
