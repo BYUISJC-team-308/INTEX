@@ -4,26 +4,19 @@ import { FEATURES } from './config.js';
 import { PublicLayout } from './PublicLayout.jsx';
 import { HomePage } from './HomePage.jsx';
 import { AboutPage } from './AboutPage.jsx';
-import { OurWorkPage } from './OurWorkPage.jsx';
 import { ContactPage } from './ContactPage.jsx';
-import { ImpactMap } from './ImpactMap.jsx';
-import { publicRoutes } from './publicRoutes.js';
+import { resolvePublicPath } from './publicRoutes.js';
 
 const ROUTE_META = {
   '/': {
     title: 'Solomon Rise & Care Association — Opportunity, with dignity',
     description:
-      'Solomon Rise & Care Association uplifts families in the Solomon Islands through education, clean water and shelter, and local job creation.',
+      'Solomon Rise & Care Association works with families in Honiara and across the Solomon Islands on education, clean water, safe homes, and local jobs.',
   },
   '/about': {
     title: 'About — Solomon Rise & Care Association',
     description:
-      'Learn who Solomon Rise & Care Association serves in Honiara, our mission, the Solomon Islands context, and how we work with transparency.',
-  },
-  '/our-work': {
-    title: 'Our Work — Solomon Rise & Care Association',
-    description:
-      'Explore SR&C’s three pillars in the Solomon Islands: Education, Clean water and shelter, and Job creation pilots.',
+      'Meet the people behind Solomon Rise & Care Association, see our work in education, clean water and shelter, and local jobs, and learn how we are run.',
   },
   '/contact': {
     title: 'Contact — Solomon Rise & Care Association',
@@ -32,20 +25,16 @@ const ROUTE_META = {
   },
 };
 
-function normalizePublicPath(pathname) {
-  const path = pathname.replace(/\.html$/, '');
-  return Object.values(publicRoutes).find((route) => route.path === path)?.path ?? '/';
-}
-
 export function PublicPage({ currentPath, locationKey, navigate, homepageUpdates }) {
-  return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
-    {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/' && homepageUpdates}
-    {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
-    {currentPath === '/about' && <AboutPage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/our-work' && <OurWorkPage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
-  </PublicLayout>;
+  return (
+    <PublicLayout currentPath={currentPath} onNavigate={navigate}>
+      {currentPath === '/' && (
+        <HomePage key={locationKey} onNavigate={navigate} homepageUpdates={homepageUpdates} />
+      )}
+      {currentPath === '/about' && <AboutPage key={locationKey} onNavigate={navigate} />}
+      {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
+    </PublicLayout>
+  );
 }
 
 export function PublicApp() {
@@ -53,7 +42,15 @@ export function PublicApp() {
     () => `${window.location.pathname}${window.location.search}${window.location.hash}`
   );
 
-  const currentPath = normalizePublicPath(window.location.pathname);
+  const { path: currentPath, redirected } = resolvePublicPath(window.location.pathname);
+
+  // Normalize legacy /our-work URLs in the address bar to /about while keeping query & hash anchors.
+  useEffect(() => {
+    if (!redirected) return;
+    const nextUrl = `${currentPath}${window.location.search}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+    setLocationKey(nextUrl);
+  }, [currentPath, redirected]);
 
   // Apply the warm cream public background directly to <html>/<body> while on public routes
   // so page-to-page View Transitions crossfade without a white flash.
@@ -147,7 +144,8 @@ export function PublicApp() {
       return;
     }
 
-    const nextKey = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
+    const resolved = resolvePublicPath(targetUrl.pathname);
+    const nextKey = `${resolved.path}${targetUrl.search}${targetUrl.hash}`;
     const applyUpdate = () => {
       window.history.pushState(null, '', nextKey);
       setLocationKey(nextKey);

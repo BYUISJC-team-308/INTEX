@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FEATURES } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
 import { PhotoPlaceholder, PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
+import { ImpactMap } from './ImpactMap.jsx';
 
 /**
  * Animated metric number that always renders the final baseline value immediately
@@ -58,7 +59,7 @@ function MetricNumber({ metricKey, value, suffix }) {
   );
 }
 
-export function HomePage({ onNavigate }) {
+export function HomePage({ onNavigate, homepageUpdates }) {
   const content = usePublicContent();
   const metricsData = useHeadlineMetrics();
 
@@ -244,6 +245,14 @@ export function HomePage({ onNavigate }) {
           </div>
         </div>
       </section>
+
+      {homepageUpdates}
+
+      <div className="src-band src-band--cream">
+        <div className="src-container">
+          <ImpactMap />
+        </div>
+      </div>
 
       {/* 7. Soft closing invitation */}
       <SoftCtaBand

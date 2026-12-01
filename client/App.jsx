@@ -19,7 +19,7 @@ export function App() {
   const area = path === '/admin' || path.startsWith('/admin/') ? 'admin'
     : path === '/field' || path.startsWith('/field/') ? 'field' : 'public';
 
-  // The public website renders its own branded SR&C header, navigation (/about, /our-work, /contact),
+  // The public website renders its own branded SR&C header, navigation (/about, /contact),
   // and footer while keeping /admin and /field on the shared internal staff shell.
   if (area === 'public') {
     return <PublicApp />;

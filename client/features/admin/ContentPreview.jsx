@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { PublicPage } from '../public/PublicApp.jsx';
 import { PublicContentProvider } from '../public/PublicContent.jsx';
-import { publicRoutes } from '../public/publicRoutes.js';
+import { publicRoutes, resolvePublicPath } from '../public/publicRoutes.js';
 import { contentVersions, loadContentPreview, previewKey } from './contentPreviewStore.js';
 
 export default function ContentPreview() {
@@ -26,8 +26,9 @@ export default function ContentPreview() {
     event?.preventDefault();
     const url = new URL(href, window.location.origin);
     if (url.origin !== window.location.origin) return;
+    const resolvedPath = resolvePublicPath(url.pathname).path;
     const target = href.startsWith('#') ? page
-      : Object.keys(publicRoutes).find((key) => publicRoutes[key].path === url.pathname);
+      : Object.keys(publicRoutes).find((key) => publicRoutes[key].path === resolvedPath);
     if (!target) return;
     setPage(target);
     requestAnimationFrame(() => {

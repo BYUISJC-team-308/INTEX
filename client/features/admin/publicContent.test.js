@@ -2,17 +2,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { publicContent } from '../public/publicContent.js';
-import { publicRoutes } from '../public/publicRoutes.js';
+import { publicRoutes, resolvePublicPath } from '../public/publicRoutes.js';
 import { isPreviewLink } from './contentPreviewStore.js';
 
 const catalog = Object.values(publicContent).flatMap((page) => Object.values(page).flat());
 const ids = new Set(catalog.map(({ id }) => id));
 
 test('the editor has one catalog for all public routes and unique field IDs', () => {
-  assert.deepEqual(Object.values(publicRoutes).map(({ path }) => path), ['/', '/about', '/our-work', '/contact']);
+  assert.deepEqual(Object.values(publicRoutes).map(({ path }) => path), ['/', '/about', '/contact']);
+  assert.deepEqual(resolvePublicPath('/our-work'), { path: '/about', redirected: true });
+  assert.deepEqual(resolvePublicPath('/our-work.html'), { path: '/about', redirected: true });
   assert.equal(catalog.length, ids.size);
   for (const page of Object.keys(publicRoutes)) assert.ok(publicContent[page]);
-  assert.ok(publicContent.work.jobs.some(({ value }) => value === 'Our pilot businesses'));
 });
 
 test('public renderers use existing catalog fields, including the single mission statement', () => {
