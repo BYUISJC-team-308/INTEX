@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /field
+
+Sitemap: https://intex.3-08.is404.net/sitemap.xml

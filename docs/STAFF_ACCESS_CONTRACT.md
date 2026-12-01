@@ -16,4 +16,4 @@ Prepared November 30, 2026 for [M11](https://trello.com/c/TUpR0jPX). The release
 2. Have Bryce and Jacob wire their real actions through agreed route-specific and record-specific policy. Test viewer edit/export denials, editor and admin allowed actions, actor-bearing audit events, logout and session revocation.
 3. Verify secure cookies, CSRF protection and the complete HTTPS path before production staff sign-in. A helper test or UI-only login is not M11 acceptance evidence.
 
-Source/access note: the Trello connector could not open this board's live M11 card during this pass; Lot's November 30 workflow identifies M11 as his sprint card. Recheck live members/list before updating the card. This proposal does not change a teammate's schema or commit to an auth provider.
+Source/access note: The live Intex 3-08 Trello board showed M11 assigned to Lot in In progress on December 1, with Bryce as reviewer. This proposal does not change a teammate's schema or commit to an auth provider.
