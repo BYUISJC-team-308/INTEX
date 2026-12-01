@@ -1,5 +1,9 @@
 # Decisions
 
+## M11 staff access boundary preparation — November 30, 2026
+
+- Add a deny-by-default server-side role helper without opening admin or field routes. Only a future trusted session/MFA adapter may attach a verified staff principal. The [M11 contract](docs/STAFF_ACCESS_CONTRACT.md) proposes an initial admin/editor/viewer matrix and records unresolved field rights, staff schema, identity-provider and transport decisions. This is not a claim that login or MFA works.
+
 ## AI merge policy — November 30, 2026
 
 - Lot replaced routine teammate approval with a clean, commit-specific Codex review and passing current-base CI, followed by automatic squash merge and normal application deployment. Prior teammate-review guidance is superseded for operational merging; course evidence requirements remain separately tracked.

@@ -22,6 +22,8 @@ For structural changes, run `npm run docs:sync` and commit [the generated projec
 
 See [the team deployment guide](docs/DEPLOY.md) for the GitHub-to-AWS steps, live URLs, and where to check a failed run.
 
+The [M11 staff access contract](docs/STAFF_ACCESS_CONTRACT.md) describes a tested server-side role helper and the unresolved login/MFA integration; staff and field APIs remain closed.
+
 ## Operations
 
 Production uses a private RDS instance and a managed master password secret. Elastic Beanstalk injects `DB_SECRET` and `DB_HOST` into a dedicated instance role; it can reach the database through a restricted security group. AWS account 272175291884 has a $15 monthly budget alert, which does not cap spending. The web and database resources incur charges while running.
