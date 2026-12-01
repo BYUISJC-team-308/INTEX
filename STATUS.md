@@ -1,5 +1,9 @@
 # Status
 
+## Class DNS and certificate preflight — November 30, 2026
+
+Created `intex.3-08.is404.net` in the instructor's IS 404 DNS portal as a CNAME to the current `intex-production` Beanstalk hostname. Public DNS returned the expected application and ACM validation CNAMEs; the custom HTTP `/api/health` endpoint returned 200. ACM issued a non-exportable public certificate in `us-west-2` for the exact hostname. HTTPS is **not** live yet because the current INTEX environment has no load balancer or 443 listener. The VPC and multi-AZ migration in [the domain plan](docs/DOMAIN_AND_IS404_PLAN.md) remains necessary. The class hostname is instructor-owned, not an SRCA handoff domain, and instructor approval for INTEX use should be confirmed. R12/R14 remain open.
+
 ## R12/R14 domain preflight — November 30, 2026
 
 Read-only AWS inspection found the INTEX environment and RDS in VPC `10.10.0.0/16`, exactly the CIDR excluded by IS 404, and confirmed the INTEX environment is single-instance without its own load balancer. Added a domain decision and compliant-VPC migration plan to the M24 inventory PR. No domain was purchased, AWS resource changed, or R12/R14 card marked complete. The $16/year `.org` quote and candidate availability are point-in-time Route 53 checks.
