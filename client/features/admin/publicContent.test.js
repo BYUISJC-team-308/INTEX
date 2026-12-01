@@ -17,11 +17,11 @@ test('the editor has one catalog for all public routes and unique field IDs', ()
 });
 
 test('public renderers use existing catalog fields, including the single mission statement', () => {
-  const renderers = ['HomePage', 'AboutPage', 'OurWorkPage', 'ContactPage', 'PublicLayout', 'ImpactMap'];
+  const renderers = ['HomePage', 'AboutPage', 'ContactPage', 'PublicLayout', 'ImpactMap'];
   for (const name of renderers) {
     const jsx = readFileSync(new URL('../public/' + name + '.jsx', import.meta.url), 'utf8');
-    for (const [, id] of jsx.matchAll(/content\("([^"]+)"\)/g)) assert.ok(ids.has(id), name + ' is missing ' + id);
-    if (['HomePage', 'AboutPage', 'PublicLayout'].includes(name)) assert.match(jsx, /shared\.identity\.mission/);
+    for (const [, id] of jsx.matchAll(/content\(['"]([^'"]+)['"]\)/g)) assert.ok(ids.has(id), name + ' is missing ' + id);
+    if (['AboutPage', 'PublicLayout'].includes(name)) assert.match(jsx, /shared\.identity\.mission/);
   }
 });
 

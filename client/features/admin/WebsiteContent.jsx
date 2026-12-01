@@ -9,12 +9,11 @@ import './website-content.css';
 
 const groupNames = {
   'home-hero': 'Hero', 'home-intro': 'Who we are', 'home-metrics': 'Impact in numbers',
-  'home-pillars': 'Where we focus', 'job-first': 'A job first, then a business',
-  'who-we-serve': 'Who we serve', 'closing-callout': 'Closing call to action',
-  about: 'Page introduction', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
-  founders: 'How SR&C began', transparency: 'Transparency', 'about-focus': 'Our focus',
-  work: 'Page introduction', education: 'Education', water: 'Clean water and shelter',
-  jobs: 'Job creation and pilot businesses', contact: 'Contact and inquiry status',
+  'home-pillars': 'Where we focus', 'closing-callout': 'Closing call to action',
+  about: 'Who we are', founders: 'The people', 'about-focus': 'What we do heading',
+  education: 'Education', water: 'Clean water and shelter', jobs: 'Job creation and pilots',
+  context: 'Where we work', transparency: 'How we’re run',
+  contact: 'Contact and inquiry status',
   intro: 'Navigation accessibility', header: 'Header', footer: 'Footer', identity: 'Mission statement',
   'impact-map': 'Impact map',
 };
