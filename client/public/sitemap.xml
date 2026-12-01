@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- [CANONICAL_DOMAIN]: Replace placeholder host with production domain before launch -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://[CANONICAL_DOMAIN]/</loc></url>
+  <url><loc>https://[CANONICAL_DOMAIN]/about</loc></url>
+  <url><loc>https://[CANONICAL_DOMAIN]/our-work</loc></url>
+  <url><loc>https://[CANONICAL_DOMAIN]/contact</loc></url>
+</urlset>

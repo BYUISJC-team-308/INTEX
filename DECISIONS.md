@@ -31,3 +31,9 @@ AI merge trust boundary: changes or renames in `.github/`, `scripts/`, dependenc
 - The production Elastic Beanstalk environment uses `intex-eb-service-role` as its operations role. Elastic Beanstalk uses that role for downstream deployment steps; the GitHub OIDC role starts releases only from this repository's `main` branch.
 
 Live AI-merge verification observed that the pull_request_target workflow run API reports the PR head SHA. Trusted CI evidence now names both the tested head and base in its immutable artifact instead of assuming run.head_sha identifies the base. Regression checks use the observed GitHub payload and reject evidence for a different base.
+
+## Public four-page foundation — December 1, 2026
+
+- Public routes (`/`, `/about`, `/our-work`, `/contact`) are handled inside `client/features/public/PublicApp.jsx` with a dedicated branded Solomon Rise & Care Association header and footer, while `/admin` and `/field` remain on the shared internal staff shell in `client/App.jsx`.
+- Headline baseline metrics from the November 2026 SR&C program brief (`105` WASH stations, `977` children, `110` employees, `65` widows/single mothers, `600+` microloans) are loaded from `client/public/data/metrics.json` with explicit `As of November 2026 · Source: SR&C program data` attribution and `// DB-HOOK:` integration points; `GET /api/public/overview` remains in its `awaiting_approved_reports` empty state until PostgreSQL approved-field-report aggregation is connected.
+- Contact inquiries are modeled with a 14-field snake_case payload ready for `POST /api/inquiries` (currently running in client mock mode via `config.js` until the Express/PostgreSQL endpoint is integrated).

@@ -27,3 +27,7 @@ After PR #6 merged, a new-version GitHub deployment exposed a further dependency
 Next: verify the deployed `/`, `/admin`, `/field`, and health endpoints. Build actual staff authentication with MFA and roles before opening staff or field APIs. Complete the normalized schema/ERD, approved-results query, offline draft/sync workflow, and feature work through separate reviewed PRs.
 
 Live AI-merge verification observed that the pull_request_target workflow run API reports the PR head SHA. Trusted CI evidence now names both the tested head and base in its immutable artifact instead of assuming run.head_sha identifies the base. Regression checks use the observed GitHub payload and reject evidence for a different base.
+
+## Public website foundation — December 1, 2026 (in progress on `feature/public-page-design`)
+
+Built the four-page public website front-end foundation for Solomon Rise & Care Association (`/`, `/about`, `/our-work`, `/contact`) inside `client/features/public/` with static baseline metrics (`/data/metrics.json`), cream/navy/green/gold design tokens, View Transitions + one-time scroll reveals, inline SVG visuals, `PLACEHOLDERS.md`, and `docs/PUBLIC_SITE_README.md`. The contact form runs in mock mode (`USE_MOCK_API = true`) pending PostgreSQL `POST /api/inquiries`; `GET /api/public/overview` and closed `/api/admin/*` + `/api/field/*` boundaries remain untouched. Local verification only; not yet PR-reviewed or deployed.
