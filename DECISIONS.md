@@ -1,5 +1,10 @@
 # Decisions
 
+## Public page editor — December 1, 2026
+
+- Use one source for editorial defaults and reuse the public page layout in the browser preview. Group editable fields under the real Home, About, Our Work, and Contact sections. Put business profiles under Our Work and shared identity in its own group.
+- Keep admin preview values local until authenticated publication is available. Impact figures and map locations stay tied to approved reports. Let admins preview multiple photos and posts with consent recorded before they appear in the sample.
+
 ## Admin styling — December 1, 2026
 
 - Use the public homepage's existing brand tokens and logo for the staff preview, including its font fallback stacks. Keep the workspace navigation and editing controls in the admin area.

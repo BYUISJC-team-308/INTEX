@@ -1,11 +1,11 @@
+import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { SITE_META } from './config.js';
 
 const NAV_ITEMS = [
-  { path: '/', label: 'Home' },
-  { path: '/about', label: 'About' },
-  { path: '/our-work', label: 'Our Work' },
-  { path: '/contact', label: 'Contact' },
+  { path: '/', field: 'shared.header.nav-home' },
+  { path: '/about', field: 'shared.header.nav-about' },
+  { path: '/our-work', field: 'shared.header.nav-our-work' },
+  { path: '/contact', field: 'shared.header.nav-contact' },
 ];
 
 export function PillarIcon({ type }) {
@@ -99,6 +99,7 @@ export function PhotoPlaceholder({
   title,
   description,
   caption,
+  photo,
   variant = 'default',
   aspect = '4:3',
 }) {
@@ -112,13 +113,14 @@ export function PhotoPlaceholder({
   return (
     // DB-HOOK: Connect data-consent-id to the photo consent record in PostgreSQL before publishing real photos.
     <figure className="src-figure" data-consent-id="">
+      {photo ? <img className={variantClass + ' src-photo-replacement'} src={photo} alt={description} loading="lazy" /> :
       <div className={variantClass} role="img" aria-label={description}>
         <span className="placeholder__label">{token}</span>
         <span className="src-photo-slot__title">{title}</span>
         <span className="src-photo-slot__meta">
           {description} ({aspect} recommended · WebP + JPEG)
         </span>
-      </div>
+      </div>}
       {caption && <figcaption className="src-figcaption">{caption}</figcaption>}
     </figure>
   );
@@ -151,6 +153,7 @@ export function SoftCtaBand({
 }
 
 export function PublicLayout({ currentPath, onNavigate, children }) {
+  const content = usePublicContent();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
@@ -184,9 +187,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
 
   return (
     <div className="src-site">
-      <a className="src-skip-link" href="#main-content">
-        Skip to main content
-      </a>
+      <a className="src-skip-link" href="#main-content">{content("shared.intro.1")}</a>
 
       <header className={`src-header${scrolled ? ' is-scrolled' : ''}`}>
         <div className="src-container src-header__inner">
@@ -200,14 +201,14 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             {!logoFailed ? (
               <img
                 className="src-brand__logo"
-                src="/assets/brand/logo.svg"
+                src={content("shared.header.logo")}
                 alt="Solomon Rise & Care Association"
                 width="216"
                 height="46"
                 onError={() => setLogoFailed(true)}
               />
             ) : (
-              <span className="src-brand__fallback">{SITE_META.organization}</span>
+              <span className="src-brand__fallback">{content("shared.identity.organization")}</span>
             )}
           </a>
 
@@ -246,7 +247,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             aria-label="Primary navigation"
           >
             <ul className="src-nav__list">
-              {NAV_ITEMS.map(({ path, label }) => {
+              {NAV_ITEMS.map(({ path, field }) => {
                 const isCurrent = currentPath === path;
                 return (
                   <li key={path}>
@@ -256,7 +257,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
                       aria-current={isCurrent ? 'page' : undefined}
                       onClick={(e) => handleLinkClick(e, path)}
                     >
-                      {label}
+                      {content(field)}
                     </a>
                   </li>
                 );
@@ -266,9 +267,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
               className="src-btn src-btn--primary src-nav__cta"
               href="/contact"
               onClick={(e) => handleLinkClick(e, '/contact')}
-            >
-              Get in contact
-            </a>
+            >{content("shared.header.1")}</a>
           </nav>
         </div>
       </header>
@@ -281,20 +280,20 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
         <div className="src-container">
           <div className="src-footer__grid">
             <div>
-              <p className="src-footer__heading">{SITE_META.organization}</p>
-              <p className="src-footer__mission">{SITE_META.missionVerbatim}</p>
+              <p className="src-footer__heading">{content("shared.identity.organization")}</p>
+              <p className="src-footer__mission">{content("shared.identity.mission")}</p>
               <p className="src-small">
-                {SITE_META.location} &middot; Established {SITE_META.establishedYear}
+                {content("shared.identity.location")}{content("shared.footer.1")}{content("shared.identity.year")}
               </p>
             </div>
 
             <div>
-              <p className="src-footer__heading">Explore</p>
+              <p className="src-footer__heading">{content("shared.footer.2")}</p>
               <ul className="src-footer__list">
-                {NAV_ITEMS.map(({ path, label }) => (
+                {NAV_ITEMS.map(({ path, field }) => (
                   <li key={path}>
                     <a href={path} onClick={(e) => handleLinkClick(e, path)}>
-                      {label}
+                      {content(field)}
                     </a>
                   </li>
                 ))}
@@ -302,30 +301,30 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             </div>
 
             <div>
-              <p className="src-footer__heading">Transparency &amp; team</p>
+              <p className="src-footer__heading">{content("shared.footer.3")}</p>
               <ul className="src-footer__list">
                 <li>
-                  <span className="src-footer__soon">Accountability (coming soon)</span>
+                  <span className="src-footer__soon">{content("shared.footer.4")}</span>
                 </li>
                 <li>
-                  <span className="src-footer__soon">Privacy policy (coming soon)</span>
+                  <span className="src-footer__soon">{content("shared.footer.5")}</span>
                 </li>
                 <li>
-                  <span className="src-footer__soon">Impact map (coming soon)</span>
+                  <span className="src-footer__soon">{content("shared.footer.6")}</span>
                 </li>
                 <li>
-                  <a href="/admin">Staff admin portal</a>
+                  <a href="/admin">{content("shared.footer.7")}</a>
                 </li>
                 <li>
-                  <a href="/field">Field reporting app</a>
+                  <a href="/field">{content("shared.footer.8")}</a>
                 </li>
               </ul>
             </div>
           </div>
 
           <div className="src-footer__meta">
-            <p>&copy; {new Date().getFullYear()} {SITE_META.organization}. All rights reserved.</p>
-            <p>Built by BYU Information Systems students, Fall 2026.</p>
+            <p>&copy; {new Date().getFullYear()} {content("shared.identity.organization")}{content("shared.footer.9")}</p>
+            <p>{content("shared.footer.10")}</p>
           </div>
         </div>
       </footer>

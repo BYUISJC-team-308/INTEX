@@ -1,3 +1,4 @@
+import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import './impact-map.css';
@@ -6,6 +7,7 @@ import { publicMarkersFromResponse } from './mapData.js';
 const SOLOMON_BOUNDS = [[-12.5, 155], [-5, 171]];
 
 export function ImpactMap() {
+  const content = usePublicContent();
   const [payload, setPayload] = useState(null);
   const [error, setError] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
@@ -70,15 +72,15 @@ export function ImpactMap() {
   }, [markers, mapReady]);
 
   return <section className="section impact-map-section" id="impact-map" aria-labelledby="impact-map-title">
-    <p className="eyebrow">Where we work</p>
-    <h2 id="impact-map-title">Solomon Islands impact map</h2>
-    <p>Explore verified public projects and businesses as staff approve reports. The published map must use community-level locations, never exact beneficiary locations.</p>
+    <p className="eyebrow">{content("home.map.label")}</p>
+    <h2 id="impact-map-title">{content("home.map.heading")}</h2>
+    <p>{content("home.map.body")}</p>
     <div className="impact-map-layout">
       <div className="impact-map-canvas" ref={mapElement} role="region" aria-label="Interactive map of the Solomon Islands; project details are also listed beside the map" />
       <div className="impact-map-details" aria-live="polite">
         {error ? <p>Map information is temporarily unavailable.</p>
           : payload === null ? <p>Loading map information…</p>
-            : markers.length === 0 ? <p>There are no approved public locations to show yet.</p>
+            : markers.length === 0 ? <p>{content("home.map.empty")}</p>
               : <>
                 <p>{markers.length} approved public {markers.length === 1 ? 'location' : 'locations'}</p>
                 <ul className="impact-map-list">{markers.map((marker) =>
