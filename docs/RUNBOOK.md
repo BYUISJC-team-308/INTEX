@@ -6,7 +6,7 @@ Checked against repository `main` on November 30, 2026. Recheck the live deploym
 
 1. Obtain access to [the team repository](https://github.com/BYUISJC-team-308/INTEX), then clone it and use Node.js 22. Open that checkout as the Codex project. Read [team startup](TEAM_START.md), [source index](SOURCE_INDEX.md), and your live Trello card.
 2. From the repository root, run `npm ci`, then `npm run dev`. Open `http://localhost:5173/` for the public site, `/admin` for the staff shell, and `/field` for the phone-first shell. The local Express API runs on port 3000.
-3. For database work, create your own local `.env` from `.env.example` and set `DATABASE_URL` to an authorized local or development PostgreSQL instance. Never commit `.env` or paste credentials into a PR. The app starts without a database, but `/api/db-health` will return 503 until PostgreSQL is reachable.
+3. For database work, create your own local `.env` from `.env.example` and set `DATABASE_URL` to an authorized local or development PostgreSQL instance. Run the API with `node --env-file=.env --watch server/index.js` in one terminal and `npm run dev:client` in another. The standard `npm run dev` command does not load `.env`. Never commit `.env` or paste credentials into a PR. The app starts without a database, but `/api/db-health` will return 503 until PostgreSQL is reachable.
 4. Before a PR, run `npm run docs:check`, `npm test`, and `npm run build`. For structural changes, follow [AGENTS.md](../AGENTS.md) and update the project map, decision and status notes.
 
 ## What currently works
@@ -37,7 +37,7 @@ See [deployment details](DEPLOY.md). The custom class hostname `intex.3-08.is404
 | `npm ci` fails | Node version and lockfile; use Node 22 | Restore the supported version and rerun. Do not delete the lockfile to hide a dependency mismatch. |
 | Local page does not load | `npm run dev` output and port 5173 | Correct the startup error; check whether another process owns the port. |
 | `/api/health` fails | Server output or deploy job, Beanstalk events | Resolve the app startup/deploy issue before diagnosing product data. |
-| `/api/db-health` is 503 | `DATABASE_URL` locally; production RDS status, EB settings/secret access, network rules | Confirm an authorized database connection. Do not print secret values. |
+| `/api/db-health` is 503 | Confirm the local API was started with `--env-file=.env` and `DATABASE_URL` is set; then check production RDS status, EB settings/secret access, network rules | Confirm an authorized database connection. Do not print secret values. |
 | Staff/field API returns 503 | Current route guards | Expected until M11/M25 and downstream integration are implemented. Do not bypass the guard for a demo. |
 | Public impact is empty | `/api/public/overview` and approval pipeline | Expected until the schema and approved-only query exist. Never seed invented impact figures. |
 | New commit is not visible | Actions deploy job, EB deployed version, then CloudFront cache/response | Repair the deploy; verify the origin version, then refresh the HTTPS site and compare commit evidence. |
