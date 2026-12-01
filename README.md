@@ -24,6 +24,14 @@ For structural changes, run `npm run docs:sync` and commit [the generated projec
 
 See [the team deployment guide](docs/DEPLOY.md) for the GitHub-to-AWS steps, live URLs, and where to check a failed run.
 
+See [the security boundary and threat model](docs/SECURITY_THREAT_MODEL.md) for the current controls, open M25 gates, and the proposed guard/audit handoff.
+
+See [the operator runbook](docs/RUNBOOK.md) for setup, release verification, common failures, current admin limitations, and the M27 handoff check.
+
+The temporary class site is live at [https://intex.3-08.is404.net](https://intex.3-08.is404.net) through CloudFront. Viewer HTTPS and HTTP redirect work; the Beanstalk origin remains HTTP-only and the required load-balancer/VPC migration remains open. See [the domain and IS 404 plan](docs/DOMAIN_AND_IS404_PLAN.md) for ownership limits and next steps.
+
+For the current service inventory, billing evidence, and ownership gaps, see [M24 costs and ownership](docs/COSTS_AND_OWNERSHIP.md). The $15 AWS alert is not an SRCA budget.
+
 ## Operations
 
 Production uses a private RDS instance and a managed master password secret. Elastic Beanstalk injects `DB_SECRET` and `DB_HOST` into a dedicated instance role; it can reach the database through a restricted security group. AWS account 272175291884 has a $15 monthly budget alert, which does not cap spending. The web and database resources incur charges while running.
