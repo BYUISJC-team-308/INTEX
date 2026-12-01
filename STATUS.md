@@ -1,5 +1,15 @@
 # Status
 
+## Shared instruction setup — November 30, 2026
+
+Prepared repository startup/source instructions, per-account access verification, and dated Lot workflow/dependency references. These documentation changes do not establish that teammates have loaded them or can reach external sources. Each teammate must update a clean checkout after merge, start a new task in this repository, and run the TEAM_START verification prompt. Live Trello member assignments observed November 30: R6/R7 Bryce, R8 Jacob; those descriptions still name Lot and need reconciliation. No Trello assignment was changed.
+
+This pass inspected main at `297941de615e7e179cbd009c55b20805e277f0d6` and found the three-area foundation and existing documentation checks. Open PR #3 touches overlapping ownership/status documentation; its merge conflict/scope must be reconciled separately. No production state was reverified or changed for this documentation setup.
+
+## Prior implementation and deployment report
+
+The following existing report is retained as historical context, not a fresh verification by this documentation change.
+
 PR #4 is merged into main. It created public, staff admin, and mobile field spots at `/`, `/admin`, and `/field`, with separate React feature folders and Express API modules. The public overview has an explicit empty state; staff and field API boundaries remain closed until authentication exists. AWS resources for INTeX are in us-west-2: a separate single-instance Elastic Beanstalk environment, private PostgreSQL 18 RDS instance, dedicated security groups and instance role, managed database secret, and a GitHub OIDC deployment role restricted to this repository's main branch. The existing monthly AWS budget is $15; this is an alert, not a spending cap.
 
 The PR #4 GitHub check passed, but its main-branch deployment run failed because the GitHub deployment role lacked `s3:PutBucketOwnershipControls` on the Elastic Beanstalk bucket. The role was updated with that bucket-scoped action. The next main-branch push reached a second denial on the environment's internal S3 object path; the role was granted GetObject and PutObject only for that environment path. PR #4's application version was deployed directly: Elastic Beanstalk reported the merged version, Ready status, and Green/Ok health. The live `/`, `/admin`, `/field`, `/api/health`, and `/api/public/overview` paths returned HTTP 200; `/api/admin/reports` returned the intended closed HTTP 503. This PR adds a retry-safe GitHub workflow, waits for deployment and checks health, and checks for current team documentation. The next merged change must verify that the GitHub workflow itself deploys successfully.

@@ -1,0 +1,241 @@
+LOT HOLMSTEAD — INTEX EXECUTION WORKFLOW
+Reviewed: November 30, 2026, America/Denver
+Source: https://trello.com/b/WF83VR86/intex-3-08
+
+TEAMMATE PREREQUISITES
+Read LOT-DEPENDENCIES.txt before selecting work. It maps all 26 cards to exact
+teammate handoffs, distinguishes starting from finishing, and flags conflicting
+description owners: live R6/R7 members are Bryce and R8 is Jacob.
+
+LIVE SCOPE
+7 Sprint Backlog work cards (30 points); 19 Product Backlog work cards.
+Also visible: the proposed product-goal card and shared planning-time card.
+All 26 work-card descriptions and proposed acceptance tests were reviewed.
+This is a recommended execution order, not a change to sprint assignments.
+Current implementation has not been inspected in this planning pass.
+Course cards themselves require checking exact instructions against the portal.
+
+FIRST: VERIFY AND UNBLOCK
+Inspect team repository main, branches, recent commits, open PRs and existing
+foundation work before editing. Reuse completed work and avoid conflicting edits.
+Run existing checks; record actual gaps. Agree shared contracts for staff identity,
+roles, field-entry IDs/status/consent/location, inquiries/contacts, and public data.
+Start README/runbook and evidence tracking immediately; update with each change.
+Confirm AWS/domain/email access and actual budget/ownership early.
+Keep existing sprint scope; product-backlog prerequisites below are dependencies
+to resolve with the team, not automatic promotions into the sprint.
+
+ORDERED WORK QUEUE
+S = current Sprint Backlog; P = current Product Backlog.
+Numbers describe dependencies; independent preparation can overlap.
+
+1. M24 [S] — Service costs and ownership
+   Inventory every service, monthly assumptions, actual account/domain owners,
+   and client budget. Do not invent a budget or claim an ownership transfer.
+   Start now; finalize after infrastructure/email decisions.
+   Done: evidenced inventory, budget comparison or explicit unresolved blocker.
+   https://trello.com/c/2saDXAZB
+
+2. S14 [P] — Build/configure/buy comparison
+   Compare all three approaches for CRM, CMS and email; document cost,
+   maintainability and fit in the decision register before provider commitments.
+   Depends: current implementation and M24 inventory; coordinate Bryce's CRM/CMS.
+   https://trello.com/c/9iFS9Zpq
+
+3. R12 [P] — Beanstalk, VPC and multi-AZ load balancing
+   Depends: deployable foundation and AWS access.
+   Verify existing infrastructure first; address gaps after applicable approval.
+   Done: healthy environment, VPC not overlapping 10.10.0.0/16, and load-balancer
+   subnets across AZs. Card permits minimum instance capacity of one; confirm portal.
+   https://trello.com/c/bJvBSJ41
+
+4. R13 [P] — RDS, Secrets Manager and least privilege
+   Depends: R12 and R8 create/populate scripts from the database workstream.
+   Done: PostgreSQL connectivity, secret references and least-privilege grants
+   verified without exposing credentials.
+   https://trello.com/c/YngORR0H
+
+5. M11 [S] — Staff login, MFA and roles
+   Depends: agreed identity/user model and database connection where needed.
+   Build server-side admin/editor/viewer permissions and shared auth boundary.
+   Done: login/MFA works; anonymous and forbidden role actions fail server-side.
+   Enables Bryce's protected admin/CRM/review tools and Jacob's staff field access.
+   https://trello.com/c/TUpR0jPX
+
+6. M25 [S] — Security controls and threat model
+   Start threat model alongside M11; apply controls throughout development.
+   Depends: M11 for roles/MFA; R14 for deployed HTTPS/redirect verification.
+   Done: unauthorized requests blocked, edits/exports identify actors in audit
+   history, HTTPS tested, and short threat model reviewed.
+   https://trello.com/c/Aeitm0Jx
+
+7. R14 [P] — Custom DNS, HTTPS and redirect
+   Depends: R12 and verified domain control.
+   Done: custom URL has matching valid certificate; HTTP redirects to HTTPS.
+   Prepare configuration early; infrastructure changes remain approval-gated.
+   https://trello.com/c/3k1wGcLw
+
+8. R9 [P] — Real application database reads/writes
+   Depends: R8 and R13, plus an integrated application workflow.
+   Done: write through app, reload, read persisted matching values.
+   Reuse a real field or inquiry workflow; a database health check is insufficient.
+   https://trello.com/c/rD8wFQxT
+
+9. M6 [S] — Interactive impact map
+   Depends: project/business and field-entry contracts, safe public location/photo
+   fields, and Bryce's M22 review/publishing integration; Jacob supplies field data.
+   Build the map shell and fixtures before live integration; label fixtures.
+   Done: approved report adds correct marker/details; pending/rejected reports
+   stay private; sensitive beneficiary locations are not exposed.
+   https://trello.com/c/GVQAnq95
+
+10. S12 [P] — Dated calculated impact metrics
+    Depends: same approved-data boundary as M6/M22 and defined metric semantics.
+    Done: known approved records produce expected totals with an as-of date;
+    pending/rejected records excluded. Keep historical client baselines separate.
+    https://trello.com/c/TPSazy7i
+
+11. S6 [S] — Inquiry spam protection and deduplication
+    Depends: Matthew's M12 inquiry form/API and Bryce's M13/M14 contact/inquiry data.
+    Done: repeated email matches one contact while preserving distinct inquiries;
+    abusive request bursts receive controlled responses. Define retry identity
+    separately so retrying one request does not create duplicate inquiries.
+    https://trello.com/c/riJHZvDK
+
+12. C10 [P] — Authenticated domain email
+    Depends: domain control, chosen email service and M24/S14 decisions.
+    Done: SPF/DKIM/DMARC records and test-message authentication verified.
+    Though marked Could Have, this is a stated integration dependency for S7's
+    SRCA-domain delivery. If blocked, prepare S7 with a local/mock mail adapter
+    and report real delivery as incomplete.
+    https://trello.com/c/qjRuPkiM
+
+13. S7 [S] — Inquiry acknowledgments and assigned-staff alerts
+    Depends: persisted inquiry + assigned staff, S6 and C10 for real domain email.
+    Done: both intended messages arrive; failures are handled without losing the
+    inquiry or duplicating messages; notifications omit sensitive details.
+    Use controlled test recipients during verification.
+    https://trello.com/c/zEasXJZI
+
+14. S15 [P] — Daily backups and restore test
+    Depends: R13 and a representative schema/data set.
+    Done: backup schedule verified; one backup restored into an isolated recovery
+    environment; recovered records compared and recovery steps documented.
+    https://trello.com/c/sEaEBrt8
+
+15. R15 [P] — Reviewed PR, main and deployment evidence
+    Begin feature-branch/PR process with the first implementation, not at the end.
+    Depends: a completed feature and R12 for deployed evidence.
+    Done: teammate review, merged PR URL, main commit and live result linked.
+    Production changes need explicit approval; a PR alone is not deployed work.
+    https://trello.com/c/uZJkIRIf
+
+16. M27 [S] — Admin guide, README and runbook
+    Draft immediately; finalize after real workflows and recovery steps exist.
+    Done: an unfamiliar teammate follows setup/common tasks/troubleshooting;
+    limitations and behavioral requirements marked Complete/Not complete.
+    https://trello.com/c/sPojrgwH
+
+17. R16 [P] — Infrastructure handoff PDF
+    Depends: R12–R15, plus M24/M27 evidence.
+    Include URL, saved Beanstalk config, complete official CloudShell outputs,
+    RDS screenshot, merged PR, trust/security/reliability/scalability explanations,
+    labeled AZ/subnet/EC2/ALB/database traffic diagram, health/troubleshooting,
+    every database role/grant, and monthly cost assumptions.
+    Done: exact portal checklist satisfied and final PDF opened/visually checked.
+    https://trello.com/c/LCjWWxut
+
+18. R17 [P] — Submission pack and AI disclosure
+    Depends: R5–R16 across the whole team, not just Lot's work.
+    Collect FigJam PNG/matrix, site URL, normalization Excel, SQL/ERD links,
+    zipped code, infrastructure PDF and AI disclosure as listed on the card.
+    Done: every artifact opens, links work, and portal confirmation is saved.
+    Card says Thursday December 3, 11:59 PM MST; verify official portal timing.
+    https://trello.com/c/BpcBj15K
+
+OPTIONAL QUEUE — AFTER CORE INTEGRATION/TESTING AND COURSE EVIDENCE
+Prepare these only if selected; do not let them delay the submission baseline.
+
+19. S13 [P] — AI privacy safeguard
+    Mandatory if any AI feature is selected. Depends: defined allowed data inputs.
+    Done: sanitized request inspection proves beneficiary personal data and
+    unconsented photos cannot reach the AI provider.
+    https://trello.com/c/zKwmkEo7
+
+20. C8 [P] — AI service, costs and outage behavior
+    Depends: M24/S14 and chosen AI scope.
+    Done: service/input/cost assumptions documented; outage preserves manual work.
+    https://trello.com/c/F5dlGtwx
+
+21. C7 [P] — Human approval of external AI output
+    Depends: M11/M25 and draft/approval state contract.
+    Mandatory if AI chosen. Done: unapproved external sends/publication blocked;
+    authorized staff review/approval path demonstrated.
+    https://trello.com/c/tKmI19pL
+
+22. C4 [P] — AI inquiry triage
+    Depends: CRM/inquiries and S13/C7/C8 safeguards; evaluated through C9.
+    Done: type/pillar/value/spam/owner suggestions with staff overrides and logs.
+    https://trello.com/c/2tFEOlIk
+
+23. C6 [P] — AI reply drafts
+    Depends: inquiries, staff editor and S13/C7/C8 safeguards.
+    Done: staff can generate/edit drafts; nothing sends before staff action.
+    https://trello.com/c/5jBAEL1d
+
+24. C9 [P] — AI evaluation on at least 30 inquiries
+    Define privacy-safe labeled examples before implementing C4/C6; run evaluation
+    after implementation. Done: expected results, predictions, scoring, accuracy
+    and limitations recorded. No unsupported accuracy target is assumed.
+    https://trello.com/c/eYDEMOuC
+
+25. C5 [P] — AI donor updates/newsletters — SCOPE DECISION REQUIRED
+    Card says Could Have but explicitly flags FigJam Won't Have conflict.
+    Do not build until resolved. If selected, depends: approved dated source data
+    and all AI safeguards. Done: figures link to approved source entries; human
+    reviews each draft; pending data excluded; no automatic publication.
+    https://trello.com/c/4gd2p5Qx
+
+26. C11 [P] — Additional useful features
+    Keep an improvement list during testing. Depends: observed staff/donor pain.
+    Done: problem, expected benefit and PO scope decision documented before build.
+    https://trello.com/c/dDDQmr5S
+
+HOW THE WORK CONNECTS
+Jacob: offline field entry -> persisted sync/API -> Bryce: staff review -> approved
+public projection -> Lot: map + calculated metrics -> Matthew: public website.
+Matthew: inquiry form -> Lot: spam/rate controls -> persisted contact + inquiry ->
+Bryce: CRM/assigned owner -> Lot: acknowledgment + staff alert through domain email.
+Lot's auth/security, database contracts and infrastructure support both flows.
+Agree payloads/status/errors/permissions first so teammates can build with fixtures.
+
+CORE INTEGRATION CHECKPOINT — BEFORE OPTIONAL AI
+1. Anonymous/incorrect-role requests denied; MFA and audit trails work.
+2. Ten offline photo entries survive save/reopen and reconnect without loss or
+   duplicates; approval changes the public result, pending/rejected never do.
+   This is a candidate demo target: the live product-goal card remains draft.
+3. Inquiry persists, repeated email preserves inquiry history, retries do not
+   duplicate effects, rate controls work, and intended notifications are verified.
+4. Real PostgreSQL write/reload/read verified, backup restore demonstrated.
+5. Responsive desktop/mobile pages, Lighthouse accessibility >=90, README status,
+   main merge and live cloud URL satisfy the board's Definition of Done.
+6. Capture required course evidence as work happens; do not reconstruct it later.
+
+CONTINUOUS EXECUTION RULE
+For each work session, refresh board/repo state, choose the next unblocked committed
+task, implement a reviewable slice on a feature branch, run relevant tests, update
+README/evidence and record branch/PR/commit plus the next exact action.
+If blocked by a teammate or access, record the blocker and continue an independent
+task; use mocks only as explicitly labeled preparation, never completion evidence.
+Bryce reviews Lot's listed work except M6, whose reviewer is Matthew.
+Keep one timed work card active at a time; points are not elapsed hours.
+Do not change sprint assignments or mark work accepted merely because code exists.
+Prepare production/IAM/billable changes for review; obtain the explicit approval
+required by the handoff before applying them.
+
+RESUME INSTRUCTION
+Continue LOT-WORKFLOW.txt. Refresh Trello and repository state first. Work through
+the next unblocked committed item, preserving teammate changes and current sprint
+assignments. Verify each slice, prepare its reviewed PR and evidence, and continue
+independent work when blocked. Report only completed work, material blockers and
+the next action. Do not claim production verification until observed.

@@ -38,8 +38,10 @@ Only approved reports may supply public results. A pending, rejected, or withdra
 
 ## Suggested next branches
 
+Ownership note (November 30, 2026): live Trello card assignments take precedence over these area-level suggestions. M11 secure staff login/MFA/roles is assigned to Lot; Bryce integrates that shared boundary into admin workflows. Consult [TEAM_START](TEAM_START.md) and [SOURCE_INDEX](SOURCE_INDEX.md) before choosing work.
+
 1. **Matthew:** build public page components and accessible brand system in `client/features/public/`; keep impact figures sourced from the approved-results API.
-2. **Bryce:** design staff sign-in, MFA, roles, and admin review components in `client/features/admin/` and `server/routes/admin.js`. Keep the closed response until the full guard is ready.
+2. **Bryce:** build staff/admin review components in `client/features/admin/` and `server/routes/admin.js`, integrating Lot's shared sign-in/MFA/role boundary. Keep the closed response until the full guard is ready.
 3. **Jacob:** build the installable PWA, device-local drafts, and sync state machine in `client/features/field/` and `server/routes/field.js`. Use stable client-generated IDs and an idempotency key for retries.
 4. **Lot:** coordinate the 3NF schema, migrations, API contracts, and public approved-results query. Review cross-area changes and protect the deployment path.
 
