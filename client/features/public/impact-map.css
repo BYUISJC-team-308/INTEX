@@ -1,0 +1,11 @@
+.impact-map-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 1rem; margin-top: 1.5rem; }
+.impact-map-canvas { min-height: 26rem; border: 1px solid #dce5dd; border-radius: .9rem; overflow: hidden; background: #dcebe8; z-index: 0; }
+.impact-map-details { min-width: 0; border: 1px solid #dce5dd; border-radius: .9rem; padding: 1.25rem; background: #fff; }
+.impact-map-details p { margin-top: 0; }
+.impact-map-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+.impact-map-list li + li { margin-top: .5rem; }
+.impact-map-list button { width: 100%; padding: .65rem; border: 1px solid #bdd3c4; border-radius: .5rem; background: #f2f8f3; color: #17302c; text-align: left; font: inherit; cursor: pointer; }
+.impact-map-list button[aria-pressed="true"] { border-color: #235f4f; background: #e0f0e5; }
+.impact-map-selected img { width: 100%; height: auto; border-radius: .5rem; }
+.impact-map-note { font-size: .85rem; color: #52655e; }
+@media (max-width: 760px) { .impact-map-layout { grid-template-columns: 1fr; } .impact-map-canvas { min-height: 21rem; } }

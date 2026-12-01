@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 56" role="img" aria-label="Solomon Rise &amp; Care Association">
+  <!-- [BRAND_LOGO_SVG]: Replace this placeholder SVG with the final team logo in /assets/brand/logo.svg -->
+  <g fill="none" fill-rule="evenodd">
+    <!-- Subtle wave, rising gold arc, and stars motif inspired by the SR&C slide mark -->
+    <rect x="2" y="4" width="48" height="48" rx="12" fill="#12284C"/>
+    <path d="M10 35c5-5 11-5 16 0s11 5 16 0" stroke="#2E7D4F" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M10 41c5-4 11-4 16 0s11 4 16 0" stroke="#4FA3D1" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+    <path d="M16 28c4-7 10-10 18-11" stroke="#E2A82E" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M30 14.5l4.8 2.1-2.5 4.4" stroke="#E2A82E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="15" cy="16" r="1.4" fill="#F5F1E6"/>
+    <circle cx="21" cy="13" r="1.1" fill="#F5F1E6"/>
+    <circle cx="19" cy="19" r="1" fill="#E2A82E"/>
+    <!-- Wordmark -->
+    <text x="62" y="25" fill="#12284C" font-family="Georgia, 'Times New Roman', serif" font-size="18.5" font-weight="700" letter-spacing="-0.2">Solomon</text>
+    <text x="62" y="42" fill="#2E7D4F" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.8">RISE &amp; CARE ASSOCIATION</text>
+  </g>
+</svg>

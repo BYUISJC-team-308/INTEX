@@ -1,9 +1,65 @@
 # Decisions
 
-## S14 build/configure/buy proposal — November 30, 2026
+## S14 build/configure/buy proposal — December 1, 2026
 
 - Propose a focused CRM and site manager in the existing PERN/PostgreSQL application and Amazon SES for transactional email. The [three-way comparison](docs/BUILD_CONFIGURE_BUY.md) records alternatives, vendor list prices, maintenance/fit tradeoffs, and the assumptions behind the recommendation. This is a proposal pending Bryce's workflow/schema review and SRCA's budget/account/domain decisions, not a provider purchase or a completed integration.
 - Keep S14, M24 and C10/S7 gates distinct: no SRCA budget or sender domain is confirmed, and the current AWS/course-account spend is not an INTEX-only operating estimate. Reprice all options and record the team's final choice before provider commitment.
+
+## M11 staff access boundary preparation — December 1, 2026
+
+- Add a deny-by-default server-side role helper without opening admin or field routes. Only a future trusted session/MFA adapter may attach a verified staff principal. The [M11 contract](docs/STAFF_ACCESS_CONTRACT.md) proposes an initial admin/editor/viewer matrix and records unresolved field rights, staff schema, identity-provider and transport decisions. This is not a claim that login or MFA works.
+
+## M16 browser preview version history — December 1, 2026
+
+- Record saved page edits, homepage post actions and restores as versions of the full browser preview. Let admins preview a historical version and confirm before restoring it. Keep the previous current version so a restore can be undone.
+- Retain up to 20 versions subject to browser storage limits. Scrub withdrawn stories and copies of withdrawn photos from retained versions so restoring cannot republish them. A shared audit trail and authenticated public publication are still future work.
+
+## Public page editor — December 1, 2026
+
+- Use one source for editorial defaults and reuse the public page layout in the browser preview. Group editable fields under the real Home, About, Our Work, and Contact sections. Put business profiles under Our Work and shared identity in its own group.
+- Keep admin preview values local until authenticated publication is available. Impact figures and map locations stay tied to approved reports. Let admins preview multiple photos and posts with consent recorded before they appear in the sample.
+
+## Admin styling — December 1, 2026
+
+- Use the public homepage's existing brand tokens and logo for the staff preview, including its font fallback stacks. Keep the workspace navigation and editing controls in the admin area.
+
+## Browser-only admin release preview — December 1, 2026
+
+- Use the existing `/admin` sample page for hands-on evaluation of M15. An explicitly labeled role selector demonstrates the editor and admin workflows. Sample edits stay in the browser.
+- Keep staff login, real publication and private APIs gated on the team's production authentication and data contracts. The preview adds no AWS setup or dependencies.
+
+## Simplified pull request flow — December 1, 2026
+
+- Lot selected one required CI `check` followed by GitHub native auto-merge for routine feature PRs. An author or agent inspects the diff and enables auto-merge (squash) on each eligible PR. Native auto-merge remains opt-in; no custom privileged merge bot or mandatory Codex review is needed.
+- Keep branch protection requiring PRs, current-base `check`, and admin enforcement. Retire `Codex AI review` as a required status and remove the duplicate trusted PR workflow and sandbox test/build repetition. A main-branch merge still triggers the existing AWS deployment workflow. Codex reviews are selective and do not replace course teammate-review evidence.
+- Changes to `.github/`, `scripts/`, dependency manifests/lockfiles, `.npmrc`, and the Vite config require Lot's separate approval of the actual PR and a manual reviewed merge. Do not enable native auto-merge on these changes. This is a human scope check, not a GitHub path rule; see [the PR workflow](docs/PR_WORKFLOW.md).
+
+## Public site release boundary — December 1, 2026
+
+- Release the public page foundation incrementally while keeping unapproved impact figures off every public page. `/api/public/overview` must explicitly report published, approved results before the UI displays numbers; otherwise show an unavailable state.
+- Keep the contact page visible but disable submission while `/api/inquiries` has no persistent backend. Do not acknowledge a mock submission as received.
+- Use the current class hostname for the sitemap. Omit a single static canonical URL because the site has multiple routes; revisit route-specific canonical tags when the final domain is established.
+
+## M6 map shell — November 30, 2026
+
+- Add a lightweight, interactive Leaflet map with OpenStreetMap tiles and visible attribution. Keep the public API empty until the approved-data schema, safe location rules, and consent/withdrawal flow are agreed and implemented. Test fixtures stay in tests, not the live map.
+- Treat the response field names in `docs/PUBLIC_MAP_CONTRACT.md` as a proposed interface for Bryce, Jacob and Matthew to review. Client filtering provides defense in depth; server-side approval, consent and location projection are mandatory before real records are returned.
+
+## S7 notification preparation — November 30, 2026
+
+- Prepare deterministic acknowledgment and assigned-staff alert templates with no private inquiry details. Do not connect transport before inquiry persistence, assignment, durable delivery status and authenticated domain sender are in place.
+- Message keys identify intended notifications but do not claim exactly-once provider delivery. Retain the inquiry when mail fails and verify retries through a durable outbox/provider contract.
+
+## S6 inquiry identity preparation — November 30, 2026
+
+- Prepare contact email normalization and separate retry-key validation before the M12 form and M13/M14 database contract are finalized. Preserve one contact to many inquiries; a retry key applies to one submission only. Do not fold provider-specific aliases.
+- A rate decision helper is only preparation. Production enforcement requires an atomic shared store across load-balanced instances and a reviewed HTTP contract. No live inquiry endpoint or persistence is opened by this branch.
+
+## Interim class HTTPS route — November 30, 2026
+
+- Use the instructor's `intex.3-08.is404.net` namespace for the course demo, subject to confirming instructor permission for INTEX use. Keep SRCA-owned domain and sender identity as separate handoff decisions.
+- Reuse existing CloudFront distribution `E36N4NED0GV3EY` as the public HTTPS front door. Attach an exact-hostname ACM certificate in `us-east-1`, keep viewer HTTP-to-HTTPS redirection, and point the class CNAME to the distribution. This provides a working public address without changing the GitHub-to-Beanstalk deployment target.
+- CloudFront currently contacts the Beanstalk origin over HTTP. The `us-west-2` ACM certificate is reserved for a future ALB. Migrate the app and database to a non-overlapping VPC with a two-AZ load-balanced Beanstalk environment, then configure origin HTTPS and the course handoff evidence. Do not count the CloudFront cutover as R12 completion.
 
 ## AI merge policy — November 30, 2026
 
@@ -36,3 +92,9 @@ AI merge trust boundary: changes or renames in `.github/`, `scripts/`, dependenc
 - The production Elastic Beanstalk environment uses `intex-eb-service-role` as its operations role. Elastic Beanstalk uses that role for downstream deployment steps; the GitHub OIDC role starts releases only from this repository's `main` branch.
 
 Live AI-merge verification observed that the pull_request_target workflow run API reports the PR head SHA. Trusted CI evidence now names both the tested head and base in its immutable artifact instead of assuming run.head_sha identifies the base. Regression checks use the observed GitHub payload and reject evidence for a different base.
+
+## Public four-page foundation — December 1, 2026
+
+- Public routes (`/`, `/about`, `/our-work`, `/contact`) are handled inside `client/features/public/PublicApp.jsx` with a dedicated branded Solomon Rise & Care Association header and footer, while `/admin` and `/field` remain on the shared internal staff shell in `client/App.jsx`.
+- The initial static headline metrics were removed before release because they had not passed the approved-report boundary. `GET /api/public/overview` remains in its `awaiting_approved_reports` empty state until approved PostgreSQL field-report aggregation is connected.
+- Contact inquiries have a 14-field snake_case form foundation for future `POST /api/inquiries` integration. The form stays unavailable to visitors until the Express/PostgreSQL endpoint persists submissions.

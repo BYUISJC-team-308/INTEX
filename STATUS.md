@@ -1,8 +1,80 @@
 # Status
 
-## S14 comparison draft — November 30, 2026
+## S14 comparison proposal — December 1, 2026
 
-Prepared [the build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) for CRM, site management and transactional email, with current vendor price links and a conditional PERN + SES recommendation. No account, service, DNS record or production setting was changed. S14 remains open pending Bryce's workflow/schema review, live-card verification, SRCA's budget and domain ownership decisions, and a complete M24 cost range. This branch is a proposal and is not merged or deployed evidence.
+Prepared [the build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) for CRM, site management and transactional email, with vendor price links and a conditional PERN + SES recommendation. No account, service, DNS record or production setting was changed. The live card is assigned to Lot in Product Backlog with Bryce as reviewer. S14 remains open pending Bryce's workflow/schema review, SRCA's budget and domain ownership decisions, and a complete M24 cost range.
+
+## M11 access helper — December 1, 2026
+
+Prepared a server-side role guard and isolated negative tests for missing/forged identity, invalid sessions, MFA-incomplete principals and viewer/editor/admin permissions. Existing admin and field APIs stay closed. M11 is still open: Bryce and Jacob must agree staff schema and field rights; a real session/MFA adapter, route integration, audit evidence and end-to-end HTTPS are not implemented. This is a reusable boundary, not deployed staff authentication.
+
+## M16 browser preview version history — December 1, 2026
+
+Website Content records saved page changes and homepage posts with scope, timestamp and preview role. Admins can review and restore earlier versions. Restores create new versions and consent withdrawals remove the affected content from retained versions. Existing preview data becomes the starting version once the first changed save is made. Bryce owns M16 with Lot reviewing. The history stays in the demo browser pending M11 and shared audited storage.
+
+All 22 tests, the production build and the project map check passed. Browser testing verified historical preview, restore, undo of restore, the staff read-only history view, persistence after reload and withdrawal from earlier versions.
+
+## M15 public content editor — December 1, 2026
+
+The admin editor now starts with the existing public copy and previews the same components used on the public routes. It includes shared branding and mission, editable photo slots, and homepage posts. Bryce owns M15 and Lot reviews. Preview saves stay in browser storage. The production publication handoff still needs M11 staff access, audited storage, and consent-safe public reads.
+
+The browser rehearsal checked all four public page previews, a saved home headline, a consent-checked post, and the public page's separate content. Existing main-page text matched the live public site on Home, About, Our Work and Contact in the release build.
+
+The admin preview renders all sections immediately. The public site's scroll animation uses its own observer, which the preview does not mount.
+
+## M15 admin preview release candidate — December 1, 2026
+
+The browser-only Website Content editor is live on the class site's `/admin` page from PR #25 and deployment run 46701467333. Use the preview role selector to submit as staff and publish as admin in the same browser. Bryce owns M15 and Lot reviews. Production login and private data access remain an M11 handoff with Lot.
+
+The `feature/admin-brand-refresh` branch gives that preview the public homepage's cream and navy palette, shared heading and body fonts, logo, card styles, and green accents. It groups the preview instructions and role selector beside the workspace heading.
+
+## Pull request flow simplification — December 1, 2026
+
+PR #23 merged at `32258c0` after Lot approved the exact protected change. It replaced the mandatory Codex review and custom merge gate with one PR `check` job and GitHub native auto-merge for eligible routine PRs. The overlapping trusted checks and repeated sandbox test/build run were removed. GitHub's `main` branch now requires only `check`, still requires the branch to be current, and still enforces protection for admins; no admin bypass was needed. Repository auto-merge is enabled, but must be opted into for each eligible PR after inspecting its diff. The [main-branch deployment run](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46700522515) passed both `check` and `deploy`; the HTTPS home page and `/api/health` returned 200. This status-only PR is a smoke test of the native auto-merge path. Selective Codex review remains available, and course teammate-review evidence remains separate.
+
+## Public site incremental release — December 1, 2026
+
+Lot approved releasing Matthew's four-page public site foundation through PR #22. The first Codex review found that static impact figures bypassed the approved-results boundary, the mock contact form falsely reported submission, and search metadata used a placeholder host. The release branch now displays impact figures only after the public overview endpoint returns published results, presents the contact form as unavailable until persistence is connected, and uses the current class hostname in the sitemap. The merged M6 map shell appears on the home page with an empty public dataset pending approved entries. Real inquiries, approved metrics/map entries, final media/content, and organization-owned domain remain follow-up work. CI, fresh review, merge, and deployment are still to be verified for this head.
+
+## M6 impact map shell — November 30, 2026
+
+Prepared an interactive Solomon Islands map and public API empty state on a feature branch. The map has no real SRCA markers or photos. A proposed approved-entry contract and negative fixture tests document the remaining handoffs. M6 remains incomplete until Bryce's M22 approval/consent flow and Jacob's field data are integrated, pending/rejected/withdrawn records are absent from the real API, and Matthew reviews the UI. No production change or Trello acceptance was made by this work.
+
+## S7 notification preparation — November 30, 2026
+
+Prepared two safe message templates and stable logical delivery keys, verified only with a mock transport. S7 remains open: no mail was sent, and there is no persisted inquiry trigger, assigned-staff destination, durable outbox/provider, authenticated email sender domain, or failure/retry integration test. Lot owns AWS; the class website hostname is live, but SRCA has no domain it owns for sending mail. No production or Trello state changed by this branch.
+
+## S6 inquiry protection preparation — November 30, 2026
+
+Prepared normalization, retry identity and sliding-window decision helpers with tests. S6 remains incomplete: no live inquiry endpoint, PostgreSQL uniqueness/transaction, or shared-store rate enforcement exists yet. Matthew M12 and Bryce M13/M14 must agree the request/persistence contract and provide real integration evidence. No production or Trello state was changed by this branch.
+
+## Admin homepage mock
+
+Bryce's admin prototype covers M15 and provides previews for R11 and M22. The local `feature/admin-home-mock` branch adds the Overview, Field Reports, Website Content, and CRM tabs at `/admin`. It uses fictitious records and browser-local post edits. CRM shows an empty state.
+
+The project map, production build, and three foundation tests passed. In a browser, the tabs and sample details opened, and post creation, editing, deletion, and persistence after reload were verified. The mock does not complete the linked cards. Connecting real reports and publishing requires Lot's staff-authentication and backend work and Jacob's field-report integration.
+
+
+
+## M25 security preparation — November 30, 2026
+
+Added a short threat model and a regression test that protected staff/field APIs reject multiple HTTP methods and a forged client role while authentication is absent. The class hostname now has viewer HTTPS and a redirect. M25 remains open: actual MFA/roles, audit events on real edits/exports, and origin HTTPS still depend on M11, Bryce/Jacob integration and R14. The November 30 board handoff recorded both M11 and M25 in Sprint Backlog. No protected route was opened and no production change was made.
+
+## M27 operator documentation draft — November 30, 2026
+
+A runbook draft now documents the actual foundation setup, release checks, troubleshooting and admin/field limitations. M27 remains open: Bryce must review the admin instructions, an unfamiliar teammate must follow them, and real procedures must be added as admin and field workflows land. No staff workflow or production feature was claimed complete by this documentation change.
+
+## Custom HTTPS live — November 30, 2026
+
+`https://intex.3-08.is404.net` now serves the public, admin, and field shells through the existing CloudFront distribution. The group DNS CNAME points to CloudFront; the exact-hostname ACM certificate in `us-east-1` is issued and attached. Public tests returned HTTP 301 to the same HTTPS host/path/query, successful certificate verification, and HTTPS 200 for `/`, `/admin`, `/field`, `/api/health`, and `/api/db-health`. The GitHub deploy workflow still targets `intex-production` Beanstalk. CloudFront reaches that origin over HTTP, and the environment remains single-instance in the excluded `10.10.0.0/16` VPC. R12 and the full R14 course handoff remain open pending the compliant VPC, two-AZ ALB, origin HTTPS/redirect, and evidence. Instructor permission for INTEX use of the class namespace remains to confirm; SRCA does not own the class domain.
+
+## R12/R14 domain preflight — November 30, 2026
+
+Read-only AWS inspection found the INTEX environment and RDS in VPC `10.10.0.0/16`, exactly the CIDR excluded by IS 404, and confirmed the INTEX environment is single-instance without its own load balancer. Added a domain decision and compliant-VPC migration plan to the M24 inventory PR. No domain was purchased, AWS resource changed, or R12/R14 card marked complete. The $16/year `.org` quote and candidate availability are point-in-time Route 53 checks.
+
+## M24 cost and ownership inventory — November 30, 2026
+
+Drafted [the evidenced service inventory](docs/COSTS_AND_OWNERSHIP.md) for Bryce's review. Lot confirmed he owns the AWS account, SRCA has not set a monthly budget, and SRCA has no domain it owns. The class hostname is live for the website. November Cost Explorer charges are account-wide and include a separate CougarCalc lab, so an INTEX-only monthly estimate and client-budget comparison remain open. The live Trello board now has 18 work cards in Sprint Backlog and 52 work cards in Product Backlog, plus a sprint-goal card and two planning cards; the seven-card count in Lot's dated workflow is a historical snapshot. M24 remains in Sprint Backlog and is not accepted.
 
 ## AI merge activation
 
@@ -31,3 +103,7 @@ After PR #6 merged, a new-version GitHub deployment exposed a further dependency
 Next: verify the deployed `/`, `/admin`, `/field`, and health endpoints. Build actual staff authentication with MFA and roles before opening staff or field APIs. Complete the normalized schema/ERD, approved-results query, offline draft/sync workflow, and feature work through separate reviewed PRs.
 
 Live AI-merge verification observed that the pull_request_target workflow run API reports the PR head SHA. Trusted CI evidence now names both the tested head and base in its immutable artifact instead of assuming run.head_sha identifies the base. Regression checks use the observed GitHub payload and reject evidence for a different base.
+
+## Public website foundation — December 1, 2026 (in progress on `feature/public-page-design`)
+
+Built the four-page public website front-end foundation for Solomon Rise & Care Association (`/`, `/about`, `/our-work`, `/contact`) inside `client/features/public/` with cream/navy/green/gold design tokens, View Transitions + one-time scroll reveals, inline SVG visuals, `PLACEHOLDERS.md`, and `docs/PUBLIC_SITE_README.md`. The static metrics were removed after review, and the contact page displays an unavailable state until PostgreSQL `POST /api/inquiries` persists messages. `GET /api/public/overview` remains empty pending approved reports, and `/api/admin/*` plus `/api/field/*` remain closed. PR #22 is under review for release.

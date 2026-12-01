@@ -1,39 +1,169 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import './public.css';
+import { FEATURES } from './config.js';
+import { PublicLayout } from './PublicLayout.jsx';
+import { HomePage } from './HomePage.jsx';
+import { AboutPage } from './AboutPage.jsx';
+import { OurWorkPage } from './OurWorkPage.jsx';
+import { ContactPage } from './ContactPage.jsx';
+import { ImpactMap } from './ImpactMap.jsx';
+import { publicRoutes } from './publicRoutes.js';
 
-const pillars = [
-  { name: 'Education', description: 'Supporting opportunities to learn and grow.' },
-  { name: 'Basic human needs', description: 'Working alongside communities on essentials such as water and shelter.' },
-  { name: 'Job creation', description: 'Helping local businesses create work and build skills.' },
-];
+const ROUTE_META = {
+  '/': {
+    title: 'Solomon Rise & Care Association — Opportunity, with dignity',
+    description:
+      'Solomon Rise & Care Association uplifts families in the Solomon Islands through education, clean water and shelter, and local job creation.',
+  },
+  '/about': {
+    title: 'About — Solomon Rise & Care Association',
+    description:
+      'Learn who Solomon Rise & Care Association serves in Honiara, our mission, the Solomon Islands context, and how we work with transparency.',
+  },
+  '/our-work': {
+    title: 'Our Work — Solomon Rise & Care Association',
+    description:
+      'Explore SR&C’s three pillars in the Solomon Islands: Education, Clean water and shelter, and Job creation pilots.',
+  },
+  '/contact': {
+    title: 'Contact — Solomon Rise & Care Association',
+    description:
+      'Start a conversation with the Solomon Rise & Care Association team in Honiara.',
+  },
+};
+
+function normalizePublicPath(pathname) {
+  const path = pathname.replace(/\.html$/, '');
+  return Object.values(publicRoutes).find((route) => route.path === path)?.path ?? '/';
+}
+
+export function PublicPage({ currentPath, locationKey, navigate, homepageUpdates }) {
+  return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
+    {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
+    {currentPath === '/' && homepageUpdates}
+    {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
+    {currentPath === '/about' && <AboutPage key={locationKey} onNavigate={navigate} />}
+    {currentPath === '/our-work' && <OurWorkPage key={locationKey} onNavigate={navigate} />}
+    {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
+  </PublicLayout>;
+}
 
 export function PublicApp() {
-  const [overview, setOverview] = useState(null);
+  const [locationKey, setLocationKey] = useState(
+    () => `${window.location.pathname}${window.location.search}${window.location.hash}`
+  );
+
+  const currentPath = normalizePublicPath(window.location.pathname);
+
+  // Apply the warm cream public background directly to <html>/<body> while on public routes
+  // so page-to-page View Transitions crossfade without a white flash.
   useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/public/overview', { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error('Overview unavailable');
-        return response.json();
-      })
-      .then(setOverview)
-      .catch((error) => { if (error.name !== 'AbortError') setOverview({ status: 'unavailable' }); });
-    return () => controller.abort();
+    document.documentElement.classList.add('src-public-active');
+    return () => {
+      document.documentElement.classList.remove('src-public-active');
+    };
   }, []);
-  return <>
-    <section className="hero">
-      <p className="eyebrow">Solomon Islands</p>
-      <h1>Local care. Lasting opportunity.</h1>
-      <p className="lead">Solomon Rise &amp; Care Association works across education, basic human needs, and job creation. This is the starting point for the public site.</p>
-      <a className="button" href="#our-work">Explore our work</a>
-    </section>
-    <section className="section" id="our-work" aria-labelledby="work-title">
-      <p className="eyebrow">Our work</p><h2 id="work-title">Three connected pillars</h2>
-      <div className="card-grid">{pillars.map(({ name, description }) =>
-        <article className="card" key={name}><h3>{name}</h3><p>{description}</p></article>)}</div>
-    </section>
-    <section className="section narrow" aria-labelledby="results-title">
-      <p className="eyebrow">Accountable results</p><h2 id="results-title">Results will come from approved field reports</h2>
-      <p>{overview?.status === 'unavailable' ? 'Results are temporarily unavailable.' : 'There are no approved reports to display yet. We will show dated, verified figures here when staff approve field reports.'}</p>
-    </section>
-  </>;
+
+  // Keep page <title> and meta description synchronized with the active public route.
+  useEffect(() => {
+    const meta = ROUTE_META[currentPath] || ROUTE_META['/'];
+    document.title = meta.title;
+    const descTag = document.querySelector('meta[name="description"]');
+    if (descTag) descTag.setAttribute('content', meta.description);
+  }, [currentPath]);
+
+  // Support browser back/forward navigation seamlessly.
+  useEffect(() => {
+    const onPopState = () => {
+      setLocationKey(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Scroll to hash anchor or top of page whenever the route changes.
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash) {
+      window.requestAnimationFrame(() => {
+        const target = document.getElementById(hash);
+        if (target) {
+          target.scrollIntoView({ behavior: 'auto' });
+        }
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [locationKey]);
+
+  // One-time IntersectionObserver scroll reveals (opacity + transform only, never display:none).
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll('.src-site [data-reveal]'));
+    if (nodes.length === 0) return undefined;
+
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
+      nodes.forEach((node) => node.setAttribute('data-reveal', 'visible'));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-reveal', 'visible');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+    );
+
+    nodes.forEach((node) => {
+      const rect = node.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.92) {
+        node.setAttribute('data-reveal', 'visible');
+      } else {
+        observer.observe(node);
+      }
+    });
+
+    return () => observer.disconnect();
+  }, [locationKey]);
+
+  const navigate = useCallback((event, href) => {
+    if (!href || href.startsWith('http') || href.startsWith('mailto:')) return;
+    // Allow modified clicks (new tab, etc.) to behave natively.
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) {
+      return;
+    }
+    if (event) event.preventDefault();
+
+    const targetUrl = new URL(href, window.location.origin);
+    if (targetUrl.pathname.startsWith('/admin') || targetUrl.pathname.startsWith('/field')) {
+      window.location.assign(targetUrl.href);
+      return;
+    }
+
+    const nextKey = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
+    const applyUpdate = () => {
+      window.history.pushState(null, '', nextKey);
+      setLocationKey(nextKey);
+    };
+
+    const allowVT =
+      FEATURES.enableViewTransitions &&
+      typeof document.startViewTransition === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (allowVT) {
+      document.startViewTransition(applyUpdate);
+    } else {
+      applyUpdate();
+    }
+  }, []);
+
+  return <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} />;
 }

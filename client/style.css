@@ -5,9 +5,9 @@ body { margin: 0; min-width: 320px; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid #a85b12; outline-offset: 3px; }
 .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
-.skip-link { position: absolute; left: 1rem; top: -4rem; padding: .6rem 1rem; background: white; z-index: 10; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: .6rem 1rem; background: white; z-index: 30; }
 .skip-link:focus { top: 1rem; }
-.site-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem max(1.25rem, calc((100vw - 72rem)/2)); border-bottom: 1px solid #dce5dd; background: #fff; }
+.site-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem max(1.25rem, calc((100vw - 72rem)/2)); border-bottom: 1px solid #dce5dd; background: #fff; }
 .wordmark { display: inline-flex; align-items: center; gap: .7rem; font-weight: 800; text-decoration: none; white-space: nowrap; }
 .wordmark-mark { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .65rem; color: white; background: #235f4f; font-size: .9rem; letter-spacing: -.05em; }
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; }
@@ -35,3 +35,37 @@ h2 { font-size: clamp(1.55rem, 3vw, 2.2rem); letter-spacing: -.035em; line-heigh
 .status-dot.online { background: #237a55; }
 .site-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding: 1.5rem max(1.25rem, calc((100vw - 72rem)/2)); border-top: 1px solid #dce5dd; font-size: .85rem; color: #52655e; }
 @media (max-width: 760px) { .site-header { align-items: flex-start; flex-direction: column; } .card-grid { grid-template-columns: 1fr; } .section, .workspace { padding: 3rem 0; } }
+
+.app-shell--admin {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+.app-shell--admin :focus-visible { outline-color: var(--color-focus); }
+.app-shell--admin .site-header,
+.app-shell--admin .site-footer {
+  padding-inline: max(1rem, calc((100% - var(--max-width)) / 2));
+  border-color: var(--color-border);
+}
+.app-shell--admin .site-header {
+  min-height: 4.5rem;
+  padding-block: .5rem;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-header);
+  flex-flow: row wrap;
+  align-items: center;
+  gap: .25rem var(--space-2);
+}
+.app-shell--admin :is(.site-header nav, .admin-nav) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-navy);
+}
+.app-shell--admin .site-header nav a:hover { background: var(--color-surface-2); }
+.app-shell--admin .site-header nav a[aria-current] {
+  background: var(--color-navy);
+  color: var(--color-surface);
+}
+.app-shell--admin .site-footer { background: var(--color-navy); color: var(--color-bg); }
