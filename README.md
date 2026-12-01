@@ -12,6 +12,10 @@ Install Node.js 22, run `npm ci` then `npm run dev`, and open http://localhost:5
 
 See [docs/FOUNDATION.md](docs/FOUNDATION.md) for code ownership, API boundaries, data flow, and what each developer can build next.
 
+The three app areas were created in PR #4 and are on `main`. Matthew can build public pages in `client/features/public/`, Bryce can build staff screens in `client/features/admin/`, and Jacob can build the field app in `client/features/field/`. Lot coordinates shared APIs and database integration. Run `npm run dev` to open all three routes locally; a reviewed merge to `main` deploys through GitHub Actions to the shared AWS environment. Team members do not need individual AWS credentials to deploy.
+
+For structural changes, run `npm run docs:sync` and commit [the generated project map](docs/PROJECT_MAP.md). Update [DECISIONS.md](DECISIONS.md) and [STATUS.md](STATUS.md) when architecture or deployment changes. The pull request check enforces both. See [AGENTS.md](AGENTS.md) for the full team rule.
+
 ## Operations
 
 Production uses a private RDS instance and a managed master password secret. Elastic Beanstalk injects `DB_SECRET` and `DB_HOST` into a dedicated instance role; it can reach the database through a restricted security group. AWS account 272175291884 has a $15 monthly budget alert, which does not cap spending. The web and database resources incur charges while running.

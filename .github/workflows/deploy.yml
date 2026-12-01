@@ -11,10 +11,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
+      - run: npm ci
+      - run: npm run docs:check
+      - name: Check architecture notes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: npm run docs:policy
       - run: npm test
       - run: npm run build
   deploy:
@@ -29,7 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
+      - run: npm ci
       - run: npm run build
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -39,5 +47,13 @@ jobs:
         run: |
           zip -r deploy.zip package.json server client/dist certs
           aws s3 cp deploy.zip "s3://elasticbeanstalk-us-west-2-272175291884/intex/${GITHUB_SHA}.zip"
-          aws elasticbeanstalk create-application-version --application-name intex-team-308 --version-label "$GITHUB_SHA" --source-bundle S3Bucket=elasticbeanstalk-us-west-2-272175291884,S3Key="intex/${GITHUB_SHA}.zip"
+          existing_version=$(aws elasticbeanstalk describe-application-versions --application-name intex-team-308 --version-labels "$GITHUB_SHA" --query 'ApplicationVersions[0].VersionLabel' --output text)
+          if [ "$existing_version" != "$GITHUB_SHA" ]; then
+            aws elasticbeanstalk create-application-version --application-name intex-team-308 --version-label "$GITHUB_SHA" --source-bundle S3Bucket=elasticbeanstalk-us-west-2-272175291884,S3Key="intex/${GITHUB_SHA}.zip"
+          fi
           aws elasticbeanstalk update-environment --environment-name intex-production --version-label "$GITHUB_SHA"
+          aws elasticbeanstalk wait environment-updated --environment-names intex-production
+          deployed_version=$(aws elasticbeanstalk describe-environments --environment-names intex-production --query 'Environments[0].VersionLabel' --output text)
+          test "$deployed_version" = "$GITHUB_SHA"
+          domain=$(aws elasticbeanstalk describe-environments --environment-names intex-production --query 'Environments[0].CNAME' --output text)
+          curl --fail --silent --show-error "http://$domain/api/health"

@@ -8,3 +8,6 @@
 - Keep the public overview empty until metrics can be calculated from approved field entries. Do not put demonstration numbers on the public site as real impact.
 - Staff and field API routes return a closed response until authenticated staff sessions, MFA, roles, and audit logging are implemented. Do not add a fake login or unprotected write endpoint.
 - The normalized PostgreSQL schema and migrations will follow the IS 402 workbook and ERD; this foundation does not preempt that design.
+- PR #4 merged the three application areas into main. Everyone deploys through a reviewed PR into main and the shared GitHub Actions OIDC role; individual AWS credentials are not required for routine app deployment.
+- A generated project map tracks feature folders, API modules, team commands, and deployment workflows. CI rejects a stale map and requires DECISIONS.md and STATUS.md in a PR that changes architecture or deployment files. Written decisions still require human review.
+- The deployment workflow checks whether an application version already exists before creating it, so a retry of the same commit can continue to the environment update. It waits for the environment update, confirms the deployed commit, and probes app health before reporting success.
