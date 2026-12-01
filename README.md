@@ -20,7 +20,7 @@ For structural changes, run `npm run docs:sync` and commit [the generated projec
 
 See [the team deployment guide](docs/DEPLOY.md) for the GitHub-to-AWS steps, live URLs, and where to check a failed run.
 
-See [the domain and IS 404 plan](docs/DOMAIN_AND_IS404_PLAN.md) for the current VPC conflict, domain choices, and required HTTPS/load-balancer migration.
+The temporary class hostname is `intex.3-08.is404.net`. Its DNS and certificate are ready, but HTTPS at that name still depends on the required load-balancer and VPC migration. See [the domain and IS 404 plan](docs/DOMAIN_AND_IS404_PLAN.md) for the live status, ownership limits, and migration steps.
 
 For the current service inventory, billing evidence, and ownership gaps, see [M24 costs and ownership](docs/COSTS_AND_OWNERSHIP.md). The $15 AWS alert is not an SRCA budget.
 
