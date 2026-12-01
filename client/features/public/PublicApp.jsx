@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ImpactMap } from './ImpactMap.jsx';
 
 const pillars = [
   { name: 'Education', description: 'Supporting opportunities to learn and grow.' },
@@ -35,5 +36,6 @@ export function PublicApp() {
       <p className="eyebrow">Accountable results</p><h2 id="results-title">Results will come from approved field reports</h2>
       <p>{overview?.status === 'unavailable' ? 'Results are temporarily unavailable.' : 'There are no approved reports to display yet. We will show dated, verified figures here when staff approve field reports.'}</p>
     </section>
+    <ImpactMap />
   </>;
 }

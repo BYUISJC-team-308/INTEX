@@ -1,5 +1,10 @@
 # Decisions
 
+## M6 map shell — November 30, 2026
+
+- Add a lightweight, interactive Leaflet map with OpenStreetMap tiles and visible attribution. Keep the public API empty until the approved-data schema, safe location rules, and consent/withdrawal flow are agreed and implemented. Test fixtures stay in tests, not the live map.
+- Treat the response field names in `docs/PUBLIC_MAP_CONTRACT.md` as a proposed interface for Bryce, Jacob and Matthew to review. Client filtering provides defense in depth; server-side approval, consent and location projection are mandatory before real records are returned.
+
 ## Shared agent guidance — November 30, 2026
 
 - Repository AGENTS.md is the team's durable agent entry point, with docs/TEAM_START.md for startup/access verification and docs/SOURCE_INDEX.md for authoritative source routing. External permissions remain specific to each teammate/session.

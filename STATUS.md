@@ -1,5 +1,9 @@
 # Status
 
+## M6 impact map shell — November 30, 2026
+
+Prepared an interactive Solomon Islands map and public API empty state on a feature branch. The map has no real SRCA markers or photos. A proposed approved-entry contract and negative fixture tests document the remaining handoffs. M6 remains incomplete until Bryce's M22 approval/consent flow and Jacob's field data are integrated, pending/rejected/withdrawn records are absent from the real API, and Matthew reviews the UI. No production change or Trello acceptance was made by this work.
+
 ## Shared instruction setup — November 30, 2026
 
 Prepared repository startup/source instructions, per-account access verification, and dated Lot workflow/dependency references. These documentation changes do not establish that teammates have loaded them or can reach external sources. Each teammate must update a clean checkout after merge, start a new task in this repository, and run the TEAM_START verification prompt. Live Trello member assignments observed November 30: R6/R7 Bryce, R8 Jacob; those descriptions still name Lot and need reconciliation. No Trello assignment was changed.

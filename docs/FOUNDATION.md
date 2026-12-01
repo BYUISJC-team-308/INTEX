@@ -30,6 +30,8 @@ Field draft on device
 
 Only approved reports may supply public results. A pending, rejected, or withdrawn report must never appear in the public API. The current `GET /api/public/overview` returns `{ status: "awaiting_approved_reports", asOf: null, metrics: [] }`; it is a real empty state, not seeded impact data. Replace it with a database query only after the schema and approval flow exist.
 
+The M6 map shell uses `GET /api/public/map`, which currently returns an empty approved-report state. See [the proposed public map contract](PUBLIC_MAP_CONTRACT.md) for safe location and consent rules before wiring real rows. The browser filter is an extra guard, not a replacement for server-side filtering.
+
 ## Boundaries to keep
 
 - `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data.
