@@ -5,6 +5,10 @@
 Bryce's admin prototype covers M15 and provides previews for R11 and M22. The local `feature/admin-home-mock` branch adds the Overview, Field Reports, Website Content, and CRM tabs at `/admin`. It uses fictitious records and browser-local post edits. CRM shows an empty state.
 
 The project map, production build, and three foundation tests passed. In a browser, the tabs and sample details opened, and post creation, editing, deletion, and persistence after reload were verified. The mock does not complete the linked cards. Connecting real reports and publishing requires Lot's staff-authentication and backend work and Jacob's field-report integration.
+## M25 security preparation — November 30, 2026
+
+Added a short threat model and a regression test that protected staff/field APIs reject multiple HTTP methods and a forged client role while authentication is absent. The class hostname now has viewer HTTPS and a redirect. M25 remains open: actual MFA/roles, audit events on real edits/exports, and origin HTTPS still depend on M11, Bryce/Jacob integration and R14. The November 30 board handoff recorded both M11 and M25 in Sprint Backlog. No protected route was opened and no production change was made.
+
 ## M27 operator documentation draft — November 30, 2026
 
 A runbook draft now documents the actual foundation setup, release checks, troubleshooting and admin/field limitations. M27 remains open: Bryce must review the admin instructions, an unfamiliar teammate must follow them, and real procedures must be added as admin and field workflows land. No staff workflow or production feature was claimed complete by this documentation change.
