@@ -9,11 +9,15 @@ export default function ContentPreview() {
   const [page, setPage] = useState(Object.hasOwn(publicRoutes, chosen) ? chosen : 'home');
   const [preview, setPreview] = useState(loadContentPreview);
   useEffect(() => {
+    document.documentElement.classList.add('src-public-active');
     function sync(event) {
       if (event.key === previewKey || event.key === null) setPreview(loadContentPreview());
     }
     window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      document.documentElement.classList.remove('src-public-active');
+    };
   }, []);
 
   function navigate(event, href) {
