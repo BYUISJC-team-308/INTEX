@@ -6,6 +6,11 @@
 - Keep the contact page visible but disable submission while `/api/inquiries` has no persistent backend. Do not acknowledge a mock submission as received.
 - Use the current class hostname for the sitemap. Omit a single static canonical URL because the site has multiple routes; revisit route-specific canonical tags when the final domain is established.
 
+## M6 map shell — November 30, 2026
+
+- Add a lightweight, interactive Leaflet map with OpenStreetMap tiles and visible attribution. Keep the public API empty until the approved-data schema, safe location rules, and consent/withdrawal flow are agreed and implemented. Test fixtures stay in tests, not the live map.
+- Treat the response field names in `docs/PUBLIC_MAP_CONTRACT.md` as a proposed interface for Bryce, Jacob and Matthew to review. Client filtering provides defense in depth; server-side approval, consent and location projection are mandatory before real records are returned.
+
 ## S7 notification preparation — November 30, 2026
 
 - Prepare deterministic acknowledgment and assigned-staff alert templates with no private inquiry details. Do not connect transport before inquiry persistence, assignment, durable delivery status and authenticated domain sender are in place.

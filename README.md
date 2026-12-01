@@ -16,6 +16,8 @@ Install Node.js 22, run `npm ci` then `npm run dev`, and open http://localhost:5
 
 See [docs/FOUNDATION.md](docs/FOUNDATION.md) for code ownership, API boundaries, data flow, and what each developer can build next.
 
+The public site includes an [impact map shell and proposed data contract](docs/PUBLIC_MAP_CONTRACT.md). It shows no project markers until the approved, consent-safe database projection is integrated and reviewed.
+
 The [S7 notification handoff](docs/INQUIRY_NOTIFICATIONS.md) describes safe acknowledgment/staff-alert templates and the persistence, domain, and delivery checks still needed before email can be sent.
 
 The [S6 inquiry protection contract](docs/INQUIRY_PROTECTION_CONTRACT.md) defines the proposed contact email key, separate inquiry retry key, and remaining form/database/rate-limit integration checks.

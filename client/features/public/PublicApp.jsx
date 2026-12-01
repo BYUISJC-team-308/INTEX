@@ -6,6 +6,7 @@ import { HomePage } from './HomePage.jsx';
 import { AboutPage } from './AboutPage.jsx';
 import { OurWorkPage } from './OurWorkPage.jsx';
 import { ContactPage } from './ContactPage.jsx';
+import { ImpactMap } from './ImpactMap.jsx';
 
 const ROUTE_META = {
   '/': {
@@ -157,6 +158,7 @@ export function PublicApp() {
   return (
     <PublicLayout currentPath={currentPath} onNavigate={navigate}>
       {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
+      {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
       {currentPath === '/about' && <AboutPage key={locationKey} onNavigate={navigate} />}
       {currentPath === '/our-work' && <OurWorkPage key={locationKey} onNavigate={navigate} />}
       {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}

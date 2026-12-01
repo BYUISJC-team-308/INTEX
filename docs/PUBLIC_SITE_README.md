@@ -27,6 +27,7 @@ client/
     ├── PublicApp.jsx                   # Public router, View Transitions API, IntersectionObserver reveals
     ├── PublicLayout.jsx                # Sticky header, mobile disclosure nav, footer, WaveDivider, PhotoPlaceholder
     ├── HomePage.jsx                    # Hero, heartfelt intro, metrics band, pillars, job-first band, CTA
+    ├── ImpactMap.jsx                   # Public map shell; empty until approved location projection is integrated
     ├── AboutPage.jsx                   # Mission & goals, Solomon Islands stats & timeline, founders placeholder, transparency
     ├── OurWorkPage.jsx                 # Sticky sub-nav, 3 pillars, SVG jobs-gap chart, microloan lesson, 3 pilot cards
     ├── ContactPage.jsx                 # Inquiry form foundation; unavailable until persistence is connected
@@ -62,6 +63,7 @@ Search for `DB-HOOK:` across `client/features/public/`:
 3. `client/features/public/PublicLayout.jsx` — `PhotoPlaceholder` `data-consent-id=""`: connects each published photo to a verified photo-consent record (mandatory for photos of children).
 4. `client/features/public/ContactPage.jsx` — Add a named contact only after staff contact details are approved.
 5. `client/features/public/OurWorkPage.jsx` — Success story slots (`[EDUCATION_STORY]`, `[WATER_SHELTER_STORY]`, `[JOBS_STORY]`): connect to approved stories filtered by pillar.
+6. `client/features/public/ImpactMap.jsx` — The home page map reads `/api/public/map`; publish only approved, consent-appropriate, community-level locations through the server projection in [PUBLIC_MAP_CONTRACT.md](PUBLIC_MAP_CONTRACT.md).
 
 ## Known gaps & unfinished items
 
