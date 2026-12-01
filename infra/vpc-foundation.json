@@ -1,0 +1,521 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Foundational INTEX VPC network with two public and two isolated database subnets; avoids the IS 404 lab CIDR.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    },
+    "com.aws.cloudformation.Context": {
+      "arch": "Two public AZ subnets for a future load balancer and two isolated AZ subnets for RDS; no NAT gateway.",
+      "must": [
+        "Choose a region with at least two availability zones.",
+        "Check account VPC CIDR allocations before stack creation.",
+        "This stack does not create Beanstalk, RDS, HTTPS listeners, or DNS."
+      ],
+      "ref": [
+        {
+          "at": "docs/IS404_VPC_TEMPLATE.md",
+          "has": "deployment and verification steps",
+          "scope": "repository"
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "Vpc": {
+      "Type": "AWS::EC2::VPC",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Isolated customer network for the three application areas.",
+          "must": [
+            "CIDR must not overlap the IS 404 lab range 10.10.0.0/16."
+          ]
+        }
+      },
+      "Properties": {
+        "CidrBlock": "10.20.0.0/16",
+        "EnableDnsSupport": true,
+        "EnableDnsHostnames": true,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-vpc"
+            }
+          }
+        ]
+      }
+    },
+    "InternetGateway": {
+      "Type": "AWS::EC2::InternetGateway",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Public subnets need an internet route for the eventual load balancer.",
+          "must": []
+        }
+      },
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-igw"
+            }
+          }
+        ]
+      }
+    },
+    "InternetGatewayAttachment": {
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Connect the public route to this VPC.",
+          "must": []
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "InternetGatewayId": {
+          "Ref": "InternetGateway"
+        }
+      }
+    },
+    "PublicSubnetA": {
+      "Type": "AWS::EC2::Subnet",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "One of two availability zones for public traffic.",
+          "must": [
+            "Paired subnet must be in a different availability zone.",
+            "Keep the CIDR inside the VPC and disjoint from other subnets."
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "AvailabilityZone": {
+          "Fn::Select": [
+            0,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "CidrBlock": "10.20.0.0/24",
+        "MapPublicIpOnLaunch": true,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-publicsubneta"
+            }
+          }
+        ]
+      }
+    },
+    "PublicSubnetB": {
+      "Type": "AWS::EC2::Subnet",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "One of two availability zones for public traffic.",
+          "must": [
+            "Paired subnet must be in a different availability zone.",
+            "Keep the CIDR inside the VPC and disjoint from other subnets."
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "AvailabilityZone": {
+          "Fn::Select": [
+            1,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "CidrBlock": "10.20.1.0/24",
+        "MapPublicIpOnLaunch": true,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-publicsubnetb"
+            }
+          }
+        ]
+      }
+    },
+    "PrivateDbSubnetA": {
+      "Type": "AWS::EC2::Subnet",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Database placement without direct internet access.",
+          "must": [
+            "Paired subnet must be in a different availability zone.",
+            "Keep the CIDR inside the VPC and disjoint from other subnets."
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "AvailabilityZone": {
+          "Fn::Select": [
+            0,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "CidrBlock": "10.20.10.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-privatedbsubneta"
+            }
+          }
+        ]
+      }
+    },
+    "PrivateDbSubnetB": {
+      "Type": "AWS::EC2::Subnet",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Database placement without direct internet access.",
+          "must": [
+            "Paired subnet must be in a different availability zone.",
+            "Keep the CIDR inside the VPC and disjoint from other subnets."
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "AvailabilityZone": {
+          "Fn::Select": [
+            1,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "CidrBlock": "10.20.11.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-privatedbsubnetb"
+            }
+          }
+        ]
+      }
+    },
+    "PublicRouteTable": {
+      "Type": "AWS::EC2::RouteTable",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Shared public route for the two load balancer zones.",
+          "must": []
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "PublicDefaultRoute": {
+      "Type": "AWS::EC2::Route",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Give public subnets an internet path.",
+          "must": [
+            "Route must wait for the internet gateway attachment."
+          ]
+        }
+      },
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "PublicRouteTable"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "InternetGateway"
+        }
+      },
+      "DependsOn": "InternetGatewayAttachment"
+    },
+    "PublicRouteAssociationA": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Apply the public route to this zone.",
+          "must": []
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PublicSubnetA"
+        },
+        "RouteTableId": {
+          "Ref": "PublicRouteTable"
+        }
+      }
+    },
+    "PublicRouteAssociationB": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Apply the public route to this zone.",
+          "must": []
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PublicSubnetB"
+        },
+        "RouteTableId": {
+          "Ref": "PublicRouteTable"
+        }
+      }
+    },
+    "PrivateDbRouteTable": {
+      "Type": "AWS::EC2::RouteTable",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Keep database subnets local-only; no NAT gateway is needed for this foundation.",
+          "must": [
+            "Do not add a default internet route without a reviewed design change."
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "PrivateDbRouteAssociationA": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Apply the isolated database route to this zone.",
+          "must": []
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PrivateDbSubnetA"
+        },
+        "RouteTableId": {
+          "Ref": "PrivateDbRouteTable"
+        }
+      }
+    },
+    "PrivateDbRouteAssociationB": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Apply the isolated database route to this zone.",
+          "must": []
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PrivateDbSubnetB"
+        },
+        "RouteTableId": {
+          "Ref": "PrivateDbRouteTable"
+        }
+      }
+    },
+    "LoadBalancerSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Ingress is intentionally empty until the reviewed HTTPS listener and source policy are configured.",
+          "must": [
+            "No broad inbound access.",
+            "Security group must remain in this VPC."
+          ]
+        }
+      },
+      "Properties": {
+        "GroupDescription": "LoadBalancerSecurityGroup for INTEX",
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "ApplicationSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Application accepts traffic from the load balancer only.",
+          "must": [
+            "No broad inbound access.",
+            "Security group must remain in this VPC."
+          ]
+        }
+      },
+      "Properties": {
+        "GroupDescription": "ApplicationSecurityGroup for INTEX",
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "DatabaseSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "PostgreSQL accepts traffic from the application only.",
+          "must": [
+            "No broad inbound access.",
+            "Security group must remain in this VPC."
+          ]
+        }
+      },
+      "Properties": {
+        "GroupDescription": "DatabaseSecurityGroup for INTEX",
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "ApplicationIngressFromLoadBalancer": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Allow the eventual load balancer to reach the Node application.",
+          "must": [
+            "Source must remain the load balancer security group."
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "ApplicationSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 80,
+        "ToPort": 80,
+        "SourceSecurityGroupId": {
+          "Ref": "LoadBalancerSecurityGroup"
+        }
+      }
+    },
+    "DatabaseIngressFromApplication": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Allow only app instances to use PostgreSQL.",
+          "must": [
+            "Source must remain the application security group."
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "DatabaseSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 5432,
+        "ToPort": 5432,
+        "SourceSecurityGroupId": {
+          "Ref": "ApplicationSecurityGroup"
+        }
+      }
+    },
+    "DatabaseSubnetGroup": {
+      "Type": "AWS::RDS::DBSubnetGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Provide an RDS placement group across two private zones.",
+          "must": [
+            "Never use public subnets for the database."
+          ]
+        }
+      },
+      "Properties": {
+        "DBSubnetGroupDescription": "Private database subnets for INTEX",
+        "SubnetIds": [
+          {
+            "Ref": "PrivateDbSubnetA"
+          },
+          {
+            "Ref": "PrivateDbSubnetB"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "VpcId": {
+      "Description": "Created VpcId for later environment configuration.",
+      "Value": {
+        "Ref": "Vpc"
+      }
+    },
+    "PublicSubnetAId": {
+      "Description": "Created PublicSubnetAId for later environment configuration.",
+      "Value": {
+        "Ref": "PublicSubnetA"
+      }
+    },
+    "PublicSubnetBId": {
+      "Description": "Created PublicSubnetBId for later environment configuration.",
+      "Value": {
+        "Ref": "PublicSubnetB"
+      }
+    },
+    "PrivateDbSubnetAId": {
+      "Description": "Created PrivateDbSubnetAId for later environment configuration.",
+      "Value": {
+        "Ref": "PrivateDbSubnetA"
+      }
+    },
+    "PrivateDbSubnetBId": {
+      "Description": "Created PrivateDbSubnetBId for later environment configuration.",
+      "Value": {
+        "Ref": "PrivateDbSubnetB"
+      }
+    },
+    "LoadBalancerSecurityGroupId": {
+      "Description": "Created LoadBalancerSecurityGroupId for later environment configuration.",
+      "Value": {
+        "Ref": "LoadBalancerSecurityGroup"
+      }
+    },
+    "ApplicationSecurityGroupId": {
+      "Description": "Created ApplicationSecurityGroupId for later environment configuration.",
+      "Value": {
+        "Ref": "ApplicationSecurityGroup"
+      }
+    },
+    "DatabaseSecurityGroupId": {
+      "Description": "Created DatabaseSecurityGroupId for later environment configuration.",
+      "Value": {
+        "Ref": "DatabaseSecurityGroup"
+      }
+    },
+    "DatabaseSubnetGroupName": {
+      "Description": "Created DatabaseSubnetGroupName for later environment configuration.",
+      "Value": {
+        "Ref": "DatabaseSubnetGroup"
+      }
+    }
+  }
+}
