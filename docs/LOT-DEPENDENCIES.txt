@@ -1,0 +1,256 @@
+LOT'S TEAMMATE PREREQUISITE CHECKLIST
+Checked against live Trello: November 30, 2026 (America/Denver)
+Board: https://trello.com/b/WF83VR86/intex-3-08
+Companion: LOT-WORKFLOW.txt
+
+HOW TO USE
+[ ] means the handoff still needs verification; it does not prove code is missing.
+This pass reviewed card descriptions, live member assignments and board placement,
+not GitHub implementation. Relevant prerequisite cards were in Product Backlog.
+An unchecked gate blocks claiming completion, not necessarily starting development.
+Use live assigned members for routing; do not silently change assignments.
+Dependencies explicitly named by cards are identified below. Other links are
+engineering integration dependencies inferred from the described workflows.
+Ask for the smallest working handoff, not completion of unrelated parts of a card.
+Review/merge/production gates are separate from implementation prerequisites.
+
+OWNERSHIP CONFLICT TO RESOLVE
+Live Members: R6 normalization workbook = Bryce; R7 ERD = Bryce; R8 SQL = Jacob.
+All three descriptions still say Owner: Lot. Treat the live assignment as the
+working routing, with the description conflict unresolved. Do not duplicate work.
+
+IMMEDIATE HANDOFFS — HIGHEST VALUE FIRST
+[ ] Bryce R6/R7: agree users/roles, projects/businesses, field entries/status,
+    consent/photos, contacts/inquiries and relationships; provide versioned model.
+[ ] Jacob R8: provide clean-run create/populate scripts matching that model.
+[ ] Bryce M22/S8: agree approved public-entry contract and consent/withdrawal rules.
+[ ] Matthew M12 + Bryce M13/M14/S4: agree inquiry request, persisted response,
+    normalized contact identity, distinct inquiry IDs and assigned staff identity.
+[ ] Bryce M14/S5: agree protected mutation/export endpoints and audit events.
+These agreements can happen before their full screens are implemented.
+
+ALL SEVEN SPRINT CARDS
+
+M11 — STAFF LOGIN / MFA / ROLES
+Start now: authentication design, middleware, role matrix, login/MFA tests.
+[ ] Integration: Bryce R6/R7 user/role model; Jacob R8 matching tables if database
+    backed. Need an agreed auth schema, not the entire field/CRM implementation.
+[ ] Final cross-app verification: Bryce's admin/CRM endpoints consume the shared
+    identity/authorization contract; Jacob's staff field flow uses it consistently.
+No need to wait for Bryce to finish M13/M22 before building login.
+Type: inferred schema/integration gates; R6 -> R7 -> R8 are explicit card links.
+
+M25 — SECURITY CONTROLS / THREAT MODEL
+Start now: threat model, shared audit/security middleware and denial tests.
+[ ] Cannot finish real edit/export audit evidence until Bryce exposes M14 edits
+    and S5 exports, with actor/target/action data passed to the audit mechanism.
+[ ] Publishing/approval security integration uses Bryce M15/M16/M22 as those
+    actions become available. Test actual routes, not just hidden buttons.
+Own gates: M11 and R14. Bryce must not wait for all security evidence before
+    wiring these actions: supply the shared guard/audit contract first.
+Type: inferred integration dependencies; S5 explicitly references M25 logging.
+
+M6 — INTERACTIVE IMPACT MAP
+Start now: Solomon Islands map UI, safe-location rules, fixtures, API adapter.
+[ ] Cannot finish approve-to-map test until Bryce M22 persists approval and exposes
+    approved-only public data; pending/rejected records must never leak.
+[ ] Jacob M19/M20 supplies real field records/GPS/status and working sync; M21
+    supplies associated photo data for the full photo path. Offline reliability
+    evidence is Jacob M23, not a prerequisite for drawing a marker from a fixture.
+[ ] Bryce S8 consent/withdrawal contract must remove withdrawn public photos/stories;
+    basic consent enforcement is required even before the full S8 feature exists.
+[ ] Bryce M7 must supply business details if business markers are included; no need
+    to wait for the entire business-profile page to build the map.
+[ ] Matthew integrates public navigation/layout and reviews M6.
+Type: inferred handoffs grounded in M6 and M22 acceptance tests.
+
+S6 — SPAM PROTECTION / CONTACT DEDUPLICATION
+Start now: validation, rate limiting, normalized-email rules, retry tests.
+[ ] Cannot finish public form-to-database test until Matthew M12 sends every
+    required/conditional inquiry field and consent/source information.
+[ ] Bryce M13/M14 must expose contact/inquiry persistence with a uniqueness rule
+    for contacts and separate inquiry history. Backend slice suffices; CRM UI
+    completion is not needed to test the deduplication service.
+Type: inferred integration; M12 explicitly requires persistence and validation.
+
+S7 — INQUIRY ACKNOWLEDGMENTS / STAFF ALERTS
+Start now: mail adapter, templates, delivery status/retry tests with mock transport.
+[ ] Matthew M12 + Bryce M13/M14: a successfully persisted inquiry event/ID.
+[ ] Bryce S4: a persisted assigned staff owner and usable notification destination;
+    no need to wait for every CRM note/status feature.
+Own gate: C10 authenticated domain email + working provider/domain access.
+[ ] Finish only after both intended test messages and failure handling verified.
+Type: inferred workflow gates; S7 explicitly calls for C10 coordination.
+
+M27 — ADMIN GUIDE / README / RUNBOOK
+Start now: setup and troubleshooting documentation; mark incomplete behavior.
+[ ] Final workflow instructions need Bryce M13/M15/M16/M22/S5 behavior and Jacob
+    M18–M21 behavior for whichever features the delivered system actually includes.
+[ ] A teammate unfamiliar with setup must execute the instructions and report
+    results. Bryce M28 can reuse the guide for client handoff, but do not create
+    a circular requirement that the guide waits for final client sign-off.
+Type: finalization/test handoff, not a blocker to drafting.
+
+M24 — COSTS / ACCOUNT OWNERSHIP
+No fixed teammate build prerequisite. Start inventory now.
+[ ] Bryce/Jacob/Matthew confirm any services/assets they introduce before totals
+    can be called complete. Client budget and actual ownership are external gates.
+Do not wait for every feature to be built to estimate costs.
+
+ALL NINETEEN PRODUCT-BACKLOG WORK CARDS
+
+S12 — CALCULATED DATED IMPACT METRICS
+[ ] Bryce M22 approval/status/public-data contract; Jacob M19/M20 field values.
+[ ] Matthew public page consumes the dated metric for website integration.
+Start query/aggregation/negative tests with known data now; do not wait for his
+entire homepage to finish an API-level metric. Full flow waits for real integration.
+
+S13 — PROTECT BENEFICIARY DATA FROM AI
+No mandatory teammate build wait: implement an allowlisted, sanitized AI payload
+and block beneficiary personal information/unconsented photos now if AI selected.
+[ ] If using consent-sensitive inputs, integrate Bryce S8/Jacob M19 consent data;
+    otherwise exclude those inputs altogether. Test actual AI request boundary.
+
+S14 — BUILD / CONFIGURE / BUY COMPARISON
+No teammate completion prerequisite. Need Bryce's CRM/CMS requirements and shared
+budget decisions, not completed CRM/CMS code. Do this before provider commitments.
+
+S15 — BACKUPS / RESTORE
+[ ] Representative schema/seed data from Jacob R8, downstream of Bryce R6/R7,
+    needed for a meaningful recovered-record comparison. Own prerequisite: R13.
+Backup schedule/configuration preparation can start before R8 is finished.
+
+C4 — AI INQUIRY TRIAGE (OPTIONAL)
+[ ] Bryce M13/M14/S4 must expose inquiry/owner fields, editable suggestions and
+    persisted/logged overrides for real staff integration; Matthew M12 supplies
+    real form ingestion. Synthetic inquiry fixtures unblock development/testing.
+Own gates: S13/C7/C8 and C9 evaluation. No automatic implementation commitment.
+
+C5 — AI DONOR UPDATES / NEWSLETTERS (SCOPE HOLD)
+[ ] First resolve Could Have versus FigJam Won't Have with Lot/team.
+[ ] If selected: Bryce M22 approved entries and M15/M16 published stories when
+    stories are included; Jacob field data/photos with consent; S8 withdrawal.
+Own gates: dated/source-linked results and AI privacy/human approval safeguards.
+Do not require the CMS for a report using only approved entries, or newsletter
+delivery infrastructure for a draft-only feature; gate the selected workflow.
+
+C6 — AI INQUIRY REPLY DRAFTS (OPTIONAL)
+[ ] Bryce M13/M14 inquiry retrieval and authorized editable/persisted staff draft
+    interface; Matthew M12 for actual public ingestion. The staff draft UI needs
+    an explicit shared interface; it is not automatically covered by content CMS.
+Own gates: S13/C7/C8. Synthetic inquiries and mock draft adapter can start now.
+
+C7 — HUMAN APPROVAL OF EXTERNAL AI OUTPUT (OPTIONAL SAFEGUARD)
+No independent teammate build wait for the approval service itself.
+[ ] If integrated into Bryce's CRM/content screens, those screens must submit
+    draft IDs/versions and authenticated approvals; verify the real send/publish
+    path cannot bypass the guard. Own auth/audit/AI features supply other gates.
+
+C8 — AI SERVICE / COST / OUTAGE DOCUMENTATION (OPTIONAL)
+No teammate build wait. Select service/scope, estimate costs and define manual
+fallback; finalize against implemented behavior. Do not confuse provider access
+or a paid-service approval with a teammate prerequisite.
+
+C9 — 30-INQUIRY AI EVALUATION (OPTIONAL)
+No need to wait for 30 real inquiries; the card permits realistic samples.
+[ ] Bryce reviews expected classifications/scoring and results (review handoff).
+Actual evaluation depends on Lot's C4/C6 implementation, not completed CRM UI.
+
+C10 — AUTHENTICATED DOMAIN EMAIL (OPTIONAL LABEL, S7 DEPENDENCY)
+No fixed teammate build prerequisite. Domain control, sender verification,
+DNS access and chosen provider are external/own gates. Prepare now.
+
+C11 — ADDITIONAL USEFUL FEATURES (OPTIONAL)
+No build prerequisite. Collect observed problems/feedback; PO scope decision
+before implementing any new feature. This is not permission to expand scope.
+
+R9 — APPLICATION DATABASE READS/WRITES
+[ ] Explicit dependency: Jacob R8 SQL, downstream of Bryce R6/R7. Own gate: R13.
+[ ] If using Bryce M14 workflow for evidence, need one usable persisted read/write
+    slice. Alternative: Lot implements the agreed integration slice without
+    taking over M14; do not wait for CRUD on every table to demonstrate one flow.
+
+R12 — BEANSTALK / VPC / MULTI-AZ LOAD BALANCING
+No specific teammate build wait once a deployable foundation exists. Current
+repo/foundation ownership needs checking; no public/admin/field feature must be
+finished just to verify hosting/networking. AWS permissions/approval are separate.
+
+R13 — RDS / SECRETS MANAGER / LEAST PRIVILEGE
+[ ] Explicit dependency: Jacob R8; transitive Bryce R6 -> R7 -> Jacob R8.
+Can verify/provision approved infrastructure and secret wiring before the final
+schema. Schema-specific grants/connectivity evidence finishes against agreed SQL.
+Own prerequisite: R12. Do not make Jacob wait for a final R13 acceptance result
+before writing SQL: he can validate scripts against a clean nonproduction DB.
+
+R14 — CUSTOM DNS / HTTPS / REDIRECT
+No fixed teammate build wait. Own R12 and external domain control/approval gates.
+
+R15 — REVIEWED FEATURE PR MERGED / DEPLOYED
+[ ] Bryce review for Lot's normal feature PR, or Matthew for M6 per its card.
+No unrelated feature completion needed. Own feature implementation + R12 required;
+record actual review, merge commit and approved deployed result.
+
+R16 — INFRASTRUCTURE HANDOFF PDF
+[ ] Transitive database evidence: Bryce R6/R7 -> Jacob R8 -> Lot R13.
+[ ] Reviewed/merged PR evidence from R15 requires appropriate teammate reviewer.
+Own explicit gates: R12–R15. Draft PDF structure now; fill verified evidence later.
+
+R17 — THURSDAY SUBMISSION PACK / AI DISCLOSURE
+Explicit dependency: R5–R16. External ownership within that range:
+[ ] Bryce R5 daily FigJam PNG/sprints/burndown/retrospective evidence.
+[ ] Bryce R6 normalization Excel + R7 ERD.
+[ ] Jacob R8 SQL create/populate scripts and working SQL URL.
+[ ] Matthew R10 public landing page and working cookie behavior.
+[ ] Bryce R11 authenticated metric/external API/code-comment evidence.
+[ ] Lot R9 and R12–R16, plus team code/AI disclosure inputs.
+[ ] Thursday matrix/PNG also need team's FigJam design/matrix inputs; Matthew R4
+    contributes design alternatives/feedback/diagrams, with R2/R3 dependencies
+    referenced by that card but not present in the two backlog lists reviewed.
+Collect work incrementally. Exact submission contents/timing need portal check.
+
+DEPENDENCY CHAINS TO WATCH
+Bryce R6 -> Bryce R7 -> Jacob R8 -> Lot R13 -> Lot R9/R16 -> Lot R17.
+Lot auth/contracts + Jacob M19–M21 -> Bryce M22 -> Lot M6/S12 -> public integration.
+Matthew M12 + Bryce contact/inquiry persistence -> Lot S6 -> Bryce assigned owner
+slice (S4) + Lot C10 -> Lot S7.
+Lot M11/M25 shared guards -> Bryce protected actions -> Lot integrated audit tests.
+Avoid circular waiting by agreeing contracts and delivering backend slices first.
+
+READY-TO-START QUEUE
+1. Inspect repo/current PRs; verify existing foundation and choose nonconflicting work.
+2. M11 login/roles/MFA scaffolding and M25 guards/audit contract/threat model.
+3. M24 service inventory and M27 setup/runbook draft.
+4. M6 map shell/adapter and S6 protection/dedup service against agreed fixtures.
+5. S7 mail adapter/templates and infrastructure/DNS configuration preparation.
+Resolve schema and integration handoffs alongside these tasks; no full stop needed.
+
+RELEASE EACH WAIT ONLY WITH EVIDENCE
+[ ] Dependency owner delivers the needed contract/schema/endpoint/artifact.
+[ ] Record its PR/commit/file version and run the relevant integration check.
+[ ] Recheck all downstream affected cards before calling the gate satisfied.
+[ ] Keep unresolved access/scope/review gates explicit; mocks do not clear them.
+No Trello assignments, descriptions or checklists were changed in this review.
+
+PREREQUISITE SOURCE LINKS
+Bryce R6 https://trello.com/c/fV7t9TAC
+Bryce R7 https://trello.com/c/0ZyQtMjW
+Jacob R8 https://trello.com/c/L5O3X8pd
+Matthew M12 https://trello.com/c/B2wpA7b4
+Bryce M13 https://trello.com/c/wXrWAhQl
+Bryce M14 https://trello.com/c/Z5Bdroxg
+Bryce M15 https://trello.com/c/9TOqC1iV
+Bryce M16 https://trello.com/c/LU4ja0Jt
+Jacob M19 https://trello.com/c/SHXs2wlH
+Jacob M20 https://trello.com/c/Ttvy1LGy
+Jacob M21 https://trello.com/c/JbrE8ziu
+Bryce M22 https://trello.com/c/q35H2Bks
+Jacob M23 https://trello.com/c/1Yap4hA5
+Bryce S4 https://trello.com/c/MqMTQUMv
+Bryce S5 https://trello.com/c/2vHoimiD
+Bryce S8 https://trello.com/c/DJ4qCy23
+Matthew M26 https://trello.com/c/FNmOs05A
+Bryce M28 https://trello.com/c/yE8VraBj
+Bryce R5 https://trello.com/c/qN7sf64f
+Matthew R4 https://trello.com/c/u3HJwg16
+Matthew R10 https://trello.com/c/6s2wMAnA
+Bryce R11 https://trello.com/c/lkgnNxx9

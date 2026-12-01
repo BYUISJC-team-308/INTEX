@@ -1,5 +1,13 @@
 # Decisions
 
+## Shared agent guidance — November 30, 2026
+
+- Repository AGENTS.md is the team's durable agent entry point, with docs/TEAM_START.md for startup/access verification and docs/SOURCE_INDEX.md for authoritative source routing. External permissions remain specific to each teammate/session.
+- Keep original requirements/course materials in their authorized locations. Link sources rather than duplicating restricted material into GitHub. Live Trello controls assignments; task-specific ownership can differ from area ownership or stale description text.
+- Lot's workflow/dependency references are dated planning snapshots. Refresh their assignment/status assumptions before implementation; do not treat proposed order or optional AI features as a scope commitment.
+
+## Existing architecture decisions
+
 - Team repository: `BYUISJC-team-308/INTEX`.
 - Team areas: Matthew owns public-facing work, Bryce owns admin, Jacob owns the mobile field app, and Lot owns shared backend and integration. Trello card ownership remains the specific task assignment.
 - JavaScript, React + Vite, Express, PostgreSQL on separate Amazon RDS, one Elastic Beanstalk Node.js environment in us-west-2.

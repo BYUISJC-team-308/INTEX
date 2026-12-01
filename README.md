@@ -4,6 +4,8 @@ PERN foundation for the Solomon Rise & Care Association project. The released IN
 
 ## Stack
 
+**Team and coding agents:** start with [AGENTS.md](AGENTS.md), [TEAM_START](docs/TEAM_START.md), and the [source index](docs/SOURCE_INDEX.md). Each teammate should run the startup verification in TEAM_START from their own account. [Lot's workflow](docs/LOT-WORKFLOW.txt) and [teammate dependency checklist](docs/LOT-DEPENDENCIES.txt) are dated planning references, not live Trello or completion evidence.
+
 PostgreSQL, Express, React + Vite, Node.js 22. Production uses a separate Amazon RDS database and one Elastic Beanstalk Node.js environment in us-west-2. The PR check builds the app; a reviewed merge to `main` triggers GitHub Actions deployment using an AWS OIDC role restricted to this repository and branch.
 
 ## Local development
