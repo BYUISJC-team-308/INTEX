@@ -26,6 +26,16 @@ jobs:
         run: npm run docs:policy
       - run: npm test
       - run: npm run build
+      - name: Verify immutable test and build sandbox
+        if: github.event_name == 'pull_request'
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" \
+            --tmpfs /tmp:rw,nosuid,nodev,size=512m \
+            --tmpfs /build-output:rw,nosuid,nodev,size=512m \
+            --workdir /workspace node:22-bookworm-slim \
+            sh -ec 'node --test && ./node_modules/.bin/vite build --configLoader runner --config client/vite.config.js --outDir /build-output --emptyOutDir'
   deploy:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: check
