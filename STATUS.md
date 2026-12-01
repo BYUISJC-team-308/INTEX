@@ -1,5 +1,11 @@
 # Status
 
-The starter app and GitHub Actions check are in PR #1. Latest observed PR check: passing. AWS resources for INTeX have been created in us-west-2: a separate single-instance Elastic Beanstalk environment, private PostgreSQL 18 RDS instance, dedicated security groups and instance role, managed database secret, and a GitHub OIDC deployment role restricted to this repository's main branch. The existing monthly AWS budget is $15; this is an alert, not a spending cap.
+Updated November 30, 2026.
 
-To complete the rehearsal: enable main branch protection (one approval and passing `check` job); have another teammate review and merge PR #1; verify the deployment run and live `/api/health` and `/api/db-health`; adjust permissions or TLS trust if the first run identifies a concrete issue. Confirm four-member access, official rubric, deadline, Trello/Figma workspaces, and course knowledge sharing.
+The starter application and deployment workflow from [PR #1](https://github.com/BYUISJC-team-308/INTEX/pull/1) are merged into `main`. The repository is currently public. The team has agreed on public site (Matthew/Shark Gumbo), admin site (Bryce), mobile/offline field app (Jacob), and backend/integration/remaining work (Lot, with substantial admin work). Lot is Product Owner; Bryce is Scrum Master.
+
+The [Trello product backlog](https://trello.com/b/WF83VR86/intex-3-08) contains 55 client feature cards and 19 additional cards for explicit IS 401–404 deliverables. Each has a named owner, reviewer, scope, and acceptance check. The product goal and key results are marked as proposals for team review. Time estimates are intentionally blank for the team to enter.
+
+The official brief and kickoff have been received. Next work: confirm MVP scope and product goal; estimate and schedule cards; complete the required FigJam, database, application, and infrastructure evidence; verify portal submissions and the current live deployment. Do not treat a Trello assignment or card description as proof that implementation is complete.
+
+AWS preparation previously established an Elastic Beanstalk environment, private PostgreSQL RDS, security groups, a managed database secret, and a GitHub OIDC deployment role in us-west-2. Recheck live health and final rubric compliance before submission. The existing $15 monthly AWS budget is an alert, not a spending cap.
