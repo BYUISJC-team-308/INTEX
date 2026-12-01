@@ -5,6 +5,11 @@
 - Prepare deterministic acknowledgment and assigned-staff alert templates with no private inquiry details. Do not connect transport before inquiry persistence, assignment, durable delivery status and authenticated domain sender are in place.
 - Message keys identify intended notifications but do not claim exactly-once provider delivery. Retain the inquiry when mail fails and verify retries through a durable outbox/provider contract.
 
+## S6 inquiry identity preparation — November 30, 2026
+
+- Prepare contact email normalization and separate retry-key validation before the M12 form and M13/M14 database contract are finalized. Preserve one contact to many inquiries; a retry key applies to one submission only. Do not fold provider-specific aliases.
+- A rate decision helper is only preparation. Production enforcement requires an atomic shared store across load-balanced instances and a reviewed HTTP contract. No live inquiry endpoint or persistence is opened by this branch.
+
 ## Interim class HTTPS route — November 30, 2026
 
 - Use the instructor's `intex.3-08.is404.net` namespace for the course demo, subject to confirming instructor permission for INTEX use. Keep SRCA-owned domain and sender identity as separate handoff decisions.
