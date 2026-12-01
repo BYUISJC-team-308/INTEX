@@ -14,9 +14,11 @@ The following was read from AWS account `272175291884`, region `us-west-2`, on N
 | Secrets Manager | RDS-managed master secret referenced by `intex-postgres` | Secret storage and API calls as applicable. Do not copy the secret value into the repo. |
 | S3 | Shared Elastic Beanstalk bucket `elasticbeanstalk-us-west-2-272175291884` | INTEX artifact storage and requests; the bucket also holds other application artifacts. |
 | CloudFront | Enabled distribution `E36N4NED0GV3EY`, currently pointing to the INTEX Beanstalk URL; no custom alias | Requests and data transfer. This is a temporary HTTPS entry point, not the required custom DNS/redirect solution. |
-| VPC networking | INTEX instance and RDS are in `vpc-0d3f48405cae3e078`; one S3 gateway endpoint; no NAT gateway was found | Public IPv4 and any chargeable networking usage. Reconcile the account's VPC billing line before assigning it to INTEX. |
+| VPC networking | INTEX instance and RDS are in `vpc-0d3f48405cae3e078`, CIDR `10.10.0.0/16`; one S3 gateway endpoint; no NAT gateway was found | Public IPv4 and any chargeable networking usage. The CIDR exactly overlaps the range excluded by the IS 404 brief, so a compliant VPC/migration is required. Reconcile the account's VPC billing line before assigning it to INTEX. |
 
 No INTEX load balancer, Route 53 hosted zone, INTEX ACM certificate (checked in `us-west-2` and `us-east-1`), or SES sender identity was found. The only load balancer in this region belongs to the separate `cougarcalc-lab7-lot-env`. That lab also has its own running EC2 instance, EBS volume, Aurora database, and secrets. Keep its charges out of an INTEX estimate. The official IS 404 brief still requires a multi-AZ load-balanced Beanstalk environment, custom DNS, and HTTPS with redirect; these are open infrastructure tasks, not current M24 costs.
+
+See [the domain and IS 404 decision plan](DOMAIN_AND_IS404_PLAN.md) for the verified VPC conflict, available domain options, current registration price, migration order, and evidence needed before R12/R14 can be accepted.
 
 ## Observed account spending and budget alert
 
