@@ -6,6 +6,10 @@
 - Keep the Home intro copy verbatim on the cream canvas without containers, trim repetitive cards and alternating bands, and preserve the approved-data boundary (`GET /api/public/overview` and `/api/public/map`) plus the unavailable contact state (`USE_MOCK_API = true`) until persistence is connected.
 - Keep existing `work.education.*`, `work.water.*`, and `work.jobs.*` field IDs inside `publicContent.about` and preserve all shared CSS tokens and preview classes (`.src-band--sand`, `.src-pillars-grid`, `.src-card`, `.src-photo-replacement`) so Bryce's `/admin` Website Content editor and browser-stored previews continue working cleanly.
 
+## M11 staff access boundary preparation — December 1, 2026
+
+- Add a deny-by-default server-side role helper without opening admin or field routes. Only a future trusted session/MFA adapter may attach a verified staff principal. The [M11 contract](docs/STAFF_ACCESS_CONTRACT.md) proposes an initial admin/editor/viewer matrix and records unresolved field rights, staff schema, identity-provider and transport decisions. This is not a claim that login or MFA works.
+
 ## M16 browser preview version history — December 1, 2026
 
 - Record saved page edits, homepage post actions and restores as versions of the full browser preview. Let admins preview a historical version and confirm before restoring it. Keep the previous current version so a restore can be undone.

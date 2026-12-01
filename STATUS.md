@@ -4,6 +4,10 @@
 
 Consolidated the public site into three pages (`/`, `/about`, `/contact`) on `feature/simplify-public-site`, retiring `OurWorkPage.jsx` with a client-side `/our-work` → `/about` redirect that preserves `#education`, `#water-shelter`, and `#jobs`. Trimmed Home and About to remove redundant boxes, duplicate facts, the history timeline, and unused CSS while keeping the locked Home intro verbatim, the approved-data boundary (`/api/public/overview`, `/api/public/map`), and the unavailable contact gate (`USE_MOCK_API = true`). Updated `WebsiteContent.jsx`, `ContentPreview.jsx`, and `publicContent.test.js` minimally for Bryce's review so `/admin` Website Content editing and previews continue working with the three-page structure.
 
+## M11 access helper — December 1, 2026
+
+Prepared a server-side role guard and isolated negative tests for missing/forged identity, invalid sessions, MFA-incomplete principals and viewer/editor/admin permissions. Existing admin and field APIs stay closed. M11 is still open: Bryce and Jacob must agree staff schema and field rights; a real session/MFA adapter, route integration, audit evidence and end-to-end HTTPS are not implemented. This is a reusable boundary, not deployed staff authentication.
+
 ## M16 browser preview version history — December 1, 2026
 
 Website Content records saved page changes and homepage posts with scope, timestamp and preview role. Admins can review and restore earlier versions. Restores create new versions and consent withdrawals remove the affected content from retained versions. Existing preview data becomes the starting version once the first changed save is made. Bryce owns M16 with Lot reviewing. The history stays in the demo browser pending M11 and shared audited storage.
