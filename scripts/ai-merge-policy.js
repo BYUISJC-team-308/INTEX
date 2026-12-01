@@ -29,12 +29,15 @@ export function reviewGate(comments, sha) {
   return { state: 'success', reason: 'Codex completed this commit with no findings' };
 }
 
-export function ciGate(runs, sha, baseSha, number) {
-  const candidates = runs.filter((run) => run.event === 'pull_request'
-    && run.head_sha === sha && run.pull_requests?.some((pr) => pr.number === number));
-  candidates.sort((a, b) => b.run_number - a.run_number || b.run_attempt - a.run_attempt);
-  const latest = candidates[0];
-  if (!latest || latest.status !== 'completed' || latest.conclusion !== 'success') return false;
-  // Check the tested base too: a green run from before another PR merged is stale.
-  return latest.pull_requests.some((pr) => pr.number === number && pr.base?.sha === baseSha);
+export function ciGate(runs, sha, baseSha, number, statuses) {
+  const latest = statuses.filter((s) => s.context === 'Trusted PR CI'
+    && s.creator?.login === 'github-actions[bot]').sort((a, b) => b.id - a.id)[0];
+  if (!latest || latest.state !== 'success' || latest.description !== `base:${baseSha}`) return false;
+  const id = Number(latest.target_url?.match(/\/actions\/runs\/(\d+)$/)?.[1]);
+  // These runs are fetched from trusted-pr-check.yml, whose definition comes
+  // from main via pull_request_target, not the PR's editable workflow file.
+  const run = runs.find((r) => r.id === id);
+  return Boolean(run && run.event === 'pull_request_target' && run.head_sha === baseSha
+    && run.status === 'completed' && run.conclusion === 'success'
+    && run.pull_requests?.some((pr) => pr.number === number && pr.head?.sha === sha));
 }

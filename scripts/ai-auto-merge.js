@@ -30,9 +30,11 @@ export default async function run({ github, context, core }) {
 
     // Consult the known CI workflow, not an arbitrary check with a matching name.
     const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
-      ...repo, workflow_id: 'deploy.yml', event: 'pull_request', head_sha: pr.head.sha, per_page: 100 });
+      ...repo, workflow_id: 'trusted-pr-check.yml', event: 'pull_request_target', per_page: 100 });
+    const statuses = await github.paginate(github.rest.repos.listCommitStatusesForRef, {
+      ...repo, ref: pr.head.sha, per_page: 100 });
     const { data: main } = await github.rest.git.getRef({ ...repo, ref: 'heads/main' });
-    if (!ciGate(runs, pr.head.sha, main.object.sha, pr.number)) {
+    if (!ciGate(runs, pr.head.sha, main.object.sha, pr.number, statuses)) {
       core.info(`#${pr.number}: waiting for successful CI against current main`);
       continue;
     }

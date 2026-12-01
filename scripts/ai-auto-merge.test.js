@@ -17,6 +17,7 @@ function fixture({ findings = false, permission = 'write', ci = 'success', head 
     pulls: { list: 'prs', get: async () => ({ data: pr }),
       merge: async (args) => { calls.push(['merge', args]); return { data: { merged: true, sha: 'merged' } }; } },
     repos: { getCollaboratorPermissionLevel: async () => ({ data: { permission } }),
+      listCommitStatusesForRef: 'statuses',
       createCommitStatus: async (args) => { calls.push(['status', args.state]); } },
     issues: { listComments: 'comments', createComment: async (args) => { calls.push(['comment', args]); } },
     actions: { listWorkflowRuns: 'runs', createWorkflowDispatch: async (args) => { calls.push(['dispatch', args]); } },
@@ -24,9 +25,11 @@ function fixture({ findings = false, permission = 'write', ci = 'success', head 
   };
   return { calls, args: { context: { repo: { owner: 'team', repo: 'repo' } }, core: { info() {} },
     github: { rest, paginate: async (method) => ({ prs: [pr], comments: [summary], runs: [{
-      event: 'pull_request', head_sha: head, status: 'completed', conclusion: ci,
-      run_number: 1, run_attempt: 1, pull_requests: [{ number: 8, base: { sha: 'base' } }],
-    }] })[method] } } };
+      id: 123, event: 'pull_request_target', head_sha: 'base', status: 'completed', conclusion: ci,
+      pull_requests: [{ number: 8, head: { sha: head } }],
+    }], statuses: [{ id: 1, context: 'Trusted PR CI', creator: { login: 'github-actions[bot]' },
+      state: 'success', description: 'base:base', target_url: 'https://github.com/team/repo/actions/runs/123' }]
+    })[method] } } };
 }
 test('clean current AI and CI merge exact head and dispatch deployment', async () => {
   const { calls, args } = fixture();

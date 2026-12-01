@@ -24,14 +24,18 @@ test('forged identities, malformed summaries and stale clean results cannot pass
   assert.notEqual(reviewGate([summary(), { ...summary({ status: 'running' }), id: 2 }], sha).state, 'success');
 });
 test('CI must pass for this PR, head and current base; newest rerun wins', () => {
-  const run = { event: 'pull_request', head_sha: sha, run_number: 1, run_attempt: 1,
-    status: 'completed', conclusion: 'success', pull_requests: [{ number: 6, base: { sha: 'base' } }] };
-  assert.equal(ciGate([run], sha, 'base', 6), true);
-  assert.equal(ciGate([run], sha, 'new-base', 6), false);
-  assert.equal(ciGate([run], 'new-head', 'base', 6), false);
-  assert.equal(ciGate([run], sha, 'base', 7), false);
-  assert.equal(ciGate([{ ...run, event: 'workflow_dispatch' }], sha, 'base', 6), false);
-  assert.equal(ciGate([run, { ...run, run_attempt: 2, conclusion: 'failure' }], sha, 'base', 6), false);
+  const run = { id: 123, event: 'pull_request_target', head_sha: 'base',
+    status: 'completed', conclusion: 'success', pull_requests: [{ number: 6, head: { sha } }] };
+  const status = { id: 1, context: 'Trusted PR CI', creator: { login: 'github-actions[bot]' },
+    state: 'success', description: 'base:base', target_url: 'https://github.com/team/repo/actions/runs/123' };
+  assert.equal(ciGate([run], sha, 'base', 6, [status]), true);
+  assert.equal(ciGate([run], sha, 'new-base', 6, [status]), false);
+  assert.equal(ciGate([run], 'new-head', 'base', 6, [status]), false);
+  assert.equal(ciGate([run], sha, 'base', 7, [status]), false);
+  assert.equal(ciGate([{ ...run, event: 'pull_request' }], sha, 'base', 6, [status]), false);
+  assert.equal(ciGate([run], sha, 'base', 6, [status, { ...status, id: 2, state: 'failure' }]), false);
+  assert.equal(ciGate([run], sha, 'base', 6, [{ ...status, creator: { login: 'writer' } }]), false);
+  assert.equal(ciGate([{ ...run, conclusion: 'failure' }], sha, 'base', 6, [status]), false);
 });
 test('a late old-head summary does not hide the current-head review', () => {
   const lateOld = { ...summary({ commit_sha: 'older-head', has_any_findings: true }), id: 3 };
