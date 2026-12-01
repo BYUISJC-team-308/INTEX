@@ -1,5 +1,9 @@
 # Status
 
+## Public site incremental release — December 1, 2026
+
+Lot approved releasing Matthew's four-page public site foundation through PR #22. The first Codex review found that static impact figures bypassed the approved-results boundary, the mock contact form falsely reported submission, and search metadata used a placeholder host. The release branch now displays impact figures only after the public overview endpoint returns published results, presents the contact form as unavailable until persistence is connected, and uses the current class hostname in the sitemap. The merged M6 map shell appears on the home page with an empty public dataset pending approved entries. Real inquiries, approved metrics/map entries, final media/content, and organization-owned domain remain follow-up work. CI, fresh review, merge, and deployment are still to be verified for this head.
+
 ## M6 impact map shell — November 30, 2026
 
 Prepared an interactive Solomon Islands map and public API empty state on a feature branch. The map has no real SRCA markers or photos. A proposed approved-entry contract and negative fixture tests document the remaining handoffs. M6 remains incomplete until Bryce's M22 approval/consent flow and Jacob's field data are integrated, pending/rejected/withdrawn records are absent from the real API, and Matthew reviews the UI. No production change or Trello acceptance was made by this work.
@@ -67,3 +71,7 @@ After PR #6 merged, a new-version GitHub deployment exposed a further dependency
 Next: verify the deployed `/`, `/admin`, `/field`, and health endpoints. Build actual staff authentication with MFA and roles before opening staff or field APIs. Complete the normalized schema/ERD, approved-results query, offline draft/sync workflow, and feature work through separate reviewed PRs.
 
 Live AI-merge verification observed that the pull_request_target workflow run API reports the PR head SHA. Trusted CI evidence now names both the tested head and base in its immutable artifact instead of assuming run.head_sha identifies the base. Regression checks use the observed GitHub payload and reject evidence for a different base.
+
+## Public website foundation — December 1, 2026 (in progress on `feature/public-page-design`)
+
+Built the four-page public website front-end foundation for Solomon Rise & Care Association (`/`, `/about`, `/our-work`, `/contact`) inside `client/features/public/` with cream/navy/green/gold design tokens, View Transitions + one-time scroll reveals, inline SVG visuals, `PLACEHOLDERS.md`, and `docs/PUBLIC_SITE_README.md`. The static metrics were removed after review, and the contact page displays an unavailable state until PostgreSQL `POST /api/inquiries` persists messages. `GET /api/public/overview` remains empty pending approved reports, and `/api/admin/*` plus `/api/field/*` remain closed. PR #22 is under review for release.
