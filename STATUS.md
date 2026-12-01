@@ -1,5 +1,9 @@
 # Status
 
+## M15 admin preview release candidate — December 1, 2026
+
+The `feature/live-admin-preview` branch prepares the browser-only Website Content editor for the existing class site's `/admin` page. Use the preview role selector to submit as staff and publish as admin. Changes affect the local sample. Bryce owns M15 and Lot reviews. Production login and private data access remain an M11 handoff with Lot. Deployment verification is pending.
+
 ## Pull request flow simplification — December 1, 2026
 
 PR #23 merged at `32258c0` after Lot approved the exact protected change. It replaced the mandatory Codex review and custom merge gate with one PR `check` job and GitHub native auto-merge for eligible routine PRs. The overlapping trusted checks and repeated sandbox test/build run were removed. GitHub's `main` branch now requires only `check`, still requires the branch to be current, and still enforces protection for admins; no admin bypass was needed. Repository auto-merge is enabled, but must be opted into for each eligible PR after inspecting its diff. The [main-branch deployment run](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46700522515) passed both `check` and `deploy`; the HTTPS home page and `/api/health` returned 200. This status-only PR is a smoke test of the native auto-merge path. Selective Codex review remains available, and course teammate-review evidence remains separate.
