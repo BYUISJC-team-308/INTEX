@@ -10,8 +10,8 @@ export default function AdminPreview() {
     setRole(currentRole.current);
   }
 
-  return <>
-    <section className="section admin-preview-notice" aria-labelledby="admin-preview-title">
+  const previewControls = (
+    <section className="admin-preview-notice" aria-labelledby="admin-preview-title">
       <h2 id="admin-preview-title">Admin preview</h2>
       <p>Try the workflow with sample data. Changes are saved only in this browser. Use fictional text, photos, and consent records.</p>
       <label>Preview role
@@ -21,6 +21,8 @@ export default function AdminPreview() {
         </select>
       </label>
     </section>
-    <AdminApp role={role} refreshAccount={async () => ({ role: currentRole.current })} />
-  </>;
+  );
+
+  return <AdminApp role={role} previewControls={previewControls}
+    refreshAccount={async () => ({ role: currentRole.current })} />;
 }

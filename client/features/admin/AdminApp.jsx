@@ -89,7 +89,7 @@ function FieldReports() {
   </>;
 }
 
-export function AdminApp({ role, refreshAccount }) {
+export function AdminApp({ role, refreshAccount, previewControls }) {
   const [section, setSection] = useState(getSection);
 
   useEffect(() => {
@@ -104,7 +104,7 @@ export function AdminApp({ role, refreshAccount }) {
   return <section className="admin-home">
     <header className="admin-intro">
       <div><p className="admin-kicker">SRCA staff</p><h1>Admin workspace</h1></div>
-      <span className="admin-preview">Mock preview · Sample data</span>
+      {previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">
       {sections.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={section === id ? 'location' : undefined}>{label}</a>)}

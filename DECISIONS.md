@@ -1,5 +1,9 @@
 # Decisions
 
+## Admin styling — December 1, 2026
+
+- Use the public homepage's existing brand tokens and logo for the staff preview, including its font fallback stacks. Keep the workspace navigation and editing controls in the admin area.
+
 ## Browser-only admin release preview — December 1, 2026
 
 - Use the existing `/admin` sample page for hands-on evaluation of M15. An explicitly labeled role selector demonstrates the editor and admin workflows. Sample edits stay in the browser.
