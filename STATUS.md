@@ -1,5 +1,9 @@
 # Status
 
+## M25 security preparation — November 30, 2026
+
+Added a short threat model and a regression test that protected staff/field APIs reject multiple HTTP methods and a forged client role while authentication is absent. M25 remains open: actual MFA/roles, audit events on real edits/exports, and custom-domain HTTPS/redirect evidence still depend on M11, Bryce/Jacob integration and R14. The live board placed M11 in Product Backlog while M25 remained in Sprint Backlog when this work began. No protected route was opened and no production change was made.
+
 ## Shared instruction setup — November 30, 2026
 
 Prepared repository startup/source instructions, per-account access verification, and dated Lot workflow/dependency references. These documentation changes do not establish that teammates have loaded them or can reach external sources. Each teammate must update a clean checkout after merge, start a new task in this repository, and run the TEAM_START verification prompt. Live Trello member assignments observed November 30: R6/R7 Bryce, R8 Jacob; those descriptions still name Lot and need reconciliation. No Trello assignment was changed.
