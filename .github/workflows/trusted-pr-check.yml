@@ -77,7 +77,7 @@ jobs:
         run: printf '%s\n%s\n' "$TESTED_HEAD" "$TESTED_BASE" > "$RUNNER_TEMP/trusted-ci-proof.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: trusted-ci-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          name: trusted-ci-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
           path: ${{ runner.temp }}/trusted-ci-proof.txt
           retention-days: 7
       - uses: actions/github-script@v7
