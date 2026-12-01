@@ -1,5 +1,9 @@
 # Status
 
+## M25 audit event handoff — December 1, 2026
+
+Added a schema-independent audit event builder and tests for a minimal, bounded event shape. It rejects email-shaped identifiers and strips extra fields such as request bodies and tokens. This is preparation for Bryce's and Jacob's authenticated routes; no audit event is yet persisted or emitted from a real route. M25 remains in progress pending M11, durable audit storage, route-level edit/export/denial evidence, Bryce review and end-to-end HTTPS.
+
 ## S14 comparison proposal — December 1, 2026
 
 Prepared [the build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) for CRM, site management and transactional email, with vendor price links and a conditional PERN + SES recommendation. No account, service, DNS record or production setting was changed. The live card is assigned to Lot in Product Backlog with Bryce as reviewer. S14 remains open pending Bryce's workflow/schema review, SRCA's budget and domain ownership decisions, and a complete M24 cost range.

@@ -28,6 +28,8 @@ This is a proposed integration contract, pending the R6/R7 user-role model and R
 
 For each sensitive operation, record a durable audit event with timestamp, request/correlation ID, server-verified actor ID, action, target type and ID, outcome (allowed/denied), and source context. Do not store passwords, tokens, message bodies, beneficiary personal information or raw photos in audit events. Tie denied attempts to a verified actor when present, otherwise a safe anonymous identifier. Define retention and access before production use. Bryce's edit/export/review endpoints must provide the target and outcome; Jacob's field mutations use the same pattern. Audit failure behavior must be decided and tested before mutations open.
 
+`server/lib/audit-event.js` now builds a bounded, allowlisted-shape record for that handoff. Callers supply a server-generated request ID and a verified staff ID for allowed actions; anonymous denied attempts keep `actorId: null`. `surface` is `admin` or `field`, and `action` uses a stable token such as `crm.contacts.export`. The builder drops extra fields, rejects email-shaped IDs, and stores no request body or token. It does **not** verify the caller, write to PostgreSQL, define retention, or integrate with Bryce's and Jacob's endpoints. Before those endpoints open, agree the action names and target IDs, implement a durable append-only writer, test denied and successful paths, and decide whether a failed audit write blocks a sensitive mutation.
+
 ## Verification and remaining gates
 
 - Current automated tests prove the closed API boundary for GET, POST, PUT and DELETE, including a forged role header; these are foundation regression tests, not real login tests.
