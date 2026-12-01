@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import './impact-map.css';
 import { publicMarkersFromResponse } from './mapData.js';
 
-const SOLOMON_BOUNDS = [[-12.5, 155], [-5, 168.5]];
+const SOLOMON_BOUNDS = [[-12.5, 155], [-5, 171]];
 
 export function ImpactMap() {
   const [payload, setPayload] = useState(null);

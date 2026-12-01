@@ -52,6 +52,7 @@ test('map display filter rejects private or withdrawn fixtures', () => {
     photoUrl: approved.photoUrl,
   }]);
   assert.equal(publicMarkersFromResponse({ entries: [{ ...approved, photoConsentGranted: false }] })[0].photoUrl, null);
+  assert.equal(publicMarkersFromResponse({ entries: [{ ...approved, id: 'eastern-temotu', longitude: 169.9 }] }).length, 1);
 });
 
 test('staff and field API areas stay closed before authentication is integrated', async () => {

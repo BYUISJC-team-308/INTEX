@@ -12,7 +12,7 @@ export function publicMarkersFromResponse(payload) {
     && Number.isFinite(entry.latitude)
     && Number.isFinite(entry.longitude)
     && entry.latitude >= -12.5 && entry.latitude <= -5
-    && entry.longitude >= 155 && entry.longitude <= 168.5
+    && entry.longitude >= 155 && entry.longitude <= 171
   ).map((entry) => ({
     id: entry.id,
     title: entry.title,
