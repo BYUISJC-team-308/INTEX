@@ -47,7 +47,7 @@ function EditPhoto({ field, value, permission, change }) {
       <label>Person shown or photo owner<input value={permission.person} onChange={(e) => setPermission('person', e.target.value)} /></label>
       <label>{permission.isMinor ? 'Guardian who gave permission' : 'Who gave permission'}
         <input value={permission.giver} onChange={(e) => setPermission('giver', e.target.value)} /></label>
-      <label>Date permission was given<input type="date" value={permission.date} onChange={(e) => setPermission('date', e.target.value)} /></label>
+      <label>Date permission was given<input type="date" value={permission.date} onInput={(e) => setPermission('date', e.currentTarget.value)} /></label>
       <label className="editor-check"><input type="checkbox" checked={permission.isMinor}
         onChange={(e) => change(value, { ...permission, isMinor: e.target.checked, guardianConfirmed: false })} /> Includes a child</label>
       {permission.isMinor && <label className="editor-check"><input type="checkbox" checked={permission.guardianConfirmed}
@@ -95,7 +95,7 @@ export function WebsiteContent({ role, refreshAccount }) {
       for (const field of fields) {
         if (!Object.hasOwn(working, field.id)) continue;
         const value = working[field.id];
-        if (field.label.includes('heading') && !value.trim()) {
+        if (/heading|headline/i.test(field.label) && !value.trim()) {
           setNotice('Enter a heading so visitors can navigate this section.');
           return;
         }
