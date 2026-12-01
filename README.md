@@ -16,6 +16,8 @@ The three app areas were created in PR #4 and are on `main`. Matthew can build p
 
 For structural changes, run `npm run docs:sync` and commit [the generated project map](docs/PROJECT_MAP.md). Update [DECISIONS.md](DECISIONS.md) and [STATUS.md](STATUS.md) when architecture or deployment changes. The pull request check enforces both. See [AGENTS.md](AGENTS.md) for the full team rule.
 
+See [the team deployment guide](docs/DEPLOY.md) for the GitHub-to-AWS steps, live URLs, and where to check a failed run.
+
 ## Operations
 
 Production uses a private RDS instance and a managed master password secret. Elastic Beanstalk injects `DB_SECRET` and `DB_HOST` into a dedicated instance role; it can reach the database through a restricted security group. AWS account 272175291884 has a $15 monthly budget alert, which does not cap spending. The web and database resources incur charges while running.
