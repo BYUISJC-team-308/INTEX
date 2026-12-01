@@ -183,7 +183,8 @@ export function AdminApp() {
 
   useEffect(() => {
     function syncSection() {
-      setSection(getSection());
+      const hash = window.location.hash.slice(1);
+      if (sections.some(([id]) => id === hash)) setSection(hash);
     }
     window.addEventListener('hashchange', syncSection);
     return () => window.removeEventListener('hashchange', syncSection);
