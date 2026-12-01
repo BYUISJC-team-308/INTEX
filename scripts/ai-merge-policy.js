@@ -10,12 +10,18 @@ export function reviewGate(comments, sha) {
     && comment.body?.startsWith('<!-- codex-pull-request-review-summary -->'));
   summaries.sort((a, b) => b.id - a.id);
   if (!summaries.length) return { state: 'pending', reason: 'Awaiting Codex review' };
-  const match = summaries[0].body.match(/<!-- codex-review-state:v1 (\{[^\n]+\}) -->/);
-  if (!match) return { state: 'failure', reason: 'Unrecognized Codex result format' };
   let result;
-  try { result = JSON.parse(match[1]).code_review; }
-  catch { return { state: 'failure', reason: 'Invalid Codex review result' }; }
-  if (result?.commit_sha !== sha) return { state: 'pending', reason: 'Review is for a different commit' };
+  for (const summary of summaries) {
+    const match = summary.body.match(/<!-- codex-review-state:v1 (\{[^\n]+\}) -->/);
+    if (!match) return { state: 'failure', reason: 'Unrecognized Codex result format' };
+    let parsed;
+    try { parsed = JSON.parse(match[1]).code_review; }
+    catch { return { state: 'failure', reason: 'Invalid Codex review result' }; }
+    // Older-head reviews can finish later and get a newer comment ID. Select
+    // the newest result within this head, not the newest summary globally.
+    if (parsed?.commit_sha === sha) { result = parsed; break; }
+  }
+  if (!result) return { state: 'pending', reason: 'Review is for a different commit' };
   if (result.status !== 'completed') return { state: 'pending', reason: 'Codex has not completed successfully' };
   if (result.has_any_findings !== false || result.has_unresolved_findings !== false) {
     return { state: 'failure', reason: 'Codex findings require fixes and a fresh review' };

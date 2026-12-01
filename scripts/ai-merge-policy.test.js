@@ -33,3 +33,9 @@ test('CI must pass for this PR, head and current base; newest rerun wins', () =>
   assert.equal(ciGate([{ ...run, event: 'workflow_dispatch' }], sha, 'base', 6), false);
   assert.equal(ciGate([run, { ...run, run_attempt: 2, conclusion: 'failure' }], sha, 'base', 6), false);
 });
+test('a late old-head summary does not hide the current-head review', () => {
+  const lateOld = { ...summary({ commit_sha: 'older-head', has_any_findings: true }), id: 3 };
+  assert.equal(reviewGate([summary(), lateOld], sha).state, 'success');
+  const currentRunning = { ...summary({ status: 'running' }), id: 2 };
+  assert.notEqual(reviewGate([summary(), currentRunning, lateOld], sha).state, 'success');
+});
