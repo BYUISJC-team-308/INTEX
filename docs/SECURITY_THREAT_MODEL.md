@@ -1,6 +1,6 @@
 # Security boundary and threat model (M25 draft)
 
-Reviewed against the current repository and the November 30 M25 Trello card. This is a starting design and negative-test record, **not** evidence that staff sign-in, MFA, audit logging or HTTPS redirect are complete. Bryce should review it with the admin workflows; Jacob should use the same staff boundary for the field app.
+Reviewed against the current repository and the November 30 M25 Trello card. This is a starting design and negative-test record, **not** evidence that staff sign-in, MFA, audit logging or origin HTTPS are complete. The public class hostname and viewer redirect were verified separately on November 30. Bryce should review it with the admin workflows; Jacob should use the same staff boundary for the field app.
 
 ## Assets and trust boundaries
 
@@ -18,7 +18,7 @@ Reviewed against the current repository and the November 30 M25 Trello card. Thi
 | Unapproved/private data appears publicly | Public overview has an explicit empty response; no product-table query yet | Approved-only and consent/withdrawal query tests using real status transitions, including negative cases. |
 | Untraceable edits, exports or approvals | No real mutation/export endpoint or audit store exists yet | Bryce's M14/S5 and publishing/review actions pass actor, action, target and outcome to durable audit logging; test both success and denied attempts. |
 | Credential exposure | RDS master secret is managed by AWS; source code has no committed production secret | Verify least-privilege app DB user, secret access and rotation/incident procedure without logging secret values. |
-| Interception or wrong origin | Temporary EB URL is HTTP; CloudFront HTTPS exists without a custom domain or verified HTTP redirect | R14 valid custom certificate and HTTP-to-HTTPS redirect tested at the intended URL. Protect cookies and credentials only over HTTPS. |
+| Interception or wrong origin | `intex.3-08.is404.net` has a valid CloudFront viewer certificate and verified HTTP-to-HTTPS redirect, but CloudFront still contacts the Beanstalk origin over HTTP | Migrate to a compliant VPC and ALB, attach the regional certificate, enforce origin HTTPS, and verify the end-to-end path before staff credentials or sensitive data are used. Protect cookies and credentials only over HTTPS. |
 | Lost or duplicated field records | Field API is closed; no offline sync yet | Jacob tests durable local drafts, idempotent retry, conflicts, consent withdrawal and 10 photo reports after reconnection. |
 | Excessive public inquiry traffic | No live inquiry endpoint yet | S6 input validation, rate control, deduplication and safe error behavior on the actual endpoint. |
 
@@ -31,6 +31,6 @@ For each sensitive operation, record a durable audit event with timestamp, reque
 ## Verification and remaining gates
 
 - Current automated tests prove the closed API boundary for GET, POST, PUT and DELETE, including a forged role header; these are foundation regression tests, not real login tests.
-- M11 is currently in Product Backlog, so its real MFA/session/role integration is still needed for M25 acceptance. Agree the model with Bryce R6/R7 and Jacob R8 before choosing database-backed session details.
-- R14 is still needed for the required custom URL, certificate and redirect evidence. Lot owns the AWS account; no custom domain exists yet. Production changes require explicit approval.
+- M11 is currently in Sprint Backlog; its real MFA/session/role integration is still needed for M25 acceptance. Agree the model with Bryce R6/R7 and Jacob R8 before choosing database-backed session details.
+- The class custom URL, certificate and viewer redirect are verified, but R12's compliant VPC/ALB and origin HTTPS are still needed for the full IS 404 infrastructure path. The class domain is instructor-owned, not SRCA-owned. Production changes require explicit approval.
 - Finish tests on actual Bryce/Jacob routes and review this short model with Bryce before marking M25 complete. Record the specific PRs, test run, deployed URL, audit examples and reviewer in the card handoff.
