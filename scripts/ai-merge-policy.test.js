@@ -24,12 +24,13 @@ test('forged identities, malformed summaries and stale clean results cannot pass
   assert.notEqual(reviewGate([summary(), { ...summary({ status: 'running' }), id: 2 }], sha).state, 'success');
 });
 test('CI must pass for this PR, head and current base; newest rerun wins', () => {
-  const run = { id: 123, event: 'pull_request_target', head_sha: 'base',
+  const run = { id: 123, event: 'pull_request_target', head_sha: sha,
     status: 'completed', conclusion: 'success', pull_requests: [{ number: 6, head: { sha } }] };
   const status = { id: 1, context: 'Trusted PR CI', creator: { login: 'github-actions[bot]' },
     state: 'success', description: 'base:base', target_url: 'https://github.com/team/repo/actions/runs/123' };
-  const artifacts = [{ name: `trusted-ci-6-${sha}`, expired: false }];
+  const artifacts = [{ name: `trusted-ci-6-${sha}-base`, expired: false }];
   assert.equal(ciGate([run], sha, 'base', 6, [status], artifacts), true);
+  assert.equal(ciGate([run], sha, 'base', 6, [status], [{ name: `trusted-ci-6-${sha}-old-base`, expired: false }]), false);
   assert.equal(ciGate([run], sha, 'base', 6, [status], [{ name: 'trusted-ci-6-older-head', expired: false }]), false);
   assert.equal(ciGate([run], sha, 'new-base', 6, [status], artifacts), false);
   assert.equal(ciGate([run], 'new-head', 'base', 6, [status], artifacts), false);

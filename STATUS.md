@@ -2,7 +2,7 @@
 
 ## AI merge activation
 
-PR #8 merged after a clean native Codex review of `1f1f8c9ee4322c56be8f5bd0788cb25d694877ed` and passing GitHub CI. Paid review credits are enabled by Lot's authorization. The main-branch AI gate and trusted PR checks are installed. This documentation PR exercises the automatic review, trusted CI, merge and deployment-dispatch path; its creation alone does not establish that those steps succeeded. Workflow and build-toolchain changes remain excluded from routine automatic merging.
+PR #8 and the live-evidence correction in PR #17 merged after clean current-head Codex reviews and passing CI. Paid review credits are enabled by Lot's authorization. Trusted PR CI passed during live verification. The Actions bot's review mention did not start Codex; agents must request a missing current-head review through their user-authenticated GitHub connection. This documentation PR tests automatic merging and deployment dispatch after that review. Its creation alone does not establish those final steps succeeded.
 
 ## AI merge setup — November 30, 2026
 
@@ -25,3 +25,5 @@ PR #5 is merged. Its GitHub Actions deployment initially exposed missing permiss
 After PR #6 merged, a new-version GitHub deployment exposed a further dependency in Elastic Beanstalk's downstream operations. Associating the existing `intex-eb-service-role` as the environment operations role resolved it. The [main-branch GitHub run](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46557501141) then deployed commit `2c6fcab10f24756b8fab23a16cba3a8fe8249180` without an admin starting the release. AWS reported Ready/Green; `/`, `/admin`, `/field`, `/api/health`, and `/api/public/overview` returned HTTP 200, while `/api/admin/reports` returned the intended HTTP 503. This is the first verified fresh-version release through the shared GitHub workflow. Check the latest run for the current state.
 
 Next: verify the deployed `/`, `/admin`, `/field`, and health endpoints. Build actual staff authentication with MFA and roles before opening staff or field APIs. Complete the normalized schema/ERD, approved-results query, offline draft/sync workflow, and feature work through separate reviewed PRs.
+
+Live AI-merge verification observed that the pull_request_target workflow run API reports the PR head SHA. Trusted CI evidence now names both the tested head and base in its immutable artifact instead of assuming run.head_sha identifies the base. Regression checks use the observed GitHub payload and reject evidence for a different base.
