@@ -1,4 +1,4 @@
-# INTeX Team 308
+# INTEX Team 308
 
 PERN foundation for the Solomon Rise & Care Association project. The released INTEX brief is the product source of truth. The three application areas share one React build and one Express deployment.
 
