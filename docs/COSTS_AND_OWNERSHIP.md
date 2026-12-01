@@ -1,0 +1,35 @@
+# M24 — service costs and ownership inventory
+
+Checked November 30, 2026 (America/Denver). This is a working inventory for [M24](https://trello.com/c/2saDXAZB), not a client-approved operating budget or proof that SRCA owns the services. The [official brief](https://intex.schuetzler.net/projects/intex-f26) asks for each paid service and monthly cost, a comparison with a budget set by SRCA, and SRCA ownership of accounts and domains. Lot confirmed on November 30 that SRCA has **not set a monthly budget**, he owns the AWS account, and there is **no custom domain yet**.
+
+## Current AWS resources
+
+The following was read from AWS account `272175291884`, region `us-west-2`, on November 30. It describes what exists; it does not allocate the bill to INTEX.
+
+| INTEX service | Observed configuration | Monthly cost driver to estimate |
+| --- | --- | --- |
+| Elastic Beanstalk / EC2 | `intex-production`, Ready/Green; one running `t3.micro` with a public IPv4 address | EC2 instance hours and public IPv4 hours. [Beanstalk has no additional service charge](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html#Welcome.Pricing). |
+| EBS | One 8 GB `gp3` volume attached to the INTEX instance | Provisioned GB-month and any chargeable extras. |
+| RDS PostgreSQL | `intex-postgres`, private, Single-AZ `db.t4g.micro`, 20 GB allocated storage, one-day backup retention | DB instance hours, storage, backup storage beyond the included allowance, and data transfer as applicable. |
+| Secrets Manager | RDS-managed master secret referenced by `intex-postgres` | Secret storage and API calls as applicable. Do not copy the secret value into the repo. |
+| S3 | Shared Elastic Beanstalk bucket `elasticbeanstalk-us-west-2-272175291884` | INTEX artifact storage and requests; the bucket also holds other application artifacts. |
+| CloudFront | Enabled distribution `E36N4NED0GV3EY`, currently pointing to the INTEX Beanstalk URL; no custom alias | Requests and data transfer. This is a temporary HTTPS entry point, not the required custom DNS/redirect solution. |
+| VPC networking | INTEX instance and RDS are in `vpc-0d3f48405cae3e078`; one S3 gateway endpoint; no NAT gateway was found | Public IPv4 and any chargeable networking usage. Reconcile the account's VPC billing line before assigning it to INTEX. |
+
+No INTEX load balancer, Route 53 hosted zone, INTEX ACM certificate (checked in `us-west-2` and `us-east-1`), or SES sender identity was found. The only load balancer in this region belongs to the separate `cougarcalc-lab7-lot-env`. That lab also has its own running EC2 instance, EBS volume, Aurora database, and secrets. Keep its charges out of an INTEX estimate. The official IS 404 brief still requires a multi-AZ load-balanced Beanstalk environment, custom DNS, and HTTPS with redirect; these are open infrastructure tasks, not current M24 costs.
+
+## Observed account spending and budget alert
+
+Cost Explorer reported **$25.9924** in *estimated November 2026 account-wide gross unblended charges*, with credits and refunds excluded. These are not INTEX-only charges. Rounded service lines were: Elastic Load Balancing $6.98, VPC $5.96, EC2 compute $5.91, RDS $5.71, Secrets Manager $0.94, EC2 other $0.50, and S3 under $0.01. Line rounding may differ from the unrounded total. CloudFront had no positive line in that query; this does not establish a zero future cost.
+
+The account's `aws-course-cost-budget` is a **$15 monthly alert**, not a spending cap or an SRCA-approved budget. AWS Budgets reported $25.305 actual spend and $26.482 forecast when last updated November 30; Budgets and Cost Explorer update at different times and are not directly reconciled here. The account also runs CougarCalc, so neither the budget's actual spend nor Cost Explorer's total is a valid INTEX monthly estimate on its own.
+
+## Ownership and decisions still needed
+
+- **SRCA budget:** obtain the client's actual monthly limit before claiming the solution fits it. Do not substitute the $15 course-account alert.
+- **Account transfer:** Lot currently owns AWS account `272175291884`. Agree whether SRCA will receive its own AWS account or a documented transfer/handoff before claiming client ownership. Avoid sharing Lot's personal credentials.
+- **Domain and email:** no custom domain exists yet. Record registrar, DNS, certificate, and sender ownership after the team chooses and verifies them; C10/S7 delivery remains pending.
+- **New services:** Bryce, Jacob, and Matthew should identify any paid services they introduce. Add their monthly rates, usage assumptions, free-tier/credit treatment, and account owner here before provider commitments.
+- **INTEX estimate:** price the final topology separately from CougarCalc, including the required load balancer, HTTPS/custom domain, database, backups, storage, monitoring, email, and any chosen AI provider. Present a range with assumptions, then compare it with SRCA's confirmed budget.
+
+Evidence: AWS Elastic Beanstalk, EC2, RDS, Secrets Manager, S3, CloudFront, Route 53, ACM, SES, and Cost Explorer readback on November 30; [official brief](https://intex.schuetzler.net/projects/intex-f26); Lot's budget and ownership clarification in the project chat. Recheck live AWS and pricing before the IS 404 handoff PDF.
