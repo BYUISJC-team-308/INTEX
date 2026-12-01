@@ -4,17 +4,17 @@
 
 `https://intex.3-08.is404.net` now serves the public, admin, and field shells through the existing CloudFront distribution. The group DNS CNAME points to CloudFront; the exact-hostname ACM certificate in `us-east-1` is issued and attached. Public tests returned HTTP 301 to the same HTTPS host/path/query, successful certificate verification, and HTTPS 200 for `/`, `/admin`, `/field`, `/api/health`, and `/api/db-health`. The GitHub deploy workflow still targets `intex-production` Beanstalk. CloudFront reaches that origin over HTTP, and the environment remains single-instance in the excluded `10.10.0.0/16` VPC. R12 and the full R14 course handoff remain open pending the compliant VPC, two-AZ ALB, origin HTTPS/redirect, and evidence. Instructor permission for INTEX use of the class namespace remains to confirm; SRCA does not own the class domain.
 
-## Class DNS and certificate preflight — November 30, 2026
-
-Created `intex.3-08.is404.net` in the instructor's IS 404 DNS portal as a CNAME to the current `intex-production` Beanstalk hostname. Public DNS returned the expected application and ACM validation CNAMEs; the custom HTTP `/api/health` endpoint returned 200. ACM issued a non-exportable public certificate in `us-west-2` for the exact hostname. HTTPS is **not** live yet because the current INTEX environment has no load balancer or 443 listener. The VPC and multi-AZ migration in [the domain plan](docs/DOMAIN_AND_IS404_PLAN.md) remains necessary. The class hostname is instructor-owned, not an SRCA handoff domain, and instructor approval for INTEX use should be confirmed. R12/R14 remain open.
-
 ## R12/R14 domain preflight — November 30, 2026
 
 Read-only AWS inspection found the INTEX environment and RDS in VPC `10.10.0.0/16`, exactly the CIDR excluded by IS 404, and confirmed the INTEX environment is single-instance without its own load balancer. Added a domain decision and compliant-VPC migration plan to the M24 inventory PR. No domain was purchased, AWS resource changed, or R12/R14 card marked complete. The $16/year `.org` quote and candidate availability are point-in-time Route 53 checks.
 
 ## M24 cost and ownership inventory — November 30, 2026
 
-Drafted [the evidenced service inventory](docs/COSTS_AND_OWNERSHIP.md) for Bryce's review. Lot confirmed he owns the AWS account, SRCA has not set a monthly budget, and no custom domain exists. November Cost Explorer charges are account-wide and include a separate CougarCalc lab, so an INTEX-only monthly estimate and client-budget comparison remain open. The live Trello board now has 18 work cards in Sprint Backlog and 52 work cards in Product Backlog, plus a sprint-goal card and two planning cards; the seven-card count in Lot's dated workflow is a historical snapshot. M24 remains in Sprint Backlog and is not accepted.
+Drafted [the evidenced service inventory](docs/COSTS_AND_OWNERSHIP.md) for Bryce's review. Lot confirmed he owns the AWS account, SRCA has not set a monthly budget, and SRCA has no domain it owns. The class hostname is live for the website. November Cost Explorer charges are account-wide and include a separate CougarCalc lab, so an INTEX-only monthly estimate and client-budget comparison remain open. The live Trello board now has 18 work cards in Sprint Backlog and 52 work cards in Product Backlog, plus a sprint-goal card and two planning cards; the seven-card count in Lot's dated workflow is a historical snapshot. M24 remains in Sprint Backlog and is not accepted.
+
+## AI merge setup — November 30, 2026
+
+Lot authorized replacing routine teammate approval with AI review plus passing CI and automatic merge/deployment. Prepared the guarded merge workflow, policy tests and docs/AI_REVIEW.md. Trust, deployment and build-toolchain changes are excluded from routine automatic merging and require separate Lot approval. Codex's authenticated summary on PR #6 completed with no findings for `f3285c8`; PR #6 was then merged using that result and its successful CI. This does not establish final branch-settings or live automation verification; record those observations after setup.
 
 ## Shared instruction setup — November 30, 2026
 
@@ -33,3 +33,5 @@ PR #5 is merged. Its GitHub Actions deployment initially exposed missing permiss
 After PR #6 merged, a new-version GitHub deployment exposed a further dependency in Elastic Beanstalk's downstream operations. Associating the existing `intex-eb-service-role` as the environment operations role resolved it. The [main-branch GitHub run](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46557501141) then deployed commit `2c6fcab10f24756b8fab23a16cba3a8fe8249180` without an admin starting the release. AWS reported Ready/Green; `/`, `/admin`, `/field`, `/api/health`, and `/api/public/overview` returned HTTP 200, while `/api/admin/reports` returned the intended HTTP 503. This is the first verified fresh-version release through the shared GitHub workflow. Check the latest run for the current state.
 
 Next: verify the deployed `/`, `/admin`, `/field`, and health endpoints. Build actual staff authentication with MFA and roles before opening staff or field APIs. Complete the normalized schema/ERD, approved-results query, offline draft/sync workflow, and feature work through separate reviewed PRs.
+
+Live AI-merge verification observed that the pull_request_target workflow run API reports the PR head SHA. Trusted CI evidence now names both the tested head and base in its immutable artifact instead of assuming run.head_sha identifies the base. Regression checks use the observed GitHub payload and reject evidence for a different base.

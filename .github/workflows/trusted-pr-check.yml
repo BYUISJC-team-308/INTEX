@@ -1,0 +1,95 @@
+name: Trusted PR checks
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify the exact tested head and base
+        env:
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE"
+          test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD"
+          test -z "$(find client -type l -print -quit)"
+      - run: npm ci --ignore-scripts
+      - name: Install the trusted main build toolchain without lifecycle scripts
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/trusted-build"
+          git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/trusted-build"
+          npm ci --ignore-scripts --prefix "$RUNNER_TEMP/trusted-build"
+      - name: Run checks defined by trusted main
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE_SHA:scripts/sync-project-map.js" > scripts/__trusted-map-check.mjs
+          git show "$BASE_SHA:scripts/check-change-docs.js" > scripts/__trusted-policy-check.mjs
+          node scripts/__trusted-map-check.mjs --check
+          node scripts/__trusted-policy-check.mjs
+      - name: Test and build immutable sources without credentials or network
+        run: |
+          cat > "$RUNNER_TEMP/trusted-build/ci-vite.config.mjs" <<'EOF'
+          import base from './client/vite.config.js';
+          export default async (env) => {
+            const config = typeof base === 'function' ? await base(env) : await base;
+            return { ...config, root: '/workspace/client', css: { ...config.css, postcss: { plugins: [] } } };
+          };
+          EOF
+          run_sandbox() {
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+              --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" \
+              --mount "type=bind,src=$RUNNER_TEMP/trusted-build,dst=/tools,readonly" \
+              --tmpfs /tmp:rw,nosuid,nodev,size=512m \
+              --tmpfs /build-output:rw,nosuid,nodev,size=512m \
+              --workdir /workspace node:22-bookworm-slim sh -ec "$1"
+          }
+          run_sandbox 'node --test'
+          run_sandbox 'node /tools/node_modules/vite/bin/vite.js build /workspace/client --configLoader runner --config /tools/ci-vite.config.mjs --outDir /build-output --emptyOutDir'
+  report:
+    # This job never checks out or executes PR code and has its own token.
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Record the immutable tested-head proof
+        env:
+          TESTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          TESTED_BASE: ${{ github.event.pull_request.base.sha }}
+        run: printf '%s\n%s\n' "$TESTED_HEAD" "$TESTED_BASE" > "$RUNNER_TEMP/trusted-ci-proof.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trusted-ci-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.event.pull_request.base.sha }}
+          path: ${{ runner.temp }}/trusted-ci-proof.txt
+          retention-days: 7
+      - uses: actions/github-script@v7
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+        with:
+          script: |
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: context.payload.pull_request.head.sha,
+              context: 'Trusted PR CI',
+              state: process.env.TEST_RESULT === 'success' ? 'success' : 'failure',
+              description: `base:${context.payload.pull_request.base.sha}`,
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            });
