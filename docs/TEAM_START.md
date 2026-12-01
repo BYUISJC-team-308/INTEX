@@ -51,4 +51,4 @@ Source/access/scope uncertainty:
 Next exact action:
 ```
 
-Preserve current assignments and another person's changes. Use reviewed feature PRs. Capture course evidence at required times, retain AI-use notes, and obtain explicit approval for production/IAM/billable changes. A PR is not a production deployment or Product Owner acceptance.
+Preserve current assignments and another person's changes. Use AI-reviewed feature PRs and the automatic gate in [AI_REVIEW](AI_REVIEW.md). Capture course evidence at required times, retain AI-use notes, Routine merges/deployments follow the authorized AI gate; obtain explicit approval for IAM/billable changes. A PR is not a production deployment or Product Owner acceptance.
