@@ -1,5 +1,9 @@
 # Status
 
+## S7 notification preparation — November 30, 2026
+
+Prepared two safe message templates and stable logical delivery keys, verified only with a mock transport. S7 remains open: no mail was sent, and there is no persisted inquiry trigger, assigned-staff destination, durable outbox/provider, authenticated domain, or failure/retry integration test. User owns AWS; no custom domain exists yet. No production or Trello state changed by this branch.
+
 ## Shared instruction setup — November 30, 2026
 
 Prepared repository startup/source instructions, per-account access verification, and dated Lot workflow/dependency references. These documentation changes do not establish that teammates have loaded them or can reach external sources. Each teammate must update a clean checkout after merge, start a new task in this repository, and run the TEAM_START verification prompt. Live Trello member assignments observed November 30: R6/R7 Bryce, R8 Jacob; those descriptions still name Lot and need reconciliation. No Trello assignment was changed.

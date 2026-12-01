@@ -1,5 +1,10 @@
 # Decisions
 
+## S7 notification preparation — November 30, 2026
+
+- Prepare deterministic acknowledgment and assigned-staff alert templates with no private inquiry details. Do not connect transport before inquiry persistence, assignment, durable delivery status and authenticated domain sender are in place.
+- Message keys identify intended notifications but do not claim exactly-once provider delivery. Retain the inquiry when mail fails and verify retries through a durable outbox/provider contract.
+
 ## Shared agent guidance — November 30, 2026
 
 - Repository AGENTS.md is the team's durable agent entry point, with docs/TEAM_START.md for startup/access verification and docs/SOURCE_INDEX.md for authoritative source routing. External permissions remain specific to each teammate/session.
