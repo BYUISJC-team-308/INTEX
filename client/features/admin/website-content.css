@@ -1,8 +1,7 @@
 .site-editor {
-  --editor-paper: #fff;
-  --editor-line: #d9e5dd;
-  --editor-green: #235f4f;
-  --editor-muted: #455d53;
+  --editor-paper: var(--color-surface);
+  --editor-line: var(--color-border);
+  --editor-muted: var(--color-text-muted);
 }
 .site-editor :is(button, select, input[type="file"]) { min-height: 2.75rem; }
 .site-editor button:disabled { cursor: default; opacity: .58; }
@@ -10,11 +9,11 @@
 .editor-toolbar {
   padding: .75rem;
   border: 1px solid var(--editor-line);
-  border-radius: .8rem;
+  border-radius: var(--radius-md);
   background: var(--editor-paper);
 }
 .editor-nav { gap: .5rem; }
-.site-editor button[aria-pressed="true"] { background: #e5f2e8; border-color: #8eb49e; color: #174c3f; }
+.site-editor button[aria-pressed="true"] { background: var(--color-surface-2); border-color: var(--color-navy); color: var(--color-navy); }
 .editor-toolbar p, .editor-viewbar p {
   margin: .65rem 0 0;
   color: var(--editor-muted);
@@ -28,11 +27,11 @@
   flex-wrap: wrap;
 }
 .editor-viewbar { margin: 1.55rem 0 .85rem; }
-.editor-viewbar h3 { margin: 0; font-size: 1.55rem; letter-spacing: -.03em; }
+.editor-viewbar h3 { margin: 0; font-size: 1.55rem; }
 .editor-preview-bar, .editor-confirm { margin-bottom: 1rem; }
 .editor-block {
   min-width: 0;
-  border-radius: .95rem;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--editor-line);
   background: var(--editor-paper);
   overflow: hidden;
@@ -45,33 +44,32 @@
 .editor-state {
   padding: .25rem .6rem;
   border-radius: 1rem;
-  background: #e9f4ec;
-  color: #245747;
+  background: #e6f0e6;
+  color: var(--color-green-700);
   font-size: .85rem;
   font-weight: 750;
 }
-.editor-state-draft { color: #674710; background: #fff1d8; }
+.editor-state-draft { color: var(--color-navy); background: var(--color-surface-2); }
 .editor-page { display: grid; gap: 1rem; }
 .editor-page-preview {
   gap: .8rem;
   overflow: hidden;
   padding: clamp(.55rem, 2vw, 1.4rem);
   border: 1px solid var(--editor-line);
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   background: var(--editor-paper);
 }
 .editor-section { display: grid; gap: 1.1rem; padding: clamp(1rem, 3vw, 2rem); min-width: 0; }
 .editor-section-hero {
   align-items: center;
-  background: #e5efdf;
-  border-radius: .65rem;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
 }
 .editor-section-hero.editor-with-photos { grid-template-columns: 1fr minmax(0, 1.12fr); }
-.editor-section-hero .editor-copy h4 {
-  letter-spacing: -.052em;
+.admin-home .editor-section-hero .editor-copy h4 {
   max-width: 17ch;
-  font-size: clamp(2rem, 5.4vw, 3.65rem);
-  line-height: 1.05;
+  font-size: clamp(2.1rem, 4.6vw, 3.45rem);
+  line-height: 1.12;
 }
 .editor-copy h4 { margin: 0; font-size: clamp(1.3rem, 3vw, 1.8rem); line-height: 1.2; }
 .editor-copy :is(p, h4, dd) { overflow-wrap: anywhere; }
@@ -79,7 +77,7 @@
 .site-editor .editor-link { margin-top: 1rem; }
 .editor-gallery { display: grid; min-width: 0; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 .editor-gallery figure { margin: 0; min-width: 0; }
-.editor-gallery img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: .5rem; background: #cedbd2; }
+.editor-gallery img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-surface-2); }
 .editor-gallery figcaption { margin-top: .35rem; font-size: .75rem; color: var(--editor-muted); }
 .site-editor .editor-withdraw-photo { margin-top: .4rem; }
 .editor-stories { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
@@ -108,7 +106,7 @@
   border: 1px solid var(--editor-line);
   border-radius: .5rem;
 }
-.site-editor :is(.editor-permissions, .editor-photos) { background: #f6faf6; }
+.site-editor :is(.editor-permissions, .editor-photos) { background: var(--color-bg); }
 .site-editor legend { padding: 0 .3rem; font-weight: 750; }
 .site-editor fieldset > button { justify-self: start; }
 .editor-photo-edit img { width: min(100%, 15rem); max-height: 9rem; object-fit: contain; object-position: left; }

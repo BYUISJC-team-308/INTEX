@@ -21,11 +21,13 @@ export function App() {
     return <PublicApp />;
   }
 
-  return <div className="app-shell">
+  return <div className={area === 'admin' ? 'app-shell app-shell--admin' : 'app-shell'}>
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="site-header">
-      <a className="wordmark" href="/" aria-label="Solomon Rise and Care Association home">
-        <span className="wordmark-mark" aria-hidden="true">SR</span><span>Solomon Rise &amp; Care Association</span>
+      <a className={area === 'admin' ? 'src-brand' : 'wordmark'} href="/" aria-label="Solomon Rise and Care Association home">
+        {area === 'admin'
+          ? <img className="src-brand__logo" src="/assets/brand/logo.svg" alt="Solomon Rise &amp; Care Association" width="216" height="46" />
+          : <><span className="wordmark-mark" aria-hidden="true">SR</span><span>Solomon Rise &amp; Care Association</span></>}
       </a>
       <nav aria-label="Application areas">{areas.map(({ href, label, area: itemArea }) =>
         <a key={href} href={href} aria-current={area === itemArea ? 'page' : undefined}>{label}</a>)}</nav>

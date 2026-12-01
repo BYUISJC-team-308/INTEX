@@ -2,7 +2,9 @@
 
 ## M15 admin preview release candidate — December 1, 2026
 
-The `feature/live-admin-preview` branch prepares the browser-only Website Content editor for the existing class site's `/admin` page. Use the preview role selector to submit as staff and publish as admin. Changes affect the local sample. Bryce owns M15 and Lot reviews. Production login and private data access remain an M11 handoff with Lot. Deployment verification is pending.
+The browser-only Website Content editor is live on the class site's `/admin` page from PR #25 and deployment run 46701467333. Use the preview role selector to submit as staff and publish as admin in the same browser. Bryce owns M15 and Lot reviews. Production login and private data access remain an M11 handoff with Lot.
+
+The `feature/admin-brand-refresh` branch gives that preview the public homepage's cream and navy palette, shared heading and body fonts, logo, card styles, and green accents. It groups the preview instructions and role selector beside the workspace heading.
 
 ## Pull request flow simplification — December 1, 2026
 
