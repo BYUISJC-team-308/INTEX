@@ -1,5 +1,9 @@
 # Status
 
+## Custom HTTPS live — November 30, 2026
+
+`https://intex.3-08.is404.net` now serves the public, admin, and field shells through the existing CloudFront distribution. The group DNS CNAME points to CloudFront; the exact-hostname ACM certificate in `us-east-1` is issued and attached. Public tests returned HTTP 301 to the same HTTPS host/path/query, successful certificate verification, and HTTPS 200 for `/`, `/admin`, `/field`, `/api/health`, and `/api/db-health`. The GitHub deploy workflow still targets `intex-production` Beanstalk. CloudFront reaches that origin over HTTP, and the environment remains single-instance in the excluded `10.10.0.0/16` VPC. R12 and the full R14 course handoff remain open pending the compliant VPC, two-AZ ALB, origin HTTPS/redirect, and evidence. Instructor permission for INTEX use of the class namespace remains to confirm; SRCA does not own the class domain.
+
 ## Class DNS and certificate preflight — November 30, 2026
 
 Created `intex.3-08.is404.net` in the instructor's IS 404 DNS portal as a CNAME to the current `intex-production` Beanstalk hostname. Public DNS returned the expected application and ACM validation CNAMEs; the custom HTTP `/api/health` endpoint returned 200. ACM issued a non-exportable public certificate in `us-west-2` for the exact hostname. HTTPS is **not** live yet because the current INTEX environment has no load balancer or 443 listener. The VPC and multi-AZ migration in [the domain plan](docs/DOMAIN_AND_IS404_PLAN.md) remains necessary. The class hostname is instructor-owned, not an SRCA handoff domain, and instructor approval for INTEX use should be confirmed. R12/R14 remain open.
