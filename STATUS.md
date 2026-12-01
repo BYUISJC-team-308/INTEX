@@ -1,5 +1,9 @@
 # Status
 
+## S7 notification preparation — November 30, 2026
+
+Prepared two safe message templates and stable logical delivery keys, verified only with a mock transport. S7 remains open: no mail was sent, and there is no persisted inquiry trigger, assigned-staff destination, durable outbox/provider, authenticated email sender domain, or failure/retry integration test. Lot owns AWS; the class website hostname is live, but SRCA has no domain it owns for sending mail. No production or Trello state changed by this branch.
+
 ## S6 inquiry protection preparation — November 30, 2026
 
 Prepared normalization, retry identity and sliding-window decision helpers with tests. S6 remains incomplete: no live inquiry endpoint, PostgreSQL uniqueness/transaction, or shared-store rate enforcement exists yet. Matthew M12 and Bryce M13/M14 must agree the request/persistence contract and provide real integration evidence. No production or Trello state was changed by this branch.
@@ -9,6 +13,7 @@ Prepared normalization, retry identity and sliding-window decision helpers with 
 Bryce's admin prototype covers M15 and provides previews for R11 and M22. The local `feature/admin-home-mock` branch adds the Overview, Field Reports, Website Content, and CRM tabs at `/admin`. It uses fictitious records and browser-local post edits. CRM shows an empty state.
 
 The project map, production build, and three foundation tests passed. In a browser, the tabs and sample details opened, and post creation, editing, deletion, and persistence after reload were verified. The mock does not complete the linked cards. Connecting real reports and publishing requires Lot's staff-authentication and backend work and Jacob's field-report integration.
+
 
 ## M25 security preparation — November 30, 2026
 
