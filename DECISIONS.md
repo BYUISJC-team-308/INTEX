@@ -1,5 +1,16 @@
 # Decisions
 
+## Public site release boundary — December 1, 2026
+
+- Release the public page foundation incrementally while keeping unapproved impact figures off every public page. `/api/public/overview` must explicitly report published, approved results before the UI displays numbers; otherwise show an unavailable state.
+- Keep the contact page visible but disable submission while `/api/inquiries` has no persistent backend. Do not acknowledge a mock submission as received.
+- Use the current class hostname for the sitemap. Omit a single static canonical URL because the site has multiple routes; revisit route-specific canonical tags when the final domain is established.
+
+## S6 inquiry identity preparation — November 30, 2026
+
+- Prepare contact email normalization and separate retry-key validation before the M12 form and M13/M14 database contract are finalized. Preserve one contact to many inquiries; a retry key applies to one submission only. Do not fold provider-specific aliases.
+- A rate decision helper is only preparation. Production enforcement requires an atomic shared store across load-balanced instances and a reviewed HTTP contract. No live inquiry endpoint or persistence is opened by this branch.
+
 ## Interim class HTTPS route — November 30, 2026
 
 - Use the instructor's `intex.3-08.is404.net` namespace for the course demo, subject to confirming instructor permission for INTEX use. Keep SRCA-owned domain and sender identity as separate handoff decisions.

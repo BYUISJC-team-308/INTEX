@@ -4,9 +4,8 @@
  * changing only this file rather than hunting across page components.
  */
 
-// DB-HOOK: Swap METRICS_ENDPOINT to '/api/metrics/headline' (or '/api/public/overview')
-// once approved field-report aggregation is connected to PostgreSQL.
-export const METRICS_ENDPOINT = '/data/metrics.json';
+// The public endpoint must return only approved, consent-appropriate results.
+export const METRICS_ENDPOINT = '/api/public/overview';
 
 // DB-HOOK: Real inquiry submissions will POST snake_case JSON to the Express/PostgreSQL
 // inquiries route (see docs/INQUIRY_PROTECTION_CONTRACT.md when merged).

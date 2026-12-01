@@ -123,12 +123,7 @@ export function ContactPage({ onNavigate }) {
   const showOtherCountry = values.country_state === 'Other country';
 
   useEffect(() => {
-    if (USE_MOCK_API) {
-      // Per brief Section 6.4: keep mock-mode notice in console only, never in user-facing UI.
-      console.info(
-        'SR&C Contact Form: USE_MOCK_API is enabled. Submissions simulate a response without writing to PostgreSQL.'
-      );
-    }
+    // Keep this page visible while the real inquiry API is being connected.
   }, []);
 
   const validateAll = (currentValues) => {
@@ -265,13 +260,7 @@ export function ContactPage({ onNavigate }) {
     setSubmitting(true);
     try {
       if (USE_MOCK_API) {
-        // DB-HOOK: Replace mock branch by setting USE_MOCK_API = false in config.js
-        // once POST /api/inquiries is connected to PostgreSQL.
-        await new Promise((resolve) => window.setTimeout(resolve, 720));
-        if (initialRef.current.simulateError) {
-          throw new Error('Simulated network failure');
-        }
-        console.info('SR&C Contact Form (mock payload):', payload);
+        throw new Error('Inquiry submission is not connected.');
       } else {
         // DB-HOOK: Real Express/PostgreSQL inquiry submission endpoint.
         const response = await fetch(API_ENDPOINT, {
@@ -314,36 +303,25 @@ export function ContactPage({ onNavigate }) {
             <p className="src-eyebrow">Contact</p>
             <h1 id="contact-heading">Start a conversation with our team</h1>
             <p className="src-lead">
-              We read every message, and a real person from our team will reply.
+              We welcome questions about our work in the Solomon Islands.
             </p>
             <div className="src-prose">
               <p>
-                Whether you want to ask questions about our work in Honiara, talk about a school or
-                organizational project, or just learn more, you&apos;re welcome to write to us here.
-              </p>
-              <p className="src-muted src-small">
-                Expected response window: <strong>[RESPONSE_TIME_PLACEHOLDER]</strong>
+                Whether you want to ask about our work in Honiara, talk about a school or
+                organizational project, or learn more, please return when online inquiries are available.
               </p>
             </div>
 
-            {/* DB-HOOK: Populate named contact card from team/staff contact settings table later. */}
-            <aside className="placeholder" style={{ marginTop: 'var(--space-4)' }} aria-label="Named team contact">
-              <span className="placeholder__label">Named contact: to be filled in</span>
-              <h3>[CONTACT_NAME]</h3>
-              <p className="src-muted" style={{ margin: '0 0 0.4rem' }}>
-                [CONTACT_ROLE]
-              </p>
-              <p className="src-small" style={{ margin: 0 }}>
-                Email: <strong>[CONTACT_EMAIL]</strong>
-                <br />
-                Location: Honiara, Solomon Islands
-              </p>
-            </aside>
           </div>
 
           {/* Right column: inquiry form or confirmation state */}
           <div>
-            {submitState === 'success' && submittedSummary ? (
+            {USE_MOCK_API ? (
+              <div className="src-card" role="status">
+                <h2>Online inquiries are temporarily unavailable</h2>
+                <p>We are connecting this form to our team&apos;s inbox. Please check back later.</p>
+              </div>
+            ) : submitState === 'success' && submittedSummary ? (
               <div
                 ref={successRef}
                 tabIndex={-1}

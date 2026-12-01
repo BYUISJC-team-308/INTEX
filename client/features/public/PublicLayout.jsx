@@ -286,9 +286,6 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
               <p className="src-small">
                 {SITE_META.location} &middot; Established {SITE_META.establishedYear}
               </p>
-              <p className="src-small">
-                Email: <span>[CONTACT_EMAIL]</span>
-              </p>
             </div>
 
             <div>

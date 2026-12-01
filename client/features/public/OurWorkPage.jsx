@@ -105,12 +105,7 @@ export function OurWorkPage({ onNavigate }) {
               <div className="src-pillar-card__icon">
                 <PillarIcon type="education" />
               </div>
-              <p className="src-pillar-card__stat" data-metric="children_in_school">
-                977 children &amp; youth kept in school this year
-              </p>
-              <p className="src-small src-muted" style={{ margin: 0 }}>
-                As of November 2026 &middot; Source: SR&amp;C program data
-              </p>
+              <p className="src-pillar-card__stat">Helping children and youth stay in school</p>
             </div>
 
             <ul className="src-facts-list">
@@ -185,10 +180,7 @@ export function OurWorkPage({ onNavigate }) {
                 <PillarIcon type="water" />
               </div>
               <h3>Clean water</h3>
-              <p className="src-pillar-card__stat">
-                <span data-metric="wash_stations">105</span> WASH stations &middot;{' '}
-                <span data-metric="people_with_water">450+</span> people
-              </p>
+              <p className="src-pillar-card__stat">Home water and sanitation</p>
               <p className="src-muted" style={{ margin: 0 }}>
                 Built directly at members&apos; homes. Each station includes a water tank, a toilet, a
                 shower, and a sink for safe water and daily sanitation.
@@ -205,9 +197,7 @@ export function OurWorkPage({ onNavigate }) {
 
             <article className="src-card">
               <h3>Food support</h3>
-              <p className="src-pillar-card__stat">
-                <span data-metric="widows_food_support">65</span> widows &amp; single mothers
-              </p>
+              <p className="src-pillar-card__stat">Support for widows and single mothers</p>
               <p className="src-muted" style={{ margin: 0 }}>
                 Regular food support for widows and single mothers who currently have no way to earn
                 a living and no extended family able to help.
@@ -268,9 +258,8 @@ export function OurWorkPage({ onNavigate }) {
               <h2 id="jobs-heading">Building steady jobs—and learning along the way</h2>
               <p className="src-body">
                 There aren&apos;t nearly enough formal jobs in the Solomon Islands for all the young
-                people looking for work. Right now, SR&amp;C has{' '}
-                <strong data-metric="local_employees">110 local employees</strong>, all members of
-                the Church, including many local priesthood leaders.
+                people looking for work. SR&amp;C creates local jobs through its crews and pilot
+                businesses.
               </p>
 
               {/* Honest inline-SVG visual of the ~9,000 vs ~2,100 annual formal jobs gap */}
@@ -306,10 +295,9 @@ export function OurWorkPage({ onNavigate }) {
 
               {/* Honest microloan lesson callout — strictly organizational learning, zero borrower blame */}
               <div className="src-lesson-box">
-                <h3>What we learned from 600+ microloans</h3>
+                <h3>What we learned from microloans</h3>
                 <p style={{ margin: '0 0 0.65rem' }}>
-                  Earlier, SR&amp;C provided{' '}
-                  <strong data-metric="microloans">600+ microloans</strong> to Church members who had
+                  Earlier, SR&amp;C provided microloans to Church members who had
                   taken the Church&apos;s &ldquo;Starting and Growing a Business&rdquo; class. Many
                   of those businesses didn&apos;t last, and most borrowers had never held a job.
                 </p>

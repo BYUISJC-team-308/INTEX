@@ -3,5 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /field
 
-# [CANONICAL_DOMAIN]: Update sitemap URL once production custom domain is configured
-Sitemap: https://[CANONICAL_DOMAIN]/sitemap.xml
+Sitemap: https://intex.3-08.is404.net/sitemap.xml

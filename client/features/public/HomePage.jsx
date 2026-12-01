@@ -138,18 +138,18 @@ export function HomePage({ onNavigate }) {
         </div>
       </section>
 
-      {/* 3. Impact in numbers (data-driven from /data/metrics.json) */}
+      {/* 3. Impact in numbers, shown only when approved results are published. */}
       <section className="src-band src-band--navy" aria-labelledby="home-metrics-heading">
         <div className="src-container" data-reveal="">
           <p className="src-eyebrow">Impact in numbers</p>
           <h2 id="home-metrics-heading">Where our work stands today</h2>
           <p className="src-lead">
-            These numbers come from our local program records in Honiara.
+            {metricsData.metrics.length > 0
+              ? 'These figures come from approved program reports in Honiara.'
+              : 'Verified impact figures will appear here after our team approves the reports.'}
           </p>
 
-          {/* DB-HOOK: Metrics bind by stable data-metric keys from /data/metrics.json now;
-              swap METRICS_ENDPOINT in config.js to connect to approved PostgreSQL field entries. */}
-          <div className="src-metrics-grid">
+          {metricsData.metrics.length > 0 && <div className="src-metrics-grid">
             {metricsData.metrics.map((metric) => (
               <article className="src-metric-card" key={metric.key}>
                 <MetricNumber
@@ -161,11 +161,11 @@ export function HomePage({ onNavigate }) {
                 {metric.label && <span className="src-metric-card__label">{metric.label}</span>}
               </article>
             ))}
-          </div>
+          </div>}
 
-          <p className="src-metrics-source">
+          {metricsData.metrics.length > 0 && <p className="src-metrics-source">
             As of {metricsData.asOf} &middot; Source: {metricsData.source}
-          </p>
+          </p>}
         </div>
       </section>
 
@@ -184,9 +184,7 @@ export function HomePage({ onNavigate }) {
                 <PillarIcon type="education" />
               </div>
               <h3>Education</h3>
-              <p className="src-pillar-card__stat" data-metric="children_in_school">
-                977 children &amp; youth
-              </p>
+              <p className="src-pillar-card__stat">School access for children and youth</p>
               <p className="src-muted">
                 School fees from Nursery through Form 7, along with uniforms, books, classroom
                 supplies, and mentoring.
@@ -207,12 +205,10 @@ export function HomePage({ onNavigate }) {
                 <PillarIcon type="water" />
               </div>
               <h3>Clean water &amp; shelter</h3>
-              <p className="src-pillar-card__stat" data-metric="wash_stations">
-                105 WASH stations &middot; 450+ people
-              </p>
+              <p className="src-pillar-card__stat">Water and sanitation at home</p>
               <p className="src-muted">
                 Home water tanks, toilets, showers, and sinks, along with cyclone-safe home repairs
-                and food support for 65 widows and single mothers.
+                and food support for widows and single mothers.
               </p>
               <div className="src-pillar-card__foot">
                 <a
@@ -230,9 +226,7 @@ export function HomePage({ onNavigate }) {
                 <PillarIcon type="jobs" />
               </div>
               <h3>Job creation</h3>
-              <p className="src-pillar-card__stat" data-metric="local_employees">
-                110 local employees
-              </p>
+              <p className="src-pillar-card__stat">Local jobs and training</p>
               <p className="src-muted">
                 Local jobs on our own crews and two six-month pilot businesses we own and run.
               </p>
