@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import run from './ai-auto-merge.js';
 import { CODEX_APP_ID, CODEX_BOT_ID } from './ai-merge-policy.js';
 
-function fixture({ findings = false, permission = 'write', ci = 'success', head = 'head', files = [] } = {}) {
+function fixture({ findings = false, permission = 'write', ci = 'success', head = 'head', files = [], changedFiles = files.length } = {}) {
   const calls = [];
-  const pr = { number: 8, state: 'open', draft: false, user: { login: 'writer' },
+  const pr = { number: 8, changed_files: changedFiles, state: 'open', draft: false, user: { login: 'writer' },
     head: { sha: head, repo: { full_name: 'team/repo' } },
     base: { sha: 'base', repo: { full_name: 'team/repo' } }, mergeable: true, html_url: 'url' };
   const summary = { id: 1, user: { id: CODEX_BOT_ID, type: 'Bot' },
@@ -58,6 +58,14 @@ test('deployment and gate changes, including renames, require separate approval'
     { filename: 'elsewhere.txt', previous_filename: '.github/workflows/deploy.yml' },
   ]) {
     const { calls, args } = fixture({ files: [file] });
+    await run(args);
+    assert.deepEqual(calls, [['status', 'failure']]);
+  }
+});
+
+test('an incomplete or missing changed-file count blocks merge', async () => {
+  for (const changedFiles of [3001, null, 1]) {
+    const { calls, args } = fixture({ files: [], changedFiles });
     await run(args);
     assert.deepEqual(calls, [['status', 'failure']]);
   }

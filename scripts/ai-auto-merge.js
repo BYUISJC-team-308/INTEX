@@ -15,7 +15,7 @@ export default async function run({ github, context, core }) {
     const files = await github.paginate(github.rest.pulls.listFiles, { ...repo, pull_number: pr.number, per_page: 100 });
     const protectedPath = (path) => path && (path.startsWith('.github/') || path.startsWith('scripts/')
       || ['package.json', 'package-lock.json', 'npm-shrinkwrap.json', '.npmrc', 'client/vite.config.js'].includes(path));
-    const changesTrust = files.some((file) => protectedPath(file.filename) || protectedPath(file.previous_filename));
+    const changesTrust = !Number.isInteger(pr.changed_files) || pr.changed_files !== files.length || files.some((file) => protectedPath(file.filename) || protectedPath(file.previous_filename));
     const gate = changesTrust
       ? { state: 'failure', reason: 'Trust/deployment changes require Lot approval' }
       : reviewGate(comments, pr.head.sha);
