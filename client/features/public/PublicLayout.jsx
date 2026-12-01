@@ -59,37 +59,6 @@ export function PillarIcon({ type }) {
 }
 
 /**
- * Low-contrast wave divider echoing the SR&C logo wave (navy/green/gold/sand, <1 KB).
- */
-export function WaveDivider({ fillBottom = '#F5F1E6' }) {
-  return (
-    <svg
-      className="src-wave-divider"
-      viewBox="0 0 1440 72"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M0 36C240 10 480 62 720 34C960 6 1200 54 1440 28V72H0V36Z"
-        fill="#2E7D4F"
-        fillOpacity="0.18"
-      />
-      <path
-        d="M0 44C260 20 500 66 760 40C1020 14 1240 56 1440 36"
-        fill="none"
-        stroke="#E2A82E"
-        strokeWidth="3"
-        strokeOpacity="0.55"
-      />
-      <path
-        d="M0 48C260 24 520 68 780 44C1040 20 1240 60 1440 42V72H0V48Z"
-        fill={fillBottom}
-      />
-    </svg>
-  );
-}
-
-/**
  * Reusable photo slot with consent tracking hook (data-consent-id) and <picture>
  * replacement instructions so real photography swaps in with zero layout shift.
  */
@@ -307,9 +276,6 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
                 </li>
                 <li>
                   <span className="src-footer__soon">{content("shared.footer.5")}</span>
-                </li>
-                <li>
-                  <span className="src-footer__soon">{content("shared.footer.6")}</span>
                 </li>
                 <li>
                   <a href="/admin">{content("shared.footer.7")}</a>
