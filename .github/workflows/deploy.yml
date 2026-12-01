@@ -28,14 +28,20 @@ jobs:
       - run: npm run build
       - name: Verify immutable test and build sandbox
         if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          mkdir -p "$RUNNER_TEMP/trusted-build"
+          git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/trusted-build"
+          npm ci --ignore-scripts --prefix "$RUNNER_TEMP/trusted-build"
           docker run --rm --network none --read-only --cap-drop ALL \
             --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
             --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/trusted-build,dst=/tools,readonly" \
             --tmpfs /tmp:rw,nosuid,nodev,size=512m \
             --tmpfs /build-output:rw,nosuid,nodev,size=512m \
             --workdir /workspace node:22-bookworm-slim \
-            sh -ec 'node --test && ./node_modules/.bin/vite build --configLoader runner --config client/vite.config.js --outDir /build-output --emptyOutDir'
+            sh -ec 'node --test && node /tools/node_modules/vite/bin/vite.js build /workspace/client --configLoader runner --config /tools/client/vite.config.js --outDir /build-output --emptyOutDir'
   deploy:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: check
