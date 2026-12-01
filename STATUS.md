@@ -1,5 +1,11 @@
 # Status
 
+## Admin homepage mock
+
+Bryce's admin prototype covers M15 and provides previews for R11 and M22. The local `feature/admin-home-mock` branch adds the Overview, Field Reports, Website Content, and CRM tabs at `/admin`. It uses fictitious records and browser-local post edits. CRM shows an empty state.
+
+The project map, production build, and three foundation tests passed. In a browser, the tabs and sample details opened, and post creation, editing, deletion, and persistence after reload were verified. The mock does not complete the linked cards. Connecting real reports and publishing requires Lot's staff-authentication and backend work and Jacob's field-report integration.
+
 ## Shared instruction setup — November 30, 2026
 
 Prepared repository startup/source instructions, per-account access verification, and dated Lot workflow/dependency references. These documentation changes do not establish that teammates have loaded them or can reach external sources. Each teammate must update a clean checkout after merge, start a new task in this repository, and run the TEAM_START verification prompt. Live Trello member assignments observed November 30: R6/R7 Bryce, R8 Jacob; those descriptions still name Lot and need reconciliation. No Trello assignment was changed.
