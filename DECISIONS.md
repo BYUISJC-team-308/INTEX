@@ -1,5 +1,11 @@
 # Decisions
 
+## Interim class HTTPS route — November 30, 2026
+
+- Use the instructor's `intex.3-08.is404.net` namespace for the course demo, subject to confirming instructor permission for INTEX use. Keep SRCA-owned domain and sender identity as separate handoff decisions.
+- Reuse existing CloudFront distribution `E36N4NED0GV3EY` as the public HTTPS front door. Attach an exact-hostname ACM certificate in `us-east-1`, keep viewer HTTP-to-HTTPS redirection, and point the class CNAME to the distribution. This provides a working public address without changing the GitHub-to-Beanstalk deployment target.
+- CloudFront currently contacts the Beanstalk origin over HTTP. The `us-west-2` ACM certificate is reserved for a future ALB. Migrate the app and database to a non-overlapping VPC with a two-AZ load-balanced Beanstalk environment, then configure origin HTTPS and the course handoff evidence. Do not count the CloudFront cutover as R12 completion.
+
 ## AI merge policy — November 30, 2026
 
 - Lot replaced routine teammate approval with a clean, commit-specific Codex review and passing current-base CI, followed by automatic squash merge and normal application deployment. Prior teammate-review guidance is superseded for operational merging; course evidence requirements remain separately tracked.
