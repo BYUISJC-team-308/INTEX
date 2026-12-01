@@ -1,5 +1,17 @@
 # Decisions
 
+## Interim class HTTPS route — November 30, 2026
+
+- Use the instructor's `intex.3-08.is404.net` namespace for the course demo, subject to confirming instructor permission for INTEX use. Keep SRCA-owned domain and sender identity as separate handoff decisions.
+- Reuse existing CloudFront distribution `E36N4NED0GV3EY` as the public HTTPS front door. Attach an exact-hostname ACM certificate in `us-east-1`, keep viewer HTTP-to-HTTPS redirection, and point the class CNAME to the distribution. This provides a working public address without changing the GitHub-to-Beanstalk deployment target.
+- CloudFront currently contacts the Beanstalk origin over HTTP. The `us-west-2` ACM certificate is reserved for a future ALB. Migrate the app and database to a non-overlapping VPC with a two-AZ load-balanced Beanstalk environment, then configure origin HTTPS and the course handoff evidence. Do not count the CloudFront cutover as R12 completion.
+
+## AI merge policy — November 30, 2026
+
+- Lot replaced routine teammate approval with a clean, commit-specific Codex review and passing current-base CI, followed by automatic squash merge and normal application deployment. Prior teammate-review guidance is superseded for operational merging; course evidence requirements remain separately tracked.
+- The privileged merge workflow uses only default-branch code, verifies the Codex app identity/structured result and exact head, excludes forks/non-writer authors/drafts, and dispatches deployment explicitly because a GITHUB_TOKEN merge does not trigger push workflows. A separate trusted-main workflow runs fixed checks with a read-only token and reports through an isolated status-write job, so a PR cannot weaken its own merge gate by editing deploy.yml. No new AI credential or IAM change is introduced.
+- Missing/stale/failed AI results or CI block merging; findings require changes and re-review. Protect main with both checks and no human approval count. Dated planning references do not override this operational policy.
+
 ## Shared agent guidance — November 30, 2026
 
 - Repository AGENTS.md is the team's durable agent entry point, with docs/TEAM_START.md for startup/access verification and docs/SOURCE_INDEX.md for authoritative source routing. External permissions remain specific to each teammate/session.
@@ -20,3 +32,8 @@
 - A generated project map tracks feature folders, API modules, team commands, and deployment workflows. CI rejects a stale map and requires DECISIONS.md and STATUS.md in a PR that changes architecture or deployment files. Written decisions still require human review.
 - The deployment workflow checks whether an application version already exists before creating it, so a retry of the same commit can continue to the environment update. It waits for the environment update, confirms the deployed commit, and probes app health before reporting success.
 - The GitHub deployment role's trust remains restricted to this repository's `main` branch. Its permissions cover the INTeX application, environment, Elastic Beanstalk bucket and environment object prefix, CloudFormation stack reads, and Auto Scaling group reads needed by Beanstalk. No personal AWS credentials are needed for routine feature deployment.
+
+AI merge trust boundary: changes or renames in `.github/`, `scripts/`, dependency manifests/lockfile, and the Vite configuration require separate Lot approval and manual reviewed merging. This prevents routine PRs from replacing the next privileged deployment or merge definition.
+- The production Elastic Beanstalk environment uses `intex-eb-service-role` as its operations role. Elastic Beanstalk uses that role for downstream deployment steps; the GitHub OIDC role starts releases only from this repository's `main` branch.
+
+Live AI-merge verification observed that the pull_request_target workflow run API reports the PR head SHA. Trusted CI evidence now names both the tested head and base in its immutable artifact instead of assuming run.head_sha identifies the base. Regression checks use the observed GitHub payload and reject evidence for a different base.
