@@ -25,9 +25,9 @@ function fixture({ findings = false, permission = 'write', ci = 'success', head 
   };
   return { calls, args: { context: { repo: { owner: 'team', repo: 'repo' } }, core: { info() {} },
     github: { rest, paginate: async (method) => ({ prs: [pr], files, comments: [summary], runs: [{
-      id: 123, event: 'pull_request_target', head_sha: 'base', status: 'completed', conclusion: ci,
+      id: 123, event: 'pull_request_target', head_sha: head, status: 'completed', conclusion: ci,
       pull_requests: [{ number: 8, head: { sha: head } }],
-    }], proofs: [{ name: `trusted-ci-8-${head}`, expired: false }], statuses: [{ id: 1, context: 'Trusted PR CI', creator: { login: 'github-actions[bot]' },
+    }], proofs: [{ name: `trusted-ci-8-${head}-base`, expired: false }], statuses: [{ id: 1, context: 'Trusted PR CI', creator: { login: 'github-actions[bot]' },
       state: 'success', description: 'base:base', target_url: 'https://github.com/team/repo/actions/runs/123' }]
     })[method] } } };
 }

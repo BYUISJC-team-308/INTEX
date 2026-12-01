@@ -29,3 +29,5 @@
 
 AI merge trust boundary: changes or renames in `.github/`, `scripts/`, dependency manifests/lockfile, and the Vite configuration require separate Lot approval and manual reviewed merging. This prevents routine PRs from replacing the next privileged deployment or merge definition.
 - The production Elastic Beanstalk environment uses `intex-eb-service-role` as its operations role. Elastic Beanstalk uses that role for downstream deployment steps; the GitHub OIDC role starts releases only from this repository's `main` branch.
+
+Live AI-merge verification observed that the pull_request_target workflow run API reports the PR head SHA. Trusted CI evidence now names both the tested head and base in its immutable artifact instead of assuming run.head_sha identifies the base. Regression checks use the observed GitHub payload and reject evidence for a different base.

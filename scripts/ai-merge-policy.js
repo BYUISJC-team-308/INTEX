@@ -45,10 +45,10 @@ export function ciGate(runs, sha, baseSha, number, statuses, artifacts) {
   // These runs are fetched from trusted-pr-check.yml, whose definition comes
   // from main via pull_request_target, not the PR's editable workflow file.
   const run = runs.find((r) => r.id === id);
-  return Boolean(run && run.event === 'pull_request_target' && run.head_sha === baseSha
+  return Boolean(run && run.event === 'pull_request_target'
     && run.status === 'completed' && run.conclusion === 'success'
     && run.pull_requests?.some((pr) => pr.number === number && pr.head?.sha === sha)
     // GitHub's run.pull_requests association can reflect a later PR head. The
     // immutable artifact was named by the isolated reporter at execution time.
-    && artifacts?.some((a) => !a.expired && a.name === `trusted-ci-${number}-${sha}`));
+    && artifacts?.some((a) => !a.expired && a.name === `trusted-ci-${number}-${sha}-${baseSha}`));
 }
