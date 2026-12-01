@@ -18,7 +18,7 @@ This uses the existing Codex GitHub connection; it does not require a new API ke
 
 Protect main with PRs, **zero required human approvals**, required `check`, `Trusted PR CI` and `Codex AI review` statuses (GitHub Actions), up-to-date branches, and no force pushes/deletions. Enable GitHub auto-merge as a convenience, but do not enable it on an unprotected PR before both required gates are configured. The workflow itself performs the guarded merge and does not depend on a queued auto-merge request.
 
-The privileged workflow checks out only main and runs main's gate script; it never checks out or executes PR code. It uses a short-lived GitHub token for status, review-request comment, merge and deploy-dispatch APIs. The job executing PR code has read-only repository permissions and no AWS credentials; its separate result-reporting job has only status-write permission. Main's required gates also protect manual merging.
+The privileged workflow checks out only main and runs main's gate script; it never checks out or executes PR code. It uses a short-lived GitHub token for status, review-request comment, merge and deploy-dispatch APIs. The job executing PR code has read-only repository permissions and no AWS credentials; its separate result-reporting job has only status-write permission. Dependency installation disables lifecycle scripts, and a final check verifies the tested merge SHA and unchanged tracked sources. Main's required gates also protect manual merging.
 
 Configure native Codex reviews for all team PRs/every push where repository settings allow. The workflow also requests missing reviews; agents can comment `@codex review` if the bot does not respond. Native settings alone are not the merge gate.
 
