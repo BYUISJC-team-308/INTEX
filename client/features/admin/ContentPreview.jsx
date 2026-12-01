@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { PublicPage } from '../public/PublicApp.jsx';
 import { PublicContentProvider } from '../public/PublicContent.jsx';
 import { publicRoutes } from '../public/publicRoutes.js';
-import { loadContentPreview, previewKey } from './contentPreviewStore.js';
+import { contentVersions, loadContentPreview, previewKey } from './contentPreviewStore.js';
 
 export default function ContentPreview() {
-  const chosen = new URLSearchParams(window.location.search).get('page');
+  const params = new URLSearchParams(window.location.search);
+  const chosen = params.get('page');
+  const versionId = params.get('version');
   const [page, setPage] = useState(Object.hasOwn(publicRoutes, chosen) ? chosen : 'home');
   const [preview, setPreview] = useState(loadContentPreview);
   useEffect(() => {
@@ -35,7 +37,10 @@ export default function ContentPreview() {
     });
   }
 
-  const published = preview.posts.filter((entry) => entry.published);
+  const content = versionId ? contentVersions(preview).find(({ id }) => id === versionId)?.snapshot : preview;
+  if (!content) return <p role="status">This saved version is no longer available.</p>;
+
+  const published = content.posts.filter((entry) => entry.published);
   const updates = published.length > 0 && <section className="src-band src-band--sand" aria-labelledby="preview-updates">
     <div className="src-container">
       <h2 id="preview-updates">Recent updates</h2>
@@ -53,7 +58,7 @@ export default function ContentPreview() {
   </section>;
 
   return <div className="content-render-preview">
-    <PublicContentProvider changes={preview.changes}>
+    <PublicContentProvider changes={content.changes}>
       <PublicPage currentPath={publicRoutes[page].path} locationKey={page} navigate={navigate} homepageUpdates={updates} />
     </PublicContentProvider>
   </div>;

@@ -1,5 +1,10 @@
 # Decisions
 
+## M16 browser preview version history — December 1, 2026
+
+- Record saved page edits, homepage post actions and restores as versions of the full browser preview. Let admins preview a historical version and confirm before restoring it. Keep the previous current version so a restore can be undone.
+- Retain up to 20 versions subject to browser storage limits. Scrub withdrawn stories and copies of withdrawn photos from retained versions so restoring cannot republish them. A shared audit trail and authenticated public publication are still future work.
+
 ## Public page editor — December 1, 2026
 
 - Use one source for editorial defaults and reuse the public page layout in the browser preview. Group editable fields under the real Home, About, Our Work, and Contact sections. Put business profiles under Our Work and shared identity in its own group.

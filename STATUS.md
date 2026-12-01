@@ -1,5 +1,11 @@
 # Status
 
+## M16 browser preview version history — December 1, 2026
+
+Website Content records saved page changes and homepage posts with scope, timestamp and preview role. Admins can review and restore earlier versions. Restores create new versions and consent withdrawals remove the affected content from retained versions. Existing preview data becomes the starting version once the first changed save is made. Bryce owns M16 with Lot reviewing. The history stays in the demo browser pending M11 and shared audited storage.
+
+All 22 tests, the production build and the project map check passed. Browser testing verified historical preview, restore, undo of restore, the staff read-only history view, persistence after reload and withdrawal from earlier versions.
+
 ## M15 public content editor — December 1, 2026
 
 The admin editor now starts with the existing public copy and previews the same components used on the public routes. It includes shared branding and mission, editable photo slots, and homepage posts. Bryce owns M15 and Lot reviews. Preview saves stay in browser storage. The production publication handoff still needs M11 staff access, audited storage, and consent-safe public reads.
