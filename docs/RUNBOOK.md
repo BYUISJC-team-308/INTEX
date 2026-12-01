@@ -1,6 +1,6 @@
 # Team operator runbook (M27 draft)
 
-Checked against repository `main` on November 30, 2026. Recheck the live deployment and update this guide as features land. Bryce should review the admin procedures; an unfamiliar teammate must follow the setup and recovery steps before M27 can be accepted.
+Checked against repository `main` at `81ea555` on December 1, 2026. Recheck the live deployment and update this guide as features land. Bryce should review the admin procedures; an unfamiliar teammate must follow the setup and recovery steps before M27 can be accepted.
 
 ## Start the project
 
@@ -17,9 +17,9 @@ Checked against repository `main` on November 30, 2026. Recheck the live deploym
 | `/api/db-health` | HTTP 200 with database access; otherwise HTTP 503 | Runs `SELECT 1`; it does not test application tables or writes. |
 | `/api/public/overview` | HTTP 200, `awaiting_approved_reports` with empty metrics | No real approved-results query exists yet. |
 | `/api/admin/*`, `/api/field/*` | HTTP 503 and `Cache-Control: no-store` | These data APIs intentionally remain closed until real staff identity, MFA and roles are integrated. |
-| `/`, `/admin`, `/field` | React pages load | The admin and field pages are structural shells, not working staff or offline workflows. |
+| `/`, `/admin`, `/field` | React pages load | `/admin` has a browser-only sample editor and version history; it is not authenticated staff publishing. `/field` remains a shell, not an offline workflow. |
 
-The source of truth for these responses is `server/index.js` and `server/routes/`. Avoid entering real beneficiary, staff or donor data into unfinished screens. No product tables, admin sign-in, MFA, offline sync, approval or audit workflow has been verified in this foundation.
+The source of truth for these responses is `server/index.js` and `server/routes/`. Avoid entering real beneficiary, staff or donor data into unfinished screens. No product tables, admin sign-in, MFA, offline sync, database-backed approval or durable audit workflow has been verified in this foundation.
 
 ## Release and verify
 
@@ -45,9 +45,11 @@ See [deployment details](DEPLOY.md). The custom class hostname `intex.3-08.is404
 
 ## Administration and data safety
 
-The current `/admin` page is a shell. There is no working admin account setup, staff guide for editing/export, role assignment, approval, publishing, or restore workflow yet. Bryce owns admin integration and should add procedures as behaviors are verified; Jacob should add field draft/sync recovery steps when implemented. Preserve the route guard and approved-only public data boundary in [the foundation guide](FOUNDATION.md).
+The current `/admin` page is an **admin preview with fictional data**. Open **Website Content** to inspect the public-page preview and version history. The **Preview role** selector has Staff editor and Admin options; choose Admin to try browser-only edits and restores. Saves remain in this browser's local storage, and the public site does not read them. A restore creates a new preview version, while consent withdrawal removes affected content from retained versions. Use fictional text and media only. Clearing browser storage removes the preview history; it is not a production backup.
 
-The private PostgreSQL RDS instance has one-day automated backup retention. A restore of representative records has **not** been demonstrated. Treat backup existence and restore verification as separate gates (S15). Production account or permission changes and billable infrastructure require explicit approval under [team instructions](../AGENTS.md). Current services and ownership questions are tracked in the M24 cost inventory PR; check its review status before using it as a final client estimate.
+There is still no real admin account setup, staff role assignment, database-backed CRM, approval/publishing, export, or durable audit workflow. Bryce owns admin integration and should add procedures when those behaviors are verified; Jacob should add field draft/sync recovery steps when implemented. Preserve the route guard and approved-only public data boundary in [the foundation guide](FOUNDATION.md).
+
+The private PostgreSQL RDS instance has one-day automated backup retention. A restore of representative records has **not** been demonstrated. Treat backup existence and restore verification as separate gates (S15). Production account or permission changes and billable infrastructure require explicit approval under [team instructions](../AGENTS.md). Current services and ownership questions are tracked in the [M24 cost inventory](COSTS_AND_OWNERSHIP.md). It is a draft for Bryce's review, not a final client estimate; SRCA has not set a budget or acquired its own domain.
 
 ## Handoff check for M27
 
