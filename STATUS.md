@@ -4,6 +4,26 @@
 
 Prepared two safe message templates and stable logical delivery keys, verified only with a mock transport. S7 remains open: no mail was sent, and there is no persisted inquiry trigger, assigned-staff destination, durable outbox/provider, authenticated email sender domain, or failure/retry integration test. Lot owns AWS; the class website hostname is live, but SRCA has no domain it owns for sending mail. No production or Trello state changed by this branch.
 
+## M25 security preparation — November 30, 2026
+
+Added a short threat model and a regression test that protected staff/field APIs reject multiple HTTP methods and a forged client role while authentication is absent. The class hostname now has viewer HTTPS and a redirect. M25 remains open: actual MFA/roles, audit events on real edits/exports, and origin HTTPS still depend on M11, Bryce/Jacob integration and R14. The November 30 board handoff recorded both M11 and M25 in Sprint Backlog. No protected route was opened and no production change was made.
+
+## M27 operator documentation draft — November 30, 2026
+
+A runbook draft now documents the actual foundation setup, release checks, troubleshooting and admin/field limitations. M27 remains open: Bryce must review the admin instructions, an unfamiliar teammate must follow them, and real procedures must be added as admin and field workflows land. No staff workflow or production feature was claimed complete by this documentation change.
+
+## Custom HTTPS live — November 30, 2026
+
+`https://intex.3-08.is404.net` now serves the public, admin, and field shells through the existing CloudFront distribution. The group DNS CNAME points to CloudFront; the exact-hostname ACM certificate in `us-east-1` is issued and attached. Public tests returned HTTP 301 to the same HTTPS host/path/query, successful certificate verification, and HTTPS 200 for `/`, `/admin`, `/field`, `/api/health`, and `/api/db-health`. The GitHub deploy workflow still targets `intex-production` Beanstalk. CloudFront reaches that origin over HTTP, and the environment remains single-instance in the excluded `10.10.0.0/16` VPC. R12 and the full R14 course handoff remain open pending the compliant VPC, two-AZ ALB, origin HTTPS/redirect, and evidence. Instructor permission for INTEX use of the class namespace remains to confirm; SRCA does not own the class domain.
+
+## R12/R14 domain preflight — November 30, 2026
+
+Read-only AWS inspection found the INTEX environment and RDS in VPC `10.10.0.0/16`, exactly the CIDR excluded by IS 404, and confirmed the INTEX environment is single-instance without its own load balancer. Added a domain decision and compliant-VPC migration plan to the M24 inventory PR. No domain was purchased, AWS resource changed, or R12/R14 card marked complete. The $16/year `.org` quote and candidate availability are point-in-time Route 53 checks.
+
+## M24 cost and ownership inventory — November 30, 2026
+
+Drafted [the evidenced service inventory](docs/COSTS_AND_OWNERSHIP.md) for Bryce's review. Lot confirmed he owns the AWS account, SRCA has not set a monthly budget, and SRCA has no domain it owns. The class hostname is live for the website. November Cost Explorer charges are account-wide and include a separate CougarCalc lab, so an INTEX-only monthly estimate and client-budget comparison remain open. The live Trello board now has 18 work cards in Sprint Backlog and 52 work cards in Product Backlog, plus a sprint-goal card and two planning cards; the seven-card count in Lot's dated workflow is a historical snapshot. M24 remains in Sprint Backlog and is not accepted.
+
 ## AI merge activation
 
 PR #8 and the live-evidence correction in PR #17 merged after clean current-head Codex reviews and passing CI. Paid review credits are enabled by Lot's authorization. Trusted PR CI passed during live verification. The Actions bot's review mention did not start Codex; agents must request a missing current-head review through their user-authenticated GitHub connection. This documentation PR tests automatic merging and deployment dispatch after that review. Its creation alone does not establish those final steps succeeded.
