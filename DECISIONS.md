@@ -1,5 +1,11 @@
 # Decisions
 
+## AI merge policy — November 30, 2026
+
+- Lot replaced routine teammate approval with a clean, commit-specific Codex review and passing current-base CI, followed by automatic squash merge and normal application deployment. Prior teammate-review guidance is superseded for operational merging; course evidence requirements remain separately tracked.
+- The privileged merge workflow uses only default-branch code, verifies the Codex app identity/structured result and exact head, excludes forks/non-writer authors/drafts, and dispatches deployment explicitly because a GITHUB_TOKEN merge does not trigger push workflows. No new AI credential or IAM change is introduced.
+- Missing/stale/failed AI results or CI block merging; findings require changes and re-review. Protect main with both checks and no human approval count. Dated planning references do not override this operational policy.
+
 ## Shared agent guidance — November 30, 2026
 
 - Repository AGENTS.md is the team's durable agent entry point, with docs/TEAM_START.md for startup/access verification and docs/SOURCE_INDEX.md for authoritative source routing. External permissions remain specific to each teammate/session.
