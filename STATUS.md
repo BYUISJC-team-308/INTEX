@@ -1,5 +1,9 @@
 # Status
 
+## M27 operator documentation draft — November 30, 2026
+
+A runbook draft now documents the actual foundation setup, release checks, troubleshooting and admin/field limitations. M27 remains open: Bryce must review the admin instructions, an unfamiliar teammate must follow them, and real procedures must be added as admin and field workflows land. No staff workflow or production feature was claimed complete by this documentation change.
+
 ## Custom HTTPS live — November 30, 2026
 
 `https://intex.3-08.is404.net` now serves the public, admin, and field shells through the existing CloudFront distribution. The group DNS CNAME points to CloudFront; the exact-hostname ACM certificate in `us-east-1` is issued and attached. Public tests returned HTTP 301 to the same HTTPS host/path/query, successful certificate verification, and HTTPS 200 for `/`, `/admin`, `/field`, `/api/health`, and `/api/db-health`. The GitHub deploy workflow still targets `intex-production` Beanstalk. CloudFront reaches that origin over HTTP, and the environment remains single-instance in the excluded `10.10.0.0/16` VPC. R12 and the full R14 course handoff remain open pending the compliant VPC, two-AZ ALB, origin HTTPS/redirect, and evidence. Instructor permission for INTEX use of the class namespace remains to confirm; SRCA does not own the class domain.
