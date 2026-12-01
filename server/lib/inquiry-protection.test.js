@@ -32,4 +32,7 @@ test('sliding window blocks a burst and recovers after the window', () => {
   assert.deepEqual(rateWindowDecision([now - 60_000, now - 1_000], now, { maxAttempts: 2 }), {
     allowed: true, retryAfterMs: 0,
   });
+  assert.deepEqual(rateWindowDecision([now - 59_000, now - 58_000, now - 1_000], now, { maxAttempts: 2 }), {
+    allowed: false, retryAfterMs: 2_000,
+  });
 });

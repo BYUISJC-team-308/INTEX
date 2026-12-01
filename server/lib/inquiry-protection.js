@@ -33,5 +33,5 @@ export function rateWindowDecision(previousAttempts, now, { windowMs = 60_000, m
   const recent = previousAttempts.filter((time) => Number.isFinite(time)
     && time > now - windowMs && time <= now).sort((a, b) => a - b);
   if (recent.length < maxAttempts) return { allowed: true, retryAfterMs: 0 };
-  return { allowed: false, retryAfterMs: Math.max(1, recent[0] + windowMs - now) };
+  return { allowed: false, retryAfterMs: Math.max(1, recent[recent.length - maxAttempts] + windowMs - now) };
 }
