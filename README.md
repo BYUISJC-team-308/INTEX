@@ -16,6 +16,8 @@ Install Node.js 22, run `npm ci` then `npm run dev`, and open http://localhost:5
 
 See [docs/FOUNDATION.md](docs/FOUNDATION.md) for code ownership, API boundaries, data flow, and what each developer can build next.
 
+The [S7 notification handoff](docs/INQUIRY_NOTIFICATIONS.md) describes safe acknowledgment/staff-alert templates and the persistence, domain, and delivery checks still needed before email can be sent.
+
 The [S6 inquiry protection contract](docs/INQUIRY_PROTECTION_CONTRACT.md) defines the proposed contact email key, separate inquiry retry key, and remaining form/database/rate-limit integration checks.
 
 The three app areas were created in PR #4 and are on `main`. Matthew can build public pages in `client/features/public/`, Bryce can build staff screens in `client/features/admin/`, and Jacob can build the field app in `client/features/field/`. Lot coordinates shared APIs and database integration. Run `npm run dev` to open all three routes locally; a PR that passes the AI review and trusted checks deploys through GitHub Actions to the shared AWS environment. Team members do not need individual AWS credentials to deploy.

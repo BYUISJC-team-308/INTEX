@@ -6,6 +6,11 @@
 - Keep the contact page visible but disable submission while `/api/inquiries` has no persistent backend. Do not acknowledge a mock submission as received.
 - Use the current class hostname for the sitemap. Omit a single static canonical URL because the site has multiple routes; revisit route-specific canonical tags when the final domain is established.
 
+## S7 notification preparation — November 30, 2026
+
+- Prepare deterministic acknowledgment and assigned-staff alert templates with no private inquiry details. Do not connect transport before inquiry persistence, assignment, durable delivery status and authenticated domain sender are in place.
+- Message keys identify intended notifications but do not claim exactly-once provider delivery. Retain the inquiry when mail fails and verify retries through a durable outbox/provider contract.
+
 ## S6 inquiry identity preparation — November 30, 2026
 
 - Prepare contact email normalization and separate retry-key validation before the M12 form and M13/M14 database contract are finalized. Preserve one contact to many inquiries; a retry key applies to one submission only. Do not fold provider-specific aliases.
@@ -52,5 +57,5 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
 ## Public four-page foundation — December 1, 2026
 
 - Public routes (`/`, `/about`, `/our-work`, `/contact`) are handled inside `client/features/public/PublicApp.jsx` with a dedicated branded Solomon Rise & Care Association header and footer, while `/admin` and `/field` remain on the shared internal staff shell in `client/App.jsx`.
-- Headline baseline metrics from the November 2026 SR&C program brief (`105` WASH stations, `977` children, `110` employees, `65` widows/single mothers, `600+` microloans) are loaded from `client/public/data/metrics.json` with explicit `As of November 2026 · Source: SR&C program data` attribution and `// DB-HOOK:` integration points; `GET /api/public/overview` remains in its `awaiting_approved_reports` empty state until PostgreSQL approved-field-report aggregation is connected.
-- Contact inquiries are modeled with a 14-field snake_case payload ready for `POST /api/inquiries` (currently running in client mock mode via `config.js` until the Express/PostgreSQL endpoint is integrated).
+- The initial static headline metrics were removed before release because they had not passed the approved-report boundary. `GET /api/public/overview` remains in its `awaiting_approved_reports` empty state until approved PostgreSQL field-report aggregation is connected.
+- Contact inquiries have a 14-field snake_case form foundation for future `POST /api/inquiries` integration. The form stays unavailable to visitors until the Express/PostgreSQL endpoint persists submissions.

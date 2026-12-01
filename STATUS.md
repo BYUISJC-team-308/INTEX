@@ -4,6 +4,10 @@
 
 Lot approved releasing Matthew's four-page public site foundation through PR #22. The first Codex review found that static impact figures bypassed the approved-results boundary, the mock contact form falsely reported submission, and search metadata used a placeholder host. The release branch now displays impact figures only after the public overview endpoint returns published results, presents the contact form as unavailable until persistence is connected, and uses the current class hostname in the sitemap. Real inquiries, approved metrics, final media/content, and organization-owned domain remain follow-up work. CI, fresh review, merge, and deployment are still to be verified for this head.
 
+## S7 notification preparation — November 30, 2026
+
+Prepared two safe message templates and stable logical delivery keys, verified only with a mock transport. S7 remains open: no mail was sent, and there is no persisted inquiry trigger, assigned-staff destination, durable outbox/provider, authenticated email sender domain, or failure/retry integration test. Lot owns AWS; the class website hostname is live, but SRCA has no domain it owns for sending mail. No production or Trello state changed by this branch.
+
 ## S6 inquiry protection preparation — November 30, 2026
 
 Prepared normalization, retry identity and sliding-window decision helpers with tests. S6 remains incomplete: no live inquiry endpoint, PostgreSQL uniqueness/transaction, or shared-store rate enforcement exists yet. Matthew M12 and Bryce M13/M14 must agree the request/persistence contract and provide real integration evidence. No production or Trello state was changed by this branch.
@@ -13,6 +17,7 @@ Prepared normalization, retry identity and sliding-window decision helpers with 
 Bryce's admin prototype covers M15 and provides previews for R11 and M22. The local `feature/admin-home-mock` branch adds the Overview, Field Reports, Website Content, and CRM tabs at `/admin`. It uses fictitious records and browser-local post edits. CRM shows an empty state.
 
 The project map, production build, and three foundation tests passed. In a browser, the tabs and sample details opened, and post creation, editing, deletion, and persistence after reload were verified. The mock does not complete the linked cards. Connecting real reports and publishing requires Lot's staff-authentication and backend work and Jacob's field-report integration.
+
 
 ## M25 security preparation — November 30, 2026
 
@@ -64,4 +69,4 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
 
 ## Public website foundation — December 1, 2026 (in progress on `feature/public-page-design`)
 
-Built the four-page public website front-end foundation for Solomon Rise & Care Association (`/`, `/about`, `/our-work`, `/contact`) inside `client/features/public/` with static baseline metrics (`/data/metrics.json`), cream/navy/green/gold design tokens, View Transitions + one-time scroll reveals, inline SVG visuals, `PLACEHOLDERS.md`, and `docs/PUBLIC_SITE_README.md`. The contact form runs in mock mode (`USE_MOCK_API = true`) pending PostgreSQL `POST /api/inquiries`; `GET /api/public/overview` and closed `/api/admin/*` + `/api/field/*` boundaries remain untouched. Local verification only; not yet PR-reviewed or deployed.
+Built the four-page public website front-end foundation for Solomon Rise & Care Association (`/`, `/about`, `/our-work`, `/contact`) inside `client/features/public/` with cream/navy/green/gold design tokens, View Transitions + one-time scroll reveals, inline SVG visuals, `PLACEHOLDERS.md`, and `docs/PUBLIC_SITE_README.md`. The static metrics were removed after review, and the contact page displays an unavailable state until PostgreSQL `POST /api/inquiries` persists messages. `GET /api/public/overview` remains empty pending approved reports, and `/api/admin/*` plus `/api/field/*` remain closed. PR #22 is under review for release.
