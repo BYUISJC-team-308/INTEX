@@ -62,6 +62,22 @@ test('staff and field API areas stay closed before authentication is integrated'
   }
 });
 
+test('protected APIs deny every method and ignore a forged client role', async () => {
+  for (const area of ['admin', 'field']) {
+    for (const method of ['GET', 'POST', 'PUT', 'DELETE']) {
+      const response = await fetch(base + '/api/' + area + '/reports', {
+        method,
+        headers: { 'x-staff-role': 'admin' },
+      });
+      assert.equal(response.status, 503, `${area} ${method}`);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.deepEqual(await response.json(), {
+        error: area === 'admin' ? 'staff_auth_not_configured' : 'field_auth_not_configured',
+      });
+    }
+  }
+});
+
 test('unknown API paths do not return the public app shell', async () => {
   const response = await fetch(base + '/api/unknown');
   assert.equal(response.status, 404);
