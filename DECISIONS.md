@@ -1,5 +1,11 @@
 # Decisions
 
+## Simplified pull request flow — December 1, 2026
+
+- Lot selected one required CI `check` followed by GitHub native auto-merge for routine feature PRs. An author or agent inspects the diff and enables auto-merge (squash) on each eligible PR. Native auto-merge remains opt-in; no custom privileged merge bot or mandatory Codex review is needed.
+- Keep branch protection requiring PRs, current-base `check`, and admin enforcement. Retire `Codex AI review` as a required status and remove the duplicate trusted PR workflow and sandbox test/build repetition. A main-branch merge still triggers the existing AWS deployment workflow. Codex reviews are selective and do not replace course teammate-review evidence.
+- Changes to `.github/`, `scripts/`, dependency manifests/lockfiles, `.npmrc`, and the Vite config require Lot's separate approval of the actual PR and a manual reviewed merge. Do not enable native auto-merge on these changes. This is a human scope check, not a GitHub path rule; see [the PR workflow](docs/PR_WORKFLOW.md).
+
 ## Public site release boundary — December 1, 2026
 
 - Release the public page foundation incrementally while keeping unapproved impact figures off every public page. `/api/public/overview` must explicitly report published, approved results before the UI displays numbers; otherwise show an unavailable state.

@@ -1,5 +1,9 @@
 # Status
 
+## Pull request flow simplification — December 1, 2026
+
+Prepared a replacement for the mandatory Codex review and custom merge gate: one PR `check` job, GitHub native auto-merge for eligible routine PRs, and the existing main-branch AWS deploy. Removed overlapping trusted checks and repeated sandbox test/build runs. This change touches protected workflow and script files, so it requires Lot's separate approval and a manual reviewed merge. The live branch rule must be changed from `check` plus `Codex AI review` to `check` alone, with admin enforcement retained. Until that merge and rule update are verified, the old policy remains in force. Native auto-merge must be enabled per eligible PR; do not queue protected or stale PRs. A selective Codex review remains available, and course teammate-review evidence remains separate.
+
 ## Public site incremental release — December 1, 2026
 
 Lot approved releasing Matthew's four-page public site foundation through PR #22. The first Codex review found that static impact figures bypassed the approved-results boundary, the mock contact form falsely reported submission, and search metadata used a placeholder host. The release branch now displays impact figures only after the public overview endpoint returns published results, presents the contact form as unavailable until persistence is connected, and uses the current class hostname in the sitemap. The merged M6 map shell appears on the home page with an empty public dataset pending approved entries. Real inquiries, approved metrics/map entries, final media/content, and organization-owned domain remain follow-up work. CI, fresh review, merge, and deployment are still to be verified for this head.
