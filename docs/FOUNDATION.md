@@ -15,6 +15,8 @@ PR #4 created these three starting spots on `main`. A teammate can clone the rep
 
 The current file and command inventory is generated in [PROJECT_MAP.md](PROJECT_MAP.md). Running `npm run dev` or `npm run build` refreshes it; `npm run docs:check` verifies it. When architecture or deployment changes, update the written decision and status notes in the same PR. CI enforces these updates so the team instructions do not quietly fall behind the code.
 
+See [DEPLOY.md](DEPLOY.md) for the shared release path and live environment checks.
+
 ## Data flow
 
 ```text
