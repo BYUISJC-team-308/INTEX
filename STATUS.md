@@ -1,5 +1,9 @@
 # Status
 
+## S14 comparison draft — November 30, 2026
+
+Prepared [the build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) for CRM, site management and transactional email, with current vendor price links and a conditional PERN + SES recommendation. No account, service, DNS record or production setting was changed. S14 remains open pending Bryce's workflow/schema review, live-card verification, SRCA's budget and domain ownership decisions, and a complete M24 cost range. This branch is a proposal and is not merged or deployed evidence.
+
 ## AI merge activation
 
 PR #8 and the live-evidence correction in PR #17 merged after clean current-head Codex reviews and passing CI. Paid review credits are enabled by Lot's authorization. Trusted PR CI passed during live verification. The Actions bot's review mention did not start Codex; agents must request a missing current-head review through their user-authenticated GitHub connection. This documentation PR tests automatic merging and deployment dispatch after that review. Its creation alone does not establish those final steps succeeded.

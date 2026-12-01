@@ -1,5 +1,10 @@
 # Decisions
 
+## S14 build/configure/buy proposal — November 30, 2026
+
+- Propose a focused CRM and site manager in the existing PERN/PostgreSQL application and Amazon SES for transactional email. The [three-way comparison](docs/BUILD_CONFIGURE_BUY.md) records alternatives, vendor list prices, maintenance/fit tradeoffs, and the assumptions behind the recommendation. This is a proposal pending Bryce's workflow/schema review and SRCA's budget/account/domain decisions, not a provider purchase or a completed integration.
+- Keep S14, M24 and C10/S7 gates distinct: no SRCA budget or sender domain is confirmed, and the current AWS/course-account spend is not an INTEX-only operating estimate. Reprice all options and record the team's final choice before provider commitment.
+
 ## AI merge policy — November 30, 2026
 
 - Lot replaced routine teammate approval with a clean, commit-specific Codex review and passing current-base CI, followed by automatic squash merge and normal application deployment. Prior teammate-review guidance is superseded for operational merging; course evidence requirements remain separately tracked.
