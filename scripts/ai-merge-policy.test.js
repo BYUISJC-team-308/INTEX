@@ -28,14 +28,16 @@ test('CI must pass for this PR, head and current base; newest rerun wins', () =>
     status: 'completed', conclusion: 'success', pull_requests: [{ number: 6, head: { sha } }] };
   const status = { id: 1, context: 'Trusted PR CI', creator: { login: 'github-actions[bot]' },
     state: 'success', description: 'base:base', target_url: 'https://github.com/team/repo/actions/runs/123' };
-  assert.equal(ciGate([run], sha, 'base', 6, [status]), true);
-  assert.equal(ciGate([run], sha, 'new-base', 6, [status]), false);
-  assert.equal(ciGate([run], 'new-head', 'base', 6, [status]), false);
-  assert.equal(ciGate([run], sha, 'base', 7, [status]), false);
-  assert.equal(ciGate([{ ...run, event: 'pull_request' }], sha, 'base', 6, [status]), false);
-  assert.equal(ciGate([run], sha, 'base', 6, [status, { ...status, id: 2, state: 'failure' }]), false);
-  assert.equal(ciGate([run], sha, 'base', 6, [{ ...status, creator: { login: 'writer' } }]), false);
-  assert.equal(ciGate([{ ...run, conclusion: 'failure' }], sha, 'base', 6, [status]), false);
+  const artifacts = [{ name: `trusted-ci-6-${sha}`, expired: false }];
+  assert.equal(ciGate([run], sha, 'base', 6, [status], artifacts), true);
+  assert.equal(ciGate([run], sha, 'base', 6, [status], [{ name: 'trusted-ci-6-older-head', expired: false }]), false);
+  assert.equal(ciGate([run], sha, 'new-base', 6, [status], artifacts), false);
+  assert.equal(ciGate([run], 'new-head', 'base', 6, [status], artifacts), false);
+  assert.equal(ciGate([run], sha, 'base', 7, [status], artifacts), false);
+  assert.equal(ciGate([{ ...run, event: 'pull_request' }], sha, 'base', 6, [status], artifacts), false);
+  assert.equal(ciGate([run], sha, 'base', 6, [status, { ...status, id: 2, state: 'failure' }], artifacts), false);
+  assert.equal(ciGate([run], sha, 'base', 6, [{ ...status, creator: { login: 'writer' } }], artifacts), false);
+  assert.equal(ciGate([{ ...run, conclusion: 'failure' }], sha, 'base', 6, [status], artifacts), false);
 });
 test('a late old-head summary does not hide the current-head review', () => {
   const lateOld = { ...summary({ commit_sha: 'older-head', has_any_findings: true }), id: 3 };

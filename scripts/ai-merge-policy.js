@@ -29,15 +29,26 @@ export function reviewGate(comments, sha) {
   return { state: 'success', reason: 'Codex completed this commit with no findings' };
 }
 
-export function ciGate(runs, sha, baseSha, number, statuses) {
-  const latest = statuses.filter((s) => s.context === 'Trusted PR CI'
+function latestTrustedStatus(statuses) {
+  return statuses.filter((s) => s.context === 'Trusted PR CI'
     && s.creator?.login === 'github-actions[bot]').sort((a, b) => b.id - a.id)[0];
+}
+
+export function trustedRunId(statuses) {
+  return Number(latestTrustedStatus(statuses)?.target_url?.match(/\/actions\/runs\/(\d+)$/)?.[1]);
+}
+
+export function ciGate(runs, sha, baseSha, number, statuses, artifacts) {
+  const latest = latestTrustedStatus(statuses);
   if (!latest || latest.state !== 'success' || latest.description !== `base:${baseSha}`) return false;
-  const id = Number(latest.target_url?.match(/\/actions\/runs\/(\d+)$/)?.[1]);
+  const id = trustedRunId(statuses);
   // These runs are fetched from trusted-pr-check.yml, whose definition comes
   // from main via pull_request_target, not the PR's editable workflow file.
   const run = runs.find((r) => r.id === id);
   return Boolean(run && run.event === 'pull_request_target' && run.head_sha === baseSha
     && run.status === 'completed' && run.conclusion === 'success'
-    && run.pull_requests?.some((pr) => pr.number === number && pr.head?.sha === sha));
+    && run.pull_requests?.some((pr) => pr.number === number && pr.head?.sha === sha)
+    // GitHub's run.pull_requests association can reflect a later PR head. The
+    // immutable artifact was named by the isolated reporter at execution time.
+    && artifacts?.some((a) => !a.expired && a.name === `trusted-ci-${number}-${sha}`));
 }

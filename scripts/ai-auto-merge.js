@@ -1,4 +1,4 @@
-import { reviewGate, ciGate } from './ai-merge-policy.js';
+import { reviewGate, ciGate, trustedRunId } from './ai-merge-policy.js';
 
 // Runs only from trusted default-branch code. Never check out or execute PR code
 // in this privileged workflow; the separate, read-only PR CI does that work.
@@ -33,8 +33,12 @@ export default async function run({ github, context, core }) {
       ...repo, workflow_id: 'trusted-pr-check.yml', event: 'pull_request_target', per_page: 100 });
     const statuses = await github.paginate(github.rest.repos.listCommitStatusesForRef, {
       ...repo, ref: pr.head.sha, per_page: 100 });
+    const proofRun = trustedRunId(statuses);
+    const artifacts = runs.some((r) => r.id === proofRun)
+      ? await github.paginate(github.rest.actions.listWorkflowRunArtifacts, { ...repo, run_id: proofRun, per_page: 100 })
+      : [];
     const { data: main } = await github.rest.git.getRef({ ...repo, ref: 'heads/main' });
-    if (!ciGate(runs, pr.head.sha, main.object.sha, pr.number, statuses)) {
+    if (!ciGate(runs, pr.head.sha, main.object.sha, pr.number, statuses, artifacts)) {
       core.info(`#${pr.number}: waiting for successful CI against current main`);
       continue;
     }
