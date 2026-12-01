@@ -28,6 +28,7 @@ Find the November 30 transfer packet, kickoff notes/Granola recording and `INTEX
 - [DECISIONS](../DECISIONS.md), [STATUS](../STATUS.md): decisions and dated implementation reports.
 - [FOUNDATION](FOUNDATION.md), [generated PROJECT_MAP](PROJECT_MAP.md): area boundaries and existing files.
 - [TEAM_START](TEAM_START.md): per-account startup verification and handoff.
+- [Dated Slack channel guidance](SLACK_PARAMETERS.md): client process answers, daily evidence rules, and source limits from Lot's December 1 summary; confirm consequential details with original instructor/client replies and the portal.
 - [Lot workflow](LOT-WORKFLOW.txt), [Lot dependency checklist](LOT-DEPENDENCIES.txt): November 30 planning snapshots for Lot's 26 work cards; refresh live assignments and implementation before using them. They do not assign work to other teammates or promote backlog cards into a sprint.
 
 ## Known conflicts and gaps
