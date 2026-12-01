@@ -1,5 +1,10 @@
 # Decisions
 
+## M25 audit record preparation — December 1, 2026
+
+- Use a minimal server-side audit event shape with timestamp, request ID, verified actor ID, admin/field surface, action token, target type/ID and allowed/denied outcome. Omit arbitrary request data and keep anonymous denied attempts without an invented actor.
+- This builder is a handoff for Bryce's edit/export/review routes and Jacob's field mutations. Durable storage, action names, retention, failure policy and route integration remain to be agreed before staff APIs open.
+
 ## S14 build/configure/buy proposal — December 1, 2026
 
 - Propose a focused CRM and site manager in the existing PERN/PostgreSQL application and Amazon SES for transactional email. The [three-way comparison](docs/BUILD_CONFIGURE_BUY.md) records alternatives, vendor list prices, maintenance/fit tradeoffs, and the assumptions behind the recommendation. This is a proposal pending Bryce's workflow/schema review and SRCA's budget/account/domain decisions, not a provider purchase or a completed integration.
