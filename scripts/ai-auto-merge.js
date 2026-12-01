@@ -12,7 +12,13 @@ export default async function run({ github, context, core }) {
     if (!['admin', 'maintain', 'write'].includes(access.permission)) continue;
 
     const comments = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: pr.number, per_page: 100 });
-    const gate = reviewGate(comments, pr.head.sha);
+    const files = await github.paginate(github.rest.pulls.listFiles, { ...repo, pull_number: pr.number, per_page: 100 });
+    const protectedPath = (path) => path && (path.startsWith('.github/') || path.startsWith('scripts/')
+      || ['package.json', 'package-lock.json', 'client/vite.config.js'].includes(path));
+    const changesTrust = files.some((file) => protectedPath(file.filename) || protectedPath(file.previous_filename));
+    const gate = changesTrust
+      ? { state: 'failure', reason: 'Trust/deployment changes require Lot approval' }
+      : reviewGate(comments, pr.head.sha);
     await github.rest.repos.createCommitStatus({ ...repo, sha: pr.head.sha,
       context: 'Codex AI review', state: gate.state, description: gate.reason,
       target_url: pr.html_url });

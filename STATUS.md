@@ -1,10 +1,10 @@
 # Status
 
-## AI merge setup — November 30, 2026
+## AI merge setup â€” November 30, 2026
 
-Lot authorized replacing routine teammate approval with AI review plus passing CI and automatic merge/deployment. Prepared the guarded merge workflow, policy tests and docs/AI_REVIEW.md. Codex's authenticated summary on PR #6 completed with no findings for `f3285c8`; PR #6 was then merged using that result and its successful CI. This does not establish final branch-settings or live automation verification; record those observations after setup.
+Lot authorized replacing routine teammate approval with AI review plus passing CI and automatic merge/deployment. Prepared the guarded merge workflow, policy tests and docs/AI_REVIEW.md. Trust, deployment and build-toolchain changes are excluded from routine automatic merging and require separate Lot approval. Codex's authenticated summary on PR #6 completed with no findings for `f3285c8`; PR #6 was then merged using that result and its successful CI. This does not establish final branch-settings or live automation verification; record those observations after setup.
 
-## Shared instruction setup — November 30, 2026
+## Shared instruction setup â€” November 30, 2026
 
 Prepared repository startup/source instructions, per-account access verification, and dated Lot workflow/dependency references. These documentation changes do not establish that teammates have loaded them or can reach external sources. Each teammate must update a clean checkout after merge, start a new task in this repository, and run the TEAM_START verification prompt. Live Trello member assignments observed November 30: R6/R7 Bryce, R8 Jacob; those descriptions still name Lot and need reconciliation. No Trello assignment was changed.
 

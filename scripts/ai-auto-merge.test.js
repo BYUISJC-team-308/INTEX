@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import run from './ai-auto-merge.js';
 import { CODEX_APP_ID, CODEX_BOT_ID } from './ai-merge-policy.js';
 
-function fixture({ findings = false, permission = 'write', ci = 'success', head = 'head' } = {}) {
+function fixture({ findings = false, permission = 'write', ci = 'success', head = 'head', files = [] } = {}) {
   const calls = [];
   const pr = { number: 8, state: 'open', draft: false, user: { login: 'writer' },
     head: { sha: head, repo: { full_name: 'team/repo' } },
@@ -14,7 +14,7 @@ function fixture({ findings = false, permission = 'write', ci = 'success', head 
       + JSON.stringify({ code_review: { commit_sha: 'head', status: 'completed',
         has_any_findings: findings, has_unresolved_findings: findings } }) + ' -->' };
   const rest = {
-    pulls: { list: 'prs', get: async () => ({ data: pr }),
+    pulls: { list: 'prs', listFiles: 'files', get: async () => ({ data: pr }),
       merge: async (args) => { calls.push(['merge', args]); return { data: { merged: true, sha: 'merged' } }; } },
     repos: { getCollaboratorPermissionLevel: async () => ({ data: { permission } }),
       listCommitStatusesForRef: 'statuses',
@@ -24,7 +24,7 @@ function fixture({ findings = false, permission = 'write', ci = 'success', head 
     git: { getRef: async () => ({ data: { object: { sha: 'base' } } }) },
   };
   return { calls, args: { context: { repo: { owner: 'team', repo: 'repo' } }, core: { info() {} },
-    github: { rest, paginate: async (method) => ({ prs: [pr], comments: [summary], runs: [{
+    github: { rest, paginate: async (method) => ({ prs: [pr], files, comments: [summary], runs: [{
       id: 123, event: 'pull_request_target', head_sha: 'base', status: 'completed', conclusion: ci,
       pull_requests: [{ number: 8, head: { sha: head } }],
     }], proofs: [{ name: `trusted-ci-8-${head}`, expired: false }], statuses: [{ id: 1, context: 'Trusted PR CI', creator: { login: 'github-actions[bot]' },
@@ -44,5 +44,19 @@ test('findings, failed CI, stale review and non-writers cannot merge or deploy',
     const { calls, args } = fixture(options);
     await run(args);
     assert.equal(calls.some(([name]) => ['merge', 'dispatch'].includes(name)), false);
+  }
+});
+
+test('deployment and gate changes, including renames, require separate approval', async () => {
+  for (const file of [
+    { filename: '.github/workflows/deploy.yml' },
+    { filename: 'scripts/ai-auto-merge.js' },
+    { filename: 'package-lock.json' },
+    { filename: 'client/vite.config.js' },
+    { filename: 'elsewhere.txt', previous_filename: '.github/workflows/deploy.yml' },
+  ]) {
+    const { calls, args } = fixture({ files: [file] });
+    await run(args);
+    assert.deepEqual(calls, [['status', 'failure']]);
   }
 });
