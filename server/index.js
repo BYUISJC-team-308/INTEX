@@ -6,7 +6,7 @@ import { publicRouter } from './routes/public.js';
 import { adminRouter } from './routes/admin.js';
 import { fieldRouter } from './routes/field.js';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
 export function createApp() {
   const app = express();
@@ -26,8 +26,8 @@ export function createApp() {
   app.use('/api/admin', adminRouter);
   app.use('/api/field', fieldRouter);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'not_found' }));
-  app.use(express.static(path.join(root, 'client/dist')));
-  app.get('/{*path}', (_req, res) => res.sendFile(path.join(root, 'client/dist/index.html')));
+  app.use(express.static(clientDist));
+  app.get('/{*path}', (_req, res) => res.sendFile('index.html', { root: clientDist }));
   return app;
 }
 

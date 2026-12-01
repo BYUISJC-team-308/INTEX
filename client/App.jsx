@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { PublicApp } from './features/public/PublicApp.jsx';
-import { AdminApp } from './features/admin/AdminApp.jsx';
 import { FieldApp } from './features/field/FieldApp.jsx';
+
+const AdminPreview = lazy(() => import('./features/admin/AdminPreview.jsx'));
 
 const areas = [
   { href: '/', label: 'Public site', area: 'public' },
@@ -30,7 +31,9 @@ export function App() {
         <a key={href} href={href} aria-current={area === itemArea ? 'page' : undefined}>{label}</a>)}</nav>
     </header>
     <main id="main">
-      {area === 'admin' && <AdminApp />}
+      {area === 'admin' && <Suspense fallback={<p className="section" role="status">Loading admin preview…</p>}>
+        <AdminPreview />
+      </Suspense>}
       {area === 'field' && <FieldApp />}
     </main>
     <footer className="site-footer">

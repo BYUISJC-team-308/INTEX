@@ -34,6 +34,8 @@ The M6 map shell uses `GET /api/public/map`, which currently returns an empty ap
 
 ## Boundaries to keep
 
+- The admin preview at `/admin` uses fictional data and a demonstration role selector. Drafts, consent actions and publishing affect only the browser sample. Public and field routes use their own existing data boundaries.
+
 - `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data.
 - Design the database in the IS 402 3NF workbook and ERD before committing migrations. Use PostgreSQL and parameterized SQL. Keep credentials in environment settings and AWS Secrets Manager, never in source control.
 - Field work must support local drafts, retryable photo uploads, idempotent sync, and explicit conflict handling. Do not treat an online indicator as offline support. Test 10 photo reports in airplane mode before claiming the field app works.

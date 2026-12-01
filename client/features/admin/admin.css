@@ -139,3 +139,8 @@
   .admin-nav a { padding: .52rem .65rem; }
   .admin-delete { align-items: flex-start; flex-direction: column; }
 }
+.admin-preview-notice { padding: 1rem 1.25rem; margin: 1.5rem auto 0; background: #e9f2eb; border: 1px solid #b9d2bf; border-radius: .65rem; }
+.admin-preview-notice h2 { margin: 0; font-size: 1.2rem; }
+.admin-preview-notice p { margin: .35rem 0 .75rem; }
+.admin-preview-notice label { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-weight: 700; }
+.admin-preview-notice select { padding: .5rem; min-height: 2.75rem; border: 1px solid #6b8278; border-radius: .4rem; font: inherit; color: inherit; background: #fff; }

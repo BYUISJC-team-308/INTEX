@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { WebsiteContent } from './WebsiteContent.jsx';
 import './admin.css';
 
 const sections = [
@@ -19,25 +20,9 @@ const inquiries = [
   { name: 'Pacific Learning Network', topic: 'University partnership', date: 'Dec 1', message: 'Our student team is interested in partnering on a community project.' },
 ];
 
-const initialPosts = [
-  { id: 'water-update', title: 'Clean water project update', body: 'The team completed a follow-up visit with the community committee.', status: 'Draft' },
-  { id: 'education-update', title: 'Education program news', body: 'This month, local partners helped distribute classroom supplies.', status: 'Published' },
-];
-
-const postStorageKey = 'intex.admin-mock.posts.v1';
-
 function getSection() {
   const hash = window.location.hash.slice(1);
   return sections.some(([id]) => id === hash) ? hash : 'overview';
-}
-
-function getPosts() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(postStorageKey));
-    return Array.isArray(saved) ? saved : initialPosts;
-  } catch {
-    return initialPosts;
-  }
 }
 
 function Overview() {
@@ -104,82 +89,8 @@ function FieldReports() {
   </>;
 }
 
-function WebsiteContent({ posts, updatePosts }) {
-  const [draft, setDraft] = useState(null);
-  const [deleteId, setDeleteId] = useState(null);
-  const [message, setMessage] = useState('');
-
-  function savePost(event) {
-    event.preventDefault();
-    const title = draft.title.trim();
-    const body = draft.body.trim();
-    if (!title || !body) {
-      setMessage('Enter a title and post text.');
-      return;
-    }
-    const post = { ...draft, title, body, id: draft.id ?? crypto.randomUUID() };
-    updatePosts(draft.id ? posts.map((item) => item.id === post.id ? post : item) : [post, ...posts]);
-    setMessage(draft.id ? 'Post updated.' : 'Post created.');
-    setDraft(null);
-  }
-
-  function removePost(post) {
-    updatePosts(posts.filter((item) => item.id !== post.id));
-    if (draft?.id === post.id) setDraft(null);
-    setDeleteId(null);
-    setMessage('Post deleted.');
-  }
-
-  return <>
-    <div className="admin-section-heading admin-heading-with-action">
-      <div><h2>Website Content</h2><p>Manage sample posts saved in this browser.</p></div>
-      <button type="button" className="admin-primary" onClick={() => {
-        setDraft({ title: '', body: '', status: 'Draft' });
-        setMessage('');
-      }}>New post</button>
-    </div>
-    {message && <p className="admin-feedback" role="status">{message}</p>}
-    {draft && <form className="admin-panel admin-form" onSubmit={savePost}>
-      <h3>{draft.id ? 'Edit post' : 'Create post'}</h3>
-      <label>Title<input autoFocus required maxLength={120} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label>
-      <label>Post text<textarea required rows={4} value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} /></label>
-      <label>Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}><option>Draft</option><option>Published</option></select></label>
-      <div className="admin-actions">
-        <button className="admin-primary">Save post</button>
-        <button type="button" onClick={() => setDraft(null)}>Cancel</button>
-      </div>
-    </form>}
-    <section className="admin-panel" aria-labelledby="admin-posts-title">
-      <h3 id="admin-posts-title">Posts</h3>
-      {posts.length === 0 && <p>No posts yet. Use New post to create one.</p>}
-      {posts.map((post) => <article className="admin-post" key={post.id}>
-        <div className="admin-row">
-          <div><h4>{post.title}</h4><span className="admin-pill">{post.status}</span></div>
-          <div className="admin-actions">
-            <button type="button" aria-label={`Edit ${post.title}`} onClick={() => {
-              setDraft(post);
-              setMessage('');
-            }}>Edit</button>
-            <button type="button" aria-label={`Delete ${post.title}`} onClick={() => setDeleteId(post.id)}>Delete</button>
-          </div>
-        </div>
-        <p>{post.body}</p>
-        {deleteId === post.id && <div className="admin-delete">
-          <strong>Delete this sample post?</strong>
-          <div className="admin-actions">
-            <button className="admin-danger" type="button" onClick={() => removePost(post)}>Delete post</button>
-            <button type="button" onClick={() => setDeleteId(null)}>Cancel</button>
-          </div>
-        </div>}
-      </article>)}
-    </section>
-  </>;
-}
-
-export function AdminApp() {
+export function AdminApp({ role, refreshAccount }) {
   const [section, setSection] = useState(getSection);
-  const [posts, setPosts] = useState(getPosts);
-  const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
     function syncSection() {
@@ -189,16 +100,6 @@ export function AdminApp() {
     window.addEventListener('hashchange', syncSection);
     return () => window.removeEventListener('hashchange', syncSection);
   }, []);
-
-  function updatePosts(nextPosts) {
-    setPosts(nextPosts);
-    try {
-      window.localStorage.setItem(postStorageKey, JSON.stringify(nextPosts));
-      setStorageError(false);
-    } catch {
-      setStorageError(true);
-    }
-  }
 
   return <section className="admin-home">
     <header className="admin-intro">
@@ -210,10 +111,7 @@ export function AdminApp() {
     </nav>
     {section === 'overview' && <Overview />}
     {section === 'field-reports' && <FieldReports />}
-    {section === 'website-content' && <>
-      {storageError && <p className="admin-feedback" role="status">Browser storage is unavailable. Changes will last until you reload.</p>}
-      <WebsiteContent posts={posts} updatePosts={updatePosts} />
-    </>}
+    {section === 'website-content' && <WebsiteContent role={role} refreshAccount={refreshAccount} />}
     {section === 'crm' && <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
       <section className="admin-panel admin-empty"><h3>No contacts yet</h3><p>Donor, partner, and inquiry records will appear here when the CRM is connected.</p></section>

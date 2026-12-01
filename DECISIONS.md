@@ -1,5 +1,10 @@
 # Decisions
 
+## Browser-only admin release preview — December 1, 2026
+
+- Use the existing `/admin` sample page for hands-on evaluation of M15. An explicitly labeled role selector demonstrates the editor and admin workflows. Sample edits stay in the browser.
+- Keep staff login, real publication and private APIs gated on the team's production authentication and data contracts. The preview adds no AWS setup or dependencies.
+
 ## Simplified pull request flow — December 1, 2026
 
 - Lot selected one required CI `check` followed by GitHub native auto-merge for routine feature PRs. An author or agent inspects the diff and enables auto-merge (squash) on each eligible PR. Native auto-merge remains opt-in; no custom privileged merge bot or mandatory Codex review is needed.
