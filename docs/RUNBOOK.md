@@ -1,0 +1,55 @@
+# Team operator runbook (M27 draft)
+
+Checked against repository `main` on November 30, 2026. Recheck the live deployment and update this guide as features land. Bryce should review the admin procedures; an unfamiliar teammate must follow the setup and recovery steps before M27 can be accepted.
+
+## Start the project
+
+1. Obtain access to [the team repository](https://github.com/BYUISJC-team-308/INTEX), then clone it and use Node.js 22. Open that checkout as the Codex project. Read [team startup](TEAM_START.md), [source index](SOURCE_INDEX.md), and your live Trello card.
+2. From the repository root, run `npm ci`, then `npm run dev`. Open `http://localhost:5173/` for the public site, `/admin` for the staff shell, and `/field` for the phone-first shell. The local Express API runs on port 3000.
+3. For database work, create your own local `.env` from `.env.example` and set `DATABASE_URL` to an authorized local or development PostgreSQL instance. Never commit `.env` or paste credentials into a PR. The app starts without a database, but `/api/db-health` will return 503 until PostgreSQL is reachable.
+4. Before a PR, run `npm run docs:check`, `npm test`, and `npm run build`. For structural changes, follow [AGENTS.md](../AGENTS.md) and update the project map, decision and status notes.
+
+## What currently works
+
+| Check | Expected current result | Meaning |
+| --- | --- | --- |
+| `/api/health` | HTTP 200, `{"status":"ok"}` | Node/Express is responding; this does not test PostgreSQL. |
+| `/api/db-health` | HTTP 200 with database access; otherwise HTTP 503 | Runs `SELECT 1`; it does not test application tables or writes. |
+| `/api/public/overview` | HTTP 200, `awaiting_approved_reports` with empty metrics | No real approved-results query exists yet. |
+| `/api/admin/*`, `/api/field/*` | HTTP 503 and `Cache-Control: no-store` | These data APIs intentionally remain closed until real staff identity, MFA and roles are integrated. |
+| `/`, `/admin`, `/field` | React pages load | The admin and field pages are structural shells, not working staff or offline workflows. |
+
+The source of truth for these responses is `server/index.js` and `server/routes/`. Avoid entering real beneficiary, staff or donor data into unfinished screens. No product tables, admin sign-in, MFA, offline sync, approval or audit workflow has been verified in this foundation.
+
+## Release and verify
+
+1. Work in a feature branch. Push a PR, wait for its `check` job, obtain another teammate's review and merge to `main`. A green PR check does not deploy.
+2. The `main` push triggers [GitHub Actions deployment](https://github.com/BYUISJC-team-308/INTEX/actions/workflows/deploy.yml) to `intex-production` Elastic Beanstalk in AWS `us-west-2`. The workflow builds, uploads a version, updates the environment, checks its version against the merge commit, then probes `/api/health`. Teammates deploy through GitHub; individual AWS keys are not required.
+3. After the deploy job is green, open the [test site](http://intex-production.eba-99vcpkug.us-west-2.elasticbeanstalk.com/) and its `/admin`, `/field`, `/api/health`, `/api/db-health`, and `/api/public/overview` paths. Confirm expected behavior for the feature changed, including denied access where applicable. Record the Actions run, commit, observed URLs and test results in the handoff. Do not infer database or feature success from `/api/health` alone.
+4. If `check` or `deploy` fails, open that job's log first. For deployment problems, inspect Elastic Beanstalk `intex-production` health, events and deployed version in `us-west-2`. Compare the version to the merge commit. If it is old, report a failed release. Re-run a failed job only after identifying the cause. The workflow supports retrying the same commit without recreating its application version.
+
+See [deployment details](DEPLOY.md). The Elastic Beanstalk URL is a temporary HTTP test address. A CloudFront HTTPS distribution currently fronts that origin, but no custom domain or course-required HTTPS redirect is configured. Do not describe the custom-domain requirement as complete.
+
+## Common failures
+
+| Symptom | First checks | Action |
+| --- | --- | --- |
+| `npm ci` fails | Node version and lockfile; use Node 22 | Restore the supported version and rerun. Do not delete the lockfile to hide a dependency mismatch. |
+| Local page does not load | `npm run dev` output and port 5173 | Correct the startup error; check whether another process owns the port. |
+| `/api/health` fails | Server output or deploy job, Beanstalk events | Resolve the app startup/deploy issue before diagnosing product data. |
+| `/api/db-health` is 503 | `DATABASE_URL` locally; production RDS status, EB settings/secret access, network rules | Confirm an authorized database connection. Do not print secret values. |
+| Staff/field API returns 503 | Current route guards | Expected until M11/M25 and downstream integration are implemented. Do not bypass the guard for a demo. |
+| Public impact is empty | `/api/public/overview` and approval pipeline | Expected until the schema and approved-only query exist. Never seed invented impact figures. |
+| New commit is not visible | Actions deploy job and EB deployed version | Repair the deploy; then refresh and compare commit evidence. |
+
+## Administration and data safety
+
+The current `/admin` page is a shell. There is no working admin account setup, staff guide for editing/export, role assignment, approval, publishing, or restore workflow yet. Bryce owns admin integration and should add procedures as behaviors are verified; Jacob should add field draft/sync recovery steps when implemented. Preserve the route guard and approved-only public data boundary in [the foundation guide](FOUNDATION.md).
+
+The private PostgreSQL RDS instance has one-day automated backup retention. A restore of representative records has **not** been demonstrated. Treat backup existence and restore verification as separate gates (S15). Production account or permission changes and billable infrastructure require explicit approval under [team instructions](../AGENTS.md). Current services and ownership questions are tracked in the M24 cost inventory PR; check its review status before using it as a final client estimate.
+
+## Handoff check for M27
+
+- Bryce reviews the admin wording against implemented staff actions.
+- An unfamiliar teammate follows setup, build, release verification and troubleshooting instructions, then records where they succeeded or got stuck.
+- Add procedures for real admin/field features only after the relevant PR and integration test. Record reviewer, test evidence, limitations and next action in [STATUS.md](../STATUS.md) and the M27 card.

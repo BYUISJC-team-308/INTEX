@@ -20,6 +20,8 @@ For structural changes, run `npm run docs:sync` and commit [the generated projec
 
 See [the team deployment guide](docs/DEPLOY.md) for the GitHub-to-AWS steps, live URLs, and where to check a failed run.
 
+See [the operator runbook](docs/RUNBOOK.md) for setup, release verification, common failures, current admin limitations, and the M27 handoff check.
+
 ## Operations
 
 Production uses a private RDS instance and a managed master password secret. Elastic Beanstalk injects `DB_SECRET` and `DB_HOST` into a dedicated instance role; it can reach the database through a restricted security group. AWS account 272175291884 has a $15 monthly budget alert, which does not cap spending. The web and database resources incur charges while running.
