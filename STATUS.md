@@ -1,5 +1,9 @@
 # Status
 
+## S6 inquiry protection preparation — November 30, 2026
+
+Prepared normalization, retry identity and sliding-window decision helpers with tests. S6 remains incomplete: no live inquiry endpoint, PostgreSQL uniqueness/transaction, or shared-store rate enforcement exists yet. Matthew M12 and Bryce M13/M14 must agree the request/persistence contract and provide real integration evidence. No production or Trello state was changed by this branch.
+
 ## Shared instruction setup — November 30, 2026
 
 Prepared repository startup/source instructions, per-account access verification, and dated Lot workflow/dependency references. These documentation changes do not establish that teammates have loaded them or can reach external sources. Each teammate must update a clean checkout after merge, start a new task in this repository, and run the TEAM_START verification prompt. Live Trello member assignments observed November 30: R6/R7 Bryce, R8 Jacob; those descriptions still name Lot and need reconciliation. No Trello assignment was changed.

@@ -1,5 +1,10 @@
 # Decisions
 
+## S6 inquiry identity preparation — November 30, 2026
+
+- Prepare contact email normalization and separate retry-key validation before the M12 form and M13/M14 database contract are finalized. Preserve one contact to many inquiries; a retry key applies to one submission only. Do not fold provider-specific aliases.
+- A rate decision helper is only preparation. Production enforcement requires an atomic shared store across load-balanced instances and a reviewed HTTP contract. No live inquiry endpoint or persistence is opened by this branch.
+
 ## Shared agent guidance — November 30, 2026
 
 - Repository AGENTS.md is the team's durable agent entry point, with docs/TEAM_START.md for startup/access verification and docs/SOURCE_INDEX.md for authoritative source routing. External permissions remain specific to each teammate/session.
