@@ -1,5 +1,9 @@
 # Status
 
+## M27 runbook refresh — December 1, 2026
+
+Updated the operator guide to distinguish the merged browser-only admin editor and version history from real authenticated staff workflows, and linked the merged M24 inventory instead of calling it an open PR. In a fresh worktree, `npm ci`, the documentation check, 32 tests and a production build passed; the `npm run dev` walkthrough has not yet been performed by an unfamiliar teammate. GitHub deployment run [46752276647](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46752276647) succeeded for M25 PR #33, and the HTTPS `/api/health` endpoint returned 200. M27 remains open for Bryce's admin review and that teammate walkthrough.
+
 ## M25 audit event handoff — December 1, 2026
 
 Added a schema-independent audit event builder and tests for a minimal, bounded event shape. It rejects email-shaped identifiers and strips extra fields such as request bodies and tokens. This is preparation for Bryce's and Jacob's authenticated routes; no audit event is yet persisted or emitted from a real route. M25 remains in progress pending M11, durable audit storage, route-level edit/export/denial evidence, Bryce review and end-to-end HTTPS.
