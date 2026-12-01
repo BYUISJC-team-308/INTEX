@@ -1,0 +1,56 @@
+import React, { useEffect, useState } from 'react';
+import { PublicPage } from '../public/PublicApp.jsx';
+import { PublicContentProvider } from '../public/PublicContent.jsx';
+import { publicRoutes } from '../public/publicRoutes.js';
+import { loadContentPreview, previewKey } from './contentPreviewStore.js';
+
+export default function ContentPreview() {
+  const chosen = new URLSearchParams(window.location.search).get('page');
+  const [page, setPage] = useState(Object.hasOwn(publicRoutes, chosen) ? chosen : 'home');
+  const [preview, setPreview] = useState(loadContentPreview);
+  useEffect(() => {
+    function sync(event) {
+      if (event.key === previewKey || event.key === null) setPreview(loadContentPreview());
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
+  function navigate(event, href) {
+    event?.preventDefault();
+    const url = new URL(href, window.location.origin);
+    if (url.origin !== window.location.origin) return;
+    const target = href.startsWith('#') ? page
+      : Object.keys(publicRoutes).find((key) => publicRoutes[key].path === url.pathname);
+    if (!target) return;
+    setPage(target);
+    requestAnimationFrame(() => {
+      const anchor = document.getElementById(url.hash.slice(1));
+      if (anchor) anchor.scrollIntoView();
+      else window.scrollTo(0, 0);
+    });
+  }
+
+  const published = preview.posts.filter((entry) => entry.published);
+  const updates = published.length > 0 && <section className="src-band src-band--sand" aria-labelledby="preview-updates">
+    <div className="src-container">
+      <h2 id="preview-updates">Recent updates</h2>
+      <div className="src-pillars-grid">
+        {published.map(({ id, published: post }) => <article className="src-card" key={id}>
+          <h3>{post.title}</h3>
+          <p>{post.body}</p>
+          {post.images.map(({ id: imageId, src, alt }) =>
+            <img className="src-photo-replacement" key={imageId} src={src} alt={alt} loading="lazy" />)}
+          {post.linkLabel && publicRoutes[post.linkPage] && <a className="src-link" href={publicRoutes[post.linkPage].path}
+            onClick={(event) => navigate(event, publicRoutes[post.linkPage].path)}>{post.linkLabel}</a>}
+        </article>)}
+      </div>
+    </div>
+  </section>;
+
+  return <div className="content-render-preview">
+    <PublicContentProvider changes={preview.changes}>
+      <PublicPage currentPath={publicRoutes[page].path} locationKey={page} navigate={navigate} homepageUpdates={updates} />
+    </PublicContentProvider>
+  </div>;
+}

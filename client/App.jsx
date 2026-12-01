@@ -3,6 +3,7 @@ import { PublicApp } from './features/public/PublicApp.jsx';
 import { FieldApp } from './features/field/FieldApp.jsx';
 
 const AdminPreview = lazy(() => import('./features/admin/AdminPreview.jsx'));
+const ContentPreview = lazy(() => import('./features/admin/ContentPreview.jsx'));
 
 const areas = [
   { href: '/', label: 'Public site', area: 'public' },
@@ -12,6 +13,9 @@ const areas = [
 
 export function App() {
   const path = window.location.pathname;
+  if (path === '/admin/content-preview') {
+    return <Suspense fallback={<p role="status">Loading page preview…</p>}><ContentPreview /></Suspense>;
+  }
   const area = path === '/admin' || path.startsWith('/admin/') ? 'admin'
     : path === '/field' || path.startsWith('/field/') ? 'field' : 'public';
 

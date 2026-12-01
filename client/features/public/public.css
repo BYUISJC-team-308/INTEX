@@ -53,6 +53,9 @@
   --duration-base: 260ms;
 }
 
+.src-photo-replacement { display: block; width: 100%; object-fit: cover; }
+.content-render-preview [data-reveal] { opacity: 1; transform: none; }
+
 /* TODO [SELF_HOSTED_FONTS]: Drop Latin WOFF2 subsets into /client/public/assets/fonts/
    and uncomment these @font-face rules so fonts load with zero third-party CDN calls.
 @font-face {

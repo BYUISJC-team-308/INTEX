@@ -7,6 +7,7 @@ import { AboutPage } from './AboutPage.jsx';
 import { OurWorkPage } from './OurWorkPage.jsx';
 import { ContactPage } from './ContactPage.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
+import { publicRoutes } from './publicRoutes.js';
 
 const ROUTE_META = {
   '/': {
@@ -32,10 +33,19 @@ const ROUTE_META = {
 };
 
 function normalizePublicPath(pathname) {
-  if (pathname === '/about' || pathname === '/about.html') return '/about';
-  if (pathname === '/our-work' || pathname === '/our-work.html') return '/our-work';
-  if (pathname === '/contact' || pathname === '/contact.html') return '/contact';
-  return '/';
+  const path = pathname.replace(/\.html$/, '');
+  return Object.values(publicRoutes).find((route) => route.path === path)?.path ?? '/';
+}
+
+export function PublicPage({ currentPath, locationKey, navigate, homepageUpdates }) {
+  return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
+    {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
+    {currentPath === '/' && homepageUpdates}
+    {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
+    {currentPath === '/about' && <AboutPage key={locationKey} onNavigate={navigate} />}
+    {currentPath === '/our-work' && <OurWorkPage key={locationKey} onNavigate={navigate} />}
+    {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
+  </PublicLayout>;
 }
 
 export function PublicApp() {
@@ -155,13 +165,5 @@ export function PublicApp() {
     }
   }, []);
 
-  return (
-    <PublicLayout currentPath={currentPath} onNavigate={navigate}>
-      {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
-      {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
-      {currentPath === '/about' && <AboutPage key={locationKey} onNavigate={navigate} />}
-      {currentPath === '/our-work' && <OurWorkPage key={locationKey} onNavigate={navigate} />}
-      {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
-    </PublicLayout>
-  );
+  return <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} />;
 }

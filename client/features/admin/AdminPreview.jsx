@@ -2,8 +2,8 @@ import React, { useRef, useState } from 'react';
 import { AdminApp } from './AdminApp.jsx';
 
 export default function AdminPreview() {
-  const [role, setRole] = useState('editor');
-  const currentRole = useRef('editor');
+  const [role, setRole] = useState('admin');
+  const currentRole = useRef('admin');
 
   function changeRole(event) {
     currentRole.current = event.target.value;

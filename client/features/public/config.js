@@ -19,12 +19,3 @@ export const FEATURES = {
   enableMetricCountUp: true,
   enableViewTransitions: true,
 };
-
-export const SITE_META = {
-  organization: 'Solomon Rise & Care Association',
-  shortName: 'SR&C',
-  missionVerbatim:
-    'Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.',
-  establishedYear: 2025,
-  location: 'Solomon Islands · Honiara',
-};

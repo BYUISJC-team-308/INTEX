@@ -1,3 +1,4 @@
+import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { API_ENDPOINT, USE_MOCK_API } from './config.js';
 
@@ -82,6 +83,7 @@ function isValidEmail(value) {
 }
 
 export function ContactPage({ onNavigate }) {
+  const content = usePublicContent();
   const initialRef = useRef(null);
   if (!initialRef.current) {
     initialRef.current = readInitialQueryParams();
@@ -300,16 +302,11 @@ export function ContactPage({ onNavigate }) {
         <div className="src-container src-contact-grid">
           {/* Left column: warm intro & named contact placeholder */}
           <div>
-            <p className="src-eyebrow">Contact</p>
-            <h1 id="contact-heading">Start a conversation with our team</h1>
-            <p className="src-lead">
-              We welcome questions about our work in the Solomon Islands.
-            </p>
+            <p className="src-eyebrow">{content("contact.contact.1")}</p>
+            <h1 id="contact-heading">{content("contact.contact.2")}</h1>
+            <p className="src-lead">{content("contact.contact.3")}</p>
             <div className="src-prose">
-              <p>
-                Whether you want to ask about our work in Honiara, talk about a school or
-                organizational project, or learn more, please return when online inquiries are available.
-              </p>
+              <p>{content("contact.contact.4")}</p>
             </div>
 
           </div>
@@ -318,8 +315,8 @@ export function ContactPage({ onNavigate }) {
           <div>
             {USE_MOCK_API ? (
               <div className="src-card" role="status">
-                <h2>Online inquiries are temporarily unavailable</h2>
-                <p>We are connecting this form to our team&apos;s inbox. Please check back later.</p>
+                <h2>{content("contact.contact.5")}</h2>
+                <p>{content("contact.contact.6")}</p>
               </div>
             ) : submitState === 'success' && submittedSummary ? (
               <div

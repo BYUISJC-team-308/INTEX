@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { readSamplePhoto, websitePages } from './sampleWebsite.js';
+import { readSamplePhoto } from './sampleWebsite.js';
+import { publicRoutes } from '../public/publicRoutes.js';
 
 function PermissionFields({ records, onChange, label }) {
   function update(id, change) {
@@ -33,7 +34,7 @@ function PermissionFields({ records, onChange, label }) {
   </fieldset>;
 }
 
-export function WebsiteContentForm({ item, value, onChange, onClose, onPreview, onSave }) {
+export function WebsiteContentForm({ item, value, onChange, onClose, onPublish, onSave }) {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const set = (field, next) => onChange({ ...value, [field]: next });
@@ -60,23 +61,17 @@ export function WebsiteContentForm({ item, value, onChange, onClose, onPreview, 
     set('images', value.images.map((photo) => photo.id === id ? { ...photo, ...change } : photo));
   }
 
-  const isStory = item.kind === 'story';
   return <form className="admin-panel admin-form site-editor-form" onSubmit={(event) => {
     event.preventDefault();
-    onSave('Draft');
+    onSave();
   }}>
-    <h3>{item.published || item.draft ? 'Edit content' : 'Add content'}</h3>
+    <h3>{item.published || item.draft ? 'Edit post' : 'Write a post'}</h3>
     {error && <p role="alert">{error}</p>}
     <fieldset className="editor-form-fields" disabled={reading}>
       <label>Title<input autoFocus maxLength={120} value={value.title} onChange={(event) => set('title', event.target.value)} /></label>
-      <label>{isStory ? 'Post text' : 'Page text'}
+      <label>Post text
         <textarea rows={5} value={value.body} onChange={(event) => set('body', event.target.value)} />
       </label>
-      {item.kind === 'profile' && <div className="editor-fields">
-        <label>Employees<input type="number" min="0" step="1" value={value.employees ?? ''} onChange={(event) => set('employees', event.target.value)} /></label>
-        <label>Start date<input type="date" value={value.startDate ?? ''} onInput={(event) => set('startDate', event.target.value)} /></label>
-        <label>Progress toward sustainability<input value={value.progress ?? ''} onChange={(event) => set('progress', event.target.value)} /></label>
-      </div>}
       <div className="editor-fields">
         <label>Button text (optional)
           <input value={value.linkLabel ?? ''} onChange={(event) => set('linkLabel', event.target.value)} />
@@ -84,11 +79,11 @@ export function WebsiteContentForm({ item, value, onChange, onClose, onPreview, 
         <label>Button opens
           <select value={value.linkPage ?? ''} onChange={(event) => set('linkPage', event.target.value)}>
             <option value="">Choose a page</option>
-            {Object.entries(websitePages).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            {Object.entries(publicRoutes).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
       </div>
-      {isStory && <PermissionFields label="Story permission" records={value.consent} onChange={(next) => set('consent', next)} />}
+      <PermissionFields label="Story permission" records={value.consent} onChange={(next) => set('consent', next)} />
       <fieldset className="editor-photos">
         <legend>Photos</legend>
         <p>Record permission for each person shown. For a photo without people, record who authorized its use.</p>
@@ -110,8 +105,7 @@ export function WebsiteContentForm({ item, value, onChange, onClose, onPreview, 
       </fieldset>
       <div className="admin-actions">
         <button className="admin-primary">Save draft</button>
-        <button type="button" onClick={() => onSave('In review')}>Submit for review</button>
-        <button type="button" onClick={onPreview}>Preview changes</button>
+        <button type="button" onClick={onPublish}>Publish to homepage preview</button>
         <button type="button" onClick={onClose}>Cancel</button>
       </div>
     </fieldset>

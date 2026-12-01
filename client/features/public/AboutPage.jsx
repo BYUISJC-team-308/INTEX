@@ -1,100 +1,95 @@
+import { usePublicContent } from './PublicContent.jsx';
 // Note for team: The three focus pillars live on /our-work (OurWorkPage.jsx) to keep About focused;
 // they can be merged directly into this page later if the team prefers a single combined page.
 import React from 'react';
-import { SITE_META } from './config.js';
 import { PhotoPlaceholder, SoftCtaBand } from './PublicLayout.jsx';
 
-const GOALS = [
+const GOALS = (content) => [
   {
-    title: 'Keep children in school',
+    title: content("about.mission-goals.goals-1-title"),
     detail:
-      'Help families cover school fees and supplies from Nursery through Form 7, with mentoring along the way.',
+      content("about.mission-goals.goals-1-detail"),
   },
   {
-    title: 'Build safe water and homes',
+    title: content("about.mission-goals.goals-2-title"),
     detail:
-      'Build home WASH stations, repair and reinforce homes against cyclones, and provide food support for widows and single mothers who have no other way to get by.',
+      content("about.mission-goals.goals-2-detail"),
   },
   {
-    title: 'Create real first jobs',
+    title: content("about.mission-goals.goals-3-title"),
     detail:
-      'Hire local crews and run SR&C-owned pilot workplaces where people can earn a regular paycheck.',
+      content("about.mission-goals.goals-3-detail"),
   },
   {
-    title: 'Build lasting local businesses',
+    title: content("about.mission-goals.goals-4-title"),
     detail:
-      'Test and grow businesses that SR&C owns so they can support local jobs and cover more of our work over time.',
+      content("about.mission-goals.goals-4-detail"),
   },
 ];
 
-const CONTEXT_STATS = [
+const CONTEXT_STATS = (content) => [
   {
-    value: '~840K',
-    label: 'People (~75% rural), spread across nearly 1,000 islands',
+    value: content("about.context.context_stats-1-value"),
+    label: content("about.context.context_stats-1-label"),
   },
   {
-    value: '~US$2,300',
-    label: 'GDP per person, among the lowest in the Pacific',
+    value: content("about.context.context_stats-2-value"),
+    label: content("about.context.context_stats-2-label"),
   },
   {
-    value: '156th of 193',
-    label: 'Rank on the UN Human Development Index',
+    value: content("about.context.context_stats-3-value"),
+    label: content("about.context.context_stats-3-label"),
   },
   {
-    value: '61%',
-    label: 'Live below $3.65 a day (most recent household survey)',
+    value: content("about.context.context_stats-4-value"),
+    label: content("about.context.context_stats-4-label"),
   },
   {
-    value: '17%',
-    label: 'Connected to the national power grid',
+    value: content("about.context.context_stats-5-value"),
+    label: content("about.context.context_stats-5-label"),
   },
   {
-    value: '~29%',
-    label: 'Use the internet across the country',
+    value: content("about.context.context_stats-6-value"),
+    label: content("about.context.context_stats-6-label"),
   },
 ];
 
-const HISTORY_TIMELINE = [
-  { year: '1893', event: 'British protectorate declared over the islands.' },
-  { year: '1942–43', event: 'World War II Guadalcanal campaign fought across the islands.' },
-  { year: '1978', event: 'Independence from Britain.' },
-  { year: '1998–2003', event: '“The Tensions,” a period of ethnic conflict.' },
-  { year: '2003–17', event: 'Australian-led RAMSI regional mission.' },
-  { year: '2021', event: 'Riots in Honiara that damaged local shops and buildings.' },
+const HISTORY_TIMELINE = (content) => [
+  { year: content("about.context.history_timeline-1-year"), event: content("about.context.history_timeline-1-event") },
+  { year: content("about.context.history_timeline-2-year"), event: content("about.context.history_timeline-2-event") },
+  { year: content("about.context.history_timeline-3-year"), event: content("about.context.history_timeline-3-event") },
+  { year: content("about.context.history_timeline-4-year"), event: content("about.context.history_timeline-4-event") },
+  { year: content("about.context.history_timeline-5-year"), event: content("about.context.history_timeline-5-event") },
+  { year: content("about.context.history_timeline-6-year"), event: content("about.context.history_timeline-6-event") },
 ];
 
 export function AboutPage({ onNavigate }) {
+  const content = usePublicContent();
   return (
     <>
       {/* 1. Page intro */}
       <section className="src-band src-band--cream" aria-labelledby="about-heading">
         <div className="src-container src-measure">
-          <p className="src-eyebrow">About SR&amp;C</p>
-          <h1 id="about-heading">Who we are</h1>
-          <p className="src-lead">
-            Solomon Rise &amp; Care Association started in Honiara in 2025. A local team runs the
-            work day to day alongside families in the Solomon Islands.
-          </p>
-          <p className="src-body">
-            This is our first website. Because we&apos;re a young organization, we want to be open
-            about what we do, who we serve, and what we&apos;re still figuring out.
-          </p>
+          <p className="src-eyebrow">{content("about.about.1")}</p>
+          <h1 id="about-heading">{content("about.about.2")}</h1>
+          <p className="src-lead">{content("about.about.3")}</p>
+          <p className="src-body">{content("about.about.4")}</p>
         </div>
       </section>
 
       {/* 2. Mission & goals */}
       <section className="src-band src-band--sand" aria-labelledby="mission-goals-heading">
         <div className="src-container" data-reveal="">
-          <p className="src-eyebrow">Mission &amp; goals</p>
-          <h2 id="mission-goals-heading">What guides our work</h2>
+          <p className="src-eyebrow">{content("about.mission-goals.1")}</p>
+          <h2 id="mission-goals-heading">{content("about.mission-goals.2")}</h2>
 
           <blockquote className="src-pullquote">
-            &ldquo;{SITE_META.missionVerbatim}&rdquo;
-            <cite className="src-pullquote__cite">Core mission statement</cite>
+            &ldquo;{content("shared.identity.mission")}&rdquo;
+            <cite className="src-pullquote__cite">{content("about.mission-goals.3")}</cite>
           </blockquote>
 
           <div className="src-goals-grid">
-            {GOALS.map((goal) => (
+            {GOALS(content).map((goal) => (
               <article className="src-card" key={goal.title}>
                 <h3>{goal.title}</h3>
                 <p className="src-muted" style={{ margin: 0 }}>
@@ -110,19 +105,13 @@ export function AboutPage({ onNavigate }) {
       <section className="src-band src-band--cream" aria-labelledby="context-heading">
         <div className="src-container" data-reveal="">
           <div className="src-measure">
-            <p className="src-eyebrow">The Solomon Islands</p>
-            <h2 id="context-heading">The context behind our work</h2>
-            <p className="src-body">
-              The Solomon Islands is one of 44 United Nations &ldquo;Least Developed Countries.&rdquo;
-              More than three-quarters of workers live off subsistence farming and fishing. People
-              live across nearly 1,000 scattered islands where power, internet, and roads are
-              limited and formal jobs are hard to find. That everyday reality shapes how we work in
-              Honiara and why we keep our local team and tools simple and reliable.
-            </p>
+            <p className="src-eyebrow">{content("about.context.1")}</p>
+            <h2 id="context-heading">{content("about.context.2")}</h2>
+            <p className="src-body">{content("about.context.3")}</p>
           </div>
 
           <div className="src-context-grid" aria-label="Solomon Islands key context statistics">
-            {CONTEXT_STATS.map((stat) => (
+            {CONTEXT_STATS(content).map((stat) => (
               <div className="src-context-stat" key={stat.label}>
                 <span className="src-context-stat__num">{stat.value}</span>
                 <span className="src-small src-muted">{stat.label}</span>
@@ -131,19 +120,16 @@ export function AboutPage({ onNavigate }) {
           </div>
 
           <div className="src-measure" style={{ marginTop: 'var(--space-5)' }}>
-            <h3>Brief modern history</h3>
+            <h3>{content("about.context.4")}</h3>
             <ol className="src-timeline">
-              {HISTORY_TIMELINE.map((item) => (
+              {HISTORY_TIMELINE(content).map((item) => (
                 <li className="src-timeline__item" key={item.year}>
                   <span className="src-timeline__year">{item.year}</span>
                   <span>{item.event}</span>
                 </li>
               ))}
             </ol>
-            <p className="src-small src-muted">
-              Sources: World Bank Country Diagnostic 2024, UNDP Human Development Report 2022, IMF,
-              ITU 2024, and UN DESA.
-            </p>
+            <p className="src-small src-muted">{content("about.context.5")}</p>
           </div>
         </div>
       </section>
@@ -151,8 +137,8 @@ export function AboutPage({ onNavigate }) {
       {/* 4. Our story & founders (explicit placeholder section — zero invented details) */}
       <section className="src-band src-band--sand" aria-labelledby="founders-heading">
         <div className="src-container" data-reveal="">
-          <p className="src-eyebrow">Our story</p>
-          <h2 id="founders-heading">How SR&amp;C began</h2>
+          <p className="src-eyebrow">{content("about.founders.1")}</p>
+          <h2 id="founders-heading">{content("about.founders.2")}</h2>
 
           {/*
             TEAM INSTRUCTIONS — Replace placeholders below once approved founder details arrive:
@@ -163,28 +149,21 @@ export function AboutPage({ onNavigate }) {
             Do not publish unverified names, dates, or quotes.
           */}
           <div className="src-founders-grid">
-            <PhotoPlaceholder
+            <PhotoPlaceholder photo={content("about.founders.3")}
               token="[FOUNDER_PHOTO]"
-              title="Founding couple portrait"
-              description="Natural-light portrait of the founding couple who established SR&amp;C in 2025 while serving a mission in the Solomon Islands"
-              caption="[FOUNDER_PHOTO_CAPTION]: Add approved photo and recorded consent ID before publishing."
+              title={content("about.founders.6")}
+              description={content("about.founders.4")}
+              caption={content("about.founders.5")}
               variant="portrait"
               aspect="4:5"
             />
 
             <div className="placeholder">
-              <span className="placeholder__label">Founder story: to be added</span>
-              <h3>[FOUNDER_NAMES]</h3>
-              <p>
-                Solomon Rise &amp; Care Association was started in 2025 by a couple serving a mission
-                in the Solomon Islands. They worked with local members in Honiara to help families
-                with school fees, clean water, safe homes, and jobs.
-              </p>
+              <span className="placeholder__label">{content("about.founders.7")}</span>
+              <h3>{content("about.founders.8")}</h3>
+              <p>{content("about.founders.9")}</p>
               <p className="src-muted">
-                <strong>[FOUNDER_BIO_PARAGRAPH]</strong> — Add 1–2 short paragraphs approved by the
-                founders covering how they came to serve in the Solomon Islands, what they saw, and
-                why they helped start SR&amp;C with a local team.
-              </p>
+                <strong>{content("about.founders.11")}</strong>{content("about.founders.10")}</p>
             </div>
           </div>
         </div>
@@ -194,59 +173,42 @@ export function AboutPage({ onNavigate }) {
       <section className="src-band src-band--cream" aria-labelledby="transparency-heading">
         <div className="src-container" data-reveal="">
           <div className="src-measure">
-            <p className="src-eyebrow">Transparency</p>
-            <h2 id="transparency-heading">Who we serve and how we are run</h2>
-            <p className="src-body">
-              SR&amp;C is connected to The Church of Jesus Christ of Latter-day Saints, and our
-              mission speaks of &ldquo;dignity, faith and self-reliance.&rdquo; We want to be open
-              about who we are and how our work is organized.
-            </p>
+            <p className="src-eyebrow">{content("about.transparency.1")}</p>
+            <h2 id="transparency-heading">{content("about.transparency.2")}</h2>
+            <p className="src-body">{content("about.transparency.3")}</p>
           </div>
 
           <div className="src-transparency-grid">
             <article className="src-card">
-              <h3>Mission</h3>
+              <h3>{content("about.transparency.4")}</h3>
               <p className="src-muted" style={{ margin: 0 }}>
-                {SITE_META.missionVerbatim}
+                {content("shared.identity.mission")}
               </p>
             </article>
 
             <article className="src-card">
-              <h3>Who we serve</h3>
-              <p className="src-muted" style={{ margin: 0 }}>
-                Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands,
-                along with other neighbors in the community when local Church leaders direct.
-              </p>
+              <h3>{content("about.transparency.5")}</h3>
+              <p className="src-muted" style={{ margin: 0 }}>{content("about.transparency.6")}</p>
             </article>
 
             <article className="src-card">
-              <h3>How needs are found</h3>
-              <p className="src-muted" style={{ margin: 0 }}>
-                Local Church leaders, Relief Society sisters, and ministering visits identify the
-                families most in need, so support goes to people their own neighbors know personally.
-              </p>
+              <h3>{content("about.transparency.7")}</h3>
+              <p className="src-muted" style={{ margin: 0 }}>{content("about.transparency.8")}</p>
             </article>
 
             <article className="src-card">
-              <h3>How it is run</h3>
-              <p className="src-muted" style={{ margin: 0 }}>
-                A local team in Honiara runs the work day to day. We have been funded mainly by
-                Orchard Charities so far, and we plan to broaden our supporter base over time and
-                generate revenue through SR&amp;C-owned businesses.
-              </p>
+              <h3>{content("about.transparency.9")}</h3>
+              <p className="src-muted" style={{ margin: 0 }}>{content("about.transparency.10")}</p>
             </article>
           </div>
 
           <div className="placeholder src-commitments" aria-label="Upcoming transparency documents">
-            <span className="placeholder__label">Transparency commitments</span>
-            <p style={{ margin: 0 }}>
-              Because SR&amp;C started in 2025, our public reporting archive is still being built. We
-              won&apos;t claim documents that don&apos;t exist yet:
-            </p>
+            <span className="placeholder__label">{content("about.transparency.11")}</span>
+            <p style={{ margin: 0 }}>{content("about.transparency.12")}</p>
             <ul style={{ margin: '0.5rem 0 0', paddingInlineStart: '1.25rem' }}>
-              <li>Accountability reports: coming soon</li>
-              <li>Governance documents: coming soon</li>
-              <li>Approved field-report archive: coming soon</li>
+              <li>{content("about.transparency.13")}</li>
+              <li>{content("about.transparency.14")}</li>
+              <li>{content("about.transparency.15")}</li>
             </ul>
           </div>
         </div>
@@ -257,21 +219,16 @@ export function AboutPage({ onNavigate }) {
         <div className="src-container" data-reveal="">
           <div className="src-who-strip">
             <div>
-              <p className="src-eyebrow">Our focus</p>
-              <h2 id="about-focus-heading">See our work up close</h2>
-              <p className="src-muted" style={{ margin: 0 }}>
-                Read the details on our work in education, clean water and shelter, and job creation,
-                including our six-month business pilots.
-              </p>
+              <p className="src-eyebrow">{content("about.about-focus.1")}</p>
+              <h2 id="about-focus-heading">{content("about.about-focus.2")}</h2>
+              <p className="src-muted" style={{ margin: 0 }}>{content("about.about-focus.3")}</p>
             </div>
             <div>
               <a
                 className="src-btn src-btn--primary"
-                href="/our-work"
-                onClick={(e) => onNavigate(e, '/our-work')}
-              >
-                Explore Our Work
-              </a>
+                href={content("about.about-focus.5")}
+                onClick={(e) => onNavigate(e, content("about.about-focus.5"))}
+              >{content("about.about-focus.4")}</a>
             </div>
           </div>
         </div>
@@ -279,10 +236,10 @@ export function AboutPage({ onNavigate }) {
 
       {/* 7. Soft CTA */}
       <SoftCtaBand
-        heading="Have questions about how we work in Honiara?"
-        body="We’re always glad to talk with people who want to learn more, ask honest questions, or explore working together. Write to our team and a real person will reply."
-        buttonLabel="Get in contact"
-        href="/contact?from=about"
+        heading={content("about.closing-callout.1")}
+        body={content("about.closing-callout.2")}
+        buttonLabel={content("about.closing-callout.3")}
+        href={content("about.closing-callout.4")}
         onNavigate={onNavigate}
       />
     </>
