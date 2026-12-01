@@ -34,14 +34,24 @@ jobs:
           mkdir -p "$RUNNER_TEMP/trusted-build"
           git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/trusted-build"
           npm ci --ignore-scripts --prefix "$RUNNER_TEMP/trusted-build"
-          docker run --rm --network none --read-only --cap-drop ALL \
-            --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
-            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" \
-            --mount "type=bind,src=$RUNNER_TEMP/trusted-build,dst=/tools,readonly" \
-            --tmpfs /tmp:rw,nosuid,nodev,size=512m \
-            --tmpfs /build-output:rw,nosuid,nodev,size=512m \
-            --workdir /workspace node:22-bookworm-slim \
-            sh -ec 'node --test && node /tools/node_modules/vite/bin/vite.js build /workspace/client --configLoader runner --config /tools/client/vite.config.js --outDir /build-output --emptyOutDir'
+          cat > "$RUNNER_TEMP/trusted-build/ci-vite.config.mjs" <<'EOF'
+          import base from './client/vite.config.js';
+          export default async (env) => {
+            const config = typeof base === 'function' ? await base(env) : await base;
+            return { ...config, root: '/workspace/client', css: { ...config.css, postcss: { plugins: [] } } };
+          };
+          EOF
+          run_sandbox() {
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+              --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" \
+              --mount "type=bind,src=$RUNNER_TEMP/trusted-build,dst=/tools,readonly" \
+              --tmpfs /tmp:rw,nosuid,nodev,size=512m \
+              --tmpfs /build-output:rw,nosuid,nodev,size=512m \
+              --workdir /workspace node:22-bookworm-slim sh -ec "$1"
+          }
+          run_sandbox 'node --test'
+          run_sandbox 'node /tools/node_modules/vite/bin/vite.js build /workspace/client --configLoader runner --config /tools/ci-vite.config.mjs --outDir /build-output --emptyOutDir'
   deploy:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: check

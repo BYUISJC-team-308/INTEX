@@ -25,6 +25,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE"
           test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD"
+          test -z "$(find client -type l -print -quit)"
       - run: npm ci --ignore-scripts
       - name: Install the trusted main build toolchain without lifecycle scripts
         env:
@@ -43,14 +44,24 @@ jobs:
           node scripts/__trusted-policy-check.mjs
       - name: Test and build immutable sources without credentials or network
         run: |
-          docker run --rm --network none --read-only --cap-drop ALL \
-            --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
-            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" \
-            --mount "type=bind,src=$RUNNER_TEMP/trusted-build,dst=/tools,readonly" \
-            --tmpfs /tmp:rw,nosuid,nodev,size=512m \
-            --tmpfs /build-output:rw,nosuid,nodev,size=512m \
-            --workdir /workspace node:22-bookworm-slim \
-            sh -ec 'node --test && node /tools/node_modules/vite/bin/vite.js build /workspace/client --configLoader runner --config /tools/client/vite.config.js --outDir /build-output --emptyOutDir'
+          cat > "$RUNNER_TEMP/trusted-build/ci-vite.config.mjs" <<'EOF'
+          import base from './client/vite.config.js';
+          export default async (env) => {
+            const config = typeof base === 'function' ? await base(env) : await base;
+            return { ...config, root: '/workspace/client', css: { ...config.css, postcss: { plugins: [] } } };
+          };
+          EOF
+          run_sandbox() {
+            docker run --rm --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+              --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace,readonly" \
+              --mount "type=bind,src=$RUNNER_TEMP/trusted-build,dst=/tools,readonly" \
+              --tmpfs /tmp:rw,nosuid,nodev,size=512m \
+              --tmpfs /build-output:rw,nosuid,nodev,size=512m \
+              --workdir /workspace node:22-bookworm-slim sh -ec "$1"
+          }
+          run_sandbox 'node --test'
+          run_sandbox 'node /tools/node_modules/vite/bin/vite.js build /workspace/client --configLoader runner --config /tools/ci-vite.config.mjs --outDir /build-output --emptyOutDir'
   report:
     # This job never checks out or executes PR code and has its own token.
     if: always()
