@@ -1,5 +1,9 @@
 # Status
 
+## S14 comparison proposal — December 1, 2026
+
+Prepared [the build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) for CRM, site management and transactional email, with vendor price links and a conditional PERN + SES recommendation. No account, service, DNS record or production setting was changed. The live card is assigned to Lot in Product Backlog with Bryce as reviewer. S14 remains open pending Bryce's workflow/schema review, SRCA's budget and domain ownership decisions, and a complete M24 cost range.
+
 ## M11 access helper — December 1, 2026
 
 Prepared a server-side role guard and isolated negative tests for missing/forged identity, invalid sessions, MFA-incomplete principals and viewer/editor/admin permissions. Existing admin and field APIs stay closed. M11 is still open: Bryce and Jacob must agree staff schema and field rights; a real session/MFA adapter, route integration, audit evidence and end-to-end HTTPS are not implemented. This is a reusable boundary, not deployed staff authentication.

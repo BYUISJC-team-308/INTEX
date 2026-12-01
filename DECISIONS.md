@@ -1,5 +1,10 @@
 # Decisions
 
+## S14 build/configure/buy proposal — December 1, 2026
+
+- Propose a focused CRM and site manager in the existing PERN/PostgreSQL application and Amazon SES for transactional email. The [three-way comparison](docs/BUILD_CONFIGURE_BUY.md) records alternatives, vendor list prices, maintenance/fit tradeoffs, and the assumptions behind the recommendation. This is a proposal pending Bryce's workflow/schema review and SRCA's budget/account/domain decisions, not a provider purchase or a completed integration.
+- Keep S14, M24 and C10/S7 gates distinct: no SRCA budget or sender domain is confirmed, and the current AWS/course-account spend is not an INTEX-only operating estimate. Reprice all options and record the team's final choice before provider commitment.
+
 ## M11 staff access boundary preparation — December 1, 2026
 
 - Add a deny-by-default server-side role helper without opening admin or field routes. Only a future trusted session/MFA adapter may attach a verified staff principal. The [M11 contract](docs/STAFF_ACCESS_CONTRACT.md) proposes an initial admin/editor/viewer matrix and records unresolved field rights, staff schema, identity-provider and transport decisions. This is not a claim that login or MFA works.
