@@ -12,6 +12,10 @@ Read-only AWS inspection found the INTEX environment and RDS in VPC `10.10.0.0/1
 
 Drafted [the evidenced service inventory](docs/COSTS_AND_OWNERSHIP.md) for Bryce's review. Lot confirmed he owns the AWS account, SRCA has not set a monthly budget, and SRCA has no domain it owns. The class hostname is live for the website. November Cost Explorer charges are account-wide and include a separate CougarCalc lab, so an INTEX-only monthly estimate and client-budget comparison remain open. The live Trello board now has 18 work cards in Sprint Backlog and 52 work cards in Product Backlog, plus a sprint-goal card and two planning cards; the seven-card count in Lot's dated workflow is a historical snapshot. M24 remains in Sprint Backlog and is not accepted.
 
+## AI merge activation
+
+PR #8 and the live-evidence correction in PR #17 merged after clean current-head Codex reviews and passing CI. Paid review credits are enabled by Lot's authorization. Trusted PR CI passed during live verification. The Actions bot's review mention did not start Codex; agents must request a missing current-head review through their user-authenticated GitHub connection. This documentation PR tests automatic merging and deployment dispatch after that review. Its creation alone does not establish those final steps succeeded.
+
 ## AI merge setup — November 30, 2026
 
 Lot authorized replacing routine teammate approval with AI review plus passing CI and automatic merge/deployment. Prepared the guarded merge workflow, policy tests and docs/AI_REVIEW.md. Trust, deployment and build-toolchain changes are excluded from routine automatic merging and require separate Lot approval. Codex's authenticated summary on PR #6 completed with no findings for `f3285c8`; PR #6 was then merged using that result and its successful CI. This does not establish final branch-settings or live automation verification; record those observations after setup.

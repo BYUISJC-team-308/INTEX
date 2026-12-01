@@ -34,3 +34,5 @@ Configure native Codex reviews for all team PRs/every push where repository sett
 References: [Codex GitHub review](https://learn.chatgpt.com/docs/third-party/github), [GitHub token event behavior](https://docs.github.com/en/actions/concepts/security/github_token).
 
 Trust boundary: automatic merging rejects changes or renames affecting `.github/`, `scripts/`, `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `.npmrc`, or `client/vite.config.js`. These can change the privileged gate, deployment, or trusted build toolchain and require separate Lot approval and a manual reviewed merge. Routine application and documentation PRs continue automatically.
+
+Review initiation: after opening a PR or pushing a new head, the working Codex account must check for a current-head native review and post `@codex review` through its user-authenticated GitHub connection if none is running or completed. During activation, the Actions bot's mention did not initiate a native review. Automatic merging still requires an authentic clean result; this initiation step requires no teammate approval.
