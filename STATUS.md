@@ -1,5 +1,9 @@
 # Status
 
+## AI merge activation
+
+PR #8 merged after a clean native Codex review of `1f1f8c9ee4322c56be8f5bd0788cb25d694877ed` and passing GitHub CI. Paid review credits are enabled by Lot's authorization. The main-branch AI gate and trusted PR checks are installed. This documentation PR exercises the automatic review, trusted CI, merge and deployment-dispatch path; its creation alone does not establish that those steps succeeded. Workflow and build-toolchain changes remain excluded from routine automatic merging.
+
 ## AI merge setup — November 30, 2026
 
 Lot authorized replacing routine teammate approval with AI review plus passing CI and automatic merge/deployment. Prepared the guarded merge workflow, policy tests and docs/AI_REVIEW.md. Trust, deployment and build-toolchain changes are excluded from routine automatic merging and require separate Lot approval. Codex's authenticated summary on PR #6 completed with no findings for `f3285c8`; PR #6 was then merged using that result and its successful CI. This does not establish final branch-settings or live automation verification; record those observations after setup.
