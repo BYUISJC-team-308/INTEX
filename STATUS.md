@@ -2,7 +2,7 @@
 
 ## M25 security preparation — November 30, 2026
 
-Added a short threat model and a regression test that protected staff/field APIs reject multiple HTTP methods and a forged client role while authentication is absent. The class hostname now has viewer HTTPS and a redirect. M25 remains open: actual MFA/roles, audit events on real edits/exports, and origin HTTPS still depend on M11, Bryce/Jacob integration and R14. The live board placed M11 in Product Backlog while M25 remained in Sprint Backlog when this work began. No protected route was opened and no production change was made.
+Added a short threat model and a regression test that protected staff/field APIs reject multiple HTTP methods and a forged client role while authentication is absent. The class hostname now has viewer HTTPS and a redirect. M25 remains open: actual MFA/roles, audit events on real edits/exports, and origin HTTPS still depend on M11, Bryce/Jacob integration and R14. The November 30 board handoff recorded both M11 and M25 in Sprint Backlog. No protected route was opened and no production change was made.
 
 ## M27 operator documentation draft — November 30, 2026
 
