@@ -35,7 +35,7 @@ function PermissionFields({ records, onChange, label }) {
   </fieldset>;
 }
 
-export function WebsiteContentForm({ item, value, busy, shared, onChange, onClose, onPublish, onSave, withdrawalControls }) {
+export function WebsiteContentForm({ item, value, busy, shared, onChange, onClose, onPublish, onSave, withdrawalControls, message, canPublish }) {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const set = (field, next) => onChange({ ...value, [field]: next });
@@ -117,9 +117,11 @@ export function WebsiteContentForm({ item, value, busy, shared, onChange, onClos
         </label>
       </fieldset>
       {withdrawalControls}
+      {message && <p className="admin-feedback" role="alert">{message}</p>}
+      {canPublish && !onPublish && <p>Save the draft, then open it again to publish.</p>}
       <div className="admin-actions">
         <button className="admin-primary">Save draft</button>
-        {onPublish && <button type="button" onClick={onPublish}>{shared ? 'Publish story' : 'Publish to public preview'}</button>}
+        {canPublish && <button type="button" disabled={!onPublish} onClick={onPublish}>{shared ? 'Publish story' : 'Publish to browser preview'}</button>}
         <button type="button" onClick={onClose}>Cancel</button>
       </div>
     </fieldset>

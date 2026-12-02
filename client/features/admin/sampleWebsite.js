@@ -36,8 +36,11 @@ export function contentIssue(value) {
   if (!value.title.trim() || !value.body.trim()) return 'Enter a title and some text.';
   if (value.linkLabel?.trim() && !Object.hasOwn(publicRoutes, value.linkPage)) return 'Choose a page for the button to open.';
   if (!consentComplete(value.consent)) return 'Complete the story permission and date before publishing.';
-  if (value.images.some((photo) => !photo.alt.trim() || !consentComplete(photo.consent))) {
-    return 'Add a description and complete permission records for every photo before publishing.';
+  const incompletePhoto = value.images.findIndex((photo) => !photo.alt.trim() || !consentComplete(photo.consent));
+  if (incompletePhoto !== -1) {
+    const photo = value.images[incompletePhoto];
+    return `Photo ${incompletePhoto + 1} ${!photo.alt.trim()
+      ? 'needs a description' : 'needs a completed permission record'} before publishing.`;
   }
   return '';
 }

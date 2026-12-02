@@ -30,6 +30,8 @@ export default function ContentPreview() {
   const showPageDrafts = !versionId && (live || params.get('draft') === '1');
   const sharedMode = params.get('shared') === '1';
   const postDraftId = !versionId && params.get('post');
+  const publishedPostId = !versionId && params.get('publishedPost');
+  const articleId = postDraftId || publishedPostId;
   const sharedStory = Boolean(postDraftId && params.get('storyShared') === '1');
   const [page, setPage] = useState(Object.hasOwn(publicRoutes, chosen) ? chosen : 'home');
   const [selectedStoryId, setSelectedStoryId] = useState(null);
@@ -159,16 +161,17 @@ export default function ContentPreview() {
     }
   }
   const visiblePosts = sharedMode ? [] : posts.filter(({ post }) => !post.sourceReportId || reportAccess[post.sourceReportId]);
-  const draftArticle = sharedStory ? databaseDraft : visiblePosts.find(({ id }) => id === postDraftId)?.post;
+  const article = sharedStory ? databaseDraft : visiblePosts.find(({ id }) => id === articleId)?.post;
 
   return <div className={live ? 'content-render-preview content-render-preview--live' : 'content-render-preview'}>
     {!live && (showPageDrafts || postDraftId) && <p role="status">Draft preview · Sample changes awaiting publication</p>}
+    {publishedPostId && !postDraftId && <p role="status">Published in this browser’s preview</p>}
     <PublicContentProvider changes={changes}>
-      {postDraftId ? <PublicLayout currentPath="/" onNavigate={() => {}}>
+      {articleId ? <PublicLayout currentPath="/" onNavigate={() => {}}>
         <section className="src-band src-band--sand"><div className="src-container">
-          {draftArticle ? <StoryArticle post={draftArticle}
+          {article ? <StoryArticle post={article}
             back={<a className="src-link" href="/admin#website-content">Back to Website Content</a>} />
-            : <p>This draft is unavailable or still being checked.</p>}
+            : <p>This story is unavailable in this preview.</p>}
         </div></section>
       </PublicLayout> : <PublicPage currentPath={publicRoutes[page].path} locationKey={page} navigate={navigate}
         stories={visiblePosts} selectedStoryId={selectedStoryId} />}

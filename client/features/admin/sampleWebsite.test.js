@@ -17,7 +17,7 @@ test('staff editors save drafts and only admins publish', () => {
 test('guardian consent is required for child stories and their photos; invalid dates and preview links are blocked', () => {
   assert.match(contentIssue(content), /story permission/);
   const story = { ...content, consent: [{ ...permission, guardianConfirmed: true }] };
-  assert.match(contentIssue(story), /every photo/);
+  assert.match(contentIssue(story), /Photo 1 needs a completed permission record/);
   const ready = { ...story, images: [{ ...image, consent: story.consent }] };
   assert.equal(contentIssue(ready), '');
   assert.match(contentIssue({ ...ready, linkPage: 'constructor', linkLabel: 'Open' }), /Choose a page/);
