@@ -194,6 +194,10 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 
 ### Shared website page content
 
+- On R12, enable page publishing with `INTEX_ENABLE_WEBSITE_CONTENT=true` only after the R8 base schema,
+  staff-auth and audit dependencies, and migration 018 are installed. This switch requires
+  `INTEX_ENABLE_STAFF_AUTH=true`; the story flag controls a separate workflow. Verify a private admin draft,
+  then publish and check the new copy in a signed-out session. Browser preview drafts stay in their browser.
 - Migration 018 adds field-keyed draft and publication tables, staff attribution, and one revision counter
   to serialize edits. `createApp({ websiteContent: { pool, verifyStaff } })` opts into shared page editing.
   When `staffAuth` is configured its verified session adapter takes precedence. The default startup
