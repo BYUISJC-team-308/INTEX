@@ -2,7 +2,16 @@
 
 ## S7 durable inquiry notification outbox — December 2, 2026
 
-- Added migration `db/migrations/023_inquiry_notification_outbox.sql` and `createInquiryNotificationOutbox` in `server/lib/inquiry-outbox.js`. Enqueueing uses `planInquiryNotifications` with `ON CONFLICT (notification_key) DO NOTHING` so inquiry retries do not duplicate messages, and failed transport sends record `status = 'failed'` and `attempts` without losing the inquiry or throwing. Real outbound delivery remains gated on an authenticated SRCA sender domain (C10) and SES configuration.
+- Add migration `db/migrations/023_inquiry_notification_outbox.sql` and `createInquiryNotificationOutbox` in `server/lib/inquiry-outbox.js`. Enqueueing uses `planInquiryNotifications` with `ON CONFLICT (notification_key) DO NOTHING` so inquiry retries do not duplicate messages. A worker claims pending rows atomically before delivery, and failed sends stay retryable. Real outbound delivery remains gated on an authenticated SRCA sender domain (C10) and SES configuration.
+
+## Android field app source — December 2, 2026
+
+- Keep Jacob’s Expo app in `field-app-expo/` with its own dependencies and EAS configuration. This lets the team review and reproduce Android work in the shared repo while keeping the Expo build separate from the PERN web deployment.
+- Keep the existing EAS project and Android preview channel linked. Coordinate the mobile sign-in and report API contract with Lot before connecting to shared AWS resources.
+
+## R8 PostgreSQL bootstrap
+
+- Install the 20-table R8 base and reference values before applying the numbered migrations. Keep fictional examples in the disposable rehearsal database so the AWS install begins with empty application records and publication queues.
 
 ## M25 durable staff audit storage — December 2, 2026
 

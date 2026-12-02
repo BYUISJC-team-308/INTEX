@@ -6,8 +6,10 @@ CREATE TABLE IF NOT EXISTS inquiry_notification_outbox (
   recipient_email TEXT NOT NULL,
   subject TEXT NOT NULL,
   body_text TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sending', 'sent', 'failed')),
   attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  claim_token UUID,
+  claimed_at TIMESTAMPTZ,
   last_error TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   sent_at TIMESTAMPTZ
@@ -15,4 +17,4 @@ CREATE TABLE IF NOT EXISTS inquiry_notification_outbox (
 
 CREATE INDEX IF NOT EXISTS idx_inquiry_notification_outbox_pending
   ON inquiry_notification_outbox (status, created_at)
-  WHERE status IN ('pending', 'failed');
+  WHERE status IN ('pending', 'failed', 'sending');

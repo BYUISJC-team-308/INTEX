@@ -2,7 +2,15 @@
 
 ## S7 durable inquiry notification outbox — December 2, 2026
 
-Added `db/migrations/023_inquiry_notification_outbox.sql`, `server/lib/inquiry-outbox.js`, and `server/lib/inquiry-outbox.test.js` for deduplicated inquiry acknowledgments and assigned-staff alerts with retryable failure tracking. Unit tests verified validation, `ON CONFLICT DO NOTHING` deduplication, mock-transport delivery, and failure retention. Real email delivery remains incomplete until `R8` schema rollout, inquiry/staff-assignment integration, and an SRCA-owned sender domain (`C10`) are available.
+Added `db/migrations/023_inquiry_notification_outbox.sql`, `server/lib/inquiry-outbox.js`, and `server/lib/inquiry-outbox.test.js` for deduplicated inquiry acknowledgments and assigned-staff alerts with retryable failure tracking. Unit tests cover validation, deduplication, mock-transport delivery, and failure retention. Real email delivery remains incomplete until R8 schema rollout, inquiry/staff-assignment integration, and an SRCA-owned sender domain (`C10`) are available.
+
+## Android field app preview — December 2, 2026
+
+Jacob built and installed the internal Android APK and confirmed that EAS Update delivered Preview 01 on his phone. The Expo source lives in `field-app-expo/`. Cognito sign-in and report persistence in the shared database still need end-to-end verification, and photo upload remains separate. [Trello evidence](https://trello.com/c/kMTaK6vH).
+
+## R8 PostgreSQL handoff — December 2, 2026
+
+Jacob prepared the base schema, lookup values, fictional samples, and verification procedure in [db/bootstrap](db/bootstrap/README.md). A clean PostgreSQL 18.6 run passed the 20-table, relationship, and constraint checks. Bryce and Lot can review the base against the ERD before Lot coordinates the R12 install. Migration 022 needs a separate fix for its conflict with the audit table from migration 006.
 
 ## M25 durable staff audit storage — December 2, 2026
 

@@ -1,4 +1,5 @@
 import { planInquiryNotifications } from './inquiry-notifications.js';
+import { randomUUID } from 'node:crypto';
 
 /**
  * Creates a PostgreSQL-backed durable outbox for inquiry acknowledgments and
@@ -40,14 +41,24 @@ export function createInquiryNotificationOutbox(pool, { transport, maxAttempts =
         throw new TypeError('limit must be an integer between 1 and 100');
       }
 
+      const claimToken = randomUUID();
       const { rows } = await pool.query(
-        `SELECT outbox_id AS "outboxId", notification_key AS key, kind,
-          recipient_email AS "to", subject, body_text AS text, attempts
-        FROM inquiry_notification_outbox
-        WHERE status IN ('pending', 'failed') AND attempts < $1
-        ORDER BY created_at ASC, outbox_id ASC
-        LIMIT $2`,
-        [maxAttempts, limit],
+        `WITH due AS (
+          SELECT outbox_id FROM inquiry_notification_outbox
+          WHERE (status IN ('pending', 'failed')
+            OR (status = 'sending' AND claimed_at < now() - interval '15 minutes'))
+            AND attempts < $1
+          ORDER BY created_at ASC, outbox_id ASC
+          LIMIT $2 FOR UPDATE SKIP LOCKED
+        )
+        UPDATE inquiry_notification_outbox AS outbox
+        SET status = 'sending', attempts = outbox.attempts + 1,
+          claim_token = $3, claimed_at = now()
+        FROM due WHERE outbox.outbox_id = due.outbox_id
+        RETURNING outbox.outbox_id AS "outboxId", outbox.notification_key AS key,
+          outbox.kind, outbox.recipient_email AS "to", outbox.subject,
+          outbox.body_text AS text`,
+        [maxAttempts, limit, claimToken],
       );
 
       let sent = 0;
@@ -61,23 +72,28 @@ export function createInquiryNotificationOutbox(pool, { transport, maxAttempts =
             subject: row.subject,
             text: row.text,
           });
-          await pool.query(
-            `UPDATE inquiry_notification_outbox
-            SET status = 'sent', attempts = attempts + 1, last_error = NULL, sent_at = now()
-            WHERE outbox_id = $1`,
-            [row.outboxId],
-          );
-          sent += 1;
         } catch (error) {
           const message = String(error?.message || 'delivery_failed').slice(0, 300);
-          await pool.query(
+          const result = await pool.query(
             `UPDATE inquiry_notification_outbox
-            SET status = 'failed', attempts = attempts + 1, last_error = $2
-            WHERE outbox_id = $1`,
-            [row.outboxId, message],
+            SET status = 'failed', last_error = $3,
+              claim_token = NULL, claimed_at = NULL
+            WHERE outbox_id = $1 AND claim_token = $2 AND status = 'sending'`,
+            [row.outboxId, claimToken, message],
           );
+          if (result.rowCount !== 1) throw new Error('Outbox claim expired during delivery');
           failed += 1;
+          continue;
         }
+        const result = await pool.query(
+          `UPDATE inquiry_notification_outbox
+          SET status = 'sent', last_error = NULL, sent_at = now(),
+            claim_token = NULL, claimed_at = NULL
+          WHERE outbox_id = $1 AND claim_token = $2 AND status = 'sending'`,
+          [row.outboxId, claimToken],
+        );
+        if (result.rowCount !== 1) throw new Error('Outbox claim expired during delivery');
+        sent += 1;
       }
 
       return { attempted: rows.length, sent, failed };

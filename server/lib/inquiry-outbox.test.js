@@ -40,7 +40,9 @@ test('deliverPending marks sent messages and retains failed deliveries for retry
   const outbox = createInquiryNotificationOutbox(
     {
       async query(sql, values) {
-        if (sql.startsWith('SELECT outbox_id')) {
+        if (sql.startsWith('WITH due')) {
+          assert.match(sql, /FOR UPDATE SKIP LOCKED/);
+          assert.match(sql, /SET status = 'sending'/);
           return {
             rows: [
               {
@@ -65,7 +67,7 @@ test('deliverPending marks sent messages and retains failed deliveries for retry
           };
         }
         updates.push({ sql, values });
-        return { rows: [] };
+        return { rows: [], rowCount: 1 };
       },
     },
     {
@@ -80,7 +82,8 @@ test('deliverPending marks sent messages and retains failed deliveries for retry
   const summary = await outbox.deliverPending();
   assert.deepEqual(summary, { attempted: 2, sent: 1, failed: 1 });
   assert.match(updates[0].sql, /SET status = 'sent'/);
-  assert.deepEqual(updates[0].values, ['1']);
+  assert.equal(updates[0].values[0], '1');
+  assert.match(updates[0].values[1], /^[0-9a-f-]{36}$/);
   assert.match(updates[1].sql, /SET status = 'failed'/);
-  assert.deepEqual(updates[1].values, ['2', 'SES sandbox rejected']);
+  assert.deepEqual(updates[1].values, ['2', updates[0].values[1], 'SES sandbox rejected']);
 });
