@@ -75,7 +75,7 @@ export const publicContent = {
     "impact-map": [
       { id: "home.map.label", label: "Section label", kind: "text", value: "Where we work" },
       { id: "home.map.heading", label: "Section heading", kind: "text", value: "Solomon Islands impact map" },
-      { id: "home.map.body", label: "Introductory text", kind: "text", value: "Explore verified public projects and businesses as staff approve reports. The published map must use community-level locations, never exact beneficiary locations." },
+      { id: "home.map.body", label: "Introductory text", kind: "text", value: "Explore what Solomon Rise & Care has done in communities across the Solomon Islands. Pins mark town centers." },
       { id: "home.map.empty", label: "No locations message", kind: "text", value: "There are no approved public locations to show yet." },
     ],
   },

@@ -1,10 +1,24 @@
 # M6 public impact map handoff
 
-November 30, 2026. M6 is Lot's live Sprint Backlog card; Matthew reviews the public UI. This PR supplies an interactive Solomon Islands map shell, an accessible location list, and an empty public API response. It does **not** contain real SRCA project/business locations or photos. The current API returns `{"status":"awaiting_approved_reports","asOf":null,"entries":[]}`.
+The original M6 map shell supplies an interactive Solomon Islands map and an accessible location list. The
+default API returns `{"status":"awaiting_approved_reports","asOf":null,"entries":[]}`. Lot owns M6 and
+Matthew reviews the public UI.
 
-## Proposed approved entry shape
+## Review branch projection
 
-The public map UI is ready to display an array of entries with the following fields. Bryce and Jacob must agree the final field names and server-side projection after R6/R7/R8 and M22. These names are a draft interface, not a migration or accepted schema.
+The M22 review branch returns one entry per recognized town through the configured `GET /api/public/map`.
+The town key is the public ID. Coordinates and display names come from the server city catalog. Each entry
+has an `activities` array containing dated summaries. The optional public summary is reviewed separately
+from the private activity and notes. The map uses a report-type label when a reviewer leaves the summary blank.
+Reports without a recognized city remain outside the map. The current review revision must be approved.
+Pending, rejected, deleted, withdrawn, and missing-photo-consent entries are excluded. A story also needs
+active report-level consent. The projection contains no photos or private report fields. Migration 005 adds
+the public copy to the review record. The default deployment still uses the empty response until activation.
+
+## Existing display fields
+
+The public map renderer supports these fields. The review branch uses town titles and dated `activities`.
+Optional photo fields remain reserved for the later public media contract.
 
 | Field | Purpose |
 | --- | --- |
@@ -19,13 +33,15 @@ The browser applies a defensive display filter, but this cannot protect data alr
 
 ## Map behavior and external tiles
 
-The map uses Leaflet 1.9.4 and OpenStreetMap standard tiles, loads only the current human-viewed area, shows attribution, and has no offline/prefetch feature. The location list provides a keyboard-accessible alternative to markers. Mouse-wheel zoom is disabled to avoid trapping page scrolling; on-map controls remain available. The current empty state is intentional.
+The map uses Leaflet and OpenStreetMap standard tiles, shows attribution and loads the current view.
+Hovering over a pin shows the town and up to three recent activities. Selecting a pin or a town in the
+keyboard-accessible list shows all dated activities for that town.
 
 OpenStreetMap's [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) requires attribution, a browser referrer, normal caching, and no bulk/offline tile downloads. It offers no service guarantee. Before a production launch with meaningful traffic, the team should confirm this service meets its expected usage and switch to an appropriate provider or self-hosted tiles if needed. [Leaflet's stable API reference](https://leafletjs.com/reference-1.9.4.html) documents the map layer behavior.
 
 ## Remaining M6 integration
 
-- Bryce M22: publish approved-only entries and supply consent/withdrawal semantics; S8 handles withdrawal across stories/photos.
+- Bryce M22: review and activate the approved-town read path with Lot. S8 handles withdrawal across stories/photos.
 - Jacob M19–M21: provide durable field entries, safe location source, and approved photo data; M23 adds offline reliability evidence.
 - Bryce M7: provide business details if business markers are selected.
-- Matthew: review the map's public layout and navigation. Final acceptance needs a real approval-to-map test and explicit negative cases; this shell is preparation only.
+- Matthew: review the public layout and navigation. Approval-to-map and negative cases passed locally. Final acceptance still needs the deployed workflow and human review.

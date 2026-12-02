@@ -7,5 +7,11 @@
 .impact-map-list button { width: 100%; padding: .65rem; border: 1px solid #bdd3c4; border-radius: .5rem; background: #f2f8f3; color: #17302c; text-align: left; font: inherit; cursor: pointer; }
 .impact-map-list button[aria-pressed="true"] { border-color: #235f4f; background: #e0f0e5; }
 .impact-map-selected img { width: 100%; height: auto; border-radius: .5rem; }
+.impact-map-tooltip { max-width: 16rem; white-space: normal; overflow-wrap: anywhere; }
+.impact-map-tooltip div { margin-top: .3rem; }
+.impact-map-activities { list-style: none; margin: 0; padding: 0; }
+.impact-map-activities li + li { border-top: 1px solid #dce5dd; margin-top: .75rem; padding-top: .75rem; }
+.impact-map-activities p { margin-bottom: .15rem; overflow-wrap: anywhere; }
+.impact-map-activities time { color: #52655e; font-size: .85rem; }
 .impact-map-note { font-size: .85rem; color: #52655e; }
 @media (max-width: 760px) { .impact-map-layout { grid-template-columns: 1fr; } .impact-map-canvas { min-height: 21rem; } }

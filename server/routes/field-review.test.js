@@ -33,6 +33,7 @@ test('field reports persist through creation, review, edits and deletion with ro
   });
   const queue = async () => (await send('GET', '')).json();
   const overview = async () => (await fetch(base + '/api/public/overview')).json();
+  const map = async () => (await fetch(base + '/api/public/map')).json();
   const feature = {
     projectId: 1, type: 'visit', date: '2026-11-30', activity: 'Installed sample tank',
     cityKey: 'honiara', categoryIds: [1, 2], metrics: [{ id: 2, value: 2.5 }],
@@ -57,31 +58,46 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.deepEqual(report.metrics, feature.metrics);
   assert.equal(report.activity, feature.activity);
   assert.equal(report.date, feature.date);
-  const review = (value, decision = 'approved') => send('POST', '/' + id + '/review', { decision, revision: value });
+  assert.deepEqual((await map()).entries, []);
+  const review = (value, decision = 'approved', publicMapSummary) =>
+    send('POST', '/' + id + '/review', { decision, revision: value, publicMapSummary });
   assert.equal((await review(revision)).status, 403);
   assert.equal((await send('PATCH', '/' + id, { ...feature, revision })).status, 403);
   assert.equal((await send('DELETE', '/' + id, { revision })).status, 403);
 
   role = 'admin';
-  assert.equal((await review(revision)).status, 200);
+  assert.equal((await review(revision, 'approved', 'Installed a public rainwater tank.')).status, 200);
   assert.equal((await review(revision, 'rejected')).status, 409);
   const approved = await overview();
   assert.equal(approved.metrics[0].value, 1);
   assert.doesNotMatch(JSON.stringify(approved), /Private fixture note|fixture-user/);
+  // City coordinates come from the catalog even if stored GPS differs.
+  await pool.query('UPDATE field_entry SET latitude = -9.44, longitude = 159.97 WHERE field_entry_id = $1', [id]);
+  const firstMap = await map();
+  assert.deepEqual(firstMap.entries, [{
+    id: 'honiara', title: 'Honiara', latitude: -9.433, longitude: 159.95, status: 'approved',
+    visibility: 'public', consentGranted: true, locationPrecision: 'community',
+    activities: [{ summary: 'Installed a public rainwater tank.', date: feature.date }],
+  }]);
   const corrected = await send('PATCH', '/' + id, { ...feature, cityKey: 'auki', revision, activity: 'Repaired sample tank' });
   assert.equal(corrected.status, 200);
   const next = (await corrected.json()).revision;
   assert.equal((await queue()).reports.find((row) => row.id === id).status, 'pending');
   assert.deepEqual((await overview()).metrics, []);
+  assert.deepEqual((await map()).entries, []);
   assert.equal((await review(revision)).status, 409);
   assert.equal((await review(next)).status, 200);
   assert.equal((await overview()).metrics[0].value, 1);
+  const auki = (await map()).entries[0];
+  assert.equal(auki.id, 'auki');
+  assert.deepEqual(auki.activities, [{ summary: 'Project visit', date: feature.date }]);
 
   const photos = await pool.query(`
     INSERT INTO entry_photo (field_entry_id, photo_url) VALUES ($1, 'fixture-1.jpg'), ($1, 'fixture-2.jpg')
     RETURNING photo_id
   `, [id]);
   assert.deepEqual((await overview()).metrics, []);
+  assert.deepEqual((await map()).entries, []);
   for (const { photo_id } of photos.rows) {
     await pool.query(`INSERT INTO entry_person_consent
       (field_entry_id, photo_id, person_name, consent_recorded, is_minor) VALUES ($1, $2, 'Sample', true, false)`, [id, photo_id]);
@@ -93,6 +109,7 @@ test('field reports persist through creation, review, edits and deletion with ro
   { code: '23505' });
   await pool.query('UPDATE entry_person_consent SET withdrawn_at = now() WHERE field_entry_id = $1 AND photo_id = $2', [id, firstPhoto]);
   assert.deepEqual((await overview()).metrics, []);
+  assert.deepEqual((await map()).entries, []);
   const withEvidence = (await queue()).reports.find((row) => row.id === id);
   assert.equal(withEvidence.photos.length, 2);
   assert.ok(withEvidence.consents.some((record) => record.withdrawnAt));
@@ -102,8 +119,23 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.deepEqual(rows, [{ revision, reviewer_subject: 'fixture-user' }, { revision: next, reviewer_subject: 'fixture-user' }]);
 
   const another = await send('POST', '', { ...feature, clientEntryId: randomUUID() }).then((res) => res.json());
-  assert.equal((await send('POST', '/' + another.id + '/review', { revision: another.revision, decision: 'approved' })).status, 200);
+  const approveAnother = (row, publicMapSummary, decision = 'approved') => send('POST', '/' + row.id + '/review',
+    { revision: row.revision, decision, publicMapSummary });
+  assert.equal((await approveAnother(another, 'Repaired a well.')).status, 200);
   assert.equal((await overview()).metrics[0].value, 1);
+  const sameCity = await send('POST', '', { ...feature, clientEntryId: randomUUID() }).then((res) => res.json());
+  assert.equal((await approveAnother(sameCity, 'Serviced a water pump.')).status, 200);
+  const rejected = await send('POST', '', { ...feature, cityKey: 'gizo', clientEntryId: randomUUID() }).then((res) => res.json());
+  assert.equal((await approveAnother(rejected, undefined, 'rejected')).status, 200);
+  const story = await send('POST', '', { ...feature, type: 'story', cityKey: 'gizo', metrics: [], clientEntryId: randomUUID() })
+    .then((res) => res.json());
+  assert.equal((await approveAnother(story, 'Community story without recorded consent.')).status, 200);
+  const grouped = await map();
+  assert.equal(grouped.entries.length, 1);
+  assert.deepEqual(grouped.entries[0].activities.map((item) => item.summary), ['Serviced a water pump.', 'Repaired a well.']);
   assert.equal((await send('DELETE', '/' + another.id, { revision: another.revision })).status, 204);
+  assert.deepEqual((await map()).entries[0].activities.map((item) => item.summary), ['Serviced a water pump.']);
+  assert.equal((await send('DELETE', '/' + sameCity.id, { revision: sameCity.revision })).status, 204);
   assert.deepEqual((await overview()).metrics, []);
+  assert.deepEqual((await map()).entries, []);
 });

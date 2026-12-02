@@ -9,6 +9,7 @@ const cities = [
   { key: 'tulagi', name: 'Tulagi, Central Province', latitude: -9.103, longitude: 160.151 },
 ];
 const locations = new Map(cities.map((city) => [city.key, city]));
+export const getReportCity = (key) => locations.get(key);
 const types = ['visit', 'people served', 'business metrics', 'story'];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

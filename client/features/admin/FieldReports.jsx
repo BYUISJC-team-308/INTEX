@@ -100,6 +100,7 @@ export function FieldReports({ samples }) {
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [form, setForm] = useState(null);
+  const [approval, setApproval] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -139,6 +140,7 @@ export function FieldReports({ samples }) {
         method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       if (response.status === 409) {
+        setApproval(null);
         setMessage('This report changed, or your staff account could not be matched. The list has been refreshed.');
         setLoading(true);
         setReload((value) => value + 1);
@@ -149,6 +151,7 @@ export function FieldReports({ samples }) {
         return;
       }
       setForm(null);
+      setApproval(null);
       setMessage(success);
       setLoading(true);
       setReload((value) => value + 1);
@@ -166,7 +169,7 @@ export function FieldReports({ samples }) {
       <div><h2>Field Reports</h2>
         {!loading && !data && !message && <p>Shared field review is unavailable. These are sample reports.</p>}
       </div>
-      {queue?.canAdd && !form && <button type="button" className="admin-primary" disabled={loading || busy}
+      {queue?.canAdd && !form && <button type="button" className="admin-primary" disabled={loading || busy || Boolean(approval)}
         onClick={() => { setForm({}); setMessage(''); }}>Add report</button>}
     </div>
     {message && <p role="status" className="admin-feedback">{message}</p>}
@@ -201,18 +204,37 @@ export function FieldReports({ samples }) {
         </li>)}</ul>}
         {queue.canReview && <div className="admin-actions">
           {report.status === 'pending' && <>
-            <button type="button" disabled={busy || Boolean(form)} onClick={() => send('POST', `/${report.id}/review`,
-              { decision: 'approved', revision: report.revision }, 'Report approved.')}>Approve report</button>
-            <button type="button" disabled={busy || Boolean(form)} onClick={() => send('POST', `/${report.id}/review`,
+            <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => {
+              setApproval({ id: report.id, summary: '' });
+              setMessage('');
+            }}>Approve report</button>
+            <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => send('POST', `/${report.id}/review`,
               { decision: 'rejected', revision: report.revision }, 'Report rejected.')}>Reject report</button>
           </>}
-          <button type="button" disabled={busy || Boolean(form)} onClick={() => { setForm({ report }); setMessage(''); }}>Edit report</button>
-          <button type="button" disabled={busy || Boolean(form)} className="admin-danger" onClick={() => {
+          <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => { setForm({ report }); setMessage(''); }}>Edit report</button>
+          <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} className="admin-danger" onClick={() => {
             if (window.confirm('Delete this report? It will be removed from the queue and public results.')) {
               send('DELETE', '/' + report.id, { revision: report.revision }, 'Report deleted.');
             }
           }}>Delete report</button>
         </div>}
+        {queue.canReview && approval?.id === report.id && <form className="admin-form" onSubmit={(event) => {
+          event.preventDefault();
+          send('POST', `/${report.id}/review`, {
+            decision: 'approved', revision: report.revision, publicMapSummary: approval.summary,
+          }, 'Report approved.');
+        }}>
+          {report.cityKey ? <label>Public map summary (optional)
+            <textarea rows="2" maxLength={240} value={approval.summary}
+              onChange={(event) => setApproval({ id: report.id, summary: event.target.value })}
+              placeholder="Installed a rainwater tank for the community center." />
+            <small>Describe the work without names or addresses. If left blank, the map shows the report type.</small>
+          </label> : <p>Choose a city in Edit report if this activity should appear on the public map.</p>}
+          <div className="admin-actions">
+            <button type="submit" className="admin-primary" disabled={busy}>Confirm approval</button>
+            <button type="button" disabled={busy} onClick={() => setApproval(null)}>Cancel</button>
+          </div>
+        </form>}
       </details>)}
     </section> : !message && <section className="admin-panel" aria-label="Sample field reports">
       {samples.map((report) => <details className="admin-detail" key={report.id}>

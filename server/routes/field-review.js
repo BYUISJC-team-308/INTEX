@@ -72,8 +72,11 @@ export function createFieldReviewRouter(pool, verifyStaff) {
   router.post('/reports/:id/review', manageReports, async (req, res) => {
     const id = Number(req.params.id);
     const decision = req.body?.decision;
+    const summary = req.body?.publicMapSummary ?? '';
     if (!/^[1-9][0-9]*$/.test(req.params.id) || id > 2147483647
-      || !['approved', 'rejected'].includes(decision) || !positiveId(req.body?.revision)) {
+      || !['approved', 'rejected'].includes(decision) || !positiveId(req.body?.revision)
+      || typeof summary !== 'string' || summary.length > 240 || /\0/u.test(summary)
+      || (decision === 'rejected' && summary.trim())) {
       return res.status(400).json({ error: 'invalid_review' });
     }
     const { staffId } = getVerifiedStaff(res);
@@ -84,39 +87,12 @@ export function createFieldReviewRouter(pool, verifyStaff) {
         WHERE field_entry_id = $1 AND review_status = 'pending' AND revision = $4 AND deleted_at IS NULL
         RETURNING field_entry_id, revision
       )
-      INSERT INTO field_entry_review (field_entry_id, reviewer_subject, decision, revision)
-      SELECT field_entry_id, $3, $2, revision FROM changed
+      INSERT INTO field_entry_review (field_entry_id, reviewer_subject, decision, revision, public_map_summary)
+      SELECT field_entry_id, $3, $2, revision, $5 FROM changed
       RETURNING field_entry_id AS id, decision AS status
-    `, [id, decision, staffId, req.body.revision]);
+    `, [id, decision, staffId, req.body.revision, summary.trim() || null]);
     if (!result.rowCount) return res.status(409).json({ error: 'report_unavailable_for_review' });
     return res.json(result.rows[0]);
   });
   return router;
-}
-
-export async function readApprovedVisitMetric(pool) {
-  // For this slice publish only an aggregate. Any missing photo grant, denial, or withdrawal suppresses the report.
-  const { rows: [metric] } = await pool.query(`
-    SELECT count(*)::integer AS value, max(e.entry_date)::text AS "asOf"
-    FROM field_entry e
-    JOIN field_entry_review r USING (field_entry_id, revision)
-    WHERE e.deleted_at IS NULL AND e.review_status = 'approved' AND r.decision = 'approved' AND e.entry_type = 'visit'
-      AND NOT EXISTS (
-        SELECT 1 FROM entry_person_consent c WHERE c.field_entry_id = e.field_entry_id
-          AND (NOT c.consent_recorded OR c.withdrawn_at IS NOT NULL)
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM entry_photo p
-        WHERE p.field_entry_id = e.field_entry_id
-          AND NOT EXISTS (
-            SELECT 1 FROM entry_person_consent c
-            WHERE c.field_entry_id = e.field_entry_id AND c.photo_id = p.photo_id
-              AND c.consent_recorded AND c.withdrawn_at IS NULL
-          )
-      )
-  `);
-  return metric.value ? {
-    status: 'published', asOf: metric.asOf, source: 'Reviewed SRCA field reports',
-    metrics: [{ key: 'field-visits', title: 'Verified field visits', value: metric.value }],
-  } : { status: 'awaiting_approved_reports', asOf: null, metrics: [] };
 }

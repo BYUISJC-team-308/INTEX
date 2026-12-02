@@ -132,3 +132,12 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
   while immediately excluding it from staff lists and public aggregates.
 - Show photo IDs and stored consent in the staff workspace. Keep evidence upload and offline transport with
   Jacob's field app work. Production still depends on verified staff sessions, identity mapping and migration review.
+
+## M22/M6 public impact pins — December 1, 2026
+
+- Group current, approved and consent-eligible activity reports by recognized town. Use the city catalog for
+  coordinates. Exclude reports without a selected town and keep stored GPS, notes, names and photos private.
+- Store optional public copy on the approval revision so an edit removes the earlier copy pending a fresh review.
+  A type label covers approved entries without public copy. Stories require an active report-level consent record.
+- Support hover summaries and a town list for touch and keyboard users. Enable public data through the
+  configured database after the migrations and the staff sign-in handoff are reviewed.

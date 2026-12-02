@@ -5,7 +5,8 @@ import { database } from './lib/database.js';
 import { publicRouter } from './routes/public.js';
 import { adminRouter } from './routes/admin.js';
 import { fieldRouter } from './routes/field.js';
-import { createFieldReviewRouter, readApprovedVisitMetric } from './routes/field-review.js';
+import { createFieldReviewRouter } from './routes/field-review.js';
+import { readApprovedFieldMap, readApprovedVisitMetric } from './lib/public-field-reports.js';
 import { createCrmRouter, createInquiryRouter } from './routes/crm.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
@@ -36,6 +37,10 @@ export function createApp({ fieldReview, crm } = {}) {
     app.get('/api/public/overview', async (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.json(await readApprovedVisitMetric(fieldReview.pool));
+    });
+    app.get('/api/public/map', async (_req, res) => {
+      res.set('Cache-Control', 'no-store');
+      res.json(await readApprovedFieldMap(fieldReview.pool));
     });
   }
   app.use('/api/public', publicRouter);

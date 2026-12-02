@@ -1,5 +1,18 @@
 # Status
 
+## M22/M6 approved reports on the impact map — December 1, 2026
+
+The review branch projects approved, consent-eligible reports to one pin per recognized town. Pins use city
+centers. Admins can add a public summary during approval, and visitors can hover for a quick view or select
+the pin for the full dated activity list. Private report text and exact coordinates stay out of the feed.
+Bryce owns M22. Lot reviews the approval and consent rules, and Matthew reviews the public UI.
+
+PostgreSQL and browser tests verified grouped pins, hover summaries, keyboard town selection, and exclusion
+after edits, consent withdrawal or deletion. Pending, rejected and unconsented sample reports stayed off the map.
+
+Apply migration 005 with the preceding field migrations for the local preview. The deployed entry point
+keeps the empty map response until the team enables the reviewed database and authenticates staff.
+
 ## M22 field report management — December 1, 2026
 
 The admin workspace supports adding a dated report with activity, project, city-center coordinates, multiple

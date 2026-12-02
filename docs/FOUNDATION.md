@@ -30,7 +30,9 @@ Field draft on device
 
 Only approved reports may supply public results. A pending, rejected, or withdrawn report must never appear in the public API. The current `GET /api/public/overview` returns `{ status: "awaiting_approved_reports", asOf: null, metrics: [] }`; it is a real empty state, not seeded impact data. Replace it with a database query only after the schema and approval flow exist.
 
-The M6 map shell uses `GET /api/public/map`, which currently returns an empty approved-report state. See [the proposed public map contract](PUBLIC_MAP_CONTRACT.md) for safe location and consent rules before wiring real rows. The browser filter is an extra guard, not a replacement for server-side filtering.
+The M6 map uses `GET /api/public/map`. When field review is configured, the server returns town pins with
+approved, consent-eligible activities. The default entry point returns the empty state. See the
+[public map contract](PUBLIC_MAP_CONTRACT.md).
 
 ## Boundaries to keep
 
@@ -72,19 +74,19 @@ neither and continues to return the existing closed response for private routes.
   keeps existing coordinates for a mobile-sourced report. Edits create a new revision and require fresh approval.
   `DELETE /api/admin/reports/:id` with a current revision removes the report from review and public results while
   retaining the database record, deletion actor and time. `POST /api/admin/reports/:id/review` requires a current
-  revision and an approved or rejected decision. A conflicting or stale action returns 409.
+  revision and an approved or rejected decision. An approval can include a separate 240-character
+  `publicMapSummary`. A conflicting or stale action returns 409.
 - The configured `GET /api/public/overview` projects a count of reviewed field visits. It excludes rejected, pending,
-  and consent-ineligible reports. Map and pillar integration require an approved public location and media contract.
-- For local tests, load the IS 402 reset SQL into a disposable PostgreSQL database, apply migrations 001, 002,
-  and 004, and set `INTEX_REVIEW_TEST_DATABASE_URL` before running `node --test server/routes/field-review.test.js`.
+  and consent-ineligible reports. The configured public map groups approved activity by town.
+- For local tests, load the IS 402 reset SQL into a disposable PostgreSQL database, apply field migrations 001,
+  002, 004 and 005, and set `INTEX_REVIEW_TEST_DATABASE_URL` before running `node --test server/routes/field-review.test.js`.
 - Jacob's M19–M21 client can use the existing `field_entry`, `field_entry_metric`, `entry_photo`, and
   `entry_person_consent` tables and stable `client_entry_uuid` as the shared handoff. The new activity, city
   and category fields preserve backwards compatibility for rows with only a project pillar and field GPS.
-  Mobile sync, uploads, and the public map projector still need their implementations and team review.
+  Mobile sync, uploads, pillar pages and public media still need their implementations and team review.
 
 The city catalog is a starter set of populated places from [GeoNames](https://www.geonames.org/SB/largest-cities-in-solomon-islands.html).
-City centers are approximate. Keep source GPS private and obtain approval and consent before a future public
-map projection uses city-level coordinates.
+City centers are approximate. The map reads the city catalog and keeps source GPS private.
 
 ## Inquiry intake and CRM lookup
 
