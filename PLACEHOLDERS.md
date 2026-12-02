@@ -11,6 +11,6 @@ The current public pages are Home, combined About and Our Work, and Contact. `/o
 | Project stories | Published, consent-reviewed stories appear when available | Attach pillar relationships and verified project details |
 | Results and reports | Only approved dated metrics appear; reports are pending | Connect annual reports and governance documents when supplied |
 | Contact | Contact form follows the server's availability gate | Confirm named staff contact and any response-time promise |
-| Home media | Home retains its own media and content workflow | Replace any remaining demo or placeholder assets before final launch |
+| Home media | Home hero supports a progressive looping backdrop video configured via `HERO_VIDEO` in `client/features/public/config.js`; currently falls back cleanly to a navy gradient when files are absent | Drop compressed assets into `client/public/media/` (`hero.webm` 4–9 MB, `hero.mp4` 5–12 MB, `hero-sm.mp4` 1.5–4 MB, `hero-poster.webp` ~60 KB, `hero-poster.jpg` ~90 KB — see `client/public/media/README.md`) and record `[VIDEO_CREDIT]` / usage permission if required |
 
 Do not turn unknown figures, pilot details, or placeholder content into verified claims.

@@ -1,5 +1,9 @@
 # Status
 
+## Home hero looping video backdrop — December 2, 2026
+
+Added progressive looping video backdrop support to the Home hero on `feature/home-hero-video` (`client/features/public/HomePage.jsx`, `useHeroVideo.js`, `useHeroVideo.test.js`, `hero-video.css`, `config.js`, and `client/public/media/README.md`) without modifying any admin, server, or Website Content files. No video binaries are committed; teammates drop compressed `hero.webm`, `hero.mp4`, `hero-sm.mp4`, `hero-poster.webp`, and `hero-poster.jpg` into `client/public/media/` (or swap `HERO_VIDEO` in `config.js` to S3/CloudFront URLs).
+
 ## About title card editor — December 2, 2026
 
 The About title card uses the same content fields in the public page and the editor preview. Chromium verified the fields, background photo replacement and reset, and draft persistence. The disposable PostgreSQL test verified draft privacy and authorized publication of the new text and link fields.

@@ -1,5 +1,11 @@
 # Decisions
 
+## Progressive Home hero looping video backdrop — December 2, 2026
+
+- Add a full-bleed progressive video backdrop to the Home hero (`HomePage.jsx`, `useHeroVideo.js`, `hero-video.css`, `HERO_VIDEO` in `client/features/public/config.js`) without committing multi-megabyte video files to Git.
+- Keep first paint free of video bytes: the poster `<picture>` (or navy gradient fallback when files are absent) is the LCP element; video `<source>` elements attach in JS only after `load` + `requestIdleCallback` when `prefers-reduced-motion`, `saveData`, and slow connection (`slow-2g`/`2g`/`3g`) checks pass, selecting `hero-sm.mp4` (480p) at `<= 640px`.
+- Overlay existing `home.home-hero.*` content unchanged over a directional navy scrim (`74% → 62% → 24%` horizontal + `22% → 58%` vertical, `>= 5.9:1` AA even against pure white frames), dissolve opacity softly at loop boundaries, auto-pause offscreen/background tabs, and provide a WCAG 2.2.2 44×44px Pause/Play control whenever playback is active.
+
 ## About title card editing — December 2, 2026
 
 - Give the redesigned title card its own field IDs. The prior About introduction IDs remain assigned to the Who We Are section, so an existing edit to that section does not replace the new title card.

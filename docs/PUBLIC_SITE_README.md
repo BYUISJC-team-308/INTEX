@@ -26,7 +26,9 @@ client/
 └── features/public/
     ├── PublicApp.jsx                   # Public router, View Transitions API, IntersectionObserver reveals
     ├── PublicLayout.jsx                # Sticky header, mobile disclosure nav, footer, WaveDivider, PhotoPlaceholder
-    ├── HomePage.jsx                    # Hero, heartfelt intro, metrics band, pillars, job-first band, CTA
+    ├── HomePage.jsx                    # Full-bleed video/poster hero, heartfelt intro, metrics band, pillars, job-first band, CTA
+    ├── useHeroVideo.js                 # Progressive hero video loader, bandwidth/motion gates, loop dissolve, pause control
+    ├── hero-video.css                  # Full-bleed hero backdrop layers, navy scrim, fade transitions, pause pill
     ├── ImpactMap.jsx                   # Public map shell; empty until approved location projection is integrated
     ├── CombinedAboutPage.jsx           # Story, three pillars, approved results, accountability
     ├── combined-about.css              # Combined About layout
