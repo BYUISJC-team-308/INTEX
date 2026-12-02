@@ -161,6 +161,17 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 
 ### Admin workspace workflow
 
+- Apply migration `021_website_stories.sql` before enabling database-backed stories. Configure
+  `createApp({ websiteStories: { pool }, staffAuth })` with the existing verified staff session adapter.
+  The loopback rehearsal can supply its own verifier through `websiteStories.verifyStaff`.
+  Verify the signed-out public feed and photo routes separately from the protected admin endpoints.
+- Editors can see their own unpublished stories. Admins review a saved revision before publishing.
+  Draft changes leave the existing public story visible until approved. Current publication and approved
+  JPEGs are public, while permission records, private drafts and raw storage remain behind staff authorization.
+  Story writes use the existing staff audit table. Manual content supports up to three photos per story.
+  Report-linked material and durable version restore are separate. Existing browser drafts remain in local
+  storage. Preview demo data is seeded separately from the migration.
+
 - [CRM data operations](CRM_DATA_OPERATIONS.md) maps M14 permissions and operations to the normalized tables.
 
 - Migration 016 adds private JPEG attachments, persisted key results, and CRM note drafts. Rehearsal and full

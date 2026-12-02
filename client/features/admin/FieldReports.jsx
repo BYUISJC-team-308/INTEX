@@ -259,8 +259,8 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       }));
       onPost({
         title: report.activity || report.project, body: [
-          report.publicSummary || report.activity || report.project, location(report), report.date,
-        ].filter(Boolean).join('\n'), images, consent: [], sourceReportId: report.id,
+          report.publicSummary || report.activity || report.project, report.date,
+        ].filter(Boolean).join('\n'), location: location(report), images, consent: [], sourceReportId: report.id,
       });
   }
 

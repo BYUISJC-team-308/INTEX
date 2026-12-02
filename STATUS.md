@@ -1,5 +1,13 @@
 # Status
 
+## Shared public stories — December 2, 2026
+
+Migration 021 adds PostgreSQL drafts and publication with revision checks and audit records. A verified editor
+can save and reopen their own unpublished draft. Admins can review, publish, remove and withdraw media.
+The homepage shows up to four stories and Our Work lists the complete public feed. Disposable PostgreSQL and
+three independent Chromium sessions verified the draft and photo boundary, signed-out publication, edit and
+republish, withdrawal and removal. The feature is on the review branch and is pending shared rollout.
+
 ## CRM follow-up queue — December 2, 2026
 
 The CRM shows all unanswered, assigned-to-me, unassigned and overdue inquiries. Each row opens its inquiry

@@ -1,6 +1,7 @@
 import { publicContent } from '../public/publicContent.js';
 import { canPublishWebsite, consentComplete } from './sampleWebsite.js';
 import { websiteValueIssue } from '../../../server/lib/website-value.js';
+import { demoPublishedStories, usesLocalStoryPreview } from '../public/demoStories.js';
 export { isPreviewLink } from '../../../server/lib/website-value.js';
 
 export const previewKey = 'intex.website-content.preview.v1';
@@ -41,18 +42,26 @@ export function publishPageDraft(data, role) {
 }
 
 export function loadContentPreview() {
+  let data = emptyPreview;
   try {
     const saved = JSON.parse(window.localStorage.getItem(previewKey));
-    if (saved?.changes && typeof saved.changes === 'object' && Array.isArray(saved.posts)) return saved;
-    const previous = JSON.parse(window.localStorage.getItem('intex.admin-mock.website.v1'));
-    if (Array.isArray(previous)) {
-      const posts = previous.filter((item) => item.kind === 'story' && item.id !== 'sample-education' && (item.draft?.value || item.published));
-      return { ...emptyPreview, posts };
+    if (saved?.changes && typeof saved.changes === 'object' && Array.isArray(saved.posts)) data = saved;
+    else {
+      const previous = JSON.parse(window.localStorage.getItem('intex.admin-mock.website.v1'));
+      if (Array.isArray(previous)) {
+        const posts = previous.filter((item) => item.kind === 'story' && item.id !== 'sample-education' && (item.draft?.value || item.published));
+        data = { ...emptyPreview, posts };
+      }
     }
   } catch {
     // Browser storage may be disabled.
   }
-  return emptyPreview;
+  if (typeof window === 'undefined' || !usesLocalStoryPreview(window.location?.hostname) || data.demoStoriesSeeded) return data;
+  const ids = new Set(data.posts.map(({ id }) => id));
+  const seeded = { ...data, demoStoriesSeeded: true,
+    posts: [...data.posts, ...demoPublishedStories.filter(({ id }) => !ids.has(id))] };
+  try { return saveContentPreview(seeded); }
+  catch { return seeded; }
 }
 
 export function contentVersions(data) {
@@ -96,6 +105,7 @@ export function nextContentVersion(data, next, action, { withdrawal, restoredFro
   }
   return {
     ...snapshot,
+    ...(data.demoStoriesSeeded && { demoStoriesSeeded: true }),
     ...(next.pageDraft && { pageDraft: Object.fromEntries(Object.entries(next.pageDraft)
       .filter(([, { value }]) => !withdrawal?.photoSources?.includes(value))) }),
     version: { id: crypto.randomUUID(), at: new Date().toISOString(), ...action, ...(restoredFrom && { restoredFrom }) },

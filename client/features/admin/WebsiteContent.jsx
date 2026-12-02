@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
-import { canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
+import { usesLocalStoryPreview } from '../public/demoStories.js';
+import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
 import { HomepagePosts } from './HomepagePosts.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
 import { loadContentPreview, nextContentVersion, pageDraftIssue, previewKey, publishPageDraft, restoredContentVersion, saveContentPreview } from './contentPreviewStore.js';
@@ -90,7 +91,7 @@ function EditPhoto({ field, value, permission, change, onWithdraw }) {
 export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfToken }) {
   const [page, setPage] = useState('home');
   const [section, setSection] = useState('home-hero');
-  const [mode, setMode] = useState(initialPost ? 'posts' : 'posts-review');
+  const [mode, setMode] = useState(initialPost ? 'posts' : 'edit');
   const [saved, setSaved] = useState(loadContentPreview);
   const [working, setWorking] = useState({});
   const [permissions, setPermissions] = useState({});
@@ -99,6 +100,8 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const [saving, setSaving] = useState(false);
   const [shared, setShared] = useState(null);
   const [checkingShared, setCheckingShared] = useState(true);
+  const [sharedPosts, setSharedPosts] = useState(undefined);
+  const [storyError, setStoryError] = useState('');
   const canPublish = canPublishWebsite(role);
   const canEdit = canPublish;
   const groups = publicContent[page];
@@ -114,6 +117,39 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     Object.values(groups).flat().filter(({ id }) => Object.hasOwn(draft, id))
       .map((field) => ({ ...field, pageLabel: pageChoices[pageKey].label })));
   const pageLabel = pageChoices[page].label;
+  const postDraftCount = (sharedPosts === null ? saved.posts : sharedPosts ?? []).filter((item) => item.draft).length;
+
+  async function readStories(signal) {
+    const response = await fetch('/api/admin/stories', { signal, cache: 'no-store' });
+    const data = await response.json();
+    if (response.status === 503 && (data.error === 'story_storage_not_configured'
+      || (data.error === 'staff_auth_not_configured' && usesLocalStoryPreview(window.location.hostname)))) {
+      if (!signal?.aborted) setSharedPosts(null);
+    } else if (response.ok && Array.isArray(data.stories)) {
+      if (!signal?.aborted) setSharedPosts(data.stories);
+    } else {
+      throw new Error('Shared stories are unavailable. Refresh to try again.');
+    }
+    if (!signal?.aborted) setStoryError('');
+  }
+
+  useEffect(() => {
+    if (!canEditWebsite(role)) return;
+    const controller = new AbortController();
+    function refresh() {
+      readStories(controller.signal).catch((error) => {
+        if (!controller.signal.aborted) setStoryError(error.message);
+      });
+    }
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => { controller.abort(); window.removeEventListener('focus', refresh); };
+  }, [role]);
+
+  const postWorkspace = {
+    role, actor, refreshAccount, onEditing: setPostEditing, sharedPosts, storyError,
+    refreshStories: readStories, onSaved: setSaved, csrfToken,
+  };
 
   useEffect(() => {
     if (!canPublish) return;
@@ -148,7 +184,9 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
 
   useEffect(() => {
     function sync(event) {
-      if (!pending && (event.key === previewKey || event.key === null)) setSaved(loadContentPreview());
+      if (event.key !== previewKey && event.key !== null) return;
+      const latest = loadContentPreview();
+      setSaved((current) => pending ? { ...current, posts: latest.posts } : latest);
     }
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
@@ -189,7 +227,6 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   function selectPage(next) {
     setPage(next);
     setSection(next === 'shared' ? 'identity' : Object.keys(publicContent[next])[0]);
-    setMode('edit');
     setNotice('');
   }
 
@@ -298,34 +335,38 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
 
   return <div className="site-editor">
     <div className="admin-section-heading admin-heading-with-action">
-      <div><h2>Website Content</h2><p>{shared ? 'Edit and publish shared page text. Homepage posts and photo changes use the browser preview.'
-        : canPublish ? 'Review post drafts and edit the site preview. Changes stay in this browser.'
-          : 'Draft homepage posts for an admin to review. Changes stay in this browser.'}</p></div>
+      <div><h2>Website Content</h2><p>{canPublish
+        ? 'Edit website pages and review stories before publishing.'
+        : 'Draft stories for an admin to review.'}</p></div>
     </div>
-    {!canPublish ? <HomepagePosts role={role} actor={actor} refreshAccount={refreshAccount} onEditing={setPostEditing} initialPost={initialPost} /> : <>
-    <nav className="editor-toolbar content-page-tabs" aria-label="Public pages">
-      {Object.entries(pageChoices).map(([key, { label }]) =>
-        <button type="button" key={key} aria-pressed={page === key && mode !== 'posts-review'} disabled={editing || saving || checkingShared}
-          onClick={() => selectPage(key)}>{label}</button>)}
-    </nav>
-    <section className="content-edit-board" aria-label="Editor workspace">
-    <div className="content-mode" role="group" aria-label="Content tools">
-      <button type="button" aria-pressed={mode === 'posts-review'} disabled={editing || saving}
-        onClick={() => setMode('posts-review')}>Review post drafts</button>
+    {!canPublish ? <HomepagePosts {...postWorkspace} initialPost={initialPost} /> : <>
+    <div className="editor-toolbar content-mode" role="group" aria-label="Content tools">
       <button type="button" aria-pressed={mode === 'edit'} disabled={postEditing || saving || checkingShared} onClick={() => setMode('edit')}>Edit content</button>
+      <button type="button" className="content-review-button" aria-pressed={mode === 'posts-review'} disabled={editing || saving}
+        aria-label={postDraftCount ? `Review post drafts, ${postDraftCount} awaiting review` : undefined}
+        onClick={() => setMode('posts-review')}>
+        Review post drafts
+        {postDraftCount > 0 && <span className="content-draft-badge" aria-hidden="true">{postDraftCount > 9 ? '9+' : postDraftCount}</span>}
+      </button>
       <button type="button" aria-pressed={mode === 'preview'} disabled={editing || saving} onClick={() => setMode('preview')}>View page preview</button>
       <button type="button" aria-pressed={mode === 'review'} disabled={editing || saving} onClick={() => {
         setSaved(loadContentPreview());
         setNotice('');
         setMode('review');
       }}>Page drafts{draftFields.length ? ' (' + draftFields.length + ')' : ''}</button>
-      {page === 'home' && <button type="button" aria-pressed={mode === 'posts'} disabled={pending || saving} onClick={() => setMode('posts')}>Homepage posts</button>}
+      <button type="button" aria-pressed={mode === 'posts'} disabled={pending || saving} onClick={() => setMode('posts')}>Homepage posts</button>
       {!shared && <button type="button" aria-pressed={mode === 'history'} disabled={editing || saving} onClick={() => {
         setSaved(loadContentPreview());
         setNotice('');
         setMode('history');
       }}>Version history</button>}
     </div>
+    <section className="content-edit-board" aria-label="Editor workspace">
+    {(mode === 'edit' || mode === 'preview') && <nav className="editor-toolbar content-page-tabs" aria-label="Public pages">
+      {Object.entries(pageChoices).map(([key, { label }]) =>
+        <button type="button" key={key} aria-pressed={page === key} disabled={editing || saving || checkingShared}
+          onClick={() => selectPage(key)}>{label}</button>)}
+    </nav>}
     {pending && <p>Save or discard your changes before switching sections.</p>}
     {notice && <p role="status" className="admin-feedback">{notice}</p>}
     {mode === 'preview' && <iframe key={previewUrl} className="content-page-preview" title={pageChoices[page].label + ' page preview'} src={previewUrl} />}
@@ -344,8 +385,8 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         </div>
       </>}
     </section>}
-    {(mode === 'posts' || mode === 'posts-review') && <HomepagePosts key={mode} role={role} actor={actor}
-      refreshAccount={refreshAccount} onEditing={setPostEditing} initialPost={mode === 'posts' ? initialPost : null}
+    {(mode === 'posts' || mode === 'posts-review') && <HomepagePosts key={mode} {...postWorkspace}
+      initialPost={mode === 'posts' ? initialPost : null}
       reviewOnly={mode === 'posts-review'} />}
     {!shared && mode === 'history' && <ContentHistory saved={saved} previewUrl={previewUrl} pageLabel={pageLabel}
       canEdit={canPublish && !draftFields.length} busy={saving} onRestore={restore} />}

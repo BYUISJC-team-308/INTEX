@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
 import { publicRoutes } from '../public/publicRoutes.js';
+import { StoryImage } from '../public/Stories.jsx';
 
 function PermissionFields({ records, onChange, label }) {
   function update(id, change) {
@@ -34,7 +35,7 @@ function PermissionFields({ records, onChange, label }) {
   </fieldset>;
 }
 
-export function WebsiteContentForm({ item, value, busy, onChange, onClose, onPublish, onSave }) {
+export function WebsiteContentForm({ item, value, busy, shared, onChange, onClose, onPublish, onSave }) {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const set = (field, next) => onChange({ ...value, [field]: next });
@@ -43,10 +44,14 @@ export function WebsiteContentForm({ item, value, busy, onChange, onClose, onPub
     const files = Array.from(event.target.files);
     event.target.value = '';
     if (!files.length) return;
+    if (shared && (replacementId ? files.length > 1 : value.images.length + files.length > 3)) {
+      setError('A shared story can have up to three photos.');
+      return;
+    }
     setReading(true);
     setError('');
     try {
-      const photos = await Promise.all(files.map(readSamplePhoto));
+      const photos = await Promise.all(files.map((file) => readSamplePhoto(file, shared ? 180_000 : undefined)));
       set('images', replacementId
         ? value.images.map((photo) => photo.id === replacementId ? photos[0] : photo)
         : [...value.images, ...photos]);
@@ -69,6 +74,14 @@ export function WebsiteContentForm({ item, value, busy, onChange, onClose, onPub
     {error && <p role="alert">{error}</p>}
     <fieldset className="editor-form-fields" disabled={reading || busy}>
       <label>Title<input autoFocus maxLength={120} value={value.title} onChange={(event) => set('title', event.target.value)} /></label>
+      <div className="editor-fields">
+        <label>Where it happened
+          <input value={value.location ?? ''} maxLength={120} onChange={(event) => set('location', event.target.value)} />
+        </label>
+        <label>Who it helped
+          <input value={value.beneficiaries ?? ''} maxLength={160} onChange={(event) => set('beneficiaries', event.target.value)} />
+        </label>
+      </div>
       <label>Post text
         <textarea rows={5} value={value.body} onChange={(event) => set('body', event.target.value)} />
       </label>
@@ -89,7 +102,7 @@ export function WebsiteContentForm({ item, value, busy, onChange, onClose, onPub
         <p>Record permission for each person shown. For a photo without people, record who authorized its use.</p>
         {value.images.map((photo, index) => <fieldset className="editor-photo-edit" key={photo.id}>
           <legend>Photo {index + 1}</legend>
-          <img src={photo.src} alt={photo.alt || 'Selected sample photo'} />
+          <StoryImage image={photo} />
           <label>Photo description for screen readers
             <input value={photo.alt} onChange={(event) => editPhoto(photo.id, { alt: event.target.value })} />
           </label>
@@ -105,7 +118,7 @@ export function WebsiteContentForm({ item, value, busy, onChange, onClose, onPub
       </fieldset>
       <div className="admin-actions">
         <button className="admin-primary">Save draft</button>
-        {onPublish && <button type="button" onClick={onPublish}>Publish to homepage preview</button>}
+        {onPublish && <button type="button" onClick={onPublish}>{shared ? 'Publish story' : 'Publish to public preview'}</button>}
         <button type="button" onClick={onClose}>Cancel</button>
       </div>
     </fieldset>

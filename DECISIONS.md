@@ -1,5 +1,15 @@
 # Decisions
 
+## Shared public stories — December 2, 2026
+
+- Chosen to let SRCA staff draft stories privately and let admins publish an approved version that any visitor
+  can read. Store the draft, current publication and compressed JPEG images in the existing PostgreSQL database.
+  Keep permissions private and audit publication, removal and withdrawal. The public feed reads published
+  content only and serves the current approved photo URLs.
+- The built-in editor uses admin-only publication as requested for this branch. Field-report-linked stories
+  and shared version restore need separate consent and history work before activation. Browser-only drafts
+  stay in their existing preview store. A paid CMS, media service or subscription was not added.
+
 ## CRM inquiry replies — December 2, 2026
 
 - Chosen to make the required inquiry follow-up visible for every donor or partner. The queue uses each

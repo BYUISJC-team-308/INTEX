@@ -9,6 +9,9 @@ import { ContactPage } from './ContactPage.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
 import { PublicContentProvider } from './PublicContent.jsx';
+import { StorySection } from './Stories.jsx';
+import { usesLocalStoryPreview } from './demoStories.js';
+import { loadContentPreview, previewKey } from '../admin/contentPreviewStore.js';
 
 const ROUTE_META = {
   '/': {
@@ -38,24 +41,65 @@ function normalizePublicPath(pathname) {
   return Object.values(publicRoutes).find((route) => route.path === path)?.path ?? '/';
 }
 
-export function PublicPage({ currentPath, locationKey, navigate, homepageUpdates }) {
+export function PublicPage({ currentPath, locationKey, navigate, stories = [], selectedStoryId }) {
+  const storySection = <StorySection posts={stories} selectedId={selectedStoryId} navigate={navigate}
+    archive={currentPath === '/our-work'} />;
   return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
     {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/' && homepageUpdates}
+    {currentPath === '/' && storySection}
     {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
     {currentPath === '/about' && <AboutPage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/our-work' && <OurWorkPage key={locationKey} onNavigate={navigate} />}
+    {currentPath === '/our-work' && <OurWorkPage key={locationKey} onNavigate={navigate} stories={storySection} />}
     {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
   </PublicLayout>;
 }
 
+function localPublishedStories() {
+  if (!usesLocalStoryPreview(window.location.hostname)) return [];
+  return loadContentPreview().posts.slice().reverse()
+    // Report-linked stories can contain private report media and are reviewed in the staff preview.
+    .filter(({ published }) => published && !published.sourceReportId)
+    .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
+    .map(({ id, published }) => ({ id, post: published }));
+}
+
 export function PublicApp() {
   const [published, setPublished] = useState({});
+  const [storyFeed, setStoryFeed] = useState(null);
+  const stories = storyFeed?.stories ?? [];
   const [locationKey, setLocationKey] = useState(
     () => `${window.location.pathname}${window.location.search}${window.location.hash}`
   );
 
   const currentPath = normalizePublicPath(window.location.pathname);
+  const selectedStoryId = storyFeed
+    ? new URLSearchParams(window.location.search).get('story') : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        const response = await fetch('/api/public/stories', { signal: controller.signal, cache: 'no-store' });
+        const oldLocalPreview = response.status === 404 && usesLocalStoryPreview(window.location.hostname);
+        if (!response.ok && !oldLocalPreview) return;
+        const data = oldLocalPreview ? { available: false } : await response.json();
+        if (controller.signal.aborted) return;
+        setStoryFeed(data.available ? { stories: data.stories, local: false }
+          : { stories: localPublishedStories(), local: true });
+      } catch {
+        // The site can still load when the story feed is unavailable.
+      }
+    }
+    function sync(event) {
+      if (event.key === previewKey || event.key === null) {
+        setStoryFeed((current) => current?.local ? { ...current, stories: localPublishedStories() } : current);
+      }
+    }
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('storage', sync);
+    return () => { controller.abort(); window.removeEventListener('focus', refresh); window.removeEventListener('storage', sync); };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -105,7 +149,7 @@ export function PublicApp() {
     } else {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [locationKey]);
+  }, [locationKey, Boolean(storyFeed)]);
 
   // One-time IntersectionObserver scroll reveals (opacity + transform only, never display:none).
   useEffect(() => {
@@ -177,6 +221,6 @@ export function PublicApp() {
   }, []);
 
   return <PublicContentProvider changes={published}>
-    <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} />
+    <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} stories={stories} selectedStoryId={selectedStoryId} />
   </PublicContentProvider>;
 }

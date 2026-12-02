@@ -42,7 +42,7 @@ function PillarUpdates({ activities }) {
   </div>;
 }
 
-export function OurWorkPage({ onNavigate }) {
+export function OurWorkPage({ onNavigate, stories }) {
   const content = usePublicContent();
   const [activeSection, setActiveSection] = useState('education');
   const [pillars, setPillars] = useState({});
@@ -362,6 +362,7 @@ export function OurWorkPage({ onNavigate }) {
         </div>
       </section>
 
+      {stories}
       <UniversityProjects />
       <SoftCtaBand
         heading={content("work.closing-callout.1")}
