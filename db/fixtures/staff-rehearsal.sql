@@ -24,7 +24,8 @@ SELECT 'Demo community water tanks', 'Project', pillar_id FROM pillar WHERE pill
 
 INSERT INTO metric_type (metric_name, metric_unit) VALUES ('People Served', 'people'), ('Hours Logged', 'hours');
 INSERT INTO entry_type_metric (entry_type, metric_type_id)
-SELECT 'visit', metric_type_id FROM metric_type;
+SELECT 'visit', metric_type_id FROM metric_type
+WHERE metric_name IN ('People Served', 'Hours Logged');
 
 WITH admin_account AS (
   SELECT staff_user_id FROM staff_user WHERE auth_subject = 'rehearsal-admin'
