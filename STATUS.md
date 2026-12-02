@@ -1,5 +1,9 @@
 # Status
 
+## S7 durable inquiry notification outbox — December 2, 2026
+
+Added `db/migrations/023_inquiry_notification_outbox.sql`, `server/lib/inquiry-outbox.js`, and `server/lib/inquiry-outbox.test.js` for deduplicated inquiry acknowledgments and assigned-staff alerts with retryable failure tracking. Unit tests verified validation, `ON CONFLICT DO NOTHING` deduplication, mock-transport delivery, and failure retention. Real email delivery remains incomplete until `R8` schema rollout, inquiry/staff-assignment integration, and an SRCA-owned sender domain (`C10`) are available.
+
 ## M25 durable staff audit storage — December 2, 2026
 
 Added `db/migrations/022_staff_audit_events.sql`, `server/lib/audit-store.js`, and `server/lib/audit-store.test.js` to persist and query sanitized allowed/denied staff and field audit events in PostgreSQL. Unit tests verified input validation, actor/email rejection, parameterized SQL, and bounded filtering; an isolated PostgreSQL test (`INTEX_AUDIT_TEST_DATABASE_URL`) is included. M25 remains open for applying migration `022` in production, wiring `createStaffAuditStore` into active admin/field routes, and end-to-end HTTPS acceptance.

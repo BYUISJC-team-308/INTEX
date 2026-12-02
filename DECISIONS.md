@@ -1,5 +1,9 @@
 # Decisions
 
+## S7 durable inquiry notification outbox — December 2, 2026
+
+- Added migration `db/migrations/023_inquiry_notification_outbox.sql` and `createInquiryNotificationOutbox` in `server/lib/inquiry-outbox.js`. Enqueueing uses `planInquiryNotifications` with `ON CONFLICT (notification_key) DO NOTHING` so inquiry retries do not duplicate messages, and failed transport sends record `status = 'failed'` and `attempts` without losing the inquiry or throwing. Real outbound delivery remains gated on an authenticated SRCA sender domain (C10) and SES configuration.
+
 ## M25 durable staff audit storage — December 2, 2026
 
 - Added migration `db/migrations/022_staff_audit_events.sql` and `createStaffAuditStore` in `server/lib/audit-store.js`. Every persisted event is validated and stripped through `createAuditEvent` before parameterized insertion into `staff_audit_event`, enforcing `outcome <> 'allowed' OR actor_id IS NOT NULL` at both the application and database layers. Route-level emission from CRM/field-review/mobile routes remains a separate integration step.
