@@ -2,7 +2,7 @@
 
 Drop the compressed Home hero video and poster files into this folder (or host them on S3/CloudFront and update `HERO_VIDEO` in `client/features/public/config.js`).
 
-Do **not** commit multi-megabyte raw footage to Git. The public site works with zero errors when these files are absent—falling back to the poster image or a navy gradient—and only loads video progressively on fast, unrestricted connections after initial page load.
+Do **not** commit multi-megabyte raw footage to Git. By default, `HERO_VIDEO` uses the existing Solomon Islands shoreline photo (`/assets/about/islands.webp`) as the immediate still-image backdrop when video files are absent or restricted, with a navy gradient catching any image error. When you drop custom `hero-poster.webp` / `hero-poster.jpg` frames into this folder, point `HERO_VIDEO.posterWebp` and `HERO_VIDEO.posterJpg` in `client/features/public/config.js` to `/media/hero-poster.webp` and `/media/hero-poster.jpg`.
 
 ## Expected files & size targets
 
