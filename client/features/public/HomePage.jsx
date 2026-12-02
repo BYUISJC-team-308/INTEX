@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FEATURES } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
 import { PhotoPlaceholder, PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
+import './businesses-university.css';
 
 /**
  * Animated metric number that always renders the final baseline value immediately
@@ -240,6 +241,35 @@ export function HomePage({ onNavigate }) {
                 href={content("home.who-we-serve.5")}
                 onClick={(e) => onNavigate(e, content("home.who-we-serve.5"))}
               >{content("home.who-we-serve.4")}</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6b. Two plain-text teasers: Our Businesses and University Project Board (no boxes) */}
+      <section className="src-band src-band--cream src-band--tight" aria-labelledby="home-teasers-heading">
+        <div className="src-container" data-reveal="">
+          <h2 id="home-teasers-heading" className="src-sr-only">
+            Explore our businesses and university project board
+          </h2>
+          <div className="src-teasers-grid">
+            <div className="src-teaser-item">
+              <h3>{content("home.teasers.1")}</h3>
+              <p>{content("home.teasers.2")}</p>
+              <a
+                className="src-link"
+                href={content("home.teasers.4")}
+                onClick={(e) => onNavigate(e, content("home.teasers.4"))}
+              >{content("home.teasers.3")}</a>
+            </div>
+            <div className="src-teaser-item">
+              <h3>{content("home.teasers.5")}</h3>
+              <p>{content("home.teasers.6")}</p>
+              <a
+                className="src-link"
+                href={content("home.teasers.8")}
+                onClick={(e) => onNavigate(e, content("home.teasers.8"))}
+              >{content("home.teasers.7")}</a>
             </div>
           </div>
         </div>
