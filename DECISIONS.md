@@ -1,5 +1,11 @@
 # Decisions
 
+## December 2, 2026 — Require staff sign-in for the admin workspace
+
+- Use the hosted staff session on the website. Show an unavailable message if staff sign-in is unconfigured,
+  and require a verified admin for the Website Content preview.
+- Keep the opt-in rehearsal on loopback with its own verified sessions and disposable data.
+
 ## R12 release serialization — December 2, 2026
 
 - Queue only one GitHub deployment to `intex-r12-production` at a time, without cancelling a running update. Wait for Beanstalk `Ready` before submitting the next version, and skip a queued run when its commit is no longer current `main`. The latest commit includes earlier merges; older reruns must not roll the environment back. Keep the existing CI gate, version check, and HTTPS health checks.

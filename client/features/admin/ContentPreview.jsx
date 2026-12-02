@@ -50,7 +50,7 @@ export default function ContentPreview() {
   useEffect(() => {
     const controller = new AbortController();
     readStaffSession(controller.signal)
-      .then((session) => { if (!controller.signal.aborted) setCanView(session?.available === false || session?.account?.role === 'admin'); })
+      .then((session) => { if (!controller.signal.aborted) setCanView(session?.account?.role === 'admin'); })
       .catch(() => { if (!controller.signal.aborted) setCanView(false); });
     return () => controller.abort();
   }, []);

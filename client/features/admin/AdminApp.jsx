@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
 import { CrmContacts } from './CrmContacts.jsx';
 import { CrmFollowUps } from './CrmFollowUps.jsx';
-import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
 import { KeyResults } from './KeyResults.jsx';
@@ -76,7 +75,7 @@ function Overview({ isAdmin, csrfToken }) {
   </>;
 }
 
-export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, csrfToken, preview = false, rehearsal = false }) {
+export function AdminApp({ role, actor, refreshAccount, previewControls, csrfToken, rehearsal = false }) {
   const [{ section, contactId, inquiryId, crmDirectory }, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState(null);
   const isAdmin = role === 'admin';
@@ -104,9 +103,9 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
     {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
     {section === 'field-reports' && <FieldReports samples={reports} csrfToken={csrfToken} onPost={preparePost} />}
     {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
-      allowLocalPagePreview={preview || rehearsal}
+      allowLocalPagePreview={rehearsal}
       refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.data} />}
-    {section === 'crm' && (preview ? <CrmPreview /> : <>
+    {section === 'crm' && <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
       <nav className="crm-views" aria-label="CRM views">
         <a className="crm-button" href="#crm" aria-current={!crmDirectory ? 'page' : undefined}
@@ -118,7 +117,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         ? <CrmContacts key={inquiryId ? `${contactId}/${inquiryId}` : contactId ?? 'directory'}
           contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
-    </>)}
+    </>}
     {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
   </section>;
 }

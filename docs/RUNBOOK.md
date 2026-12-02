@@ -45,9 +45,12 @@ See [deployment details](DEPLOY.md) and [the R12 migration record](R12_DEPLOYMEN
 
 ## Administration and data safety
 
-The current `/admin` page is an **admin preview with fictional data**. Open **Website Content** to inspect the public-page preview and version history. The **Preview role** selector has Staff editor and Admin options; choose Admin to try browser-only edits and restores. Saves remain in this browser's local storage, and the public site does not read them. A restore creates a new preview version, while consent withdrawal removes affected content from retained versions. Use fictional text and media only. Clearing browser storage removes the preview history; it is not a production backup.
+Open `/admin`, choose **Continue to staff sign-in**, and use your assigned account and email verification code.
+The admin workspace and CRM require a verified staff session. Website Content's preview requires an admin
+session. If staff sign-in is unavailable, contact the site administrator.
 
-There is still no real admin account setup, staff role assignment, database-backed CRM, approval/publishing, export, or durable audit workflow. Bryce owns admin integration and should add procedures when those behaviors are verified; Jacob should add field draft/sync recovery steps when implemented. Preserve the route guard and approved-only public data boundary in [the foundation guide](FOUNDATION.md).
+For fictional data and local testing, follow the [local staff rehearsal](STAFF_ACCESS_CONTRACT.md#local-staff-rehearsal).
+Preserve the staff route guard and approved-only public data boundary in [the foundation guide](FOUNDATION.md).
 
 The private Multi-AZ PostgreSQL RDS instance `intex-postgres-r12` has **7-day automated backup retention** (preferred window `13:29–13:59` UTC), and `intex-r12-production` connects as the least-privilege `intex_app` role via Secrets Manager (`intex/r12/app-db-secret-mzpqZb`). Automated snapshots (`rds:intex-postgres-r12-2026-12-02-06-49`, `rds:intex-postgres-r12-2026-12-02-13-41`) are `available`, but a live restore of representative records has **not** yet been demonstrated (S15). To run the S15 restore test after `R8` schema/data are loaded:
 
