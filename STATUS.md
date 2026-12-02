@@ -6,7 +6,7 @@ Attached `AmazonSSMManagedInstanceCore` to `intex-eb-instance-role` with Lot's a
 
 ## R9 deployed Contact form demonstration — December 2, 2026
 
-Prepared an explicit production opt-in for the existing PostgreSQL-backed inquiry route and shared rate limiter. The default deployment remains closed. R9 is not yet accepted: the R12 migration state, protected limiter key, live form submission, matching database row, reload/read evidence, and screenshots still need verification. Lot owns the card and Bryce reviews it.
+Prepared an explicit production opt-in for the existing PostgreSQL-backed inquiry route and shared rate limiter. The default deployment remains closed. A read-only query from the running R12 app instance on December 2 returned zero tables in the target database's `public` schema, confirming that R8's base schema and lookup data have not been installed. R9 is not yet accepted: R8's schema and migrations 003/011, a protected limiter key, a live form submission, matching database row, reload/read evidence, and screenshots are still needed. Lot owns the card and Bryce reviews it.
 
 ## Admin review navigation and queue badges — December 2, 2026
 
