@@ -1,5 +1,9 @@
 # Decisions
 
+## C9 evaluation preparation — December 2, 2026
+
+- Use synthetic, hand-labeled inquiry examples before testing C4/C6. Keep owner queues as proposals, not staff assignments, and score each field's coverage separately from accuracy. Treat reply drafts as requiring human review; do not infer draft safety from label accuracy. No real inquiry or external AI output enters the repository fixtures.
+
 ## S12 dated public impact metrics — December 2, 2026
 
 - When field review is configured, calculate field-visit counts and allowlisted `People Served` and `Hours Logged` totals from current, approved, consent-eligible field entries. The displayed `asOf` is the latest included field activity date. Do not publish revenue, employee totals, pending/rejected/deleted entries, entries with withdrawn or incomplete consent, or manually entered headline figures through this API. The default unconfigured route remains empty.

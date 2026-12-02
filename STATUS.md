@@ -1,5 +1,9 @@
 # Status
 
+## C9 evaluation fixtures — December 2, 2026
+
+Prepared 30 wholly synthetic inquiry examples, proposed C4 labels, C6 reply-review goals, and a scoring module that separates coverage from accuracy and exposes spam errors. No AI model has been run and no accuracy is claimed. Bryce must review the labels and rubric; C4/C6 implementations, their predictions, and human draft review remain before C9 can be accepted. The live C9 description and current review owner were not available in this session.
+
 ## S12 dated impact metrics — December 2, 2026
 
 The configured public overview now calculates visit count, people served, and hours logged from approved, consent-eligible PostgreSQL field entries, with the latest included activity date. Unit tests cover the output and safety filter; the existing PostgreSQL field-review integration test now checks a known metric total and date, but needs a disposable database to run. Public activation still depends on the guarded field-review runtime and live verification; the default route stays empty. Bryce reviews the S12 card.
