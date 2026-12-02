@@ -1,5 +1,11 @@
 # M11 staff access boundary (preparation)
 
+## December 1 role mapping slice
+
+The shared IS 402 setup script defines `staff_user.staff_role` as an operational job title (for example, Field Officer), not an application permission. Migration `012_staff_access_role.sql` adds a separate nullable `access_role` restricted to admin/editor/viewer. Existing staff receive no access automatically. `createStaffIdentityAdapter(pool, verifyIdentity)` accepts only a trusted server-side identity result with an active, MFA-complete session, looks up `auth_subject` and the current access role in PostgreSQL for every request, and attaches the verified principal used by route guards. Missing mapping/role is denied; verification or database failure keeps access closed. No public request field or header grants a role.
+
+This adapter is an integration seam, not a login implementation. The future identity provider must verify a real session and MFA before returning a subject; an unverified token decode is insufficient. The recommended provider is a Cognito user pool with required MFA and authorization code + PKCE, followed by a server-managed session. Cognito resources, token handling, login/callback/logout, revocation, CSRF, audit records, and secure origin HTTPS are still outstanding. No production route uses this adapter yet.
+
 Prepared November 30, 2026 for [M11](https://trello.com/c/TUpR0jPX). The released brief requires staff login, MFA, and admin/editor/viewer roles. This branch supplies an isolated Express authorization helper and negative tests. **It does not implement login, MFA, persistent sessions, or an authenticated staff endpoint.** `/api/admin/*` and `/api/field/*` remain closed with HTTP 503 until the real identity adapter is integrated.
 
 ## Proposed handoff
