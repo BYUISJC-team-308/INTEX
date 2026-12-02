@@ -1,5 +1,9 @@
 # Decisions
 
+## R12 release serialization — December 2, 2026
+
+- Queue only one GitHub deployment to `intex-r12-production` at a time, without cancelling a running update. Wait for Beanstalk `Ready` before submitting the next version, and skip a queued run when its commit is no longer current `main`. The latest commit includes earlier merges; older reruns must not roll the environment back. Keep the existing CI gate, version check, and HTTPS health checks.
+
 ## R12 deployment policy restoration — December 2, 2026
 
 - Keep `intex-r12-production` at `AllAtOnce` until the GitHub deploy role's permissions are deliberately reviewed. A trial of `Rolling` with fixed batch size 1 was reverted because the deploy role lacks `elasticloadbalancing:DescribeTargetHealth` and `elasticloadbalancing:DescribeTargetGroups`; subsequent application releases failed and caused version mismatch health alerts. Changing IAM permissions requires Lot's separate approval under the team PR policy. Avoid overlapping releases while this policy is in place.
