@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
@@ -19,6 +19,33 @@ const groupNames = {
   'impact-map': 'Impact map',
 };
 const pageChoices = { ...publicRoutes, shared: { label: 'Header, footer & mission' } };
+
+function LivePagePreview({ url, section, label, working }) {
+  const frame = useRef(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    function receive(event) {
+      if (event.origin === window.location.origin && event.source === frame.current?.contentWindow
+        && event.data?.type === 'content-editor-ready') setReady(true);
+    }
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, []);
+  useEffect(() => {
+    if (ready) frame.current?.contentWindow?.postMessage({
+      type: 'content-editor-preview', section, working,
+    }, window.location.origin);
+  }, [ready, section, working]);
+
+  return <div className="editor-live-preview">
+    <div className="editor-preview-title">
+      <strong>Live page preview</strong>
+      <span>{label}</span>
+    </div>
+    <iframe ref={frame} title={label + ' live page preview'} className="content-page-preview"
+      src={url + '&live=1'} />
+  </div>;
+}
 
 function EditPhoto({ field, value, permission, change, onWithdraw }) {
   const [pending, setPending] = useState(false);
@@ -229,7 +256,7 @@ export function WebsiteContent({ role, refreshAccount }) {
     </nav>
     <p className="admin-feedback">{canPublish ? 'Review saved drafts before publishing to the preview.'
       : 'You can save drafts. An admin reviews and publishes them.'}</p>
-    <div className="content-mode admin-actions">
+    <div className="content-mode" role="group" aria-label="Content tools">
       <button type="button" aria-pressed={mode === 'edit'} disabled={postEditing || saving} onClick={() => setMode('edit')}>Edit content</button>
       <button type="button" aria-pressed={mode === 'preview'} disabled={editing || saving} onClick={() => setMode('preview')}>View page preview</button>
       <button type="button" aria-pressed={mode === 'review'} disabled={editing || saving} onClick={() => {
@@ -266,13 +293,16 @@ export function WebsiteContent({ role, refreshAccount }) {
     {mode === 'history' && <ContentHistory saved={saved} previewUrl={previewUrl} pageLabel={pageLabel}
       canEdit={canPublish && !draftFields.length} busy={saving} onRestore={restore} />}
     {mode === 'history' && canPublish && draftFields.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
-    {mode === 'edit' && <form className="admin-panel admin-form content-fields" onSubmit={save}>
+    {mode === 'edit' && <div className="content-editor-workspace">
+      <LivePagePreview key={previewUrl} url={previewUrl} section={section}
+        label={groupNames[section] ?? section} working={working} />
+      <form className="admin-panel admin-form content-fields" onSubmit={save}>
       <label>Page section
         <select value={section} disabled={pending || saving} onChange={(event) => { setSection(event.target.value); setNotice(''); }}>
           {Object.keys(groups).map((key) => <option key={key} value={key}>{groupNames[key] ?? key}</option>)}
         </select>
       </label>
-      <h3>{groupNames[section] ?? section}</h3>
+      <h3>Edit {groupNames[section] ?? section}</h3>
       <fieldset className="editor-form-fields" disabled={!canEdit || saving}>
         {fields.map((field) => {
           const value = working[field.id] ?? draft[field.id]?.value ?? saved.changes[field.id] ?? field.value;
@@ -294,6 +324,7 @@ export function WebsiteContent({ role, refreshAccount }) {
         <button type="submit" className="admin-primary" disabled={!pending || saving}>Save draft</button>
         {pending && <button type="button" disabled={saving} onClick={discardChanges}>Discard changes</button>}
       </div>}
-    </form>}
+      </form>
+    </div>}
   </div>;
 }

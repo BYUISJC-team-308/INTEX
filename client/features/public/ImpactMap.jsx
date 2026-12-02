@@ -103,13 +103,16 @@ export function ImpactMap() {
           : payload === null ? <p>Loading map information…</p>
             : markers.length === 0 ? <p>{content("home.map.empty")}</p>
               : <>
-                <p>{markers.length} approved public {markers.length === 1 ? 'location' : 'locations'}</p>
+                <h3>Explore by town</h3>
+                <p>Select a town to zoom to its pin and see what the charity did there.</p>
                 <ul className="impact-map-list">{markers.map((marker) =>
                   <li key={marker.id}><button type="button" aria-pressed={selectedId === marker.id}
                     onClick={() => {
                       setSelectedId(marker.id);
                       mapInstance.current?.setView([marker.latitude, marker.longitude], 9);
-                    }}>{marker.title}</button></li>)}</ul>
+                    }}><span>{marker.title}</span>
+                    {marker.activities.length > 0 && <small>{marker.activities.length} {marker.activities.length === 1 ? 'activity' : 'activities'}</small>}
+                  </button></li>)}</ul>
                 {selected && <article className="impact-map-selected">
                   <h3>{selected.title}</h3>
                   {selected.pillar && <p>{selected.pillar}</p>}

@@ -1,5 +1,11 @@
 # Status
 
+## Website Content and public map polish — December 1, 2026
+
+The editor shows the highlighted public section and updates it as staff type. The page and tool controls
+use the site's colors. The public map uses wider hover summaries and a labeled keyboard-accessible town list.
+Browser checks covered the reported 718px width, desktop layout, live edits and saved drafts.
+
 ## M22/M6 approved reports on the impact map — December 1, 2026
 
 The review branch projects approved, consent-eligible reports to one pin per recognized town. Pins use city
