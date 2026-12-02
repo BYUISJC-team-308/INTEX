@@ -4,6 +4,10 @@
 
 - Add pure constructors for bounded triage labels and private reply drafts from an injected AI response, after S13 consent/allowlist validation. They do not call a provider or send/publish; C7's exact-draft approval remains a separate future integration. The current structured input cannot support content-based triage or personalized replies, so C4/C6 stay open pending a reviewed safe-summary contract, persisted consent, CRM override/audit, provider and C9 evaluation.
 
+## Hosted staff sign-out — December 2, 2026
+
+- Revoke the application's PostgreSQL session first, then navigate the browser through Cognito's `/logout` endpoint with the configured client ID and registered `/admin` sign-out URL. Clearing only the app cookie leaves the managed-login browser session active and can silently sign the person back in. Keep the existing CSRF-protected `POST /api/staff/logout` as the revocation step.
+
 ## C9 evaluation preparation — December 2, 2026
 
 - Use synthetic, hand-labeled inquiry examples before testing C4/C6. Keep owner queues as proposals, not staff assignments, and score each field's coverage separately from accuracy. Treat reply drafts as requiring human review; do not infer draft safety from label accuracy. No real inquiry or external AI output enters the repository fixtures. The current S13 allowlist omits message text; content-based model evaluation waits for a separately reviewed safe-summary contract.

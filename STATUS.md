@@ -4,6 +4,10 @@
 
 Added bounded, private proposal constructors and synthetic tests in `server/lib/ai-inquiry-proposals.js`; no provider, route, storage, send, publication or automatic owner assignment was added. S13's strict category-only input cannot support real content-based triage or personalized replies. C4/C6 remain open for a safe-summary and consent-storage decision, Bryce's CRM override/draft integration, C7 persisted approval, and C9 evaluation. See [the contract](docs/AI_INQUIRY_PROPOSAL_CONTRACT.md).
 
+## M11 hosted sign-out follow-up — December 2, 2026
+
+Lot reported completing a real password-plus-email-code staff sign-in after all four invited accounts were assigned `EMAIL_OTP` and mapped to individual admin roles. The app's Sign Out revoked its PostgreSQL session, but Cognito's managed-login browser session remained, so a new Sign In did not prompt again. This change adds the Cognito browser logout redirect after local revocation. Automated tests cover the URL, redirect, and role-bound local session revocation. Live browser sign-out/re-entry remains to be verified after deployment.
+
 ## C9 evaluation fixtures — December 2, 2026
 
 Prepared 30 wholly synthetic inquiry examples, proposed C4 labels, C6 reply-review goals, and a scoring module that separates coverage from accuracy and exposes spam errors. No AI model has been run and no accuracy is claimed. Bryce must review labels and rubric; C4/C6 implementations, their predictions, and human draft review remain before C9 can be accepted. The S13 allowlist excludes message text, so content-based evaluation also requires a separately reviewed safe-summary contract. The live C9 description and current review owner were not available in this session.

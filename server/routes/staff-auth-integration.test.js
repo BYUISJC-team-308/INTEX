@@ -39,6 +39,7 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
       loginLimiter: { consume: async () => ({ allowed: true, retryAfterMs: 0 }) },
       provider: {
         authorizeUrl: () => 'https://example.auth.us-west-2.amazoncognito.com/login',
+        logoutUrl: () => 'https://example.auth.us-west-2.amazoncognito.com/logout',
         exchangeAndVerify: async () => ({ subject: 'staff-1', sessionActive: true, mfaComplete: true }),
       },
     },
@@ -71,5 +72,8 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
     method: 'POST', headers, body: '{}',
   })).status, 400); // Role passed; report validation still rejects invalid input.
   assert.equal((await fetch(base + '/api/staff/logout', { method: 'POST', headers })).status, 204);
+  const hostedLogout = await fetch(base + '/api/auth/logout', { redirect: 'manual' });
+  assert.equal(hostedLogout.status, 302);
+  assert.equal(hostedLogout.headers.get('location'), 'https://example.auth.us-west-2.amazoncognito.com/logout');
   assert.equal((await fetch(base + '/api/admin/reports', { headers: { cookie } })).status, 401);
 });
