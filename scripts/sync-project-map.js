@@ -33,6 +33,12 @@ const lines = [
     const api = 'server/routes/' + area + '.js';
     return '| ' + area + ' | `' + route + '` | ' + files + ' | ' + (fs.existsSync(path.join(root, api)) ? '`' + api + '`' : '—') + ' |';
   }),
+  ...(fs.existsSync(path.join(root, 'field-app-expo/package.json')) ? [
+    '',
+    '## Standalone Android app',
+    '',
+    '- [Expo field app setup](../field-app-expo/README.md) (`field-app-expo/`)',
+  ] : []),
   '',
   '## Shared API modules',
   '',
