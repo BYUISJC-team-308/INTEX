@@ -17,6 +17,10 @@ The current file and command inventory is generated in [PROJECT_MAP.md](PROJECT_
 
 See [DEPLOY.md](DEPLOY.md) for the shared release path and live environment checks.
 
+## Optional AI assistance boundary
+
+The proposed AI features may suggest inquiry labels and reply drafts only after the S13 allowlist and consent checks. `server/lib/ai-approval.js` binds a human approval to one draft revision and content hash; it never sends or publishes. The future authenticated CRM route must persist approval and audit in PostgreSQL and re-check it before any external action. Without the provider, staff continue the manual CRM workflow. See [C7/C8 draft](AI_SERVICE_AND_APPROVAL_DRAFT.md); no production AI feature is enabled.
+
 ## Data flow
 
 ```text
@@ -48,6 +52,7 @@ approved, consent-eligible activities. The default entry point returns the empty
 - Field work must support local drafts, retryable photo uploads, idempotent sync, and explicit conflict handling. Do not treat an online indicator as offline support. Test 10 photo reports in airplane mode before claiming the field app works.
 - Keep in-country screens lightweight: under 1 MB first load and readable within 5 seconds on slow 3G. Compress and resize images on upload. Avoid video on those screens.
 - Record consent for stories and photos and support withdrawal. Public data must exclude beneficiary details and unapproved locations.
+- The optional AI input boundary is `server/lib/ai-inquiry-input.js`. It projects only fixed inquiry/category labels and requires separate AI-use consent; it does not forward free-text messages, contact details, beneficiary data, locations or photos. This structured payload cannot support content-based triage or personalized replies without a separately reviewed safe-summary contract. It has no provider wiring. A future server adapter must load consent from trusted storage and inspect the final outbound request before enabling AI features.
 
 ## Suggested next branches
 

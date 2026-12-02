@@ -2,7 +2,15 @@
 
 ## C9 evaluation preparation — December 2, 2026
 
-- Use synthetic, hand-labeled inquiry examples before testing C4/C6. Keep owner queues as proposals, not staff assignments, and score each field's coverage separately from accuracy. Treat reply drafts as requiring human review; do not infer draft safety from label accuracy. No real inquiry or external AI output enters the repository fixtures.
+- Use synthetic, hand-labeled inquiry examples before testing C4/C6. Keep owner queues as proposals, not staff assignments, and score each field's coverage separately from accuracy. Treat reply drafts as requiring human review; do not infer draft safety from label accuracy. No real inquiry or external AI output enters the repository fixtures. The current S13 allowlist omits message text; content-based model evaluation waits for a separately reviewed safe-summary contract.
+
+## C7/C8 optional AI safeguards — December 2, 2026
+
+- AI suggestions remain draft-only. A verified staff member must explicitly approve the exact draft revision and content before any future external send or publication; the gate itself performs no delivery. Proposed Bedrock use, data allowlist, cost assumptions, and manual outage fallback are documented in `docs/AI_SERVICE_AND_APPROVAL_DRAFT.md`. No provider or live AI workflow is active; C5 newsletters remain on hold.
+
+## S13 AI input boundary — December 2, 2026
+
+- Future inquiry-assistance requests use `sanitizeInquiryForAi` as a fixed allowlist: inquiry type, pillar labels, and support-type labels only. Contact permission alone is insufficient; the server must load a separate, current AI-use consent record from trusted storage. Messages, names, email, beneficiary details, precise locations and photos are excluded, even when supplied in nested input. This payload cannot support content-based triage or personalized replies; those would need a separately reviewed safe-summary contract. This preparation does not configure an AI provider or authorize a production send.
 
 ## S12 dated public impact metrics — December 2, 2026
 
