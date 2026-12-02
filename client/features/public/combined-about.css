@@ -11,7 +11,7 @@
 .srca-about__hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 36%;opacity:.55}
 .srca-about__hero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,27,47,.85),transparent)}
 .srca-about__hero-content{position:relative;z-index:1}
-.srca-about__hero h1{color:#fff;max-width:850px}
+.srca-about__hero h1{color:#fff;max-width:850px;white-space:pre-line}
 .srca-about__hero-content p:not(.srca-about__eyebrow){max-width:590px}
 .srca-about__hero .srca-about__eyebrow,.srca-about__context .srca-about__eyebrow,.srca-about__cta .srca-about__eyebrow{color:var(--about-gold)}
 .srca-about__menu{display:flex;align-items:center;gap:1.4rem;padding:1rem 5%;background:var(--about-sand);flex-wrap:wrap;font-size:.85rem}

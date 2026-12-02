@@ -1,5 +1,10 @@
 # Decisions
 
+## About title card editing — December 2, 2026
+
+- Give the redesigned title card its own field IDs. The prior About introduction IDs remain assigned to the Who We Are section, so an existing edit to that section does not replace the new title card.
+- Use the shared page editor for title card text, photo description, and links. Preview photo replacement stays under the existing consent and browser storage rules.
+
 ## C4/C6 private AI proposal contract — December 2, 2026
 
 - Add pure constructors for bounded triage labels and private reply drafts from an injected AI response, after S13 consent/allowlist validation. They do not call a provider or send/publish; C7's exact-draft approval remains a separate future integration. The current structured input cannot support content-based triage or personalized replies, so C4/C6 stay open pending a reviewed safe-summary contract, persisted consent, CRM override/audit, provider and C9 evaluation.

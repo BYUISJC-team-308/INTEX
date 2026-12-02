@@ -1,5 +1,9 @@
 # Status
 
+## About title card editor — December 2, 2026
+
+The About title card uses the same content fields in the public page and the editor preview. Chromium verified the fields, background photo replacement and reset, and draft persistence. The disposable PostgreSQL test verified draft privacy and authorized publication of the new text and link fields.
+
 ## C4/C6 AI inquiry proposal preparation — December 2, 2026
 
 Added bounded, private proposal constructors and synthetic tests in `server/lib/ai-inquiry-proposals.js`; no provider, route, storage, send, publication or automatic owner assignment was added. S13's strict category-only input cannot support real content-based triage or personalized replies. C4/C6 remain open for a safe-summary and consent-storage decision, Bryce's CRM override/draft integration, C7 persisted approval, and C9 evaluation. See [the contract](docs/AI_INQUIRY_PROPOSAL_CONTRACT.md).
