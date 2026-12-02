@@ -85,6 +85,8 @@
 
 ## Existing architecture decisions
 
+M11 Cognito setup (December 1, 2026): Lot approved creating an Essentials user pool in `us-west-2` with invitation-only staff, required TOTP MFA, a public code/PKCE app client, managed login and no users. The server must verify both JWTs and explicit TOTP enrollment before issuing a revocable, database-mapped session. The OAuth callback and staff routes stay unmounted until the full HTTPS origin and end-to-end acceptance are verified. See `docs/COGNITO_STAFF_SETUP.md` for observed IDs and settings.
+
 M11 session endpoints (December 1, 2026): A future authenticated same-origin staff router returns the current database role and CSRF token and revokes the opaque session on logout. It remains unmounted until Cognito verification, MFA, secure origin HTTPS and deployment configuration are complete.
 
 M11 CSRF preparation (December 1, 2026): Cookie-authenticated staff writes require an exact HTTPS `Origin` and a session-bound HMAC token in `X-CSRF-Token`. Without both server configuration values, writes remain closed. A same-origin session endpoint must deliver the token after real login; no staff route is activated by this change.

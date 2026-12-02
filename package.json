@@ -16,6 +16,8 @@
     "docs:policy": "node scripts/check-change-docs.js"
   },
   "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1183.0",
+    "aws-jwt-verify": "^5.2.1",
     "express": "^5.1.0",
     "leaflet": "^1.9.4",
     "pg": "^8.16.3"

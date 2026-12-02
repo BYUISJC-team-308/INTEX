@@ -1,5 +1,9 @@
 # M11 staff access boundary (preparation)
 
+## December 1 Cognito callback preparation
+
+The optional login router uses one-time PostgreSQL OAuth state, PKCE, a nonce, verified Cognito tokens, and an explicit TOTP enrollment check before calling the existing revocable session issuer. It remains unmounted. The AWS pool/client/domain settings and deployment handoff are in [COGNITO_STAFF_SETUP](COGNITO_STAFF_SETUP.md). No user or access grant was created.
+
 ## December 1 revocable session slice
 
 The optional `createStaffSessionRouter({ pool, store, origin, csrfSecret })` provides `GET /session` to return the database-backed application role and a session-bound CSRF token, and `POST /logout` to revoke that token and clear the cookie. Both require the trusted session/role adapter; logout additionally requires the configured HTTPS origin and CSRF header. It is **not mounted** by the default app. The eventual Cognito callback must issue the cookie only after verified MFA and staff mapping, then mount this router through an explicit production configuration after full transport verification.

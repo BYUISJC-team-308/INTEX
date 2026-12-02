@@ -1,5 +1,9 @@
 # Status
 
+## M11 Cognito setup and callback preparation — December 1, 2026
+
+With Lot's approval, created and verified the invite-only Cognito user pool, public code/PKCE client, active managed-login domain, required TOTP MFA and default branding. There are zero users. Prepared an unmounted callback router with one-time PostgreSQL state, token and nonce verification, and an enrolled-TOTP check before session issuance. Local tests use fake Cognito responses and a disposable PostgreSQL fixture; a real staff login has not been demonstrated. The production staff routes remain closed. Next: secure the CloudFront-to-origin HTTPS path, apply migrations, configure the runtime, enroll a test staff user, and exercise login/MFA, role denial, CSRF, logout and revocation end to end.
+
 ## M11 session status and logout preparation — December 1, 2026
 
 Prepared guarded session status and logout endpoints using the shared PostgreSQL role adapter and session-bound CSRF check. Tests cover anonymous denial, token delivery, CSRF denial, revocation, and cookie clearing. These endpoints remain unmounted in production. Cognito login/callback, verified MFA enrollment, HTTPS origin, access grants and full staff-route acceptance are still required.
