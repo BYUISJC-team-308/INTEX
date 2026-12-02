@@ -2,7 +2,7 @@
 
 ## R12 deployment collision fix — December 2, 2026
 
-The #71 release passed after a retry, while #84's release hit `InvalidParameterValue: Must be Ready` because Beanstalk was still updating. A proposed GitHub workflow change serializes deploy jobs, waits for the environment to become ready, and skips commits superseded on `main`. This workflow change requires Lot's separate PR approval and manual merge; it is not live yet. No AWS permissions or environment settings were changed.
+The #71 release passed after a retry, while #84's release hit `InvalidParameterValue: Must be Ready` because Beanstalk was still updating. [PR #85](https://github.com/BYUISJC-team-308/INTEX/pull/85) merged with Lot's separate workflow approval at `92191e8`; it serializes deploy jobs, waits for Beanstalk `Ready`, and skips commits superseded on `main`. Its [main check and deployment](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46993259594) both passed, including the exact-version assertion and HTTPS health/database-health checks. The live public page-content endpoint returned `200` with empty published overrides, while an anonymous admin page-content request returned `401`. This shows the protected editor route is mounted; a signed-in admin draft, publication, and signed-out readback have not yet been verified. No AWS permissions or environment settings were changed by PR #85.
 
 ## M11 sign-out release and R12 deployment recovery — December 2, 2026
 
