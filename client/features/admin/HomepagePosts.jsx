@@ -129,7 +129,7 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
     const issue = contentIssue(value);
     if (issue) setMessage(issue);
     else save(item, { ...item, published: value, draft: null, publishedAt: item.publishedAt ?? new Date().toISOString() },
-      'Published a post', shared ? 'Story published to the public site.' : 'Post published to the public preview.');
+      'Published a post', shared ? 'Story published to the public site.' : 'Post published to the browser preview.');
   }
 
   function confirmRemoval() {
@@ -189,10 +189,11 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
       {canEdit && !reviewOnly && <button type="button" className="admin-primary" disabled={busy}
         onClick={() => edit({ id: crypto.randomUUID(), kind: 'story', owner: actor })}>Add post</button>}
     </div>
-    {message && <p className="admin-feedback" role="status">{message}</p>}
+    {!shared && <p className="admin-feedback">Live publishing is unavailable. This browser preview keeps its own drafts and posts.</p>}
+    {message && !selected && <p className="admin-feedback" role="status">{message}</p>}
     {selected && canEdit && <WebsiteContentForm item={selected.item} value={selected.value} busy={busy} shared={shared}
-      onChange={(value) => setSelected({ ...selected, value })} onClose={() => { setSelected(null); setRemove(null); }}
-      withdrawalControls={withdrawalControls}
+      onChange={(value) => { setSelected({ ...selected, value }); setMessage(''); }} onClose={() => { setSelected(null); setRemove(null); }}
+      withdrawalControls={withdrawalControls} message={message} canPublish={canPublish}
       onSave={() => save(selected.item, { ...selected.item, draft: { value: selected.value, status: 'Draft' } }, 'Saved a post draft', 'Draft saved.')}
       onPublish={canPublish && selected.value === selected.item.draft?.value ? publish : undefined} />}
     {!visible.length && !selected && <p>{reviewOnly ? 'No post drafts are waiting for review.' : 'No posts to show yet.'}</p>}
@@ -204,6 +205,9 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
         {canPublish && item.draft && <button type="button" disabled={busy}
           onClick={() => window.open('/admin/content-preview?page=home&post=' + encodeURIComponent(item.id) + (shared ? '&storyShared=1' : ''),
             '_blank', 'noopener,noreferrer')}>Open draft preview <span aria-hidden="true">↗</span></button>}
+        {!shared && item.published && <button type="button"
+          onClick={() => window.open('/admin/content-preview?page=home&publishedPost=' + encodeURIComponent(item.id),
+            '_blank', 'noopener,noreferrer')}>Open published preview <span aria-hidden="true">↗</span></button>}
         {canPublish && <button type="button" disabled={busy} onClick={() => { setRemove({ item }); setSelected(null); }}>Remove post</button>}
       </div>}
       {canPublish && remove?.item.id === item.id && !hasWithdrawal && removalPrompt()}
