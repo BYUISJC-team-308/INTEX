@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const COOKIE_NAME = '__Host-intex_staff';
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
@@ -11,6 +11,29 @@ function tokenHash(token) {
 function validSubject(subject) {
   return typeof subject === 'string' && subject.trim() === subject
     && subject.length > 0 && subject.length <= 128;
+}
+
+function validSecret(secret) {
+  return (typeof secret === 'string' && Buffer.byteLength(secret) >= 32)
+    || (Buffer.isBuffer(secret) && secret.length >= 32);
+}
+
+function validOrigin(origin) {
+  if (typeof origin !== 'string') return false;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'https:' && parsed.origin === origin
+      && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+export function staffSessionCsrfToken(token, secret) {
+  if (!TOKEN_PATTERN.test(token) || !validSecret(secret)) {
+    throw new TypeError('A session token and strong CSRF secret are required');
+  }
+  return createHmac('sha256', secret).update('intex-staff-csrf-v1\0').update(token).digest('base64url');
 }
 
 export function staffSessionCookie(token) {
@@ -70,11 +93,23 @@ export function createStaffSessionStore(pool) {
   };
 }
 
-// Writes remain denied until the future login flow supplies a CSRF check.
-export function createStaffSessionIdentityVerifier(store) {
+// The browser must present both its cookie and a same-origin CSRF token for writes.
+// Without a configured origin and strong secret, write requests remain closed.
+export function createStaffSessionIdentityVerifier(store, { origin, csrfSecret } = {}) {
   if (!store || typeof store.verify !== 'function') throw new TypeError('A session store is required');
+  if ((origin || csrfSecret) && (!validOrigin(origin) || !validSecret(csrfSecret))) {
+    throw new TypeError('An HTTPS origin and strong CSRF secret are required together');
+  }
   return async (req) => {
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return null;
-    return store.verify(readStaffSessionCookie(req.headers.cookie));
+    const token = readStaffSessionCookie(req.headers.cookie);
+    if (!token) return null;
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      if (!origin || req.headers.origin !== origin) return null;
+      const supplied = req.headers['x-csrf-token'];
+      if (typeof supplied !== 'string' || !TOKEN_PATTERN.test(supplied)) return null;
+      const expected = staffSessionCsrfToken(token, csrfSecret);
+      if (!timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) return null;
+    }
+    return store.verify(token);
   };
 }
