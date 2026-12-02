@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import pg from 'pg';
 import { createApp } from '../index.js';
@@ -8,81 +8,102 @@ import { setVerifiedStaff } from '../lib/staff-access.js';
 
 const connectionString = process.env.INTEX_REVIEW_TEST_DATABASE_URL;
 
-test('verified staff review real PostgreSQL reports and only consent-safe visits count', {
-  skip: !connectionString && 'Set INTEX_REVIEW_TEST_DATABASE_URL to a disposable local PostgreSQL database.',
+test('field reports persist through creation, review, edits and deletion with role checks', {
+  skip: !connectionString && 'Use a disposable local PostgreSQL database with the IS 402 setup and field migrations.',
 }, async (t) => {
-  const databaseUrl = new URL(connectionString);
-  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(databaseUrl.hostname));
-  const db = new pg.Client({ connectionString });
-  await db.connect();
-  t.after(() => db.end());
-  await db.query(`
-    CREATE TEMP TABLE project_or_business (project_id integer PRIMARY KEY, project_name text);
-    CREATE TEMP TABLE field_entry (
-      field_entry_id integer PRIMARY KEY, project_id integer, entry_date date, entry_type text,
-      note text, recorded_at timestamptz DEFAULT now(), review_status text
-    );
-    CREATE TEMP TABLE entry_photo (photo_id integer PRIMARY KEY, field_entry_id integer);
-    CREATE TEMP TABLE entry_person_consent (
-      field_entry_id integer NOT NULL, photo_id integer, person_name text NOT NULL,
-      consent_recorded boolean NOT NULL, withdrawn_at timestamptz,
-      CONSTRAINT uq_entry_person_consent UNIQUE (field_entry_id, person_name)
-    );
-    INSERT INTO project_or_business VALUES (1, 'Sample clinic visit');
-    INSERT INTO field_entry (field_entry_id, project_id, entry_date, entry_type, note, review_status)
-    SELECT id, 1, DATE '2026-11-30', 'visit', 'Private fixture note', 'pending'
-    FROM generate_series(1, 4) id;
-    INSERT INTO entry_photo VALUES (10, 1), (11, 1), (30, 3);
-  `);
-  await db.query(await readFile(new URL('../../db/migrations/001_photo_consent_scope.sql', import.meta.url), 'utf8'));
-  // The production review migration references permanent tables. Keep fixtures entirely session-local.
-  await db.query((await readFile(new URL('../../db/migrations/002_field_entry_review.sql', import.meta.url), 'utf8'))
-    .replace('CREATE TABLE', 'CREATE TEMP TABLE'));
-  await db.query(`
-    INSERT INTO entry_person_consent VALUES (1, NULL, 'Sample', true, NULL),
-      (1, 10, 'Sample', true, NULL), (1, 11, 'Sample', true, NULL)
-  `);
-  await assert.rejects(db.query("INSERT INTO entry_person_consent VALUES (1, 10, 'Sample', true, NULL)"), { code: '23505' });
-  await assert.rejects(db.query("INSERT INTO entry_person_consent VALUES (1, NULL, 'Sample', true, NULL)"), { code: '23505' });
-
+  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
+  const pool = new pg.Pool({ connectionString });
+  await pool.query("UPDATE staff_user SET auth_subject = 'fixture-user' WHERE staff_user_id = 1");
   let role;
-  const app = createApp({ fieldReview: {
-    pool: db,
+  const server = createApp({ fieldReview: {
+    pool,
     verifyStaff(_req, res, next) {
       if (role) setVerifiedStaff(res, { staffId: 'fixture-user', role, sessionActive: true, mfaComplete: true });
       next();
     },
-  } });
-  const server = app.listen(0, '127.0.0.1');
-  t.after(() => server.close());
+  } }).listen(0, '127.0.0.1');
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await pool.end();
+  });
   await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port;
-  const queue = () => fetch(base + '/api/admin/reports');
-  const review = (id, decision) => fetch(base + '/api/admin/reports/' + id + '/review', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }),
+  const send = (method, route, body) => fetch(base + '/api/admin/reports' + route, {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
-  const overview = () => fetch(base + '/api/public/overview').then((response) => response.json());
-
-  assert.equal((await queue()).status, 401);
-  assert.equal((await review(1, 'approved')).status, 401);
+  const queue = async () => (await send('GET', '')).json();
+  const overview = async () => (await fetch(base + '/api/public/overview')).json();
+  const feature = {
+    projectId: 1, type: 'visit', date: '2026-11-30', activity: 'Installed sample tank',
+    cityKey: 'honiara', categoryIds: [1, 2], metrics: [{ id: 2, value: 2.5 }],
+    note: 'Private fixture note', clientEntryId: randomUUID(),
+  };
+  assert.equal((await send('GET', '')).status, 401);
+  assert.equal((await send('POST', '', feature)).status, 401);
+  role = 'viewer';
+  assert.equal((await send('POST', '', feature)).status, 403);
   role = 'editor';
-  const editorResponse = await queue();
-  assert.equal(editorResponse.headers.get('cache-control'), 'no-store');
-  assert.equal((await editorResponse.json()).pending, 4);
-  assert.equal((await review(1, 'approved')).status, 403);
-  assert.deepEqual((await overview()).metrics, []);
+  assert.equal((await send('POST', '', { ...feature, cityKey: 'unlisted' })).status, 400);
+  const created = await send('POST', '', { ...feature, latitude: 0, longitude: 0 });
+  assert.equal(created.status, 201);
+  const { id, revision } = await created.json();
+  assert.equal((await send('POST', '', feature)).status, 409);
+  const read = await send('GET', '');
+  assert.equal(read.headers.get('cache-control'), 'no-store');
+  const report = (await read.json()).reports.find((row) => row.id === id);
+  assert.deepEqual([report.status, report.recorder, Number(report.latitude), Number(report.longitude)],
+    ['pending', 'John Keni', -9.433, 159.95]);
+  assert.deepEqual(report.categoryIds, [1, 2]);
+  assert.deepEqual(report.metrics, feature.metrics);
+  assert.equal(report.activity, feature.activity);
+  assert.equal(report.date, feature.date);
+  const review = (value, decision = 'approved') => send('POST', '/' + id + '/review', { decision, revision: value });
+  assert.equal((await review(revision)).status, 403);
+  assert.equal((await send('PATCH', '/' + id, { ...feature, revision })).status, 403);
+  assert.equal((await send('DELETE', '/' + id, { revision })).status, 403);
 
   role = 'admin';
-  assert.equal((await review(1, 'approved')).status, 200);
-  assert.equal((await review(2, 'rejected')).status, 200);
-  assert.equal((await review(3, 'approved')).status, 200);
-  assert.equal((await review(1, 'rejected')).status, 409);
-  assert.equal((await queue().then((response) => response.json())).pending, 1);
-  const published = await overview();
-  assert.equal(published.metrics[0].value, 1);
-  assert.doesNotMatch(JSON.stringify(published), /Private fixture note|Sample clinic|fixture-user/);
-  const { rows } = await db.query('SELECT reviewer_subject FROM field_entry_review ORDER BY field_entry_id');
-  assert.deepEqual(rows.map((row) => row.reviewer_subject), ['fixture-user', 'fixture-user', 'fixture-user']);
-  await db.query('UPDATE entry_person_consent SET withdrawn_at = now() WHERE photo_id = 11');
+  assert.equal((await review(revision)).status, 200);
+  assert.equal((await review(revision, 'rejected')).status, 409);
+  const approved = await overview();
+  assert.equal(approved.metrics[0].value, 1);
+  assert.doesNotMatch(JSON.stringify(approved), /Private fixture note|fixture-user/);
+  const corrected = await send('PATCH', '/' + id, { ...feature, cityKey: 'auki', revision, activity: 'Repaired sample tank' });
+  assert.equal(corrected.status, 200);
+  const next = (await corrected.json()).revision;
+  assert.equal((await queue()).reports.find((row) => row.id === id).status, 'pending');
+  assert.deepEqual((await overview()).metrics, []);
+  assert.equal((await review(revision)).status, 409);
+  assert.equal((await review(next)).status, 200);
+  assert.equal((await overview()).metrics[0].value, 1);
+
+  const photos = await pool.query(`
+    INSERT INTO entry_photo (field_entry_id, photo_url) VALUES ($1, 'fixture-1.jpg'), ($1, 'fixture-2.jpg')
+    RETURNING photo_id
+  `, [id]);
+  assert.deepEqual((await overview()).metrics, []);
+  for (const { photo_id } of photos.rows) {
+    await pool.query(`INSERT INTO entry_person_consent
+      (field_entry_id, photo_id, person_name, consent_recorded, is_minor) VALUES ($1, $2, 'Sample', true, false)`, [id, photo_id]);
+  }
+  assert.equal((await overview()).metrics[0].value, 1);
+  const firstPhoto = photos.rows[0].photo_id;
+  await assert.rejects(pool.query(`INSERT INTO entry_person_consent
+      (field_entry_id, photo_id, person_name, consent_recorded, is_minor) VALUES ($1, $2, 'Sample', true, false)`, [id, firstPhoto]),
+  { code: '23505' });
+  await pool.query('UPDATE entry_person_consent SET withdrawn_at = now() WHERE field_entry_id = $1 AND photo_id = $2', [id, firstPhoto]);
+  assert.deepEqual((await overview()).metrics, []);
+  const withEvidence = (await queue()).reports.find((row) => row.id === id);
+  assert.equal(withEvidence.photos.length, 2);
+  assert.ok(withEvidence.consents.some((record) => record.withdrawnAt));
+  assert.equal((await send('DELETE', '/' + id, { revision: next })).status, 204);
+  assert.ok(!(await queue()).reports.some((row) => row.id === id));
+  const { rows } = await pool.query('SELECT revision, reviewer_subject FROM field_entry_review WHERE field_entry_id = $1 ORDER BY revision', [id]);
+  assert.deepEqual(rows, [{ revision, reviewer_subject: 'fixture-user' }, { revision: next, reviewer_subject: 'fixture-user' }]);
+
+  const another = await send('POST', '', { ...feature, clientEntryId: randomUUID() }).then((res) => res.json());
+  assert.equal((await send('POST', '/' + another.id + '/review', { revision: another.revision, decision: 'approved' })).status, 200);
+  assert.equal((await overview()).metrics[0].value, 1);
+  assert.equal((await send('DELETE', '/' + another.id, { revision: another.revision })).status, 204);
   assert.deepEqual((await overview()).metrics, []);
 });

@@ -1,5 +1,19 @@
 # Status
 
+## M22 field report management — December 1, 2026
+
+The admin workspace supports adding a dated report with activity, project, city-center coordinates, multiple
+categories, measurements and notes. It reads the original recorder, field GPS, photo IDs and consent data.
+Admins can approve, reject, correct or remove records. Corrections require fresh approval and deletions retain
+the record and review history without counting it in results. Bryce owns M22 and Lot reviews it.
+
+PostgreSQL tests verified access, saved coordinates, category links, stale revisions, consent, and exclusion after
+editing or deletion. A browser rehearsal added a report with two categories and a measurement, approved it,
+edited it back to Pending, and removed it.
+
+The pushed repository contains only the mobile shell. The available M19 requirements and IS 402 SQL guide
+the handoff to Jacob. M11 sign-in, M20/M21 sync and uploads, and the approved public map projection remain open.
+
 ## M13 inquiry-to-CRM review branch — December 1, 2026
 
 Bryce's M13 branch saves submitted inquiries and looks up the linked contact by normalized email. Disposable

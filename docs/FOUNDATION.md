@@ -61,16 +61,30 @@ The optional field review wiring in `createApp` needs a PostgreSQL connection an
 middleware. It must verify revocation and enforce the agreed CSRF protection before writes. The default app passes
 neither and continues to return the existing closed response for private routes.
 
-- `GET /api/admin/reports` returns up to 50 recent reports, with pending first, plus the full pending count and a
-  server-derived review permission. Verified admins, editors, and viewers can read.
-- `POST /api/admin/reports/:id/review` accepts `{ decision: "approved" | "rejected" }` from an admin. A pending report
-  is changed exactly once and the reviewer is recorded atomically. A missing or already reviewed report returns 409.
+- `GET /api/admin/reports` returns up to 50 reports, with pending first, plus a full pending count, server-calculated
+  permissions, metrics, photo IDs, and consent records. The staff API can show source GPS for mobile records.
+  `GET /api/admin/reports/options` supplies the catalog of projects, categories, report types, metrics, and cities.
+- Editors and admins can `POST /api/admin/reports` with an ID for deduplication, project, type, date, activity,
+  city, one or more categories, metrics, and notes. The server assigns coordinates from the city catalog, resolves
+  the verified staff subject to `staff_user.auth_subject`, and saves the report as Pending. An unmapped subject
+  prevents creation. Update the staff mapping through the reviewed account integration.
+- Admins can `PATCH /api/admin/reports/:id` using the same fields and a current revision. Passing a null city
+  keeps existing coordinates for a mobile-sourced report. Edits create a new revision and require fresh approval.
+  `DELETE /api/admin/reports/:id` with a current revision removes the report from review and public results while
+  retaining the database record, deletion actor and time. `POST /api/admin/reports/:id/review` requires a current
+  revision and an approved or rejected decision. A conflicting or stale action returns 409.
 - The configured `GET /api/public/overview` projects a count of reviewed field visits. It excludes rejected, pending,
   and consent-ineligible reports. Map and pillar integration require an approved public location and media contract.
-- Apply `db/migrations/001_photo_consent_scope.sql` and `002_field_entry_review.sql` to the agreed 20-table schema
-  after review. The second migration adds an operational review table. The setup script used for the IS 402 examples
-  is a reset script for disposable databases. Use `INTEX_REVIEW_TEST_DATABASE_URL` against local PostgreSQL to run
-  `node --test server/routes/field-review.test.js`.
+- For local tests, load the IS 402 reset SQL into a disposable PostgreSQL database, apply migrations 001, 002,
+  and 004, and set `INTEX_REVIEW_TEST_DATABASE_URL` before running `node --test server/routes/field-review.test.js`.
+- Jacob's M19–M21 client can use the existing `field_entry`, `field_entry_metric`, `entry_photo`, and
+  `entry_person_consent` tables and stable `client_entry_uuid` as the shared handoff. The new activity, city
+  and category fields preserve backwards compatibility for rows with only a project pillar and field GPS.
+  Mobile sync, uploads, and the public map projector still need their implementations and team review.
+
+The city catalog is a starter set of populated places from [GeoNames](https://www.geonames.org/SB/largest-cities-in-solomon-islands.html).
+City centers are approximate. Keep source GPS private and obtain approval and consent before a future public
+map projection uses city-level coordinates.
 
 ## Inquiry intake and CRM lookup
 

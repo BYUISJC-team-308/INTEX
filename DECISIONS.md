@@ -122,3 +122,13 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
   organization relationship. The CRM displays the latest inquiry and inquiry count behind the staff guard.
 - Keep the production form and CRM read route gated until the database migration, shared abuse controls, and
   verified staff sessions are ready. Email delivery, CRM editing, and export remain separate work.
+
+## M22 report management and M19 handoff — December 1, 2026
+
+- Use the shared field schema, with normalized pillar links for multi-category reports. Retain existing project
+  pillar and GPS values for mobile records. Admin form addresses use a city catalog and server-assigned coordinates.
+- Editors may submit pending reports from the staff workspace. Admin changes create a pending revision, and
+  approval requires the current revision. Removing a report retains the underlying audit and consent records
+  while immediately excluding it from staff lists and public aggregates.
+- Show photo IDs and stored consent in the staff workspace. Keep evidence upload and offline transport with
+  Jacob's field app work. Production still depends on verified staff sessions, identity mapping and migration review.

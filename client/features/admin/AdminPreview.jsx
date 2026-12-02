@@ -13,7 +13,7 @@ export default function AdminPreview() {
   const previewControls = (
     <section className="admin-preview-notice" aria-labelledby="admin-preview-title">
       <h2 id="admin-preview-title">Admin preview</h2>
-      <p>Try the workflow with sample data. Changes are saved only in this browser. Use fictional text, photos, and consent records.</p>
+      <p>Use fictional data in this preview. Website Content edits stay in this browser.</p>
       <label>Preview role
         <select value={role} onChange={changeRole}>
           <option value="editor">Staff editor</option>
