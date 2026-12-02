@@ -51,8 +51,19 @@ export async function contactDetails(pool, id) {
         SELECT i.inquiry_id AS id, i.inquiry_type AS type, i.message, i.submitted_at AS "submittedAt",
           i.first_staff_response_at AS "respondedAt", inquiry_due_at(i.submitted_at) AS "dueAt",
           (i.first_staff_response_at IS NULL AND statement_timestamp() >= inquiry_due_at(i.submitted_at)) AS overdue,
-          o.organization_name AS organization, i.role_title AS "roleTitle"
-        FROM inquiry i LEFT JOIN organization o USING (organization_id) WHERE i.supporter_id = $1
+          o.organization_name AS organization, i.role_title AS "roleTitle",
+          i.source_page AS "sourcePage", i.contact_consent AS "contactConsent",
+          i.newsletter_requested AS "newsletterRequested", d.giving_range AS "givingRange",
+          u.program_name AS "universityProgram",
+          ARRAY(SELECT p.pillar_name FROM inquiry_pillar ip JOIN pillar p USING (pillar_id)
+            WHERE ip.inquiry_id = i.inquiry_id ORDER BY p.pillar_name) AS pillars,
+          ARRAY(SELECT t.support_type_name FROM inquiry_support_type ist JOIN support_type t USING (support_type_id)
+            WHERE ist.inquiry_id = i.inquiry_id ORDER BY t.support_type_name) AS "supportTypes"
+        FROM inquiry i
+        LEFT JOIN organization o USING (organization_id)
+        LEFT JOIN inquiry_donor_detail d USING (inquiry_id)
+        LEFT JOIN inquiry_university_detail u USING (inquiry_id)
+        WHERE i.supporter_id = $1
       ) q) AS inquiries,
       (SELECT coalesce(jsonb_agg(n ORDER BY n."createdAt" DESC, n.id DESC), '[]') FROM (
         SELECT note_id AS id, note_text AS text, created_at AS "createdAt", staff_name AS author

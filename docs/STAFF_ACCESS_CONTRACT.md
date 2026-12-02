@@ -12,7 +12,13 @@ limit this HTTP setup to loopback.
 1. Create an empty local PostgreSQL database named `intex_staff_rehearsal`. Apply **only the schema
    portion** of the reviewed IS 402 setup (before `-- 5. SEED DATA`, ending with `COMMIT;`) to it.
 2. Apply migrations 001–010 and then `db/fixtures/staff-rehearsal.sql` to that database. This last file
-   provisions only fictional identities, project data and a sample university milestone.
+   provisions fictional identities, project data and a sample university milestone. Then apply
+   `db/fixtures/crm-rehearsal.sql` to practice with six fictional contacts and seven inquiries.
+   The CRM fixture can be applied again without duplicating its original rows or reverting staff edits.
+   On a fresh load, Demo Donor has a recent inquiry and an overdue one under the same contact.
+   Filter for **Donor + Education + New + Unassigned** to find the contact, open its inquiry history,
+   and mark the overdue inquiry responded. Use the editor account to try the workflow and the admin
+   account to export. Sample addresses use `example.test` and the fixture sends no mail.
 3. Run `npm run build`. Point `INTEX_REHEARSAL_DATABASE_URL` at the disposable database on
    `127.0.0.1`. Run `node scripts/staff-rehearsal.js` and open
    `http://127.0.0.1:4189/admin`. Use `INTEX_REHEARSAL_PORT` for a different local port.

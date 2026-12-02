@@ -3,6 +3,13 @@ import { useEffect, useState } from 'react';
 const endpoint = '/api/admin/crm';
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal' });
 const label = (type) => type[0].toUpperCase() + type.slice(1);
+const givingRanges = {
+  under_1k: 'Under $1,000',
+  '1k_5k': '$1,000 to $5,000',
+  '5k_25k': '$5,000 to $25,000',
+  '25k_plus': '$25,000 or more',
+  exploring: 'Still exploring',
+};
 
 function ContactWorkspace({ contact, options, onChange }) {
   const [state, setState] = useState({});
@@ -72,6 +79,17 @@ function ContactWorkspace({ contact, options, onChange }) {
         <strong>{label(inquiry.type)} · {dates.format(new Date(inquiry.submittedAt))}</strong>
         {inquiry.organization && <p>{[inquiry.organization, inquiry.roleTitle].filter(Boolean).join(' · ')}</p>}
         <p>{inquiry.message}</p>
+        <dl>
+          <dt>Pillars of interest</dt>
+          <dd>{inquiry.pillars.join(', ') || 'None specified'}</dd>
+          <dt>Support offered</dt>
+          <dd>{inquiry.supportTypes.join(', ') || 'None specified'}</dd>
+          {inquiry.givingRange && <><dt>Giving range</dt><dd>{givingRanges[inquiry.givingRange] ?? inquiry.givingRange}</dd></>}
+          {inquiry.universityProgram && <><dt>University program</dt><dd>{inquiry.universityProgram}</dd></>}
+          <dt>Source page</dt><dd>{inquiry.sourcePage}</dd>
+          <dt>Consent to be contacted</dt><dd>{inquiry.contactConsent ? 'Recorded' : 'Not recorded'}</dd>
+          <dt>Newsletter opt-in on this inquiry</dt><dd>{inquiry.newsletterRequested ? 'Requested' : 'Not requested'}</dd>
+        </dl>
         {inquiry.respondedAt ? <p>First response {dates.format(new Date(inquiry.respondedAt))}</p>
           : <><p>{inquiry.overdue ? 'Overdue' : 'Awaiting response'} · Due {dates.format(new Date(inquiry.dueAt))} Solomon Islands time</p>
             {options.canEdit && <button type="button" disabled={busy}

@@ -1,5 +1,13 @@
 # Decisions
 
+## CRM inquiry context and sample records — December 1, 2026
+
+Staff need the inquiry context captured by the public form to prepare a useful response.
+Read it from the existing inquiry and lookup tables on the guarded detail endpoint. Keep
+newsletter requests attached to the original inquiry and distinct from the contact’s saved
+preference. Use an opt-in fixture in the disposable staff rehearsal for fictional examples;
+the production startup does not load it.
+
 ## M11 local staff rehearsal — December 1, 2026
 
 - Chosen for integration checks so Bryce can exercise staff and admin actions with server-verified roles.
