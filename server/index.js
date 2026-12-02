@@ -36,7 +36,8 @@ export function createApp({ fieldReview, crm, staffAuth } = {}) {
   ) : null;
   if (staffAuth) {
     app.use('/api/auth', createStaffLoginRouter({ oauthStore: staffAuth.oauthStore,
-      provider: staffAuth.provider, sessionStore: staffAuth.sessionStore }));
+      provider: staffAuth.provider, sessionStore: staffAuth.sessionStore,
+      loginLimiter: staffAuth.loginLimiter }));
     app.use('/api/staff', createStaffSessionRouter({ pool: staffAuth.pool,
       store: staffAuth.sessionStore, origin: staffAuth.origin, csrfSecret: staffAuth.csrfSecret }));
   }

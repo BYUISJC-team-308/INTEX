@@ -9,8 +9,11 @@ test('login redirects with state; callback consumes it before issuing a session'
   let consumed = false;
   let verified = true;
   let issued = 0;
+  let starts = 0;
+  let limited = false;
+  let limiterDown = false;
   const oauthStore = {
-    start: async () => ({ state, nonce: 'nonce', challenge: 'challenge' }),
+    start: async () => { starts += 1; return { state, nonce: 'nonce', challenge: 'challenge' }; },
     consume: async (value) => {
       assert.equal(value, state);
       if (consumed) return null;
@@ -28,7 +31,12 @@ test('login redirects with state; callback consumes it before issuing a session'
   };
   const sessionStore = { issue: async () => { issued += 1; return 'b'.repeat(43); } };
   const app = express();
-  app.use('/api/auth', createStaffLoginRouter({ oauthStore, provider, sessionStore }));
+  app.use('/api/auth', createStaffLoginRouter({ oauthStore, provider, sessionStore,
+    loginLimiter: { consume: async () => {
+      if (limiterDown) throw new Error('store down');
+      return limited ? { allowed: false, retryAfterMs: 2_000 }
+        : { allowed: true, retryAfterMs: 0 };
+    } } }));
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
@@ -37,6 +45,14 @@ test('login redirects with state; callback consumes it before issuing a session'
   assert.equal(login.status, 302);
   assert.match(login.headers.get('location'), /state=/u);
   assert.match(login.headers.get('set-cookie'), /SameSite=Lax/u);
+  limited = true;
+  const blocked = await fetch(base + '/login', { redirect: 'manual' });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get('retry-after'), '2');
+  assert.equal(starts, 1);
+  limiterDown = true;
+  assert.equal((await fetch(base + '/login', { redirect: 'manual' })).status, 503);
+  assert.equal(starts, 1);
   const cookie = `__Host-intex_oauth=${state}`;
   assert.equal((await fetch(base + `/callback?code=code&state=${state}`)).status, 401);
   const success = await fetch(base + `/callback?code=code&state=${state}`, {

@@ -85,6 +85,8 @@
 
 ## Existing architecture decisions
 
+M11 login-start limit (December 1, 2026): Bound anonymous OAuth state creation with one shared PostgreSQL sliding-window limit (30 starts per minute by default), serialized by an advisory transaction lock. The route denies bursts and fails closed when its store is unavailable. No untrusted forwarded client IP is used for a per-IP grant decision. The limiter is required whenever the optional staff login router is mounted.
+
 M11 opt-in app wiring (December 1, 2026): Test the complete login, session, CSRF and role flow through `createApp({ staffAuth })`. When supplied, the common database-backed verifier overrides separate mock verifiers for CRM and field review. The production `createApp()` call remains without `staffAuth`, so no staff route opens as a side effect of merging this integration slice.
 
 M11 Cognito setup (December 1, 2026): Lot approved creating an Essentials user pool in `us-west-2` with invitation-only staff, required TOTP MFA, a public code/PKCE app client, managed login and no users. The server must verify both JWTs and explicit TOTP enrollment before issuing a revocable, database-mapped session. The OAuth callback and staff routes stay unmounted until the full HTTPS origin and end-to-end acceptance are verified. See `docs/COGNITO_STAFF_SETUP.md` for observed IDs and settings.
