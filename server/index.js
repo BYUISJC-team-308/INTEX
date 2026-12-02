@@ -13,10 +13,11 @@ import { createStaffIdentityAdapter } from './lib/staff-identity.js';
 import { createStaffSessionIdentityVerifier } from './lib/staff-session.js';
 import { createStaffLoginRouter } from './routes/staff-login.js';
 import { createStaffSessionRouter } from './routes/staff-session.js';
+import { createWebsiteContentRouter, readPublishedContent } from './routes/website-content.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm, university, staffAuth, staffRehearsal, healthPool } = {}) {
+export function createApp({ fieldReview, crm, university, staffAuth, staffRehearsal, healthPool, websiteContent } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -45,6 +46,15 @@ export function createApp({ fieldReview, crm, university, staffAuth, staffRehear
       loginLimiter: staffAuth.loginLimiter }));
     app.use('/api/staff', createStaffSessionRouter({ pool: staffAuth.pool,
       store: staffAuth.sessionStore, origin: staffAuth.origin, csrfSecret: staffAuth.csrfSecret }));
+  }
+  const verifyContent = websiteContent && (verifyStaff || websiteContent.verifyStaff);
+  if (verifyContent) {
+    app.use('/api/admin/site-content', createWebsiteContentRouter(websiteContent.pool, verifyContent));
+    app.get('/api/public/site-content', async (_req, res) => {
+      res.set('Cache-Control', 'no-store').json(await readPublishedContent(websiteContent.pool));
+    });
+  } else {
+    app.get('/api/public/site-content', (_req, res) => res.json({ changes: {} }));
   }
   // Production opts in only after the intake migration, abuse controls and staff session handoff are ready.
   if (crm?.intakeEnabled) app.use('/api/inquiries', createInquiryRouter(crm.pool, crm.rateLimiter));

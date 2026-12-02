@@ -1,5 +1,12 @@
 # Decisions
 
+## M15 shared page content — December 2, 2026
+
+- Chosen so admins can maintain public pages without changing code. Use the existing field catalog and
+  publish only saved, validated page fields from an authorized admin session.
+- Keep photo uploads and story publishing in the existing preview until server-side consent, media and
+  story review are ready. Calculated public results stay tied to approved field entries.
+
 ## M14 CRM record maintenance — December 2, 2026
 
 - Keep the normalized supporter email as the intake key. Allow staff to create and update supporter

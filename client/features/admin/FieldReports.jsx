@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
+import { staffJsonHeaders } from './staffRequests.js';
 
 const endpoint = '/api/admin/reports';
 const typeLabels = { visit: 'Project visit', 'people served': 'People served', 'business metrics': 'Business metrics', story: 'Story' };
@@ -127,7 +128,7 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
   </form>;
 }
 
-export function FieldReports({ samples, initialDraft, onPost }) {
+export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
@@ -183,7 +184,7 @@ export function FieldReports({ samples, initialDraft, onPost }) {
     setMessage('');
     try {
       const response = await fetch(endpoint + route, {
-        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        method, headers: staffJsonHeaders(csrfToken), body: JSON.stringify(body),
       });
       if (response.status === 409) {
         setApproval(null);

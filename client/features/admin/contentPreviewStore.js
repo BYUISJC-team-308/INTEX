@@ -1,5 +1,7 @@
 import { publicContent } from '../public/publicContent.js';
 import { canPublishWebsite, consentComplete } from './sampleWebsite.js';
+import { websiteValueIssue } from '../../../server/lib/website-value.js';
+export { isPreviewLink } from '../../../server/lib/website-value.js';
 
 export const previewKey = 'intex.website-content.preview.v1';
 export const emptyPreview = { changes: {}, posts: [] };
@@ -14,24 +16,14 @@ export function pageDraftIssue(draft) {
   for (const [id, { value, permission }] of Object.entries(draft)) {
     const field = pageFields.get(id);
     if (!field) return 'A draft field is no longer available. Discard the page drafts and try again.';
-    if (/heading|headline/i.test(field.label) && !value.trim()) return 'Enter a heading before publishing.';
-    if (field.kind === 'link' && !isPreviewLink(value)) return 'Use a site path such as /about or an HTTPS address.';
-    if (field.kind === 'count' && value && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) {
-      return 'Enter a whole, non-negative employee count.';
-    }
-    if (field.kind === 'date' && value) {
-      const date = new Date(value + 'T00:00:00Z');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
-        return 'Enter a valid business start date.';
-      }
-    }
+    const issue = websiteValueIssue(field, value);
+    if (issue) return issue;
     if (field.kind === 'photo' && value && value !== field.value && !consentComplete(permission ? [permission] : [])) {
       return 'Complete the photo permission and date before publishing.';
     }
   }
   return '';
 }
-
 export function publishPageDraft(data, role) {
   if (!canPublishWebsite(role) || !Object.keys(data.pageDraft ?? {}).length || pageDraftIssue(data.pageDraft)) return null;
   const changes = { ...data.changes };
@@ -135,15 +127,5 @@ export function saveContentPreview(data, storage = window.localStorage) {
       if (error.name !== 'QuotaExceededError' || (next.history?.length ?? 0) <= 1) throw error;
       next = { ...next, history: next.history.slice(0, -1) };
     }
-  }
-}
-
-export function isPreviewLink(value) {
-  if (/^#[\w-]+$/.test(value)) return true;
-  if (/^\/(?![\/\\])/.test(value) && !/[\\\s]/.test(value)) return true;
-  try {
-    return new URL(value).protocol === 'https:';
-  } catch {
-    return false;
   }
 }

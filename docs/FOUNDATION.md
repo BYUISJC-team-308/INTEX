@@ -175,3 +175,16 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   Admins review them, edit pages, and publish to the preview. An approved-report handoff copies public-facing
   details and links eligible photos through a private endpoint that rechecks consent. Notes, names, and exact
   coordinates are excluded. The preview and its drafts remain browser-local.
+
+### Shared website page content
+
+- Migration 018 adds field-keyed draft and publication tables, staff attribution, and one revision counter
+  to serialize edits. `createApp({ websiteContent: { pool, verifyStaff } })` opts into shared page editing.
+  When `staffAuth` is configured its verified session adapter takes precedence. The default startup
+  leaves the write routes closed and the public site uses its existing defaults.
+- Admins can save and preview shared text, approved links and business profile fields. Publishing commits
+  the current draft set and audit event together. Public clients read only committed field values from
+  `GET /api/public/site-content`. The shared catalog ships in the server and also feeds the public
+  client validation. Photos, story publishing and rollback still use the separate browser preview.
+- Set `INTEX_SITE_CONTENT_TEST_DATABASE_URL` to a disposable local database with migrations through
+  018 applied and a fixture staff subject of `test-staff` to run the publication integration test.

@@ -8,6 +8,7 @@ import { OurWorkPage } from './OurWorkPage.jsx';
 import { ContactPage } from './ContactPage.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
+import { PublicContentProvider } from './PublicContent.jsx';
 
 const ROUTE_META = {
   '/': {
@@ -49,11 +50,21 @@ export function PublicPage({ currentPath, locationKey, navigate, homepageUpdates
 }
 
 export function PublicApp() {
+  const [published, setPublished] = useState({});
   const [locationKey, setLocationKey] = useState(
     () => `${window.location.pathname}${window.location.search}${window.location.hash}`
   );
 
   const currentPath = normalizePublicPath(window.location.pathname);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/public/site-content', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (!controller.signal.aborted && result) setPublished(result.changes); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [locationKey]);
 
   // Apply the warm cream public background directly to <html>/<body> while on public routes
   // so page-to-page View Transitions crossfade without a white flash.
@@ -165,5 +176,7 @@ export function PublicApp() {
     }
   }, []);
 
-  return <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} />;
+  return <PublicContentProvider changes={published}>
+    <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} />
+  </PublicContentProvider>;
 }

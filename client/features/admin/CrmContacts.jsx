@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { staffJsonHeaders } from './staffRequests.js';
 
 const endpoint = '/api/admin/crm';
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal' });
@@ -21,7 +22,7 @@ const givingRanges = {
   exploring: 'Still exploring',
 };
 
-function ContactWorkspace({ contact, options, onChange, helperMode }) {
+function ContactWorkspace({ contact, options, onChange, helperMode, csrfToken }) {
   const [state, setState] = useState({});
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -46,7 +47,7 @@ function ContactWorkspace({ contact, options, onChange, helperMode }) {
     setNotice('');
     try {
       const response = await fetch(endpoint + '/contacts/' + contact.id + route, {
-        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+        method, headers: staffJsonHeaders(csrfToken), body: JSON.stringify(data),
       });
       if (response.status === 409) {
         onChange();
@@ -196,7 +197,7 @@ function ContactWorkspace({ contact, options, onChange, helperMode }) {
 
 const emptyFilters = { type: '', status: '', pillar: '', owner: '' };
 
-export function CrmContacts({ contactId, helperMode }) {
+export function CrmContacts({ contactId, helperMode, csrfToken }) {
   const [options, setOptions] = useState(null);
   const [contacts, setContacts] = useState(null);
   const [filters, setFilters] = useState(emptyFilters);
@@ -244,7 +245,7 @@ export function CrmContacts({ contactId, helperMode }) {
     setCreateMessage('');
     try {
       const response = await fetch(endpoint + '/contacts', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: staffJsonHeaders(csrfToken),
         body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))),
       });
       if (response.status === 409) throw new Error('A contact already uses this email. Check both active and archived contacts.');
@@ -262,7 +263,7 @@ export function CrmContacts({ contactId, helperMode }) {
   async function exportContacts() {
     try {
       const response = await fetch(endpoint + '/export', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(filters),
+        method: 'POST', headers: staffJsonHeaders(csrfToken), body: JSON.stringify(filters),
       });
       if (response.status === 422) throw new Error('Narrow the filters before exporting more than 5,000 contacts.');
       if (!response.ok) throw new Error('The export could not be created.');
@@ -319,7 +320,7 @@ export function CrmContacts({ contactId, helperMode }) {
           <span><strong>{contact.name}</strong><small>{contact.email} · {contact.owner ?? 'Unassigned'}</small></span>
           <span className="admin-pill">{contact.archivedAt ? 'Archived' : contact.overdueCount > 0 ? contact.overdueCount + ' overdue' : contact.status}</span>
         </summary>
-        {contact.id === openId && <ContactWorkspace contact={contact} options={options} helperMode={helperMode}
+        {contact.id === openId && <ContactWorkspace contact={contact} options={options} helperMode={helperMode} csrfToken={csrfToken}
           onChange={() => setReload((value) => value + 1)} />}
       </details>)}
       {directory && contacts?.length > 0 && <div className="admin-actions admin-pagination">

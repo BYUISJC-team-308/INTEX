@@ -32,7 +32,7 @@ function getRoute() {
 
 const inquiryDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'Pacific/Guadalcanal' });
 
-function Overview({ isAdmin }) {
+function Overview({ isAdmin, csrfToken }) {
   const [metrics, setMetrics] = useState(null);
   const [inquiries, setInquiries] = useState(null);
   useEffect(() => {
@@ -70,11 +70,11 @@ function Overview({ isAdmin }) {
         </div>
       </section>
     </div>
-    <KeyResults canManage={isAdmin} />
+    <KeyResults canManage={isAdmin} csrfToken={csrfToken} />
   </>;
 }
 
-export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, preview = false }) {
+export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, csrfToken, preview = false }) {
   const [{ section, contactId }, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState(null);
   const isAdmin = role === 'admin';
@@ -99,14 +99,14 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {sections.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setHandoff(null)}
         aria-current={section === id ? 'location' : undefined}>{label}</a>)}
     </nav>
-    {section === 'overview' && <Overview isAdmin={isAdmin} />}
+    {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
     {section === 'field-reports' && <FieldReports samples={reports} key={handoff?.id}
-      initialDraft={handoff?.section === section ? handoff.data : null} onPost={(data) => prepare('website-content', data)} />}
+      initialDraft={handoff?.section === section ? handoff.data : null} csrfToken={csrfToken} onPost={(data) => prepare('website-content', data)} />}
     {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
-      refreshAccount={refreshAccount} initialPost={handoff?.section === section ? handoff.data : null} />}
+      refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.section === section ? handoff.data : null} />}
     {section === 'crm' && (preview ? <CrmPreview /> : <CrmContacts key={contactId ?? handoff?.id ?? 'directory'} contactId={contactId}
-      helperMode={handoff?.section === 'crm'} />)}
-    {section === 'university' && <UniversityBoard />}
+      csrfToken={csrfToken} helperMode={handoff?.section === 'crm'} />)}
+    {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
     <WorkspaceHelper isAdmin={isAdmin} onReport={(data) => prepare('field-reports', data)} onCrm={() => prepare('crm', null)}
       onPost={(data) => prepare('website-content', data)} />
   </section>;

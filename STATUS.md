@@ -1,5 +1,15 @@
 # Status
 
+## M15 shared page editing — December 2, 2026
+
+Admins can save website copy, links and business profile changes as shared PostgreSQL drafts, preview
+them privately and publish them atomically with a revision check. Staff continue to draft homepage posts
+in the browser workflow. Automated API checks covered unsafe links, anonymous/editor denials, stale
+publication, draft visibility and audit attribution. A separate signed-out browser saw the new headline
+only after admin publication. Shared story/photo publication and durable rollback remain open.
+The complete 62-test suite passed with disposable PostgreSQL databases. The production build and
+documentation checks passed.
+
 ## M14 CRM record maintenance — December 2, 2026
 
 Migration 017 adds contact archive and child-record revisions. The CRM now supports manual contact
