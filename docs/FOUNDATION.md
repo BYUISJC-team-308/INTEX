@@ -161,6 +161,19 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 
 ### Admin workspace workflow
 
+- Apply migration `021_website_stories.sql` before enabling database-backed stories. Configure
+  `createApp({ websiteStories: { pool }, staffAuth })` with the existing verified staff session adapter.
+  The loopback rehearsal can supply its own verifier through `websiteStories.verifyStaff`.
+  Verify the signed-out public feed and photo routes separately from the protected admin endpoints.
+- Editors can see their own unpublished stories. Admins review a saved revision before publishing.
+  Draft changes leave the existing public story visible until approved. Current publication and approved
+  JPEGs are public, while permission records, private drafts and raw storage remain behind staff authorization.
+  Story writes use the existing staff audit table. Manual content supports up to three photos per story.
+  Report-linked material and durable version restore are separate. Existing browser drafts remain in local
+  storage. Preview demo data is seeded separately from the migration.
+
+- [CRM data operations](CRM_DATA_OPERATIONS.md) maps M14 permissions and operations to the normalized tables.
+
 - Migration 016 adds private JPEG attachments, persisted key results, and CRM note drafts. Rehearsal and full
   integration checks should apply it after migrations 001–015. Admins configure manual progress or counts
   and measurements from approved, undeleted field reports in a date range with an optional project filter.
@@ -173,3 +186,16 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   Admins review them, edit pages, and publish to the preview. An approved-report handoff copies public-facing
   details and links eligible photos through a private endpoint that rechecks consent. Notes, names, and exact
   coordinates are excluded. The preview and its drafts remain browser-local.
+
+### Shared website page content
+
+- Migration 018 adds field-keyed draft and publication tables, staff attribution, and one revision counter
+  to serialize edits. `createApp({ websiteContent: { pool, verifyStaff } })` opts into shared page editing.
+  When `staffAuth` is configured its verified session adapter takes precedence. The default startup
+  leaves the write routes closed and the public site uses its existing defaults.
+- Admins can save and preview shared text, approved links and business profile fields. Publishing commits
+  the current draft set and audit event together. Public clients read only committed field values from
+  `GET /api/public/site-content`. The shared catalog ships in the server and also feeds the public
+  client validation. Photos, story publishing and rollback still use the separate browser preview.
+- Set `INTEX_SITE_CONTENT_TEST_DATABASE_URL` to a disposable local database with migrations through
+  018 applied and a fixture staff subject of `test-staff` to run the publication integration test.

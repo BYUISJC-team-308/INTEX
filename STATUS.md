@@ -1,5 +1,46 @@
 # Status
 
+## Admin review navigation and queue badges — December 2, 2026
+
+The admin review update keeps University Projects on the public Our Work page and retains the direct
+staff review route. The CRM has separate queue and directory controls, focused reply logging, and the
+total unanswered count across all pages. Field Reports and Website Content use the same capped red
+count badge. Page preview and consent actions sit with the content they affect.
+
+## Shared public stories — December 2, 2026
+
+Migration 021 adds PostgreSQL drafts and publication with revision checks and audit records. A verified editor
+can save and reopen their own unpublished draft. Admins can review, publish, remove and withdraw media.
+The homepage shows up to four stories and Our Work lists the complete public feed. Disposable PostgreSQL and
+three independent Chromium sessions verified the draft and photo boundary, signed-out publication, edit and
+republish, withdrawal and removal. The feature is on the review branch and is pending shared rollout.
+
+## CRM follow-up queue — December 2, 2026
+
+The CRM shows all unanswered, assigned-to-me, unassigned and overdue inquiries. Each row opens its inquiry
+with email, copy and callback actions for authorized staff when contact consent was recorded. Saving a
+response removes that inquiry from the queue and retains its response history. Migration 019 adds first
+response attribution and channel. All 63 automated tests passed with disposable PostgreSQL databases.
+The Chromium rehearsal verified that an existing donor's inquiry stayed queued after opening an email draft
+and disappeared after an editor saved the reply. The queue and migration are for review.
+
+## M15 shared page editing — December 2, 2026
+
+Admins can save website copy, links and business profile changes as shared PostgreSQL drafts, preview
+them privately and publish them atomically with a revision check. Staff continue to draft homepage posts
+in the browser workflow. Automated API checks covered unsafe links, anonymous/editor denials, stale
+publication, draft visibility and audit attribution. A separate signed-out browser saw the new headline
+only after admin publication. Shared story/photo publication and durable rollback remain open.
+The complete 62-test suite passed with disposable PostgreSQL databases. The production build and
+documentation checks passed.
+
+## M14 CRM record maintenance — December 2, 2026
+
+Migration 017 adds contact archive and child-record revisions. The CRM now supports manual contact
+creation, profile updates, note and additional contact editing, and admin archive, restore and removal.
+PostgreSQL verification covered duplicate emails, stale revisions, role denials, retained inquiries,
+child deletion, and durable archive audit records. See [CRM data operations](docs/CRM_DATA_OPERATIONS.md).
+
 ## R12 & R14 cutover verified — December 2, 2026
 
 Updated `intex-github-deploy` (`intex-deployment` policy) with Lot's explicit approval to allow `s3:PutObject` on `resources/_runtime/_embedded_extensions/intex-team-308/*`, `s3:GetBucketPolicy` on `elasticbeanstalk-us-west-2-272175291884`, `ec2:DescribeLaunchTemplates`, and `autoscaling:SuspendProcesses`/`ResumeProcesses` on the R12 Auto Scaling group. `Run 46934740390` then succeeded (`deploy` in 1m0s), and PR #56 (`8fd7740`) auto-deployed cleanly to `intex-r12-production` (`Ready`/`Green`/`Ok`, two healthy targets across `us-west-2a`/`2b`, Multi-AZ `intex-postgres-r12` `available`).

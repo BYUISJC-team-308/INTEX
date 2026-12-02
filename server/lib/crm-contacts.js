@@ -1,5 +1,27 @@
 export const statuses = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
 export const inquiryTypes = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 'other'];
+export const responseChannels = ['email', 'phone', 'other'];
+
+export async function listInquiryFollowUps(pool, view, actor, limit, offset) {
+  const { rows } = await pool.query(`
+    SELECT i.inquiry_id AS id, s.supporter_id AS "contactId", s.full_name AS name,
+      i.inquiry_type AS type, i.submitted_at AS "submittedAt", due.at AS "dueAt",
+      statement_timestamp() >= due.at AS overdue, owner.staff_name AS owner
+    FROM inquiry i
+    JOIN supporter s USING (supporter_id)
+    LEFT JOIN staff_user owner ON owner.staff_user_id = s.owner_staff_id
+    CROSS JOIN LATERAL (SELECT inquiry_due_at(i.submitted_at) AS at) due
+    WHERE i.first_staff_response_at IS NULL
+      AND CASE $1::text
+        WHEN 'mine' THEN owner.auth_subject = $2
+        WHEN 'unassigned' THEN owner.auth_subject IS NULL
+        WHEN 'overdue' THEN statement_timestamp() >= due.at
+        ELSE true
+      END
+    ORDER BY i.submitted_at, i.inquiry_id LIMIT $3 OFFSET $4
+  `, [view, actor, limit, offset]);
+  return rows;
+}
 
 export const identifier = (value) => {
   if (typeof value !== 'number' && (typeof value !== 'string' || !/^[1-9][0-9]*$/.test(value))) return null;
@@ -14,10 +36,10 @@ export function crmFilters(query) {
   return [status || null, type || null, identifier(pillar), identifier(owner), owner === 'unassigned'];
 }
 
-export async function listContacts(pool, filters, limit, offset = 0, contactId = null) {
+export async function listContacts(pool, filters, limit, offset = 0, contactId = null, archived = false) {
   const { rows } = await pool.query(`
     SELECT s.supporter_id AS id, s.full_name AS name, s.email, s.crm_status AS status,
-           s.owner_staff_id AS "ownerId", owner.staff_name AS owner, s.crm_revision AS revision,
+           s.owner_staff_id AS "ownerId", owner.staff_name AS owner, s.crm_revision AS revision, s.archived_at AS "archivedAt",
            i.submitted_at AS "latestInquiryAt", i.message AS "latestMessage",
            coalesce(i.inquiry_count, 0) AS "inquiryCount",
            coalesce(i.overdue_count, 0) AS "overdueCount"
@@ -31,7 +53,7 @@ export async function listContacts(pool, filters, limit, offset = 0, contactId =
       ORDER BY submitted_at DESC, inquiry_id DESC LIMIT 1
     ) i ON true
     WHERE ($1::text IS NULL OR s.crm_status = $1)
-      AND ($8::int IS NULL OR s.supporter_id = $8)
+      AND (($8::int IS NULL AND (s.archived_at IS NOT NULL) = $9::bool) OR s.supporter_id = $8)
       AND ($4::int IS NULL OR s.owner_staff_id = $4)
       AND (NOT $5::bool OR s.owner_staff_id IS NULL)
       AND (($2::text IS NULL AND $3::int IS NULL) OR EXISTS (
@@ -41,16 +63,18 @@ export async function listContacts(pool, filters, limit, offset = 0, contactId =
             WHERE p.inquiry_id = match.inquiry_id AND p.pillar_id = $3))
       ))
     ORDER BY i.submitted_at DESC NULLS LAST, s.supporter_id DESC LIMIT $6 OFFSET $7
-  `, [...filters, limit, offset, contactId]);
+  `, [...filters, limit, offset, contactId, archived]);
   return rows;
 }
 
-export async function contactDetails(pool, id) {
+export async function contactDetails(pool, id, actor = null) {
   const { rows } = await pool.query(`
-    SELECT
+    SELECT jsonb_build_object('name', s.full_name, 'email', s.email, 'phone', s.phone,
+      'country', location.country, 'region', location.state_province) AS profile,
       (SELECT coalesce(jsonb_agg(q ORDER BY q."submittedAt" DESC, q.id DESC), '[]') FROM (
         SELECT i.inquiry_id AS id, i.inquiry_type AS type, i.message, i.submitted_at AS "submittedAt",
-          i.first_staff_response_at AS "respondedAt", inquiry_due_at(i.submitted_at) AS "dueAt",
+          i.first_staff_response_at AS "respondedAt", i.first_staff_response_channel AS "responseChannel",
+          responder.staff_name AS "respondedBy", inquiry_due_at(i.submitted_at) AS "dueAt",
           (i.first_staff_response_at IS NULL AND statement_timestamp() >= inquiry_due_at(i.submitted_at)) AS overdue,
           o.organization_name AS organization, i.role_title AS "roleTitle",
           i.source_page AS "sourcePage", i.contact_consent AS "contactConsent",
@@ -61,21 +85,23 @@ export async function contactDetails(pool, id) {
           ARRAY(SELECT t.support_type_name FROM inquiry_support_type ist JOIN support_type t USING (support_type_id)
             WHERE ist.inquiry_id = i.inquiry_id ORDER BY t.support_type_name) AS "supportTypes"
         FROM inquiry i
+        LEFT JOIN staff_user responder ON responder.staff_user_id = i.first_staff_response_by
         LEFT JOIN organization o USING (organization_id)
         LEFT JOIN inquiry_donor_detail d USING (inquiry_id)
         LEFT JOIN inquiry_university_detail u USING (inquiry_id)
         WHERE i.supporter_id = $1
       ) q) AS inquiries,
       (SELECT coalesce(jsonb_agg(n ORDER BY n."createdAt" DESC, n.id DESC), '[]') FROM (
-        SELECT note_id AS id, note_text AS text, created_at AS "createdAt", staff_name AS author
+        SELECT note_id AS id, note_text AS text, created_at AS "createdAt", staff_name AS author, revision,
+          coalesce(auth_subject = $2, false) AS "authoredByYou"
         FROM supporter_note LEFT JOIN staff_user ON staff_user_id = author_staff_id WHERE supporter_id = $1
       ) n) AS notes,
       (SELECT coalesce(jsonb_agg(c ORDER BY c.id), '[]') FROM (
         SELECT contact_id AS id, contact_name AS name, contact_email AS email, contact_phone AS phone,
-          contact_role AS role FROM supporter_contact WHERE supporter_id = $1
+          contact_role AS role, revision FROM supporter_contact WHERE supporter_id = $1
       ) c) AS contacts
-    FROM supporter WHERE supporter_id = $1
-  `, [id]);
+    FROM supporter s JOIN country_state location USING (location_id) WHERE s.supporter_id = $1
+  `, [id, actor]);
   return rows[0];
 }
 

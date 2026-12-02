@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { PublicPage } from '../public/PublicApp.jsx';
 import { PublicContentProvider } from '../public/PublicContent.jsx';
+import { PublicLayout } from '../public/PublicLayout.jsx';
+import { StoryArticle } from '../public/Stories.jsx';
 import { publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
+import { readStaffSession } from './staffRequests.js';
 import { contentVersions, isPreviewLink, loadContentPreview, previewKey } from './contentPreviewStore.js';
 import './website-content.css';
 
@@ -25,12 +28,17 @@ export default function ContentPreview() {
   const versionId = params.get('version');
   const live = params.get('live') === '1' && window.parent !== window;
   const showPageDrafts = !versionId && (live || params.get('draft') === '1');
+  const sharedMode = params.get('shared') === '1';
   const postDraftId = !versionId && params.get('post');
+  const sharedStory = Boolean(postDraftId && params.get('storyShared') === '1');
   const [page, setPage] = useState(Object.hasOwn(publicRoutes, chosen) ? chosen : 'home');
+  const [selectedStoryId, setSelectedStoryId] = useState(null);
   const [preview, setPreview] = useState(loadContentPreview);
   const [liveEdit, setLiveEdit] = useState(null);
   const [canView, setCanView] = useState(null);
   const [reportAccess, setReportAccess] = useState({});
+  const [shared, setShared] = useState(null);
+  const [databaseDraft, setDatabaseDraft] = useState(null);
   const content = versionId ? contentVersions(preview).find(({ id }) => id === versionId)?.snapshot : preview;
   const posts = (content?.posts ?? []).map((entry) => ({
     id: entry.id, post: entry.id === postDraftId ? entry.draft?.value : entry.published,
@@ -38,12 +46,29 @@ export default function ContentPreview() {
   const evidenceIds = [...new Set(posts.map(({ post }) => post.sourceReportId).filter(Number.isSafeInteger))].sort().join(',');
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/staff-auth/session', { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : null)
+    readStaffSession(controller.signal)
       .then((session) => { if (!controller.signal.aborted) setCanView(session?.available === false || session?.account?.role === 'admin'); })
       .catch(() => { if (!controller.signal.aborted) setCanView(false); });
     return () => controller.abort();
   }, []);
+  useEffect(() => {
+    if (!canView || !sharedMode) return;
+    const controller = new AbortController();
+    fetch('/api/admin/site-content', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (!controller.signal.aborted) setShared(result ?? false); })
+      .catch(() => { if (!controller.signal.aborted) setShared(false); });
+    return () => controller.abort();
+  }, [canView, sharedMode]);
+  useEffect(() => {
+    if (!canView || !sharedStory) return;
+    const controller = new AbortController();
+    fetch('/api/admin/stories/' + encodeURIComponent(postDraftId) + '/draft', { signal: controller.signal, cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (!controller.signal.aborted) setDatabaseDraft(result?.story ?? false); })
+      .catch(() => { if (!controller.signal.aborted) setDatabaseDraft(false); });
+    return () => controller.abort();
+  }, [canView, sharedStory, postDraftId]);
   useEffect(() => {
     if (!evidenceIds || !canView) return;
     const controller = new AbortController();
@@ -99,7 +124,7 @@ export default function ContentPreview() {
     const offset = target === header ? 0 : (header?.getBoundingClientRect().height ?? 0) + 8;
     window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - offset, behavior: 'instant' });
     return () => target.classList.remove('editor-preview-outline');
-  }, [activeSection, page]);
+  }, [activeSection, page, canView, shared]);
 
   function navigate(event, href) {
     event?.preventDefault();
@@ -110,6 +135,7 @@ export default function ContentPreview() {
       : Object.keys(publicRoutes).find((key) => publicRoutes[key].path === url.pathname);
     if (!target) return;
     setPage(target);
+    setSelectedStoryId(url.searchParams.get('story'));
     requestAnimationFrame(() => {
       const anchor = document.getElementById(url.hash.slice(1));
       if (anchor) anchor.scrollIntoView();
@@ -119,38 +145,33 @@ export default function ContentPreview() {
 
   if (canView === null) return <p role="status">Loading page preview…</p>;
   if (!canView) return <p role="status">An admin account is required to view the website preview.</p>;
+  if (sharedMode && !shared) return <p role="status">{shared === null ? 'Loading shared page preview…' : 'The shared page preview is unavailable.'}</p>;
   if (!content) return <p role="status">This saved version is no longer available.</p>;
 
-  const changes = { ...content.changes };
+  const changes = { ...(shared?.changes ?? content.changes) };
   if (showPageDrafts) {
     for (const field of Object.values(publicContent).flatMap((groups) => Object.values(groups).flat())) {
-      const entry = preview.pageDraft?.[field.id];
+      const entry = shared ? (Object.hasOwn(shared.drafts, field.id) ? { value: shared.drafts[field.id] } : undefined)
+        : preview.pageDraft?.[field.id];
       if (entry && (field.kind !== 'link' || isPreviewLink(entry.value))) changes[field.id] = entry.value;
       const value = liveEdit?.working[field.id];
       if (live && typeof value === 'string' && (field.kind !== 'link' || isPreviewLink(value))) changes[field.id] = value;
     }
   }
-  const visiblePosts = posts.filter(({ post }) => !post.sourceReportId || reportAccess[post.sourceReportId]);
-  const updates = visiblePosts.length > 0 && <section className="src-band src-band--sand" aria-labelledby="preview-updates">
-    <div className="src-container">
-      <h2 id="preview-updates">Recent updates</h2>
-      <div className="src-pillars-grid">
-        {visiblePosts.map(({ id, post }) => <article className="src-card" key={id}>
-          <h3>{post.title}</h3>
-          <p>{post.body}</p>
-          {post.images.map(({ id: imageId, src, alt }) =>
-            <img className="src-photo-replacement" key={imageId} src={src} alt={alt} loading="lazy" />)}
-          {post.linkLabel && publicRoutes[post.linkPage] && <a className="src-link" href={publicRoutes[post.linkPage].path}
-            onClick={(event) => navigate(event, publicRoutes[post.linkPage].path)}>{post.linkLabel}</a>}
-        </article>)}
-      </div>
-    </div>
-  </section>;
+  const visiblePosts = sharedMode ? [] : posts.filter(({ post }) => !post.sourceReportId || reportAccess[post.sourceReportId]);
+  const draftArticle = sharedStory ? databaseDraft : visiblePosts.find(({ id }) => id === postDraftId)?.post;
 
   return <div className={live ? 'content-render-preview content-render-preview--live' : 'content-render-preview'}>
     {!live && (showPageDrafts || postDraftId) && <p role="status">Draft preview · Sample changes awaiting publication</p>}
     <PublicContentProvider changes={changes}>
-      <PublicPage currentPath={publicRoutes[page].path} locationKey={page} navigate={navigate} homepageUpdates={updates} />
+      {postDraftId ? <PublicLayout currentPath="/" onNavigate={() => {}}>
+        <section className="src-band src-band--sand"><div className="src-container">
+          {draftArticle ? <StoryArticle post={draftArticle}
+            back={<a className="src-link" href="/admin#website-content">Back to Website Content</a>} />
+            : <p>This draft is unavailable or still being checked.</p>}
+        </div></section>
+      </PublicLayout> : <PublicPage currentPath={publicRoutes[page].path} locationKey={page} navigate={navigate}
+        stories={visiblePosts} selectedStoryId={selectedStoryId} />}
     </PublicContentProvider>
   </div>;
 }

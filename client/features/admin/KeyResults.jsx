@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { staffJsonHeaders } from './staffRequests.js';
 
 function ResultForm({ result, options, busy, save, close }) {
   const [mode, setMode] = useState(result?.id && result.manualValue === null ? 'automatic' : 'manual');
@@ -29,7 +30,7 @@ function ResultForm({ result, options, busy, save, close }) {
   </form>;
 }
 
-export function KeyResults({ canManage }) {
+export function KeyResults({ canManage, csrfToken }) {
   const [results, setResults] = useState(null);
   const [options, setOptions] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -55,7 +56,7 @@ export function KeyResults({ canManage }) {
     setMessage('');
     try {
       const response = await fetch('/api/admin/okrs' + (result?.id ? '/' + result.id : ''), {
-        method: result?.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
+        method: result?.id ? 'PUT' : 'POST', headers: staffJsonHeaders(csrfToken),
         body: JSON.stringify({ ...fields, revision: result?.revision }),
       });
       if (response.status === 409) throw new Error('This key result changed. Close the form and reopen it to edit the latest version.');

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
+import { staffJsonHeaders } from './staffRequests.js';
+import { ReviewQueueButton } from './ReviewQueueButton.jsx';
 
 const endpoint = '/api/admin/reports';
 const typeLabels = { visit: 'Project visit', 'people served': 'People served', 'business metrics': 'Business metrics', story: 'Story' };
@@ -127,7 +129,7 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
   </form>;
 }
 
-export function FieldReports({ samples, initialDraft, onPost }) {
+export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
@@ -183,7 +185,7 @@ export function FieldReports({ samples, initialDraft, onPost }) {
     setMessage('');
     try {
       const response = await fetch(endpoint + route, {
-        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        method, headers: staffJsonHeaders(csrfToken), body: JSON.stringify(body),
       });
       if (response.status === 409) {
         setApproval(null);
@@ -258,8 +260,8 @@ export function FieldReports({ samples, initialDraft, onPost }) {
       }));
       onPost({
         title: report.activity || report.project, body: [
-          report.publicSummary || report.activity || report.project, location(report), report.date,
-        ].filter(Boolean).join('\n'), images, consent: [], sourceReportId: report.id,
+          report.publicSummary || report.activity || report.project, report.date,
+        ].filter(Boolean).join('\n'), location: location(report), images, consent: [], sourceReportId: report.id,
       });
   }
 
@@ -272,8 +274,8 @@ export function FieldReports({ samples, initialDraft, onPost }) {
         onClick={() => { setForm({}); setMessage(''); }}>Add report</button>}
     </div>
     <div className="admin-subnav" aria-label="Report queues">
-      <button type="button" aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
-        onClick={() => changeList('pending')}>Reports awaiting review {queue ? `(${queue.pending})` : ''}</button>
+      <ReviewQueueButton count={queue?.pending} aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
+        onClick={() => changeList('pending')}>Reports awaiting review</ReviewQueueButton>
       <button type="button" aria-pressed={view === 'past'} disabled={view === 'past' || Boolean(form || approval)}
         onClick={() => changeList('past')}>Past reports</button>
     </div>

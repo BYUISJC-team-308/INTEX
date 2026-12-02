@@ -1,5 +1,36 @@
 # Decisions
 
+## Shared public stories — December 2, 2026
+
+- Chosen to let SRCA staff draft stories privately and let admins publish an approved version that any visitor
+  can read. Store the draft, current publication and compressed JPEG images in the existing PostgreSQL database.
+  Keep permissions private and audit publication, removal and withdrawal. The public feed reads published
+  content only and serves the current approved photo URLs.
+- The built-in editor uses admin-only publication as requested for this branch. Field-report-linked stories
+  and shared version restore need separate consent and history work before activation. Browser-only drafts
+  stay in their existing preview store. A paid CMS, media service or subscription was not added.
+
+## CRM inquiry replies — December 2, 2026
+
+- Chosen to make the required inquiry follow-up visible for every donor or partner. The queue uses each
+  inquiry's first human response and the contact's current owner. Relationship status and internal notes
+  do not resolve an inquiry.
+- Staff reply using the mail or phone app they already use. An authorized editor or admin explicitly logs
+  the response channel. The database stores the first recorder and timestamp, including when requests are retried.
+
+## M15 shared page content — December 2, 2026
+
+- Chosen so admins can maintain public pages without changing code. Use the existing field catalog and
+  publish only saved, validated page fields from an authorized admin session.
+- Keep photo uploads and story publishing in the existing preview until server-side consent, media and
+  story review are ready. Calculated public results stay tied to approved field entries.
+
+## M14 CRM record maintenance — December 2, 2026
+
+- Keep the normalized supporter email as the intake key. Allow staff to create and update supporter
+  profiles, notes, and additional contacts. Require an admin for removal and preserve inquiries through
+  reversible supporter archiving. Record maintenance events with the mutation.
+
 ## R12 & R14 live cutover — December 2, 2026
 
 - Cut over `intex.3-08.is404.net` CNAME in `dns.is404.net` from CloudFront (`di74k52b2hkpj.cloudfront.net`) to `intex-r12-production.us-west-2.elasticbeanstalk.com` after `Run 46934740390` and PR #56 (`8fd7740`) deployed cleanly to `intex-r12-production` and direct ALB HTTPS probes passed. Keep the legacy `intex-production` / `intex-postgres` / CloudFront resources intact during the rollback window, and keep staff login/inquiry intake closed pending M11/S6 gates.
