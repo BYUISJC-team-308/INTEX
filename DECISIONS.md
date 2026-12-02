@@ -1,5 +1,12 @@
 # Decisions
 
+## Our Businesses and University Project Board — December 2, 2026
+
+- Add dedicated public routes `/businesses`, `/businesses/:slug`, `/university-projects`, `/university-projects/:slug`, and `/university-projects/apply`, with a five-item top-level nav (`Home`, `About`, `Businesses`, `University projects`, `Contact`) and two plain-text teasers on Home (~37 words, no boxes) so Home stays calm and lean.
+- Define "progress toward self-sustaining" honestly without invented percentages: a four-stage track driven strictly by `business.status_code` (`exploring` → `planning` → `pilot_active` → `operating`, with `paused` shown separately), plus an optional "monthly revenue vs. monthly costs" line shown only when approved field reports supply both numbers with an as-of date and source.
+- Exclude sample university projects (`is_sample = TRUE`) from any production public API response (`NODE_ENV === 'production'`); display them outside production only with explicit `"Sample project"` badges and never allow live applications to sample or unapproved problems.
+- Extend the 3NF PostgreSQL schema additively via migrations `024_businesses.sql` and `025_university_board_extended.sql` (documented in [docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md](docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md)) so existing university migrations `008`–`010`, Bryce's `UniversityBoard.jsx` / `UniversityMilestones.jsx`, and all existing tests remain backward compatible.
+
 ## Public page publishing gate — December 2, 2026
 
 - Mount the PostgreSQL page editor with `INTEX_ENABLE_WEBSITE_CONTENT=true` and verified M11 staff sessions. Use migration 018 and the existing staff audit table. The page editor stays in browser preview mode when shared storage is unavailable, with separate labels for preview actions.

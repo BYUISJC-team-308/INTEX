@@ -1,5 +1,13 @@
 # Status
 
+## Our Businesses and University Project Board — December 2, 2026
+
+Added public pages and full-stack foundation for **Our Businesses** (`/businesses`, `/businesses/:slug`) and the **University Project Board** (`/university-projects`, `/university-projects/:slug`, `/university-projects/apply`), plus two plain-text Home teasers, 5-item primary navigation, updated `sitemap.xml`, and Website Content catalog entries on `feature/businesses-and-university-board`.
+
+- **Built & tested:** 3NF migrations (`024_businesses.sql`, `025_university_board_extended.sql`), seed script (`db/seeds/001_businesses_and_university_samples.sql`), schema doc ([docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md](docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md)), public Businesses API (`server/routes/businesses.js`), extended University Board public/staff APIs (`server/routes/university.js`, `server/lib/university-application.js`) with rate limiting (`429`), retry-key idempotency, timing/honeypot checks, sample exclusion in production, S7 notification hook, and additive extended-detail/status controls in `client/features/admin/UniversityBoard.jsx`.
+- **Schema-only / pending rollout:** Applying migrations `024`–`025` to R12 RDS alongside the R8 base schema, enabling production `university` intake with shared PostgreSQL rate limiting, and connecting per-business markers to `ImpactMap` (currently town-grouped via `/api/public/map`). Bryce's existing `UniversityBoard.jsx` rubric scoring and `UniversityMilestones.jsx` milestone/funding tracking remain intact; normalized per-reviewer `university_application_score` UI is schema-ready for future multi-reviewer scoring.
+- **Client confirmation still needed:** Real SR&C-approved university problems (replacing the 3 flagged sample projects before launch), `[FUNDING_RANGE]`, `[APPLICATION_DEADLINE]`, per-project SR&C support/milestones, `[APPLICATION_RESPONSE_TIME]`, and confirmed business start dates, headcounts, locations, and consented workplace photos.
+
 ## M15 public page publishing activation path — December 2, 2026
 
 Added an opt-in for the existing PostgreSQL page editor and marked the browser-only editing preview clearly. The runtime test verifies signed-out draft protection. A disposable PostgreSQL rehearsal verified that a saved headline stays private until an admin publishes it. Chromium verified that applying a browser draft does not affect the signed-out homepage. R12 activation and signed-in acceptance still depend on the R8 schema, M11 configuration, migration 018, and Lot’s rollout.
