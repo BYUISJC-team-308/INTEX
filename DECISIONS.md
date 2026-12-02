@@ -13,6 +13,14 @@
 - Exclude sample university projects (`is_sample = TRUE`) from any production public API response (`NODE_ENV === 'production'`); display them outside production only with explicit `"Sample project"` badges and never allow live applications to sample or unapproved problems.
 - Extend the 3NF PostgreSQL schema additively via migrations `024_businesses.sql` and `025_university_board_extended.sql` (documented in [docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md](docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md)) so existing university migrations `008`–`010`, Bryce's `UniversityBoard.jsx` / `UniversityMilestones.jsx`, and all existing tests remain backward compatible.
 
+## R12 release serialization — December 2, 2026
+
+- Queue only one GitHub deployment to `intex-r12-production` at a time, without cancelling a running update. Wait for Beanstalk `Ready` before submitting the next version, and skip a queued run when its commit is no longer current `main`. The latest commit includes earlier merges; older reruns must not roll the environment back. Keep the existing CI gate, version check, and HTTPS health checks.
+
+## R12 deployment policy restoration — December 2, 2026
+
+- Keep `intex-r12-production` at `AllAtOnce` until the GitHub deploy role's permissions are deliberately reviewed. A trial of `Rolling` with fixed batch size 1 was reverted because the deploy role lacks `elasticloadbalancing:DescribeTargetHealth` and `elasticloadbalancing:DescribeTargetGroups`; subsequent application releases failed and caused version mismatch health alerts. Changing IAM permissions requires Lot's separate approval under the team PR policy. Avoid overlapping releases while this policy is in place.
+
 ## About title card editing — December 2, 2026
 
 - Give the redesigned title card its own field IDs. The prior About introduction IDs remain assigned to the Who We Are section, so an existing edit to that section does not replace the new title card.
@@ -52,7 +60,8 @@
 
 ## Public page publishing gate — December 2, 2026
 
-- Mount the PostgreSQL page editor with `INTEX_ENABLE_WEBSITE_CONTENT=true` and verified M11 staff sessions. Use migration 018 and the existing staff audit table. The page editor stays in browser preview mode when shared storage is unavailable, with separate labels for preview actions.
+- Mount the PostgreSQL page editor with `INTEX_ENABLE_WEBSITE_CONTENT=true` and verified M11 staff sessions. Use migration 018 and the existing staff audit table. Keep the explicitly labeled browser preview in the demo and rehearsal workspaces. Signed-in production admins see a storage error if shared page editing is unavailable.
+- M15/M16 remain chosen client Must Haves because staff need to update the public site without developer help and review drafts privately. Edit only fields used by the current public layouts and preserve retired field rows. Shared page photos and version restoration remain separate scope.
 
 ## S7 durable inquiry notification outbox — December 2, 2026
 
@@ -368,3 +377,6 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
 # M20 Android report intake
 
 Keep Android bearer authentication separate from the browser cookie flow. Reuse the database staff role adapter and require Cognito's MFA enrollment check before report submission. Store the report and the audit in one transaction, using the device ID to deduplicate retries. Keep received reports in a private inbox until the team agrees on how they enter the shared review catalog.
+# Staff invitation decision — December 2, 2026
+
+Lot requested that only an existing admin may approve a new staff or admin account. Keep Cognito self-registration disabled. Use the existing Cognito pool and server-verified staff session: an admin invitation creates a user, adds the field group, and grants `editor` or `admin` in PostgreSQL. Mount the route only with an explicit runtime flag after the IAM and acceptance gates in [staff invitations](docs/STAFF_INVITATIONS.md). This is implementation planning, not a claim of live activation.

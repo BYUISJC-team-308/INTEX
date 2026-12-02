@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { publicContent } from '../public/publicContent.js';
+import { editablePublicContent, publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { isPreviewLink, pageDraftIssue, publishPageDraft } from './contentPreviewStore.js';
 
@@ -44,6 +44,14 @@ test('public renderers use existing catalog fields, including the single mission
     const jsx = readFileSync(new URL('../public/' + name + '.jsx', import.meta.url), 'utf8');
     for (const [, id] of jsx.matchAll(/content\(['"]([^'"]+)['"]\)/g)) assert.ok(ids.has(id), name + ' is missing ' + id);
     if (['HomePage', 'CombinedAboutPage', 'PublicLayout'].includes(name)) assert.match(jsx, /shared\.identity\.mission/);
+  }
+});
+
+test('every About title card field stays available in the page editor', () => {
+  const rendered = readFileSync(new URL('../public/CombinedAboutPage.jsx', import.meta.url), 'utf8');
+  const edited = new Set(Object.values(editablePublicContent.about).flat().map(({ id }) => id));
+  for (const [, id] of rendered.matchAll(/content\(['"](about\.title-card\.[^'"]+)['"]\)/g)) {
+    assert.ok(edited.has(id), `About title card field ${id} is missing from the editor`);
   }
 });
 

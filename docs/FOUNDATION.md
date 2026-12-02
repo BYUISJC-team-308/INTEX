@@ -73,6 +73,8 @@ The Android client posts a stable ID and report body to `POST /api/field/reports
 
 The endpoint returns 201 after committing the report and its creation audit together, 200 for an identical replay by the same staff subject, and 409 when an ID is reused with different data or by another subject. Mobile submissions land in a private inbox. Review ingestion, public publication, and binary photo uploads are separate work.
 
+Staff invitations are an opt-in admin-only route at `/api/admin/staff`. An authenticated admin creates the Cognito user and `field-staff` group membership, then records the server-side `editor` or `admin` role and audit event in PostgreSQL. Public self-registration remains disabled. See [staff invitations](STAFF_INVITATIONS.md) for the activation gate and partial-failure handling.
+
 On the Android app client in Cognito, allow `openid`, `email`, and `aws.cognito.signin.user.admin`, and request those scopes in the Android build, including after token refresh. The last scope lets the API call Cognito GetUser with the user's access token. Sign out and sign back in if the device has a session issued before the new scope was added.
 
 After team review, use the new Oregon environment and apply the schema through the team's migration process. Confirm HTTPS to the API, provision the demo staff mapping, and verify on a fresh Android sign-in that Cognito supplies the required email MFA claims, including after token refresh. Treat missing claims as a deployment blocker. Set `MOBILE_COGNITO_USER_POOL_ID` and `MOBILE_COGNITO_APP_CLIENT_ID` on the server. Set `MOBILE_REPORT_SYNC_ENABLED=true` only after these prerequisites. Without the flag, field routes continue returning 503. Verify an offline demo report survives restart, syncs after reconnect, and produces exactly one inbox row attributed to the demo staff account. Leave the public DNS change to the R12 cutover.
@@ -220,12 +222,15 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   `INTEX_ENABLE_STAFF_AUTH=true`; the story flag controls a separate workflow. Verify a private admin draft,
   then publish and check the new copy in a signed-out session. Browser preview drafts stay in their browser.
 - Migration 018 adds field-keyed draft and publication tables, staff attribution, and one revision counter
-  to serialize edits. `createApp({ websiteContent: { pool, verifyStaff } })` opts into shared page editing.
-  When `staffAuth` is configured its verified session adapter takes precedence. The default startup
-  leaves the write routes closed and the public site uses its existing defaults.
+  to serialize edits. The runtime supplies the PostgreSQL pool and the verified staff/MFA session
+  adapter. Writes require an admin and the session's same-origin CSRF token. With page content disabled,
+  the admin write routes stay closed and the public site renders its bundled defaults.
 - Admins can save and preview shared text, approved links and business profile fields. Publishing commits
-  the current draft set and audit event together. Public clients read only committed field values from
-  `GET /api/public/site-content`. The shared catalog ships in the server and also feeds the public
-  client validation. Photos, story publishing and rollback still use the separate browser preview.
-- Set `INTEX_SITE_CONTENT_TEST_DATABASE_URL` to a disposable local database with migrations through
-  018 applied and a fixture staff subject of `test-staff` to run the publication integration test.
+  the active draft set and audit event together using the existing migration 006 audit layout.
+  The private editor and public read bypass caching. `GET /api/public/site-content` returns committed
+  overrides for current fields. Retired fields from the old About and Our Work layouts remain stored.
+  Sample photo editing and page version restoration are browser-preview capabilities. If shared storage
+  is unavailable, signed-in production admins see an error.
+- Set `INTEX_SITE_CONTENT_TEST_DATABASE_URL` to a fresh disposable local database with the base schema
+  and migrations through 018 applied to run the publication integration test. The test creates fictional
+  roles and sessions, saves all shared fields and restarts the app against the same database.

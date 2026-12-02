@@ -19,13 +19,14 @@ import { createStaffIdentityAdapter } from './lib/staff-identity.js';
 import { createStaffSessionIdentityVerifier } from './lib/staff-session.js';
 import { createStaffLoginRouter } from './routes/staff-login.js';
 import { createStaffSessionRouter } from './routes/staff-session.js';
+import { createStaffInviteRouter } from './routes/staff-invites.js';
 import { createWebsiteContentRouter, readPublishedContent } from './routes/website-content.js';
 import { createPublicStoryRouter, createWebsiteStoryRouter } from './routes/website-stories.js';
 import { createRuntimeAppOptions } from './lib/runtime-config.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm, businesses, university, staffAuth, staffRehearsal, healthPool, websiteContent, websiteStories, mobileReports } = {}) {
+export function createApp({ fieldReview, crm, businesses, university, staffAuth, staffInvites, staffRehearsal, healthPool, websiteContent, websiteStories, mobileReports } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -55,6 +56,11 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
     app.use('/api/staff', createStaffSessionRouter({ pool: staffAuth.pool,
       store: staffAuth.sessionStore, origin: staffAuth.origin, csrfSecret: staffAuth.csrfSecret }));
   }
+  if (staffInvites) {
+    if (!verifyStaff) throw new TypeError('Staff invitations require active staff authentication');
+    app.use('/api/admin/staff', createStaffInviteRouter(staffInvites.pool, verifyStaff, staffInvites.invite));
+  } else app.use('/api/admin/staff', (_req, res) => res.set('Cache-Control', 'no-store')
+    .status(503).json({ error: 'staff_invites_not_configured' }));
   const verifyContent = websiteContent && (verifyStaff || websiteContent.verifyStaff);
   if (verifyContent) {
     app.use('/api/admin/site-content', createWebsiteContentRouter(websiteContent.pool, verifyContent));
@@ -62,7 +68,7 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
       res.set('Cache-Control', 'no-store').json(await readPublishedContent(websiteContent.pool));
     });
   } else {
-    app.get('/api/public/site-content', (_req, res) => res.json({ changes: {} }));
+    app.get('/api/public/site-content', (_req, res) => res.set('Cache-Control', 'no-store').json({ changes: {} }));
   }
   const verifyStories = websiteStories && (verifyStaff || websiteStories.verifyStaff);
   if (verifyStories) {

@@ -5,6 +5,7 @@ import { createMobileStaffVerifier } from './mobile-staff.js';
 import { createStaffLoginRateLimiter } from './staff-login-rate-limit.js';
 import { createStaffOauthStore } from './staff-oauth.js';
 import { createStaffSessionStore } from './staff-session.js';
+import { createStaffInviter } from './staff-invites.js';
 
 function isEnabled(value) {
   return value === 'true';
@@ -39,8 +40,9 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
   const crmEnabled = isEnabled(env.INTEX_ENABLE_CRM);
   const websiteContentEnabled = isEnabled(env.INTEX_ENABLE_WEBSITE_CONTENT);
   const websiteStoriesEnabled = isEnabled(env.INTEX_ENABLE_WEBSITE_STORIES);
+  const staffInvitesEnabled = isEnabled(env.INTEX_ENABLE_STAFF_INVITES);
 
-  if (!staffAuthEnabled && (fieldReviewEnabled || crmEnabled || websiteContentEnabled || websiteStoriesEnabled)) {
+  if (!staffAuthEnabled && (fieldReviewEnabled || crmEnabled || websiteContentEnabled || websiteStoriesEnabled || staffInvitesEnabled)) {
     throw new TypeError('INTEX_ENABLE_STAFF_AUTH=true is required before enabling field review, CRM, website pages, or website stories');
   }
 
@@ -76,6 +78,9 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
     loginLimiter: createStaffLoginRateLimiter(pool),
     provider,
   };
+  if (staffInvitesEnabled) {
+    options.staffInvites = { pool, invite: createStaffInviter({ pool, userPoolId: env.COGNITO_USER_POOL_ID }) };
+  }
 
   if (fieldReviewEnabled) {
     options.fieldReview = { pool };

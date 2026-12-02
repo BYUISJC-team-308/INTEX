@@ -2,7 +2,7 @@
 
 ## Home hero looping video backdrop — December 2, 2026
 
-Added progressive looping video backdrop support to the Home hero on `feature/home-hero-video` (`client/features/public/HomePage.jsx`, `useHeroVideo.js`, `useHeroVideo.test.js`, `hero-video.css`, `config.js`, and `client/public/media/README.md`) and merged in `feature/businesses-and-university-board` so both features live together on top of `main` (`66afa47`). No video binaries are committed; teammates drop compressed `hero.webm`, `hero.mp4`, `hero-sm.mp4`, `hero-poster.webp`, and `hero-poster.jpg` into `client/public/media/` (or swap `HERO_VIDEO` in `config.js` to S3/CloudFront URLs).
+Added progressive looping video backdrop support to the Home hero on `feature/home-hero-video` (`client/features/public/HomePage.jsx`, `useHeroVideo.js`, `useHeroVideo.test.js`, `hero-video.css`, `config.js`, and `client/public/media/README.md`) and merged in `feature/businesses-and-university-board` so both features live together on top of `main`. No video binaries are committed; teammates drop compressed `hero.webm`, `hero.mp4`, `hero-sm.mp4`, `hero-poster.webp`, and `hero-poster.jpg` into `client/public/media/` (or swap `HERO_VIDEO` in `config.js` to S3/CloudFront URLs).
 
 ## Our Businesses and University Project Board — December 2, 2026
 
@@ -11,6 +11,14 @@ Added public pages and full-stack foundation for **Our Businesses** (`/businesse
 - **Built & tested:** 3NF migrations (`024_businesses.sql`, `025_university_board_extended.sql`), seed script (`db/seeds/001_businesses_and_university_samples.sql`), schema doc ([docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md](docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md)), public Businesses API (`server/routes/businesses.js`), extended University Board public/staff APIs (`server/routes/university.js`, `server/lib/university-application.js`) with rate limiting (`429`), retry-key idempotency, timing/honeypot checks, sample exclusion in production, S7 notification hook, and additive extended-detail/status controls in `client/features/admin/UniversityBoard.jsx`.
 - **Schema-only / pending rollout:** Applying migrations `024`–`025` to R12 RDS alongside the R8 base schema, enabling production `university` intake with shared PostgreSQL rate limiting, and connecting per-business markers to `ImpactMap` (currently town-grouped via `/api/public/map`). Bryce's existing `UniversityBoard.jsx` rubric scoring and `UniversityMilestones.jsx` milestone/funding tracking remain intact; normalized per-reviewer `university_application_score` UI is schema-ready for future multi-reviewer scoring.
 - **Client confirmation still needed:** Real SR&C-approved university problems (replacing the 3 flagged sample projects before launch), `[FUNDING_RANGE]`, `[APPLICATION_DEADLINE]`, per-project SR&C support/milestones, `[APPLICATION_RESPONSE_TIME]`, and confirmed business start dates, headcounts, locations, and consented workplace photos.
+
+## R12 deployment collision fix — December 2, 2026
+
+The #71 release passed after a retry, while #84's release hit `InvalidParameterValue: Must be Ready` because Beanstalk was still updating. [PR #85](https://github.com/BYUISJC-team-308/INTEX/pull/85) merged with Lot's separate workflow approval at `92191e8`; it serializes deploy jobs, waits for Beanstalk `Ready`, and skips commits superseded on `main`. Its [main check and deployment](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46993259594) both passed, including the exact-version assertion and HTTPS health/database-health checks. The live public page-content endpoint returned `200` with empty published overrides, while an anonymous admin page-content request returned `401`. This shows the protected editor route is mounted; a signed-in admin draft, publication, and signed-out readback have not yet been verified. No AWS permissions or environment settings were changed by PR #85.
+
+## M11 sign-out release and R12 deployment recovery — December 2, 2026
+
+PR #82 merged as `7a15b7f`. Its initial [deploy run](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46990103998) failed because Beanstalk was already `Updating`. The uploaded version was deployed manually and live `GET /api/auth/logout` redirected through Cognito to `/admin`; both health endpoints returned 200 and signed-out CRM access returned 401. A trial of one-instance `Rolling` deployments exposed missing load-balancer read permissions on the GitHub deploy role, so the policy was restored to `AllAtOnce`. The latest `main` bundle `66afa47` was redeployed to both instances; Beanstalk returned `Ready`/`Green`. After a full refresh, Lot reported that Sign Out returned to `/admin`, the next Sign In required a new password and email MFA step, and the code returned him to the CRM. Do not call rolling deployment active or grant IAM permissions without a separate review.
 
 ## About title card editor — December 2, 2026
 
@@ -70,6 +78,22 @@ Added `db/migrations/023_inquiry_notification_outbox.sql`, `server/lib/inquiry-o
 ## M27 & S15 runbook refresh — December 2, 2026
 
 Updated [the operator runbook](docs/RUNBOOK.md) to reflect the verified R12/R14 live cutover (`intex-r12-production`, `intex.3-08.is404.net` direct ALB HTTPS), `R13` least-privilege `intex_app` role (`intex/r12/app-db-secret-mzpqZb`), and `S15` 7-day automated backup schedule on `intex-postgres-r12` (`13:29–13:59` UTC, automated snapshots `available`) with isolated restore-test steps. S15 restore verification remains open pending `R8` schema installation and approval for the temporary recovery instance.
+
+## M15/M16 shared page publishing — December 2, 2026
+
+The live public content API returned empty overrides and the admin API returned 503. PR #70 added the
+runtime switch for shared page content after diagnosis. This follow-up reports shared storage failures to
+signed-in admins and exposes only fields rendered by the current public layouts.
+The public endpoint reads committed overrides, and migration 018 and existing stored content are preserved.
+
+Bryce owns [M15](https://trello.com/c/9TOqC1iV) and [M16](https://trello.com/c/LU4ja0Jt) with Lot reviewing.
+Local PostgreSQL tests cover all shared editable fields, draft privacy, stale revisions, admin and
+CSRF requirements, publication, discard, audit attribution and persistence across app restarts.
+Bryce's browser rehearsal saved and rendered 131 shared fields and verified signed-out draft privacy,
+page refresh and two server-process restarts with fictional data. The current field catalog also includes
+the About title card added on `main` after that rehearsal; its updated test covers draft privacy and publication.
+R8 and migration 018 are installed in the R12 database, and migration 022's schema conflict was reconciled
+in PR #75. Production activation, reviewed runtime flags, and signed-in staff acceptance remain open.
 
 ## Android field app preview — December 2, 2026
 
@@ -488,3 +512,6 @@ Built the four-page public website front-end foundation for Solomon Rise & Care 
 # M20 Android report sync
 
 Prepared the shared backend intake, migration, access guard and retry handling. Use migration 020 to avoid conflicts with CRM migrations 017–019. Submission requires email MFA, a field group and an editor or admin database role. Activation in Oregon, staff mapping, live email MFA claim verification and a real Android-to-PostgreSQL test are pending. The current class endpoint stays closed.
+# Staff invitation preparation — December 2, 2026
+
+Created the [Product Backlog card](https://trello.com/c/Dv7XszsC) for admin-approved staff and admin accounts. The new opt-in server route, Cognito invitation service, audit write and hosted admin form are on `feature/admin-approved-staff-invites`. Local tests and build pass. The live feature remains off pending Bryce/Jacob review, Lot's approval of the Beanstalk role's Cognito permissions, and a real email/MFA acceptance test. See [the activation guide](docs/STAFF_INVITATIONS.md).

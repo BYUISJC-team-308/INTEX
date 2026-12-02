@@ -30,6 +30,9 @@ jobs:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: check
     runs-on: ubuntu-latest
+    concurrency:
+      group: intex-r12-production
+      cancel-in-progress: false
     permissions:
       id-token: write
       contents: read
@@ -51,6 +54,14 @@ jobs:
           existing_version=$(aws elasticbeanstalk describe-application-versions --application-name intex-team-308 --version-labels "$GITHUB_SHA" --query 'ApplicationVersions[0].VersionLabel' --output text)
           if [ "$existing_version" != "$GITHUB_SHA" ]; then
             aws elasticbeanstalk create-application-version --application-name intex-team-308 --version-label "$GITHUB_SHA" --source-bundle S3Bucket=elasticbeanstalk-us-west-2-272175291884,S3Key="intex/${GITHUB_SHA}.zip"
+          fi
+          aws elasticbeanstalk wait environment-updated --environment-names intex-r12-production
+          current_main=$(git ls-remote origin refs/heads/main | cut -f1)
+          test -n "$current_main"
+          if [ "$current_main" != "$GITHUB_SHA" ]; then
+            echo "::notice::Skipped deployment of superseded commit $GITHUB_SHA; current main is $current_main"
+            echo "Skipped deployment of superseded commit $GITHUB_SHA; current main is $current_main" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           aws elasticbeanstalk update-environment --environment-name intex-r12-production --version-label "$GITHUB_SHA"
           aws elasticbeanstalk wait environment-updated --environment-names intex-r12-production
