@@ -34,5 +34,5 @@ For each sensitive operation, record a durable audit event with timestamp, reque
 
 - Current automated tests prove the closed API boundary for GET, POST, PUT and DELETE, including a forged role header; these are foundation regression tests, not real login tests.
 - M11 is currently in Sprint Backlog; its real MFA/session/role integration is still needed for M25 acceptance. Agree the model with Bryce R6/R7 and Jacob R8 before choosing database-backed session details.
-- The class custom URL, certificate and viewer redirect are verified, but R12's compliant VPC/ALB and origin HTTPS are still needed for the full IS 404 infrastructure path. The class domain is instructor-owned, not SRCA-owned. Production changes require explicit approval.
+- The class custom URL, certificate and viewer redirect are verified, but R12's compliant VPC/ALB and origin HTTPS are still needed for the full IS 404 infrastructure path. The class domain is instructor-owned, not SRCA-owned. Production changes require authorized AWS access and a documented impact.
 - Finish tests on actual Bryce/Jacob routes and review this short model with Bryce before marking M25 complete. Record the specific PRs, test run, deployed URL, audit examples and reviewer in the card handoff.

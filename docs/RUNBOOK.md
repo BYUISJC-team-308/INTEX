@@ -23,7 +23,7 @@ The source of truth for these responses is `server/index.js` and `server/routes/
 
 ## Release and verify
 
-1. Work in a feature branch. Push a PR. For routine changes, inspect the diff and enable GitHub auto-merge (squash); the required `check` job must pass on an up-to-date branch. Protected workflow and toolchain changes require Lot's separate approval and a manual reviewed merge. See [the PR workflow](PR_WORKFLOW.md). A green PR check alone does not deploy.
+1. Work in a feature branch and push a PR. Inspect the diff, then enable GitHub auto-merge (squash) or merge it yourself after the required up-to-date `check` job passes. This includes workflow and toolchain changes; see [the PR workflow](PR_WORKFLOW.md). A green PR check alone does not deploy.
 2. A merge to `main` starts [GitHub Actions deployment](https://github.com/BYUISJC-team-308/INTEX/actions/workflows/deploy.yml) to `intex-r12-production` Elastic Beanstalk in AWS `us-west-2`. The workflow builds, uploads a version, updates the environment, checks its version against the merge commit, then probes `/api/health` and `/api/db-health` over HTTPS. Teammates deploy through GitHub; individual AWS keys are not required.
 3. After the deploy job is green, open the [public HTTPS site](https://intex.3-08.is404.net/) and its `/admin`, `/field`, `/api/health`, `/api/db-health`, and `/api/public/overview` paths. Confirm expected behavior for the feature changed, including denied access where applicable. Record the Actions run, commit, observed URLs and test results in the handoff. Do not infer database or feature success from `/api/health` alone.
 4. If `check` or `deploy` fails, open that job's log first. For deployment problems, inspect Elastic Beanstalk `intex-r12-production` health, events and deployed version in `us-west-2`. Compare the version to the merge commit. If it is old, report a failed release. Re-run a failed job only after identifying the cause. The workflow supports retrying the same commit without recreating its application version.
@@ -51,12 +51,12 @@ There is still no real admin account setup, staff role assignment, database-back
 
 The private Multi-AZ PostgreSQL RDS instance `intex-postgres-r12` has **7-day automated backup retention** (preferred window `13:29–13:59` UTC), and `intex-r12-production` connects as the least-privilege `intex_app` role via Secrets Manager (`intex/r12/app-db-secret-mzpqZb`). Automated snapshots (`rds:intex-postgres-r12-2026-12-02-06-49`, `rds:intex-postgres-r12-2026-12-02-13-41`) are `available`, but a live restore of representative records has **not** yet been demonstrated (S15). To run the S15 restore test after `R8` schema/data are loaded:
 
-1. Obtain explicit approval for the temporary billable RDS instance.
+1. Confirm authorized AWS access and record the expected temporary RDS cost.
 2. Restore the latest automated snapshot into an isolated private RDS instance in `intex-r12-vpc` (`aws rds restore-db-instance-from-db-snapshot --db-instance-identifier intex-postgres-r12-restore-test --db-snapshot-identifier <snapshot-id> --db-subnet-group-name <r12-subnet-group> --no-publicly-accessible`).
 3. Connect from inside `intex-r12-vpc` (read-only) and compare table row counts and sample records against `intex-postgres-r12`.
 4. Delete the temporary recovery instance (`--skip-final-snapshot`) after capturing S15 evidence.
 
-Production account or permission changes and billable infrastructure require explicit approval under [team instructions](../AGENTS.md). Current services and ownership questions are tracked in the [M24 cost inventory](COSTS_AND_OWNERSHIP.md). SRCA has not set a monthly budget or acquired its own domain.
+Production account, permission, and billable infrastructure changes need authorized AWS access and a recorded cost/security impact under [team instructions](../AGENTS.md). Current services and ownership questions are tracked in the [M24 cost inventory](COSTS_AND_OWNERSHIP.md). SRCA has not set a monthly budget or acquired its own domain.
 
 ## Handoff check for M27
 

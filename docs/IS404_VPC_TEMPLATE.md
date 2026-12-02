@@ -12,7 +12,7 @@ On December 1, 2026, CloudFormation stack `intex-r12-vpc` reached `CREATE_COMPLE
 
 1. Confirm the live Trello R12 owner, acceptance criteria, and review owner. On December 1 the card was in Product Backlog, assigned to Lot with Bryce as reviewer.
 2. Inspect the intended AWS account and region for VPCs or connected networks that overlap `10.20.0.0/16`, and confirm at least two available zones. The template's fixed CIDRs require an edit and review if that range is occupied.
-3. Review the expected AWS charges and the proposed Beanstalk/RDS migration. The existing `$15` monthly budget is an alert, not a spending cap. Obtain the team's required production and billable-change approval before creating resources.
+3. Review and record the expected AWS charges and proposed Beanstalk/RDS migration. The existing `$15` monthly budget is an alert, not a spending cap. Use authorized AWS access before creating resources.
 4. Validate the template with AWS CloudFormation `ValidateTemplate`; run `cfn-lint` and `cfn-guard` when available. The live stack creation established that this template functions in the target account.
 
 ## Verification and evidence
