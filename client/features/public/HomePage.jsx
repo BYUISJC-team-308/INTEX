@@ -4,6 +4,70 @@ import { FEATURES } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
 import { PhotoPlaceholder, PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
 
+function HeroBackdropVideo({ caption }) {
+  const videoRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const play = () => video?.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    const pause = () => {
+      video?.pause();
+      setIsPlaying(false);
+    };
+    const updateMotion = (event) => {
+      if (event.matches) pause();
+      else play();
+    };
+
+    if (!motionPreference.matches) play();
+    motionPreference.addEventListener('change', updateMotion);
+    return () => {
+      motionPreference.removeEventListener('change', updateMotion);
+      video?.pause();
+    };
+  }, []);
+
+  const togglePlayback = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    else {
+      video.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  return (
+    <figure className="src-figure src-hero-video">
+      <video
+        ref={videoRef}
+        className="src-photo-slot src-photo-slot--wide src-hero-video__media"
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        aria-hidden="true"
+        tabIndex={-1}
+      >
+        <source src="/assets/video/solomon-islands-backdrop.mp4" type="video/mp4" />
+      </video>
+      <button
+        className="src-hero-video__toggle"
+        type="button"
+        onClick={togglePlayback}
+        aria-pressed={isPlaying}
+      >
+        {isPlaying ? 'Pause background video' : 'Play background video'}
+      </button>
+      <figcaption className="src-figcaption">
+        {caption} <a href="https://www.youtube.com/watch?v=nOLbfedirok" target="_blank" rel="noreferrer">Original video</a>
+      </figcaption>
+    </figure>
+  );
+}
+
 /**
  * Animated metric number that always renders the final baseline value immediately
  * (so no-JS and reduced-motion visitors never see zeros), and counts up once
@@ -85,14 +149,18 @@ export function HomePage({ onNavigate }) {
             </div>
           </div>
 
-          <PhotoPlaceholder photo={content("home.home-hero.8")}
-            token="[HERO_PHOTO]"
-            title={content("home.home-hero.11")}
-            description={content("home.home-hero.9")}
-            caption={content("home.home-hero.10")}
-            variant="wide"
-            aspect="16:10"
-          />
+          {content("home.home-hero.8") ? (
+            <PhotoPlaceholder photo={content("home.home-hero.8")}
+              token="[HERO_PHOTO]"
+              title={content("home.home-hero.11")}
+              description={content("home.home-hero.9")}
+              caption={content("home.home-hero.10")}
+              variant="wide"
+              aspect="16:10"
+            />
+          ) : (
+            <HeroBackdropVideo caption="Solomon Islands landscape video." />
+          )}
         </div>
 
         <WaveDivider fillBottom="#E6DFCC" />
