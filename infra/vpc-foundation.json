@@ -345,9 +345,9 @@
       "Type": "AWS::EC2::SecurityGroup",
       "Metadata": {
         "com.aws.cloudformation.Context": {
-          "why": "Ingress is intentionally empty until the reviewed HTTPS listener and source policy are configured.",
+          "why": "The public load balancer accepts HTTP only for redirects and HTTPS for application traffic.",
           "must": [
-            "No broad inbound access.",
+            "Only ports 80 and 443 may accept public traffic.",
             "Security group must remain in this VPC."
           ]
         }
@@ -357,6 +357,28 @@
         "VpcId": {
           "Ref": "Vpc"
         }
+      }
+    },
+    "LoadBalancerHttpIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Properties": {
+        "GroupId": { "Ref": "LoadBalancerSecurityGroup" },
+        "IpProtocol": "tcp",
+        "FromPort": 80,
+        "ToPort": 80,
+        "CidrIp": "0.0.0.0/0",
+        "Description": "Public HTTP entry for HTTPS redirect"
+      }
+    },
+    "LoadBalancerHttpsIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Properties": {
+        "GroupId": { "Ref": "LoadBalancerSecurityGroup" },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "CidrIp": "0.0.0.0/0",
+        "Description": "Public HTTPS entry"
       }
     },
     "ApplicationSecurityGroup": {

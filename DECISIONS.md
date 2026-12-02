@@ -1,5 +1,11 @@
 # Decisions
 
+## R12 class deployment network — December 1, 2026
+
+- Use a separate `10.20.0.0/16` VPC for INTEX. Public ALB and app subnets span `us-west-2a`/`2b`; the database uses isolated subnets in those zones. Keep the older `10.10.0.0/16` environment and database for rollback during migration.
+- Terminate visitor TLS on a two-zone ALB with the issued class-hostname certificate and redirect HTTP to HTTPS at port 80. Point the class CNAME directly to the new Beanstalk environment after database and app verification. This removes the interim CloudFront-to-origin HTTP hop. The instructor-owned class hostname remains a temporary course address, not SRCA's final domain.
+- Do not turn on staff login, inquiry intake, or private data routes as part of the network cutover. They retain their separate acceptance and authorization gates.
+
 ## S6 shared inquiry rate limit — December 1, 2026
 
 - Require a PostgreSQL-backed limiter whenever public inquiry intake is enabled. Use one global sliding-window bucket and one normalized-email bucket, with transactional decisions shared across app instances. Provisional defaults are 60 global and 5 per contact per minute; adjust only after traffic and abuse testing.

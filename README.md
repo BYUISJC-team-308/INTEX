@@ -28,6 +28,8 @@ For structural changes, run `npm run docs:sync` and commit [the generated projec
 
 See [the team deployment guide](docs/DEPLOY.md) for the GitHub-to-AWS steps, live URLs, and where to check a failed run.
 
+The [R12 VPC template](infra/vpc-foundation.json), [network verification guide](docs/IS404_VPC_TEMPLATE.md), and [migration record](docs/R12_DEPLOYMENT.md) track the parallel course-compliant environment and cutover checks.
+
 The [S14 build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) records provisional CRM, site-management and email options and the client decisions needed before committing to providers.
 
 The [M11 staff access contract](docs/STAFF_ACCESS_CONTRACT.md) describes the tested server-side role helper and the remaining login/MFA integration; staff and field APIs remain closed.
