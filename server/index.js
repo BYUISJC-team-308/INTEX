@@ -8,7 +8,12 @@ import { fieldRouter } from './routes/field.js';
 import { createFieldReviewRouter } from './routes/field-review.js';
 import { readApprovedFieldMap, readApprovedPillarResults, readApprovedVisitMetric } from './lib/public-field-reports.js';
 import { createCrmRouter, createInquiryRouter } from './routes/crm.js';
-import { createPublicUniversityRouter, createStaffUniversityRouter } from './routes/university.js';
+import { createPublicBusinessesRouter } from './routes/businesses.js';
+import {
+  createPublicUniversityProjectsRouter,
+  createPublicUniversityRouter,
+  createStaffUniversityRouter,
+} from './routes/university.js';
 import { createStaffIdentityAdapter } from './lib/staff-identity.js';
 import { createStaffSessionIdentityVerifier } from './lib/staff-session.js';
 import { createStaffLoginRouter } from './routes/staff-login.js';
@@ -19,7 +24,7 @@ import { createRuntimeAppOptions } from './lib/runtime-config.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm, university, staffAuth, staffRehearsal, healthPool, websiteContent, websiteStories } = {}) {
+export function createApp({ fieldReview, crm, businesses, university, staffAuth, staffRehearsal, healthPool, websiteContent, websiteStories } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -74,6 +79,7 @@ export function createApp({ fieldReview, crm, university, staffAuth, staffRehear
   if (crm && (verifyStaff || crm.verifyStaff)) {
     app.use('/api/admin/crm', createCrmRouter(crm.pool, verifyStaff || crm.verifyStaff));
   }
+  app.use('/api/public/businesses', createPublicBusinessesRouter(businesses));
   const verifyUniversity = university && (verifyStaff || university.verifyStaff);
   // Enable public university intake only with the reviewed staff adapter and deployment abuse controls.
   if (verifyUniversity && university.intakeEnabled) {
@@ -83,6 +89,14 @@ export function createApp({ fieldReview, crm, university, staffAuth, staffRehear
       res.set('Cache-Control', 'no-store').json({ available: false, problems: [] });
     });
   }
+  app.use('/api/public/university', createPublicUniversityProjectsRouter({
+    pool: university?.pool ?? null,
+    intakeEnabled: Boolean(verifyUniversity && university?.intakeEnabled),
+    rateLimiter: university?.rateLimiter ?? crm?.rateLimiter ?? null,
+    includeSamples: university?.includeSamples,
+    nodeEnv: university?.nodeEnv,
+    onApplicationSaved: university?.onApplicationSaved ?? null,
+  }));
   if (verifyUniversity) {
     app.use('/api/admin/university', createStaffUniversityRouter(university.pool, verifyUniversity));
   }
