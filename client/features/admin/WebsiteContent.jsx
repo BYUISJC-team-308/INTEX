@@ -23,7 +23,7 @@ const groupNames = {
 };
 const pageChoices = { ...publicRoutes, shared: { label: 'Header, footer & mission' } };
 
-function LivePagePreview({ url, section, label, working, openPreview, previewDisabled }) {
+function PageEditorPreview({ url, section, label, working, openPreview, previewDisabled }) {
   const frame = useRef(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -42,10 +42,10 @@ function LivePagePreview({ url, section, label, working, openPreview, previewDis
 
   return <div className="editor-live-preview">
     <div className="editor-preview-title">
-      <div><strong>Live page preview</strong><span>{label}</span></div>
+      <div><strong>Editing preview</strong><span>{label}</span></div>
       <button type="button" disabled={previewDisabled} onClick={openPreview}>View page preview</button>
     </div>
-    <iframe ref={frame} title={label + ' live page preview'} className="content-page-preview"
+    <iframe ref={frame} title={label + ' editing preview'} className="content-page-preview"
       src={url + '&live=1'} />
   </div>;
 }
@@ -269,7 +269,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       setSaved(saveContentPreview({ ...latest, pageDraft }));
       setWorking({});
       setPermissions({});
-      setNotice('Draft saved. An admin can review it before publishing.');
+      setNotice('Draft saved in this browser. Open Page drafts to review it.');
     } catch (error) {
       setNotice(shared ? error.message : 'The preview could not save. Try again or choose a smaller photo.');
     } finally {
@@ -363,6 +363,8 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         <button type="button" key={key} aria-pressed={page === key} disabled={editing || saving || checkingShared}
           onClick={() => selectPage(key)}>{label}</button>)}
     </nav>}
+    {!checkingShared && !shared && ['edit', 'preview', 'review'].includes(mode) &&
+      <p className="admin-feedback">Public page publishing is unavailable. Page edits stay in this browser’s preview.</p>}
     {pending && <p>Save or discard your changes before switching sections.</p>}
     {notice && <p role="status" className="admin-feedback">{notice}</p>}
     {mode === 'preview' && <div className="editor-full-preview">
@@ -379,7 +381,9 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         <div className="admin-actions">
           <a className="content-preview-link" href={previewUrl + '&draft=1'} target="_blank" rel="noreferrer">Open draft preview ↗</a>
           {canPublish && <>
-            <button type="button" className="admin-primary" disabled={saving} onClick={() => reviewDrafts(true)}>Publish all page drafts</button>
+            <button type="button" className="admin-primary" disabled={saving} onClick={() => reviewDrafts(true)}>
+              {shared ? 'Publish all page drafts' : 'Apply drafts to browser preview'}
+            </button>
             <button type="button" disabled={saving} onClick={() => {
               if (window.confirm('Discard all saved page drafts?')) reviewDrafts(false);
             }}>Discard all page drafts</button>
@@ -394,7 +398,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       canEdit={canPublish && !draftFields.length} busy={saving} onRestore={restore} />}
     {mode === 'history' && canPublish && draftFields.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
     {mode === 'edit' && <div className="content-editor-workspace">
-      <LivePagePreview key={previewUrl} url={previewUrl} section={section}
+      <PageEditorPreview key={previewUrl} url={previewUrl} section={section}
         label={groupNames[section] ?? section} working={working}
         previewDisabled={editing || saving || checkingShared} openPreview={() => setMode('preview')} />
       <form className="admin-panel admin-form content-fields" onSubmit={save}>
@@ -404,7 +408,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         </select>
       </label>
       <h3>Edit {groupNames[section] ?? section}</h3>
-      <fieldset className="editor-form-fields" disabled={!canEdit || saving}>
+      <fieldset className="editor-form-fields" disabled={!canEdit || saving || checkingShared}>
         {fields.map((field) => {
           const value = working[field.id] ?? draft[field.id]?.value ?? currentChanges[field.id] ?? field.value;
           const update = (next) => setWorking((changes) => ({ ...changes, [field.id]: next }));
@@ -424,7 +428,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         })}
       </fieldset>
       {canEdit && <div className="admin-actions">
-        <button type="submit" className="admin-primary" disabled={!pending || saving}>Save draft</button>
+        <button type="submit" className="admin-primary" disabled={!pending || saving || checkingShared}>Save draft</button>
         {pending && <button type="button" disabled={saving} onClick={discardChanges}>Discard changes</button>}
       </div>}
       </form>
