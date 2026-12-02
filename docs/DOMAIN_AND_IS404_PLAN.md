@@ -1,5 +1,7 @@
 # Domain and IS 404 infrastructure decision
 
+**Migration update, December 2:** The new `10.20.0.0/16` VPC, two-zone load-balanced Beanstalk environment, private Multi-AZ database, regional ACM certificate, ALB HTTPS listener and HTTP redirect are configured. GitHub deployments now target `intex-r12-production`; a fresh workflow release and the class DNS cutover are pending. Follow the [live R12 migration record](R12_DEPLOYMENT.md) for current release and rollback steps. The November 30 assessment below records the original decision and pre-migration state.
+
 Checked November 30, 2026 (America/Denver) against the [official INTEX brief](https://intex.schuetzler.net/projects/intex-f26), live [R12](https://trello.com/c/bJvBSJ41), [R14](https://trello.com/c/3k1wGcLw) and [C10](https://trello.com/c/qjRuPkiM) cards, and AWS account `272175291884`. The class hostname now serves the site through CloudFront with HTTPS and an HTTP redirect. The remaining Beanstalk/VPC requirements below are still open.
 
 ## What the course and client require

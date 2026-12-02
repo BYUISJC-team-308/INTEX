@@ -41,7 +41,23 @@ The local rehearsal does not configure Cognito, issue invitations or activate pr
 Production verification still includes identity-to-staff mapping, role changes and revocation,
 end-to-end HTTPS, secure cookies, invitation/recovery, and Lot's review.
 
-## Original role boundary
+## December 1 Cognito callback preparation
+
+The optional login router uses one-time PostgreSQL OAuth state, PKCE, a nonce, verified Cognito tokens, and an explicit TOTP enrollment check before calling the existing revocable session issuer. It remains unmounted. The AWS pool/client/domain settings and deployment handoff are in [COGNITO_STAFF_SETUP](COGNITO_STAFF_SETUP.md). No user or access grant was created.
+
+## December 1 revocable session slice
+
+The optional `createStaffSessionRouter({ pool, store, origin, csrfSecret })` provides `GET /session` to return the database-backed application role and a session-bound CSRF token, and `POST /logout` to revoke that token and clear the cookie. Both require the trusted session/role adapter; logout additionally requires the configured HTTPS origin and CSRF header. It is **not mounted** by the default app. The eventual Cognito callback must issue the cookie only after verified MFA and staff mapping, then mount this router through an explicit production configuration after full transport verification.
+
+Migration `013_staff_sessions.sql` stores only a SHA-256 hash of each 256-bit random bearer token, the verified `auth_subject`, MFA completion time, expiry, and revocation time. `createStaffSessionStore(pool)` issues a session only for an existing staff subject with an explicit application access role after a trusted provider has confirmed an active MFA-complete identity. It expires after eight hours; logout can revoke it immediately. The `__Host-intex_staff` cookie is `Secure`, `HttpOnly`, `SameSite=Strict`, and scoped to `/`. Duplicate or malformed cookie values are rejected.
+
+`createStaffSessionIdentityVerifier(store)` can feed the existing database role adapter for read requests. Write requests remain denied unless an exact HTTPS origin and strong CSRF secret are configured; then the request must supply the matching `Origin` and `X-CSRF-Token` HMAC for its opaque session cookie. A future authenticated same-origin session endpoint must deliver that token to the UI. There is no public issuance, login, callback, or logout route yet, and no production route uses this store. The issuer must never accept a client-asserted MFA flag or subject. Cognito token verification, MFA configuration, origin HTTPS, login/logout endpoints, and audited access grants remain required before enabling staff access.
+
+## December 1 role mapping slice
+
+The shared IS 402 setup script defines `staff_user.staff_role` as an operational job title (for example, Field Officer), not an application permission. Migration `012_staff_access_role.sql` adds a separate nullable `access_role` restricted to admin/editor/viewer. Existing staff receive no access automatically. `createStaffIdentityAdapter(pool, verifyIdentity)` accepts only a trusted server-side identity result with an active, MFA-complete session, looks up `auth_subject` and the current access role in PostgreSQL for every request, and attaches the verified principal used by route guards. Missing mapping/role is denied; verification or database failure keeps access closed. No public request field or header grants a role.
+
+This adapter is an integration seam, not a login implementation. The future identity provider must verify a real session and MFA before returning a subject; an unverified token decode is insufficient. The recommended provider is a Cognito user pool with required MFA and authorization code + PKCE, followed by a server-managed session. Cognito resources, token handling, login/callback/logout, revocation, CSRF, audit records, and secure origin HTTPS are still outstanding. No production route uses this adapter yet.
 
 Prepared November 30, 2026 for [M11](https://trello.com/c/TUpR0jPX). The released brief requires staff login, MFA, and admin/editor/viewer roles. This branch supplies an isolated Express authorization helper and negative tests. **It does not implement login, MFA, persistent sessions, or an authenticated staff endpoint.** `/api/admin/*` and `/api/field/*` remain closed with HTTP 503 until the real identity adapter is integrated.
 

@@ -49,6 +49,17 @@ the production startup does not load it.
   and enable public intake only after abuse controls and the staff identity handoff.
 - Deferred S3 pending the client rubric. Deferred C2 until approvals can supply funded-team records.
 
+## R12 class deployment network — December 1, 2026
+
+- Use a separate `10.20.0.0/16` VPC for INTEX. Public ALB and app subnets span `us-west-2a`/`2b`; the database uses isolated subnets in those zones. Keep the older `10.10.0.0/16` environment and database for rollback during migration.
+- Terminate visitor TLS on a two-zone ALB with the issued class-hostname certificate and redirect HTTP to HTTPS at port 80. Point the class CNAME directly to the new Beanstalk environment after database and app verification. This removes the interim CloudFront-to-origin HTTP hop. The instructor-owned class hostname remains a temporary course address, not SRCA's final domain.
+- Do not turn on staff login, inquiry intake, or private data routes as part of the network cutover. They retain their separate acceptance and authorization gates.
+
+## S6 shared inquiry rate limit — December 1, 2026
+
+- Require a PostgreSQL-backed limiter whenever public inquiry intake is enabled. Use one global sliding-window bucket and one normalized-email bucket, with transactional decisions shared across app instances. Provisional defaults are 60 global and 5 per contact per minute; adjust only after traffic and abuse testing.
+- Store only HMAC digests and timestamps. Use the same protected random key on every instance, purge expired attempts, return 429 with `Retry-After` for a burst, and fail closed with 503 when the store is unavailable. Do not trust client-supplied proxy/IP headers in the current origin configuration. Production intake stays disabled until migrations and the full integration are reviewed.
+
 ## M25 audit record preparation — December 1, 2026
 
 - Use a minimal server-side audit event shape with timestamp, request ID, verified actor ID, admin/field surface, action token, target type/ID and allowed/denied outcome. Omit arbitrary request data and keep anonymous denied attempts without an invented actor.
@@ -128,6 +139,20 @@ the production startup does not load it.
 - Lot's workflow/dependency references are dated planning snapshots. Refresh their assignment/status assumptions before implementation; do not treat proposed order or optional AI features as a scope commitment.
 
 ## Existing architecture decisions
+
+M11 login-start limit (December 1, 2026): Bound anonymous OAuth state creation with one shared PostgreSQL sliding-window limit (30 starts per minute by default), serialized by an advisory transaction lock. The route denies bursts and fails closed when its store is unavailable. No untrusted forwarded client IP is used for a per-IP grant decision. The limiter is required whenever the optional staff login router is mounted.
+
+M11 opt-in app wiring (December 1, 2026): Test the complete login, session, CSRF and role flow through `createApp({ staffAuth })`. When supplied, the common database-backed verifier overrides separate mock verifiers for CRM and field review. The production `createApp()` call remains without `staffAuth`, so no staff route opens as a side effect of merging this integration slice.
+
+M11 Cognito setup (December 1, 2026): Lot approved creating an Essentials user pool in `us-west-2` with invitation-only staff, required TOTP MFA, a public code/PKCE app client, managed login and no users. The server must verify both JWTs and explicit TOTP enrollment before issuing a revocable, database-mapped session. The OAuth callback and staff routes stay unmounted until the full HTTPS origin and end-to-end acceptance are verified. See `docs/COGNITO_STAFF_SETUP.md` for observed IDs and settings.
+
+M11 session endpoints (December 1, 2026): A future authenticated same-origin staff router returns the current database role and CSRF token and revokes the opaque session on logout. It remains unmounted until Cognito verification, MFA, secure origin HTTPS and deployment configuration are complete.
+
+M11 CSRF preparation (December 1, 2026): Cookie-authenticated staff writes require an exact HTTPS `Origin` and a session-bound HMAC token in `X-CSRF-Token`. Without both server configuration values, writes remain closed. A same-origin session endpoint must deliver the token after real login; no staff route is activated by this change.
+
+M11 session preparation (December 1, 2026): Use random opaque staff session tokens in a `Secure`, `HttpOnly`, `SameSite=Strict`, `__Host-` cookie. Store only token hashes with an eight-hour absolute expiry and explicit revocation in PostgreSQL. Issue only after trusted identity and MFA verification and only for a mapped staff subject with an application role. Deny cookie-authenticated writes until CSRF protection is complete. This is preparation for, not activation of, staff login.
+
+M11 role mapping preparation (December 1, 2026): The shared IS 402 SQL uses `staff_user.staff_role` for job titles, so a separate nullable `access_role` is required for admin/editor/viewer permissions. Unassigned staff have no application access. A trusted, MFA-complete identity subject must be mapped to that current database role on every request. Cognito user pool with required MFA and a server-managed session is the proposed provider design; no provider resource or production login is activated by this slice.
 
 - Team repository: `BYUISJC-team-308/INTEX`.
 - Team areas: Matthew owns public-facing work, Bryce owns admin, Jacob owns the mobile field app, and Lot owns shared backend and integration. Trello card ownership remains the specific task assignment.

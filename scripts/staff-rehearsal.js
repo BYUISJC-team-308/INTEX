@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import pg from 'pg';
 import { createApp } from '../server/index.js';
 import { authenticatorSecret, createStaffRehearsal } from '../server/lib/staff-rehearsal.js';
+import { createPostgresInquiryRateLimiter } from '../server/lib/inquiry-rate-limit.js';
 
 const database = new URL(process.env.INTEX_REHEARSAL_DATABASE_URL ?? 'postgresql://localhost/invalid');
 const port = Number(process.env.INTEX_REHEARSAL_PORT ?? 4189);
@@ -38,7 +39,8 @@ const app = createApp({
   staffRehearsal: router,
   healthPool: pool,
   fieldReview: { pool, verifyStaff },
-  crm: { pool, verifyStaff, intakeEnabled: true },
+  crm: { pool, verifyStaff, intakeEnabled: true,
+    rateLimiter: createPostgresInquiryRateLimiter(pool, { secret: randomBytes(32) }) },
   university: { pool, verifyStaff, intakeEnabled: true },
 });
 const server = createServer((req, res) => {

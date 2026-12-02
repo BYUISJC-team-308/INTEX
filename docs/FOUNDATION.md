@@ -43,7 +43,7 @@ approved, consent-eligible activities. The default entry point returns the empty
   server-verified Staff and Admin sign-in. It wires field review, CRM and university routes to an isolated
   PostgreSQL instance. Website Content remains browser-local. The default server keeps staff APIs closed.
 
-- `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data.
+- `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data. M11's nullable `staff_user.access_role` is separate from the existing job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` for integration tests. The production entry point calls `createApp()` with no staff authentication option, so login and staff APIs remain closed. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
 - Design the database in the IS 402 3NF workbook and ERD before committing migrations. Use PostgreSQL and parameterized SQL. Keep credentials in environment settings and AWS Secrets Manager, never in source control.
 - Field work must support local drafts, retryable photo uploads, idempotent sync, and explicit conflict handling. Do not treat an online indicator as offline support. Test 10 photo reports in airplane mode before claiming the field app works.
 - Keep in-country screens lightweight: under 1 MB first load and readable within 5 seconds on slow 3G. Compress and resize images on upload. Avoid video on those screens.
@@ -100,6 +100,11 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 
 - `GET /api/inquiries/status` drives Contact form availability. `POST /api/inquiries` accepts the form JSON
   and an `Idempotency-Key` header when intake is enabled. It acknowledges only committed submissions.
+- Enabling intake now also requires `crm.rateLimiter`. The PostgreSQL adapter in
+  `server/lib/inquiry-rate-limit.js` needs a shared random key (at least 32 bytes) from a protected setting
+  and migration 011. It applies global and normalized-email sliding windows before validation or persistence,
+  returning 429 with `Retry-After` on a burst and 503 if the store fails. The default entry point supplies
+  neither intake nor a limiter, so production remains closed until the database and deployment handoff.
 - The normalized email identifies a contact, with one inquiry per message. Reusing a key for the same submission
   returns the original acknowledgment. Reusing it with changed details returns 409. The public response
   contains no contact record or information about whether a contact already existed.

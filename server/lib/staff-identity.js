@@ -1,0 +1,41 @@
+import { setVerifiedStaff } from './staff-access.js';
+
+// verifyIdentity must be a trusted server-side session/MFA verifier. This
+// adapter never interprets client-supplied roles or unverified JWT claims.
+export function createStaffIdentityAdapter(pool, verifyIdentity) {
+  if (!pool || typeof pool.query !== 'function' || typeof verifyIdentity !== 'function') {
+    throw new TypeError('A database pool and trusted identity verifier are required');
+  }
+  return async (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    let identity;
+    try {
+      identity = await verifyIdentity(req);
+    } catch {
+      console.error('Staff identity verification failed');
+      return res.status(503).json({ error: 'staff_auth_unavailable' });
+    }
+    if (!identity || typeof identity.subject !== 'string' || !identity.subject.trim()
+      || identity.sessionActive !== true || identity.mfaComplete !== true) {
+      return res.status(401).json({ error: 'authentication_required' });
+    }
+    try {
+      const { rows } = await pool.query(
+        'SELECT access_role FROM staff_user WHERE auth_subject = $1', [identity.subject],
+      );
+      if (rows.length !== 1 || !['admin', 'editor', 'viewer'].includes(rows[0].access_role)) {
+        return res.status(403).json({ error: 'forbidden' });
+      }
+      setVerifiedStaff(res, {
+        staffId: identity.subject,
+        role: rows[0].access_role,
+        sessionActive: true,
+        mfaComplete: true,
+      });
+      return next();
+    } catch {
+      console.error('Staff role lookup failed');
+      return res.status(503).json({ error: 'staff_auth_unavailable' });
+    }
+  };
+}

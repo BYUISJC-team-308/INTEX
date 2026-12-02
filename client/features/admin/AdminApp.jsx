@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
 import { CrmContacts } from './CrmContacts.jsx';
+import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
 import { KeyResults } from './KeyResults.jsx';
@@ -73,7 +74,7 @@ function Overview({ isAdmin }) {
   </>;
 }
 
-export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls }) {
+export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, preview = false }) {
   const [{ section, contactId }, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState(null);
   const isAdmin = role === 'admin';
@@ -103,8 +104,8 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       initialDraft={handoff?.section === section ? handoff.data : null} onPost={(data) => prepare('website-content', data)} />}
     {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
       refreshAccount={refreshAccount} initialPost={handoff?.section === section ? handoff.data : null} />}
-    {section === 'crm' && <CrmContacts key={contactId ?? handoff?.id ?? 'directory'} contactId={contactId}
-      helperMode={handoff?.section === 'crm'} />}
+    {section === 'crm' && (preview ? <CrmPreview /> : <CrmContacts key={contactId ?? handoff?.id ?? 'directory'} contactId={contactId}
+      helperMode={handoff?.section === 'crm'} />)}
     {section === 'university' && <UniversityBoard />}
     <WorkspaceHelper isAdmin={isAdmin} onReport={(data) => prepare('field-reports', data)} onCrm={() => prepare('crm', null)}
       onPost={(data) => prepare('website-content', data)} />

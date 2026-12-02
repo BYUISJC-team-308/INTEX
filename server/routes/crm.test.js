@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import pg from 'pg';
 import { createApp } from '../index.js';
+import { createPostgresInquiryRateLimiter } from '../lib/inquiry-rate-limit.js';
 import { setVerifiedStaff } from '../lib/staff-access.js';
 
 const connectionString = process.env.INTEX_CRM_TEST_DATABASE_URL;
@@ -13,9 +15,11 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
 }, async (t) => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
   const pool = new pg.Pool({ connectionString });
+  await pool.query(readFileSync(new URL('../../db/migrations/011_inquiry_rate_attempts.sql', import.meta.url), 'utf8'));
   let testRole;
   const app = createApp({ crm: {
     pool, intakeEnabled: true,
+    rateLimiter: createPostgresInquiryRateLimiter(pool, { secret: randomBytes(32), maxGlobal: 1_000, maxContact: 1_000 }),
     verifyStaff(_req, res, next) {
       if (testRole) setVerifiedStaff(res, { staffId: 'test-staff', role: testRole, sessionActive: true, mfaComplete: true });
       next();

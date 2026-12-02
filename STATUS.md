@@ -83,6 +83,50 @@ Local PostgreSQL tests verified all five status values, four CRM filters, admin-
 the overdue flag, guardian consent, withdrawal, public pillar exclusions and anonymous metric denial. Browser
 checks verified the CRM workflow, consent capture, both pillar results, staff counts and OpenStreetMap HTTP 200.
 
+## CRM site preview — December 2, 2026
+
+The existing Admin Preview now includes a read-only CRM with six fictional contacts and seven
+inquiries. It shows the planned filters, contact history, consent details and overdue example.
+The preview renders bundled sample data. The staff APIs still require production authentication
+and are outside this preview. PR #44 contains the reviewed database rehearsal and real inquiry detail
+changes on Bryce’s sprint branch.
+
+## R12 parallel AWS environment — December 2, 2026
+
+With Lot's billable-setup authorization, created CloudFormation `intex-r12-vpc` (`10.20.0.0/16`) with public and private subnets across two zones. Created `intex-r12-production`, a load-balanced Beanstalk environment with two healthy app targets, an ACM-backed HTTPS listener and a port-80 redirect. Direct-to-ALB probes returned 200 with valid TLS for `/`, `/admin`, `/field`, `/api/health` and `/api/db-health`. Restored `intex-postgres-r12` from snapshot into private subnets; Multi-AZ, managed password secret, backups and PostgreSQL log export are active. The reviewed GitHub workflow now targets the new environment. Its first fresh release found missing app-specific S3 and EC2 security-group read permissions on the GitHub deploy role; the narrow permissions were added and the release is being retried. Public class DNS still points to CloudFront and the old environment. R12 remains open until the fresh deployment, DNS cutover, visitor-facing checks, and handoff evidence pass. See [the migration record](docs/R12_DEPLOYMENT.md).
+
+## M11 shared login-start limiter — December 1, 2026
+
+Added a PostgreSQL sliding-window limit for public OAuth starts, with concurrent two-instance verification in an isolated database. The login route now requires the limiter and returns 429 with retry guidance or 503 on store failure. The production entry point remains closed. M11 still needs origin HTTPS, production migrations/configuration, deliberate user enrollment/access grants and real end-to-end MFA/role acceptance.
+
+## M11 opt-in integration — December 1, 2026
+
+Wired the Cognito login router, session status/logout and common role verifier into an explicit `createApp({ staffAuth })` option. An Express integration test covers the full mock-provider round trip, anonymous denial, viewer write denial, role changes from the database and revocation. The production entry point does not supply this option. M11 remains open for origin HTTPS, login-start abuse limits, production migrations/configuration, real staff TOTP enrollment, access grants and end-to-end acceptance evidence.
+
+## M11 Cognito setup and callback preparation — December 1, 2026
+
+With Lot's approval, created and verified the invite-only Cognito user pool, public code/PKCE client, active managed-login domain, required TOTP MFA and default branding. There are zero users. Prepared an unmounted callback router with one-time PostgreSQL state, token and nonce verification, and an enrolled-TOTP check before session issuance. Local tests use fake Cognito responses and a disposable PostgreSQL fixture; a real staff login has not been demonstrated. The production staff routes remain closed. Next: secure the CloudFront-to-origin HTTPS path, apply migrations, configure the runtime, enroll a test staff user, and exercise login/MFA, role denial, CSRF, logout and revocation end to end.
+
+## M11 session status and logout preparation — December 1, 2026
+
+Prepared guarded session status and logout endpoints using the shared PostgreSQL role adapter and session-bound CSRF check. Tests cover anonymous denial, token delivery, CSRF denial, revocation, and cookie clearing. These endpoints remain unmounted in production. Cognito login/callback, verified MFA enrollment, HTTPS origin, access grants and full staff-route acceptance are still required.
+
+## M11 cookie write guard — December 1, 2026
+
+Added a session-bound HMAC CSRF token and exact HTTPS-origin validation for future cookie-authenticated writes. The verifier continues to deny writes without complete configuration. The token delivery endpoint, trusted Cognito login/MFA, logout, access grants, origin HTTPS, audit integration, and staff acceptance tests remain open. Production staff routes remain closed.
+
+## M11 revocable session preparation — December 1, 2026
+
+Added a PostgreSQL-backed opaque session store with eight-hour expiry, revocation, hashed bearer tokens, and a secure host-only cookie. The identity verifier supplies read-only sessions to the existing staff role adapter; cookie-authenticated writes remain closed pending CSRF protection. A real identity provider, required MFA configuration, login/callback/logout routes, access grants, origin HTTPS, and end-to-end staff acceptance tests remain open. No production staff route is enabled.
+
+## M11 staff role mapping — December 1, 2026
+
+Prepared a nullable access-role migration and a server-side adapter that maps a trusted, MFA-complete subject to the current database role on every request. The shared SQL's `staff_role` job titles remain separate. This is an integration contract for Bryce and Jacob, not completed M11: no Cognito user pool, login, session, revocation, CSRF, audit events, origin HTTPS or production route activation exists. Next: agree the identity provider and grant procedure, then implement login/session verification against the actual staff schema before opening a route.
+
+## S6 shared inquiry limiter — December 1, 2026
+
+Added an opt-in PostgreSQL sliding-window limiter to the public inquiry route. It requires a shared random HMAC key, stores only bucket digests and timestamps, returns 429 with `Retry-After` on a burst, and fails closed with 503 on store errors. A disposable PostgreSQL 18 test verified concurrent decisions shared by two limiter instances; route tests verified the 429/503 responses. On December 1, the combined inquiry/contact and limiter tests passed against the team’s shared IS 402 setup SQL plus reviewed migrations in an isolated local database. PR #36’s main-branch CI and deploy jobs passed. The default production entry point still leaves inquiry intake disabled. S6 remains open until realistic thresholds and production activation are reviewed and the live route is verified.
+
 ## Website Content and public map polish — December 1, 2026
 
 The editor shows the highlighted public section and updates it as staff type. The page and tool controls
