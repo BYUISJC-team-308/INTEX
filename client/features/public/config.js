@@ -7,13 +7,7 @@
 // The public endpoint must return only approved, consent-appropriate results.
 export const METRICS_ENDPOINT = '/api/public/overview';
 
-// DB-HOOK: Real inquiry submissions will POST snake_case JSON to the Express/PostgreSQL
-// inquiries route (see docs/INQUIRY_PROTECTION_CONTRACT.md when merged).
 export const API_ENDPOINT = '/api/inquiries';
-
-// Mock mode lets the team demonstrate full form UX (loading, success, failure, retry)
-// before the PostgreSQL inquiries endpoint is live. Flip to false once backend is wired.
-export const USE_MOCK_API = true;
 
 export const FEATURES = {
   enableMetricCountUp: true,

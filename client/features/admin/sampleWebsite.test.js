@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canEditWebsite, contentIssue, updateSampleEntries, withdrawSampleConsent } from './sampleWebsite.js';
+import { canEditWebsite, canPublishWebsite, contentIssue, updateSampleEntries, withdrawSampleConsent } from './sampleWebsite.js';
 
 const permission = { person: 'Sample person', giver: 'Sample guardian', date: '2025-01-01', isMinor: true };
 const image = { id: 'sample-photo', alt: 'Sample photo', consent: [permission] };
 const content = { title: 'Sample story', body: 'Sample copy', images: [image], consent: [permission] };
 const entry = { id: 'sample-entry', kind: 'story', published: content, draft: { status: 'In review', value: content } };
 
-test('only the admin and owner preview roles can edit and publish website content', () => {
-  for (const role of ['admin', 'owner']) assert.equal(canEditWebsite(role), true);
-  for (const role of ['editor', 'viewer', 'unknown', undefined]) assert.equal(canEditWebsite(role), false);
+test('staff editors save drafts and only admins publish', () => {
+  for (const role of ['admin', 'editor']) assert.equal(canEditWebsite(role), true);
+  for (const role of ['owner', 'viewer', 'unknown', undefined]) assert.equal(canEditWebsite(role), false);
+  assert.equal(canPublishWebsite('admin'), true);
+  for (const role of ['editor', 'owner', 'viewer', undefined]) assert.equal(canPublishWebsite(role), false);
 });
 
 test('guardian consent is required for child stories and their photos; invalid dates and preview links are blocked', () => {

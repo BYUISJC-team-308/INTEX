@@ -7,6 +7,7 @@ export function publicMarkersFromResponse(payload) {
     && entry.visibility === 'public'
     && entry.locationPrecision === 'community'
     && entry.withdrawnAt == null
+    && entry.deletedAt == null
     && typeof entry.id === 'string'
     && typeof entry.title === 'string'
     && Number.isFinite(entry.latitude)
@@ -18,6 +19,11 @@ export function publicMarkersFromResponse(payload) {
     title: entry.title,
     pillar: typeof entry.pillar === 'string' ? entry.pillar : '',
     summary: typeof entry.summary === 'string' ? entry.summary : '',
+    activities: Array.isArray(entry.activities) ? entry.activities.filter((item) =>
+      typeof item?.summary === 'string' && item.summary.length > 0
+      && typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date)
+      && Number.isFinite(Date.parse(item.date + 'T00:00:00Z'))
+    ).map(({ summary, date }) => ({ summary, date })) : [],
     latitude: entry.latitude,
     longitude: entry.longitude,
     photoUrl: entry.photoConsentGranted === true

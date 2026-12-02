@@ -7,5 +7,23 @@
 .impact-map-list button { width: 100%; padding: .65rem; border: 1px solid #bdd3c4; border-radius: .5rem; background: #f2f8f3; color: #17302c; text-align: left; font: inherit; cursor: pointer; }
 .impact-map-list button[aria-pressed="true"] { border-color: #235f4f; background: #e0f0e5; }
 .impact-map-selected img { width: 100%; height: auto; border-radius: .5rem; }
+.leaflet-tooltip.impact-map-tooltip {
+  box-sizing: border-box;
+  width: min(17rem, calc(100vw - 5rem));
+  padding: .65rem .8rem;
+  border-radius: .6rem;
+  color: #17302c;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.impact-map-tooltip div { margin-top: .3rem; }
+.impact-map-activities { list-style: none; margin: 0; padding: 0; }
+.impact-map-activities li + li { border-top: 1px solid #dce5dd; margin-top: .75rem; padding-top: .75rem; }
+.impact-map-activities p { margin-bottom: .15rem; overflow-wrap: anywhere; }
+.impact-map-activities time { color: #52655e; font-size: .85rem; }
+.impact-map-details > h3 { margin: 0 0 .35rem; }
+.impact-map-list button { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.impact-map-list small { flex: none; color: #395b4f; }
 .impact-map-note { font-size: .85rem; color: #52655e; }
 @media (max-width: 760px) { .impact-map-layout { grid-template-columns: 1fr; } .impact-map-canvas { min-height: 21rem; } }

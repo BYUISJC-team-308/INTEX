@@ -1,5 +1,78 @@
 # Status
 
+## Website Content and public map polish — December 1, 2026
+
+The editor shows the highlighted public section and updates it as staff type. The page and tool controls
+use the site's colors. The public map uses wider hover summaries and a labeled keyboard-accessible town list.
+Browser checks covered the reported 718px width, desktop layout, live edits and saved drafts.
+
+## M22/M6 approved reports on the impact map — December 1, 2026
+
+The review branch projects approved, consent-eligible reports to one pin per recognized town. Pins use city
+centers. Admins can add a public summary during approval, and visitors can hover for a quick view or select
+the pin for the full dated activity list. Private report text and exact coordinates stay out of the feed.
+Bryce owns M22. Lot reviews the approval and consent rules, and Matthew reviews the public UI.
+
+PostgreSQL and browser tests verified grouped pins, hover summaries, keyboard town selection, and exclusion
+after edits, consent withdrawal or deletion. Pending, rejected and unconsented sample reports stayed off the map.
+
+Apply migration 005 with the preceding field migrations for the local preview. The deployed entry point
+keeps the empty map response until the team enables the reviewed database and authenticates staff.
+
+## M22 field report management — December 1, 2026
+
+The admin workspace supports adding a dated report with activity, project, city-center coordinates, multiple
+categories, measurements and notes. It reads the original recorder, field GPS, photo IDs and consent data.
+Admins can approve, reject, correct or remove records. Corrections require fresh approval and deletions retain
+the record and review history without counting it in results. Bryce owns M22 and Lot reviews it.
+
+PostgreSQL tests verified access, saved coordinates, category links, stale revisions, consent, and exclusion after
+editing or deletion. A browser rehearsal added a report with two categories and a measurement, approved it,
+edited it back to Pending, and removed it.
+
+The pushed repository contains only the mobile shell. The available M19 requirements and IS 402 SQL guide
+the handoff to Jacob. M11 sign-in, M20/M21 sync and uploads, and the approved public map projection remain open.
+
+## M13 inquiry-to-CRM review branch — December 1, 2026
+
+Bryce's M13 branch saves submitted inquiries and looks up the linked contact by normalized email. Disposable
+PostgreSQL 18 testing verified concurrent retries, two inquiries linked to one contact, consent validation,
+rejection of changed retry payloads, and a private CRM lookup using the existing staff guard. A browser rehearsal
+submitted a sample business inquiry from Contact and found the linked email and message in CRM. Lot reviews M13.
+Pending production handoffs are M11 verified staff sessions, S6 shared abuse controls, and reviewed migration
+rollout. M13 sends no email and leaves S4/S5 relationship editing and export open.
+
+## M22/M14/R11 field review slice — December 1, 2026
+
+Bryce's review branch connects the staff Field Reports queue to PostgreSQL when a real session adapter is supplied.
+The queue shows a pending count. Admin decisions update the entry and record the reviewer in one SQL statement.
+The public overview counts reviewed, consent-safe field visits and removes a visit after a consent withdrawal.
+The map and pillar pages still need an agreed safe public projection. Lot reviews and owns the M11 session adapter.
+
+The PostgreSQL 18 rehearsal verified anonymous denial, editor write denial, approval, rejection, repeat-decision
+handling, two photo consents for the same person, duplicate rejection, and withdrawal. Browser checks verified
+staff draft, admin publish, rollback, and the existing external OpenStreetMap tile requests. A browser rehearsal
+also approved and rejected seeded reports and displayed the resulting visit count using the original schema
+plus both migrations and an isolated test principal.
+The default entry point keeps private routes closed and the public read empty. Next, Lot and Jacob should agree
+the identity and report contracts and review the migrations before deployment.
+
+## M15/M16/S8 review branch — December 1, 2026
+
+Staff editors can save website page and homepage post drafts in the admin preview. Admins can open a draft preview,
+publish saved drafts, and restore earlier published versions. Publishing validates consent for replacement photos and
+stories. Staff and admins can withdraw consent, which removes retained preview copies. Bryce owns the cards and Lot
+is the reviewer. Try both roles under `/admin` → Website Content, using fictional content only.
+
+The shared staff API remains closed pending Lot's verified session and MFA integration. Shared PostgreSQL drafts,
+audited publication, public reads, and deployed acceptance are open. The separate IS 402 workbook, ERD, and setup SQL
+matched on 20 tables. A temporary PostgreSQL 18 database passed the CRM relationship, deduplication, status, and
+overdue-response checks. The setup script is a classroom reset and is unsuitable as a production migration.
+
+The M22 review slice adds a migration for per-photo consent and the associated R6/R7 artifact revisions are
+available for review. The shared model still needs a source for published content versions and a verified identity
+link for staff before M14 can back the editor.
+
 ## M27 runbook refresh — December 1, 2026
 
 Updated the operator guide to distinguish the merged browser-only admin editor and version history from real authenticated staff workflows, and linked the merged M24 inventory instead of calling it an open PR. In a fresh worktree, `npm ci`, the documentation check, 32 tests and a production build passed; the `npm run dev` walkthrough has not yet been performed by an unfamiliar teammate. GitHub deployment run [46752276647](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46752276647) succeeded for M25 PR #33, and the HTTPS `/api/health` endpoint returned 200. M27 remains open for Bryce's admin review and that teammate walkthrough.

@@ -5,6 +5,25 @@ import './impact-map.css';
 import { publicMarkersFromResponse } from './mapData.js';
 
 const SOLOMON_BOUNDS = [[-12.5, 155], [-5, 171]];
+const displayDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+
+function pinTooltip(marker) {
+  const tooltip = document.createElement('div');
+  const title = document.createElement('strong');
+  title.textContent = marker.title;
+  tooltip.append(title);
+  for (const { summary } of marker.activities.slice(0, 3)) {
+    const activity = document.createElement('div');
+    activity.textContent = summary;
+    tooltip.append(activity);
+  }
+  if (marker.activities.length > 3) {
+    const more = document.createElement('div');
+    more.textContent = 'Select the pin to see all activities.';
+    tooltip.append(more);
+  }
+  return tooltip;
+}
 
 export function ImpactMap() {
   const content = usePublicContent();
@@ -67,7 +86,9 @@ export function ImpactMap() {
     for (const marker of markers) {
       L.circleMarker([marker.latitude, marker.longitude], {
         radius: 9, color: '#17302c', weight: 2, fillColor: '#e6a546', fillOpacity: 1,
-      }).addTo(layer).on('click', () => setSelectedId(marker.id));
+      }).addTo(layer)
+        .bindTooltip(pinTooltip(marker), { direction: 'auto', className: 'impact-map-tooltip' })
+        .on('click', () => setSelectedId(marker.id));
     }
   }, [markers, mapReady]);
 
@@ -82,22 +103,31 @@ export function ImpactMap() {
           : payload === null ? <p>Loading map information…</p>
             : markers.length === 0 ? <p>{content("home.map.empty")}</p>
               : <>
-                <p>{markers.length} approved public {markers.length === 1 ? 'location' : 'locations'}</p>
+                <h3>Explore by town</h3>
+                <p>Select a town to zoom to its pin and see what the charity did there.</p>
                 <ul className="impact-map-list">{markers.map((marker) =>
                   <li key={marker.id}><button type="button" aria-pressed={selectedId === marker.id}
                     onClick={() => {
                       setSelectedId(marker.id);
                       mapInstance.current?.setView([marker.latitude, marker.longitude], 9);
-                    }}>{marker.title}</button></li>)}</ul>
+                    }}><span>{marker.title}</span>
+                    {marker.activities.length > 0 && <small>{marker.activities.length} {marker.activities.length === 1 ? 'activity' : 'activities'}</small>}
+                  </button></li>)}</ul>
                 {selected && <article className="impact-map-selected">
                   <h3>{selected.title}</h3>
                   {selected.pillar && <p>{selected.pillar}</p>}
                   {selected.summary && <p>{selected.summary}</p>}
+                  {selected.activities.length > 0 && <ul className="impact-map-activities">
+                    {selected.activities.map(({ summary, date }, index) => <li key={index}>
+                      <p>{summary}</p>
+                      <time dateTime={date}>{displayDate.format(new Date(date + 'T00:00:00Z'))}</time>
+                    </li>)}
+                  </ul>}
                   {selected.photoUrl && <img src={selected.photoUrl} alt={`Approved public view of ${selected.title}`} loading="lazy" />}
                 </article>}
               </>}
       </div>
     </div>
-    <p className="impact-map-note">Map tiles © OpenStreetMap contributors. Use the list to explore locations without the map.</p>
+    <p className="impact-map-note">Map tiles © OpenStreetMap contributors. Hover over a pin for a quick summary. Select a pin or town for details.</p>
   </section>;
 }

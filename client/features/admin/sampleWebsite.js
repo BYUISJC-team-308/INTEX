@@ -1,7 +1,11 @@
 import { publicRoutes } from '../public/publicRoutes.js';
 
 export function canEditWebsite(role) {
-  return role === 'owner' || role === 'admin';
+  return role === 'editor' || canPublishWebsite(role);
+}
+
+export function canPublishWebsite(role) {
+  return role === 'admin';
 }
 
 export function updateSampleEntries(entries, previous, next) {

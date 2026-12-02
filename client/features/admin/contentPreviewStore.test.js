@@ -1,12 +1,36 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { publicContent } from '../public/publicContent.js';
 import {
   contentVersions, emptyPreview, nextContentVersion, restoredContentVersion,
-  saveContentPreview, versionLimit,
+  publishPageDraft, saveContentPreview, versionLimit,
 } from './contentPreviewStore.js';
 
 const edit = { label: 'Saved page changes', scope: 'Home · Hero', detail: 'Page headline', role: 'admin' };
 const baseline = { changes: { headline: 'Existing draft' }, posts: [] };
+
+test('page drafts stay separate until an admin publishes, with the previous page in history', () => {
+  const field = publicContent.home['home-hero'].find(({ kind }) => kind === 'text');
+  const draft = { ...emptyPreview, pageDraft: { [field.id]: { value: 'Reviewed headline' } } };
+  assert.deepEqual(contentVersions(draft)[0].snapshot.changes, {});
+  assert.equal(publishPageDraft(draft, 'editor'), null);
+  assert.equal(publishPageDraft(draft, 'owner'), null);
+  const published = publishPageDraft(draft, 'admin');
+  assert.deepEqual(published.pageDraft, {});
+  assert.equal(published.changes[field.id], 'Reviewed headline');
+  assert.deepEqual(published.history[0].snapshot.changes, {});
+});
+
+test('publishing rejects incomplete guardian consent and withdrawal removes the draft photo', () => {
+  const field = Object.values(publicContent).flatMap((groups) => Object.values(groups).flat())
+    .find(({ kind }) => kind === 'photo');
+  const draft = { ...emptyPreview, pageDraft: { [field.id]: {
+    value: 'sample-image', permission: { person: 'Child', giver: 'Guardian', date: '2025-01-01', isMinor: true },
+  } } };
+  assert.equal(publishPageDraft(draft, 'admin'), null);
+  const withdrawn = nextContentVersion(draft, draft, edit, { withdrawal: { photoSources: ['sample-image'] } });
+  assert.deepEqual(withdrawn.pageDraft, {});
+});
 
 test('a pre-existing preview becomes the baseline, and a restore can itself be undone', () => {
   const edited = nextContentVersion(baseline, { ...baseline, changes: { headline: 'New headline' } }, edit);

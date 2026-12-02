@@ -1,6 +1,10 @@
 const STAFF_ROLES = new Set(['admin', 'editor', 'viewer']);
 const verifiedStaff = new WeakMap();
 
+export function getVerifiedStaff(res) {
+  return verifiedStaff.get(res);
+}
+
 // An authentication adapter may set this only after it verifies a server-side
 // session and MFA. Request headers, body fields, and decoded client claims do
 // not become a principal merely because they contain a role.

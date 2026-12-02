@@ -1,15 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import { PublicPage } from '../public/PublicApp.jsx';
 import { PublicContentProvider } from '../public/PublicContent.jsx';
+import { publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
-import { contentVersions, loadContentPreview, previewKey } from './contentPreviewStore.js';
+import { contentVersions, isPreviewLink, loadContentPreview, previewKey } from './contentPreviewStore.js';
+import './website-content.css';
+
+const previewSections = {
+  'home-hero': '[aria-labelledby="home-hero-heading"]', 'home-intro': '[aria-labelledby="home-intro-heading"]',
+  'home-metrics': '[aria-labelledby="home-metrics-heading"]', 'home-pillars': '[aria-labelledby="home-pillars-heading"]',
+  'job-first': '[aria-labelledby="job-first-heading"]', 'who-we-serve': '[aria-labelledby="who-we-serve-heading"]',
+  'closing-callout': '.src-cta-band', 'impact-map': '#impact-map', about: '[aria-labelledby="about-heading"]',
+  'mission-goals': '[aria-labelledby="mission-goals-heading"]', context: '[aria-labelledby="context-heading"]',
+  founders: '[aria-labelledby="founders-heading"]', transparency: '[aria-labelledby="transparency-heading"]',
+  'about-focus': '[aria-labelledby="about-focus-heading"]', work: '[aria-labelledby="work-heading"]',
+  education: '#education', water: '#water-shelter', jobs: '#jobs', contact: '[aria-labelledby="contact-heading"]',
+  intro: '.src-header', header: '.src-header', footer: '.src-footer', identity: '.src-footer',
+};
 
 export default function ContentPreview() {
   const params = new URLSearchParams(window.location.search);
   const chosen = params.get('page');
   const versionId = params.get('version');
+  const live = params.get('live') === '1' && window.parent !== window;
+  const showPageDrafts = !versionId && (live || params.get('draft') === '1');
+  const postDraftId = !versionId && params.get('post');
   const [page, setPage] = useState(Object.hasOwn(publicRoutes, chosen) ? chosen : 'home');
   const [preview, setPreview] = useState(loadContentPreview);
+  const [liveEdit, setLiveEdit] = useState(null);
   useEffect(() => {
     document.documentElement.classList.add('src-public-active');
     function sync(event) {
@@ -21,9 +39,36 @@ export default function ContentPreview() {
       document.documentElement.classList.remove('src-public-active');
     };
   }, []);
+  useEffect(() => {
+    if (!live) return;
+    function receive(event) {
+      if (event.origin !== window.location.origin || event.source !== window.parent
+        || event.data?.type !== 'content-editor-preview') return;
+      setLiveEdit({
+        section: Object.hasOwn(previewSections, event.data.section) ? event.data.section : null,
+        working: event.data.working ?? {},
+      });
+    }
+    window.addEventListener('message', receive);
+    window.parent.postMessage({ type: 'content-editor-ready' }, window.location.origin);
+    return () => window.removeEventListener('message', receive);
+  }, [live]);
+
+  const activeSection = liveEdit?.section;
+  useEffect(() => {
+    if (!activeSection) return;
+    const target = document.querySelector(previewSections[activeSection]);
+    if (!target) return;
+    target.classList.add('editor-preview-outline');
+    const header = document.querySelector('.src-header');
+    const offset = target === header ? 0 : (header?.getBoundingClientRect().height ?? 0) + 8;
+    window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - offset, behavior: 'instant' });
+    return () => target.classList.remove('editor-preview-outline');
+  }, [activeSection, page]);
 
   function navigate(event, href) {
     event?.preventDefault();
+    if (live) return;
     const url = new URL(href, window.location.origin);
     if (url.origin !== window.location.origin) return;
     const target = href.startsWith('#') ? page
@@ -40,12 +85,24 @@ export default function ContentPreview() {
   const content = versionId ? contentVersions(preview).find(({ id }) => id === versionId)?.snapshot : preview;
   if (!content) return <p role="status">This saved version is no longer available.</p>;
 
-  const published = content.posts.filter((entry) => entry.published);
-  const updates = published.length > 0 && <section className="src-band src-band--sand" aria-labelledby="preview-updates">
+  const changes = { ...content.changes };
+  if (showPageDrafts) {
+    for (const field of Object.values(publicContent).flatMap((groups) => Object.values(groups).flat())) {
+      const entry = preview.pageDraft?.[field.id];
+      if (entry && (field.kind !== 'link' || isPreviewLink(entry.value))) changes[field.id] = entry.value;
+      const value = liveEdit?.working[field.id];
+      if (live && typeof value === 'string' && (field.kind !== 'link' || isPreviewLink(value))) changes[field.id] = value;
+    }
+  }
+  const posts = content.posts.map((entry) => ({
+    id: entry.id,
+    post: entry.id === postDraftId ? entry.draft?.value : entry.published,
+  })).filter(({ post }) => post);
+  const updates = posts.length > 0 && <section className="src-band src-band--sand" aria-labelledby="preview-updates">
     <div className="src-container">
       <h2 id="preview-updates">Recent updates</h2>
       <div className="src-pillars-grid">
-        {published.map(({ id, published: post }) => <article className="src-card" key={id}>
+        {posts.map(({ id, post }) => <article className="src-card" key={id}>
           <h3>{post.title}</h3>
           <p>{post.body}</p>
           {post.images.map(({ id: imageId, src, alt }) =>
@@ -57,8 +114,9 @@ export default function ContentPreview() {
     </div>
   </section>;
 
-  return <div className="content-render-preview">
-    <PublicContentProvider changes={content.changes}>
+  return <div className={live ? 'content-render-preview content-render-preview--live' : 'content-render-preview'}>
+    {!live && (showPageDrafts || postDraftId) && <p role="status">Draft preview · Sample changes awaiting publication</p>}
+    <PublicContentProvider changes={changes}>
       <PublicPage currentPath={publicRoutes[page].path} locationKey={page} navigate={navigate} homepageUpdates={updates} />
     </PublicContentProvider>
   </div>;

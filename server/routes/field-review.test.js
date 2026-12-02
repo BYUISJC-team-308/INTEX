@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import pg from 'pg';
+import { createApp } from '../index.js';
+import { setVerifiedStaff } from '../lib/staff-access.js';
+
+const connectionString = process.env.INTEX_REVIEW_TEST_DATABASE_URL;
+
+test('field reports persist through creation, review, edits and deletion with role checks', {
+  skip: !connectionString && 'Use a disposable local PostgreSQL database with the IS 402 setup and field migrations.',
+}, async (t) => {
+  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
+  const pool = new pg.Pool({ connectionString });
+  await pool.query("UPDATE staff_user SET auth_subject = 'fixture-user' WHERE staff_user_id = 1");
+  let role;
+  const server = createApp({ fieldReview: {
+    pool,
+    verifyStaff(_req, res, next) {
+      if (role) setVerifiedStaff(res, { staffId: 'fixture-user', role, sessionActive: true, mfaComplete: true });
+      next();
+    },
+  } }).listen(0, '127.0.0.1');
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await pool.end();
+  });
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const send = (method, route, body) => fetch(base + '/api/admin/reports' + route, {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const queue = async () => (await send('GET', '')).json();
+  const overview = async () => (await fetch(base + '/api/public/overview')).json();
+  const map = async () => (await fetch(base + '/api/public/map')).json();
+  const feature = {
+    projectId: 1, type: 'visit', date: '2026-11-30', activity: 'Installed sample tank',
+    cityKey: 'honiara', categoryIds: [1, 2], metrics: [{ id: 2, value: 2.5 }],
+    note: 'Private fixture note', clientEntryId: randomUUID(),
+  };
+  assert.equal((await send('GET', '')).status, 401);
+  assert.equal((await send('POST', '', feature)).status, 401);
+  role = 'viewer';
+  assert.equal((await send('POST', '', feature)).status, 403);
+  role = 'editor';
+  assert.equal((await send('POST', '', { ...feature, cityKey: 'unlisted' })).status, 400);
+  const created = await send('POST', '', { ...feature, latitude: 0, longitude: 0 });
+  assert.equal(created.status, 201);
+  const { id, revision } = await created.json();
+  assert.equal((await send('POST', '', feature)).status, 409);
+  const read = await send('GET', '');
+  assert.equal(read.headers.get('cache-control'), 'no-store');
+  const report = (await read.json()).reports.find((row) => row.id === id);
+  assert.deepEqual([report.status, report.recorder, Number(report.latitude), Number(report.longitude)],
+    ['pending', 'John Keni', -9.433, 159.95]);
+  assert.deepEqual(report.categoryIds, [1, 2]);
+  assert.deepEqual(report.metrics, feature.metrics);
+  assert.equal(report.activity, feature.activity);
+  assert.equal(report.date, feature.date);
+  assert.deepEqual((await map()).entries, []);
+  const review = (value, decision = 'approved', publicMapSummary) =>
+    send('POST', '/' + id + '/review', { decision, revision: value, publicMapSummary });
+  assert.equal((await review(revision)).status, 403);
+  assert.equal((await send('PATCH', '/' + id, { ...feature, revision })).status, 403);
+  assert.equal((await send('DELETE', '/' + id, { revision })).status, 403);
+
+  role = 'admin';
+  assert.equal((await review(revision, 'approved', 'Installed a public rainwater tank.')).status, 200);
+  assert.equal((await review(revision, 'rejected')).status, 409);
+  const approved = await overview();
+  assert.equal(approved.metrics[0].value, 1);
+  assert.doesNotMatch(JSON.stringify(approved), /Private fixture note|fixture-user/);
+  // City coordinates come from the catalog even if stored GPS differs.
+  await pool.query('UPDATE field_entry SET latitude = -9.44, longitude = 159.97 WHERE field_entry_id = $1', [id]);
+  const firstMap = await map();
+  assert.deepEqual(firstMap.entries, [{
+    id: 'honiara', title: 'Honiara', latitude: -9.433, longitude: 159.95, status: 'approved',
+    visibility: 'public', consentGranted: true, locationPrecision: 'community',
+    activities: [{ summary: 'Installed a public rainwater tank.', date: feature.date }],
+  }]);
+  const corrected = await send('PATCH', '/' + id, { ...feature, cityKey: 'auki', revision, activity: 'Repaired sample tank' });
+  assert.equal(corrected.status, 200);
+  const next = (await corrected.json()).revision;
+  assert.equal((await queue()).reports.find((row) => row.id === id).status, 'pending');
+  assert.deepEqual((await overview()).metrics, []);
+  assert.deepEqual((await map()).entries, []);
+  assert.equal((await review(revision)).status, 409);
+  assert.equal((await review(next)).status, 200);
+  assert.equal((await overview()).metrics[0].value, 1);
+  const auki = (await map()).entries[0];
+  assert.equal(auki.id, 'auki');
+  assert.deepEqual(auki.activities, [{ summary: 'Project visit', date: feature.date }]);
+
+  const photos = await pool.query(`
+    INSERT INTO entry_photo (field_entry_id, photo_url) VALUES ($1, 'fixture-1.jpg'), ($1, 'fixture-2.jpg')
+    RETURNING photo_id
+  `, [id]);
+  assert.deepEqual((await overview()).metrics, []);
+  assert.deepEqual((await map()).entries, []);
+  for (const { photo_id } of photos.rows) {
+    await pool.query(`INSERT INTO entry_person_consent
+      (field_entry_id, photo_id, person_name, consent_recorded, is_minor) VALUES ($1, $2, 'Sample', true, false)`, [id, photo_id]);
+  }
+  assert.equal((await overview()).metrics[0].value, 1);
+  const firstPhoto = photos.rows[0].photo_id;
+  await assert.rejects(pool.query(`INSERT INTO entry_person_consent
+      (field_entry_id, photo_id, person_name, consent_recorded, is_minor) VALUES ($1, $2, 'Sample', true, false)`, [id, firstPhoto]),
+  { code: '23505' });
+  await pool.query('UPDATE entry_person_consent SET withdrawn_at = now() WHERE field_entry_id = $1 AND photo_id = $2', [id, firstPhoto]);
+  assert.deepEqual((await overview()).metrics, []);
+  assert.deepEqual((await map()).entries, []);
+  const withEvidence = (await queue()).reports.find((row) => row.id === id);
+  assert.equal(withEvidence.photos.length, 2);
+  assert.ok(withEvidence.consents.some((record) => record.withdrawnAt));
+  assert.equal((await send('DELETE', '/' + id, { revision: next })).status, 204);
+  assert.ok(!(await queue()).reports.some((row) => row.id === id));
+  const { rows } = await pool.query('SELECT revision, reviewer_subject FROM field_entry_review WHERE field_entry_id = $1 ORDER BY revision', [id]);
+  assert.deepEqual(rows, [{ revision, reviewer_subject: 'fixture-user' }, { revision: next, reviewer_subject: 'fixture-user' }]);
+
+  const another = await send('POST', '', { ...feature, clientEntryId: randomUUID() }).then((res) => res.json());
+  const approveAnother = (row, publicMapSummary, decision = 'approved') => send('POST', '/' + row.id + '/review',
+    { revision: row.revision, decision, publicMapSummary });
+  assert.equal((await approveAnother(another, 'Repaired a well.')).status, 200);
+  assert.equal((await overview()).metrics[0].value, 1);
+  const sameCity = await send('POST', '', { ...feature, clientEntryId: randomUUID() }).then((res) => res.json());
+  assert.equal((await approveAnother(sameCity, 'Serviced a water pump.')).status, 200);
+  const rejected = await send('POST', '', { ...feature, cityKey: 'gizo', clientEntryId: randomUUID() }).then((res) => res.json());
+  assert.equal((await approveAnother(rejected, undefined, 'rejected')).status, 200);
+  const story = await send('POST', '', { ...feature, type: 'story', cityKey: 'gizo', metrics: [], clientEntryId: randomUUID() })
+    .then((res) => res.json());
+  assert.equal((await approveAnother(story, 'Community story without recorded consent.')).status, 200);
+  const grouped = await map();
+  assert.equal(grouped.entries.length, 1);
+  assert.deepEqual(grouped.entries[0].activities.map((item) => item.summary), ['Serviced a water pump.', 'Repaired a well.']);
+  assert.equal((await send('DELETE', '/' + another.id, { revision: another.revision })).status, 204);
+  assert.deepEqual((await map()).entries[0].activities.map((item) => item.summary), ['Serviced a water pump.']);
+  assert.equal((await send('DELETE', '/' + sameCity.id, { revision: sameCity.revision })).status, 204);
+  assert.deepEqual((await overview()).metrics, []);
+  assert.deepEqual((await map()).entries, []);
+});

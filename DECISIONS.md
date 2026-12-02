@@ -103,3 +103,41 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
 - Public routes (`/`, `/about`, `/our-work`, `/contact`) are handled inside `client/features/public/PublicApp.jsx` with a dedicated branded Solomon Rise & Care Association header and footer, while `/admin` and `/field` remain on the shared internal staff shell in `client/App.jsx`.
 - The initial static headline metrics were removed before release because they had not passed the approved-report boundary. `GET /api/public/overview` remains in its `awaiting_approved_reports` empty state until approved PostgreSQL field-report aggregation is connected.
 - Contact inquiries have a 14-field snake_case form foundation for future `POST /api/inquiries` integration. The form stays unavailable to visitors until the Express/PostgreSQL endpoint persists submissions.
+
+## M22 field review and S8 consent scope — December 1, 2026
+
+- Use an admin decision to move a pending field entry to approved or rejected. Save the verified reviewer subject
+  in the same transaction. Staff can read the queue and its pending count.
+- Keep the first public output to a count of approved visits. A missing, denied, or withdrawn photo consent
+  suppresses that report. Private notes, exact GPS, and media never enter the overview response.
+- Keep one consent per person per entry-wide or photo scope. PostgreSQL 15+ treats NULL photo IDs as the same
+  entry-wide scope in the unique constraint. The composite foreign key still limits a photo to its own entry.
+
+## M13 contact matching and inquiry persistence — December 1, 2026
+
+- Use a unique normalized email for the supporter and a separate retry key for each submission. Store the
+  inquiry and its relationships in one PostgreSQL transaction. Repeat submissions leave the existing profile
+  and newsletter preference in place. Newsletter interest is recorded on the inquiry for later follow-up.
+- In the Contact form, collect organization and role separately so inquiry affiliation can use the normalized
+  organization relationship. The CRM displays the latest inquiry and inquiry count behind the staff guard.
+- Keep the production form and CRM read route gated until the database migration, shared abuse controls, and
+  verified staff sessions are ready. Email delivery, CRM editing, and export remain separate work.
+
+## M22 report management and M19 handoff — December 1, 2026
+
+- Use the shared field schema, with normalized pillar links for multi-category reports. Retain existing project
+  pillar and GPS values for mobile records. Admin form addresses use a city catalog and server-assigned coordinates.
+- Editors may submit pending reports from the staff workspace. Admin changes create a pending revision, and
+  approval requires the current revision. Removing a report retains the underlying audit and consent records
+  while immediately excluding it from staff lists and public aggregates.
+- Show photo IDs and stored consent in the staff workspace. Keep evidence upload and offline transport with
+  Jacob's field app work. Production still depends on verified staff sessions, identity mapping and migration review.
+
+## M22/M6 public impact pins — December 1, 2026
+
+- Group current, approved and consent-eligible activity reports by recognized town. Use the city catalog for
+  coordinates. Exclude reports without a selected town and keep stored GPS, notes, names and photos private.
+- Store optional public copy on the approval revision so an edit removes the earlier copy pending a fresh review.
+  A type label covers approved entries without public copy. Stories require an active report-level consent record.
+- Support hover summaries and a town list for touch and keyboard users. Enable public data through the
+  configured database after the migrations and the staff sign-in handoff are reviewed.

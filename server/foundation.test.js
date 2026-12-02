@@ -21,6 +21,12 @@ test('public overview contains no fabricated impact figures', async () => {
   });
 });
 
+test('the default app keeps inquiry intake unavailable', async () => {
+  const status = await fetch(base + '/api/inquiries/status');
+  assert.deepEqual(await status.json(), { available: false });
+  assert.equal((await fetch(base + '/api/inquiries', { method: 'POST' })).status, 404);
+});
+
 test('public map remains empty until the approved projection is integrated', async () => {
   const response = await fetch(base + '/api/public/map');
   assert.equal(response.status, 200);
@@ -42,6 +48,7 @@ test('map display filter rejects private or withdrawn fixtures', () => {
     { ...approved, id: 'pending', status: 'pending' },
     { ...approved, id: 'rejected', status: 'rejected' },
     { ...approved, id: 'withdrawn', withdrawnAt: '2026-11-30T00:00:00Z' },
+    { ...approved, id: 'deleted', deletedAt: '2026-11-30T00:00:00Z' },
     { ...approved, id: 'no-consent', consentGranted: false },
     { ...approved, id: 'exact-location', locationPrecision: 'exact' },
     { ...approved, id: 'outside-region', longitude: 180 },
@@ -49,7 +56,7 @@ test('map display filter rejects private or withdrawn fixtures', () => {
   assert.deepEqual(publicMarkersFromResponse({ entries }), [{
     id: approved.id, title: approved.title, pillar: approved.pillar,
     summary: approved.summary, latitude: approved.latitude, longitude: approved.longitude,
-    photoUrl: approved.photoUrl,
+    photoUrl: approved.photoUrl, activities: [],
   }]);
   assert.equal(publicMarkersFromResponse({ entries: [{ ...approved, photoConsentGranted: false }] })[0].photoUrl, null);
   assert.equal(publicMarkersFromResponse({ entries: [{ ...approved, id: 'eastern-temotu', longitude: 169.9 }] }).length, 1);

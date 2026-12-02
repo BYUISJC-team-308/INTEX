@@ -20,7 +20,8 @@ export function ContentHistory({ saved, previewUrl, pageLabel, canEdit, busy, on
           <strong>{label}</strong>
           {id === current.id && <span className="admin-pill">Current version</span>}
           <p>{[at ? dates.format(new Date(at)) : 'Before history was turned on', scope,
-            role === 'owner' ? 'Account owner' : role === 'admin' ? 'Admin preview' : null].filter(Boolean).join(' · ')}</p>
+            role === 'admin' ? 'Admin preview' : role === 'editor' ? 'Staff editor preview' :
+              role === 'owner' ? 'Account owner' : null].filter(Boolean).join(' · ')}</p>
           {detail && <p>{detail}</p>}
         </div>
         {id !== current.id && <div className="admin-actions">

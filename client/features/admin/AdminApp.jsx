@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
+import { CrmContacts } from './CrmContacts.jsx';
+import { FieldReports } from './FieldReports.jsx';
 import './admin.css';
 
 const sections = [
@@ -71,24 +73,6 @@ function Overview() {
   </>;
 }
 
-function FieldReports() {
-  return <>
-    <div className="admin-section-heading">
-      <h2>Field Reports</h2>
-      <p>Open a sample report to see what staff would review.</p>
-    </div>
-    <section className="admin-panel" aria-label="Sample field reports">
-      {reports.map((report) => <details className="admin-detail" key={report.id}>
-        <summary>
-          <span><strong>{report.title}</strong><small>{report.id} · {report.location} · {report.date}</small></span>
-          <span className={report.status === 'Pending' ? 'admin-pill admin-pill-pending' : 'admin-pill'}>{report.status}</span>
-        </summary>
-        <p>{report.notes}</p>
-      </details>)}
-    </section>
-  </>;
-}
-
 export function AdminApp({ role, refreshAccount, previewControls }) {
   const [section, setSection] = useState(getSection);
 
@@ -110,11 +94,8 @@ export function AdminApp({ role, refreshAccount, previewControls }) {
       {sections.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={section === id ? 'location' : undefined}>{label}</a>)}
     </nav>
     {section === 'overview' && <Overview />}
-    {section === 'field-reports' && <FieldReports />}
+    {section === 'field-reports' && <FieldReports samples={reports} />}
     {section === 'website-content' && <WebsiteContent role={role} refreshAccount={refreshAccount} />}
-    {section === 'crm' && <>
-      <div className="admin-section-heading"><h2>CRM</h2></div>
-      <section className="admin-panel admin-empty"><h3>No contacts yet</h3><p>Donor, partner, and inquiry records will appear here when the CRM is connected.</p></section>
-    </>}
+    {section === 'crm' && <CrmContacts />}
   </section>;
 }
