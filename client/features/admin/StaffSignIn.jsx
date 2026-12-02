@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react';
+import { AdminApp } from './AdminApp.jsx';
+import AdminPreview from './AdminPreview.jsx';
+
+const errorMessages = {
+  invalid_credentials: 'Check your email and password.',
+  invalid_code: 'That code is incorrect or was already used. Try the next code.',
+  challenge_expired: 'The verification step expired. Sign in again.',
+  try_later: 'Too many attempts. Wait one minute and try again.',
+};
+const endpoint = '/api/staff-auth/';
+const roleName = (role) => role === 'admin' ? 'Admin' : 'Staff';
+
+async function request(path, fields) {
+  const response = await fetch(endpoint + path, fields ? {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields),
+  } : undefined);
+  if (response.status === 204) return {};
+  if (!response.ok) {
+    const { error } = await response.json();
+    throw Object.assign(new Error(errorMessages[error] ?? 'Staff sign-in is unavailable. Try again.'), { code: error });
+  }
+  return response.json();
+}
+
+export default function StaffSignIn() {
+  const [session, setSession] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const { account, available, accounts, mfaRequired } = session ?? {};
+
+  async function refreshAccount() {
+    try {
+      const fresh = await request('session');
+      setSession(fresh);
+      return fresh.account;
+    } catch {
+      setSession(null);
+      setNotice('Staff sign-in is unavailable. Refresh the page to try again.');
+      return null;
+    }
+  }
+
+  useEffect(() => { refreshAccount(); }, []);
+  useEffect(() => {
+    if (!account) return;
+    const checkSession = () => refreshAccount();
+    window.addEventListener('focus', checkSession);
+    return () => window.removeEventListener('focus', checkSession);
+  }, [Boolean(account)]);
+
+  async function act(path, fields) {
+    setBusy(true);
+    setNotice('');
+    try {
+      const result = await request(path, fields);
+      setSession((previous) => ({
+        ...previous,
+        account: result.account ?? null,
+        mfaRequired: Boolean(result.mfaRequired),
+      }));
+    } catch (error) {
+      if (error.code === 'challenge_expired') setSession((previous) => ({ ...previous, mfaRequired: false }));
+      setNotice(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (available === false) return <AdminPreview />;
+
+  if (account) return <AdminApp key={account.email} role={account.role} refreshAccount={refreshAccount}
+    previewControls={<section className="admin-preview-notice" aria-label="Verified rehearsal account">
+      <p><strong>Verified {roleName(account.role)}</strong> · {account.email}</p>
+      <p>Fictional data. Website Content drafts still stay in this browser.</p>
+      <div className="admin-actions"><button disabled={busy} type="button" onClick={() => act('sign-out', {})}>
+        Switch account
+      </button></div>
+      {notice && <p role="alert">{notice}</p>}
+    </section>} />;
+
+  return <div className="admin-home">
+    <section className="admin-panel admin-sign-in" aria-labelledby="staff-sign-in-heading">
+      <p className="admin-kicker">SRCA staff rehearsal</p>
+      <h1 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Staff sign-in'}</h1>
+      {notice && <p role="alert">{notice}</p>}
+      {!session && !notice && <p role="status">Checking staff access…</p>}
+      {available && <form key={mfaRequired ? 'code' : 'password'} className="admin-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          act(mfaRequired ? 'verify-code' : 'sign-in', Object.fromEntries(new FormData(event.currentTarget)));
+        }}>
+        {mfaRequired ? <>
+          <p>Enter the six-digit code for this account from your authenticator.</p>
+          <label>Authenticator code<input name="code" autoComplete="one-time-code" inputMode="numeric"
+            pattern="[0-9]{6}" maxLength={6} required autoFocus /></label>
+        </> : <>
+          <p>Choose a rehearsal account and enter its password.</p>
+          <label>Account<select name="email" autoComplete="username" required>
+            <option value="">Select an account</option>
+            {accounts.map(({ email, role }) => <option key={email} value={email}>{roleName(role)} · {email}</option>)}
+          </select></label>
+          <label>Password<input type="password" name="password" autoComplete="current-password" maxLength={256} required /></label>
+        </>}
+        <div className="admin-actions">
+          <button className="admin-primary" disabled={busy}>{mfaRequired ? 'Verify code' : 'Sign in'}</button>
+          {mfaRequired ? <button type="button" disabled={busy} onClick={() => act('sign-out', {})}>Cancel</button>
+            : <a href="/">Cancel</a>}
+        </div>
+      </form>}
+    </section>
+  </div>;
+}

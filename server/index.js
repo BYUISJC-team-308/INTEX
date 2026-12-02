@@ -12,14 +12,18 @@ import { createPublicUniversityRouter, createStaffUniversityRouter } from './rou
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm, university } = {}) {
+export function createApp({ fieldReview, crm, university, staffRehearsal, healthPool } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+  if (staffRehearsal) app.use('/api/staff-auth', staffRehearsal);
+  else app.get('/api/staff-auth/session', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ available: false });
+  });
   app.get('/api/db-health', async (_req, res) => {
     try {
-      await database().query('SELECT 1');
+      await (healthPool ?? database()).query('SELECT 1');
       res.json({ status: 'ok' });
     } catch (error) {
       console.error('Database health check failed:', error.message);

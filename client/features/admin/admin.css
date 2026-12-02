@@ -178,3 +178,5 @@
 .admin-team-milestone section summary { cursor: pointer; font-weight: 700; }
 .admin-milestone-history { padding-inline-start: 1.4rem; }
 .admin-milestone-history p { margin: 0 0 0.65rem; }
+.admin-sign-in { max-width: 32rem; margin-inline: auto; }
+.admin-sign-in h1 { margin: 0 0 0.75rem; }

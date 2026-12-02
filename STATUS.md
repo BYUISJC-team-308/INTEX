@@ -1,5 +1,17 @@
 # Status
 
+## M11 local staff rehearsal — December 1, 2026
+
+- Connected the admin workspace to real local server sessions for fictional Staff and Admin accounts.
+  Sign-in requires a password and time-based authenticator code. Switching accounts revokes the old session.
+- All 42 automated tests passed with PostgreSQL. The browser rehearsal signed in as both roles, verified
+  password-only denial and logout, recorded a field report as Staff, denied Staff approval and CSV export,
+  then approved the report and exported the CRM sample as Admin. The approved report was returned for the map.
+  Staff saved a Website Content draft and Admin published it to the browser preview after switching accounts.
+  University project access and the isolated S3 and C2 database tests passed.
+- The default deployment still fails closed. Website Content publishing remains a browser preview. Lot owns
+  M11 review. Production Cognito, invitations, recovery and complete HTTPS verification are still pending.
+
 ## C2 university milestone tracking — December 1, 2026
 
 The staff University Projects queue now links to milestones for approved teams. Editors and admins can create

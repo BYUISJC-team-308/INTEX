@@ -2,7 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { PublicApp } from './features/public/PublicApp.jsx';
 import { FieldApp } from './features/field/FieldApp.jsx';
 
-const AdminPreview = lazy(() => import('./features/admin/AdminPreview.jsx'));
+const StaffSignIn = lazy(() => import('./features/admin/StaffSignIn.jsx'));
 const ContentPreview = lazy(() => import('./features/admin/ContentPreview.jsx'));
 
 const areas = [
@@ -37,8 +37,8 @@ export function App() {
         <a key={href} href={href} aria-current={area === itemArea ? 'page' : undefined}>{label}</a>)}</nav>
     </header>
     <main id="main">
-      {area === 'admin' && <Suspense fallback={<p className="section" role="status">Loading admin preview…</p>}>
-        <AdminPreview />
+      {area === 'admin' && <Suspense fallback={<p className="section" role="status">Loading staff access…</p>}>
+        <StaffSignIn />
       </Suspense>}
       {area === 'field' && <FieldApp />}
     </main>

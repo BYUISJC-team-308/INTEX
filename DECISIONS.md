@@ -1,5 +1,13 @@
 # Decisions
 
+## M11 local staff rehearsal — December 1, 2026
+
+- Chosen for integration checks so Bryce can exercise staff and admin actions with server-verified roles.
+  Require separate fictional accounts, random passwords and time-based authenticator keys. Keep the
+  switch flow on the server through logout and fresh MFA. Bind the launcher and fixture database to loopback.
+- Keep production sign-in and account lifecycle work with the Cognito rollout. The rehearsal does not
+  change production authentication, deployment configuration or staff ownership.
+
 ## C2 milestone tracking — December 1, 2026
 
 - Chosen to give SRCA an accounting trail for funded student projects. Use the S3 approval as the team link.

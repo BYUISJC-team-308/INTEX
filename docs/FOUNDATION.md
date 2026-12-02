@@ -39,6 +39,9 @@ approved, consent-eligible activities. The default entry point returns the empty
 - Website Content and the public components share editorial defaults under `client/features/public/publicContent.js`. The editor's browser-local changes are read on `/admin/content-preview` only. Public visitors see the defaults and approved report data.
 
 - The admin preview at `/admin` uses fictional data and a demonstration role selector. Drafts, consent actions and publishing affect only the browser sample. Public and field routes use their own existing data boundaries.
+- The optional [local M11 rehearsal](STAFF_ACCESS_CONTRACT.md#local-staff-rehearsal) replaces that selector with
+  server-verified Staff and Admin sign-in. It wires field review, CRM and university routes to an isolated
+  PostgreSQL instance. Website Content remains browser-local. The default server keeps staff APIs closed.
 
 - `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data.
 - Design the database in the IS 402 3NF workbook and ERD before committing migrations. Use PostgreSQL and parameterized SQL. Keep credentials in environment settings and AWS Secrets Manager, never in source control.

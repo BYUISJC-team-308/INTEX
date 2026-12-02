@@ -1,5 +1,37 @@
 # M11 staff access boundary (preparation)
 
+## Local staff rehearsal
+
+The review branch offers a loopback-only sign-in rehearsal with fictional Staff and Admin accounts.
+The default server still does not activate staff authentication. The rehearsal uses PostgreSQL, a random
+password and an independent authenticator key per account, a short password-to-code challenge, and a
+revocable 30-minute session. Protected writes require JSON and an exact matching origin.
+The browser receives an HttpOnly, SameSite=Strict cookie. The host check and non-production launcher
+limit this HTTP setup to loopback.
+
+1. Create an empty local PostgreSQL database named `intex_staff_rehearsal`. Apply **only the schema
+   portion** of the reviewed IS 402 setup (before `-- 5. SEED DATA`, ending with `COMMIT;`) to it.
+2. Apply migrations 001–010 and then `db/fixtures/staff-rehearsal.sql` to that database. This last file
+   provisions only fictional identities, project data and a sample university milestone.
+3. Run `npm run build`. Point `INTEX_REHEARSAL_DATABASE_URL` at the disposable database on
+   `127.0.0.1`. Run `node scripts/staff-rehearsal.js` and open
+   `http://127.0.0.1:4189/admin`. Use `INTEX_REHEARSAL_PORT` for a different local port.
+4. Open the private local sign-in instructions path printed by the launcher. Add the matching time-based
+   key to an authenticator app for each account. Choose the account, enter its password, then its
+   six-digit code. Use **Switch account** to revoke the current session and sign in as the other account.
+   A restart generates fresh credentials and a new private file. Remove stale credential files after use.
+
+The field review, CRM and university routes use the server session and existing staff role guards.
+Website Content uses the verified role for its browser preview workflow. Its drafts and publishing
+still use browser storage. Local MFA follows [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html).
+
+For production, the proposed direction is [Cognito with required TOTP MFA](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa-totp.html).
+The local rehearsal does not configure Cognito, issue invitations or activate production routes.
+Production verification still includes identity-to-staff mapping, role changes and revocation,
+end-to-end HTTPS, secure cookies, invitation/recovery, and Lot's review.
+
+## Original role boundary
+
 Prepared November 30, 2026 for [M11](https://trello.com/c/TUpR0jPX). The released brief requires staff login, MFA, and admin/editor/viewer roles. This branch supplies an isolated Express authorization helper and negative tests. **It does not implement login, MFA, persistent sessions, or an authenticated staff endpoint.** `/api/admin/*` and `/api/field/*` remain closed with HTTP 503 until the real identity adapter is integrated.
 
 ## Proposed handoff
