@@ -21,6 +21,11 @@ export function createMobileStaffVerifier({ userPoolId, clientId, accessVerifier
       return null;
     }
     if (!claims.sub || !claims.scope?.split(' ').includes('aws.cognito.signin.user.admin')) return null;
+    // Match the staff login policy: enrollment alone doesn't prove this session used MFA.
+    if (!Array.isArray(claims.amr)
+      || !claims.amr.includes('pwd')
+      || !claims.amr.includes('email_otp')
+      || !claims.amr.includes('mfa')) return null;
     const groups = claims['cognito:groups'];
     if (!Array.isArray(groups) || !groups.some(group => group === 'field-staff' || group === 'field-admins')) {
       return null;
@@ -34,7 +39,7 @@ export function createMobileStaffVerifier({ userPoolId, clientId, accessVerifier
       throw error;
     }
     const subject = user.UserAttributes?.find(attribute => attribute.Name === 'sub')?.Value;
-    if (subject !== claims.sub || !user.UserMFASettingList?.includes('SOFTWARE_TOKEN_MFA')) return null;
+    if (subject !== claims.sub || !user.UserMFASettingList?.includes('EMAIL_OTP')) return null;
     return { subject, sessionActive: true, mfaComplete: true };
   };
 }
