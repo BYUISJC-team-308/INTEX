@@ -1,5 +1,9 @@
 # Status
 
+## C9 evaluation fixtures — December 2, 2026
+
+Prepared 30 wholly synthetic inquiry examples, proposed C4 labels, C6 reply-review goals, and a scoring module that separates coverage from accuracy and exposes spam errors. No AI model has been run and no accuracy is claimed. Bryce must review labels and rubric; C4/C6 implementations, their predictions, and human draft review remain before C9 can be accepted. The S13 allowlist excludes message text, so content-based evaluation also requires a separately reviewed safe-summary contract. The live C9 description and current review owner were not available in this session.
+
 ## Live R9, S6, and M11 runtime verification — December 2, 2026
 
 Enabled `INTEX_ENABLE_STAFF_AUTH`, `INTEX_ENABLE_CRM_INTAKE`, `INTEX_ENABLE_CRM`, and `INTEX_ENABLE_FIELD_REVIEW` on `intex-r12-production` (`Ready`/`Green`/`Ok`), with `STAFF_CSRF_SECRET` (`intex/r12/staff-csrf-secret-YSFK62`) and `INQUIRY_RATE_LIMIT_KEY` (`intex/r12/inquiry-rate-limit-key-piQdSq`) injected via Beanstalk `environmentsecrets`.
