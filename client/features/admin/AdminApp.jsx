@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
-import { CrmContacts } from './CrmContacts.jsx';
-import { CrmPreview } from './CrmPreview.jsx';
+import { CrmSection } from './CrmSection.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import './admin.css';
 
@@ -74,7 +73,7 @@ function Overview() {
   </>;
 }
 
-export function AdminApp({ role, refreshAccount, previewControls, preview = false }) {
+export function AdminApp({ role, refreshAccount, previewControls }) {
   const [section, setSection] = useState(getSection);
 
   useEffect(() => {
@@ -89,7 +88,7 @@ export function AdminApp({ role, refreshAccount, previewControls, preview = fals
   return <section className="admin-home">
     <header className="admin-intro">
       <div><p className="admin-kicker">SRCA staff</p><h1>Admin workspace</h1></div>
-      {previewControls}
+      {section !== 'crm' && previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">
       {sections.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={section === id ? 'location' : undefined}>{label}</a>)}
@@ -97,6 +96,6 @@ export function AdminApp({ role, refreshAccount, previewControls, preview = fals
     {section === 'overview' && <Overview />}
     {section === 'field-reports' && <FieldReports samples={reports} />}
     {section === 'website-content' && <WebsiteContent role={role} refreshAccount={refreshAccount} />}
-    {section === 'crm' && (preview ? <CrmPreview /> : <CrmContacts />)}
+    {section === 'crm' && <CrmSection />}
   </section>;
 }

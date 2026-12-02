@@ -16,6 +16,8 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
       return { rows: [{ access_role: accessRole }] };
     }
     if (sql.includes('SELECT count(*)::integer AS pending')) return { rows: [{ pending: 0 }] };
+    if (sql.includes('FROM supporter s')) return { rows: [] };
+    if (sql.includes('INSERT INTO staff_audit_event')) return { rowCount: 1 };
     if (sql.includes('FROM field_entry e')) return { rows: [] };
     throw new Error(`Unexpected query: ${sql}`);
   } };
@@ -43,12 +45,15 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
       },
     },
     fieldReview: { pool },
+    crm: { pool },
   });
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;
   assert.equal((await fetch(base + '/api/admin/reports')).status, 401);
+  const crm = '/api/admin/crm';
+  assert.equal((await fetch(base + crm + '/contacts')).status, 401);
   const login = await fetch(base + '/api/auth/login', { redirect: 'manual' });
   assert.equal(login.status, 302);
   const callback = await fetch(base + `/api/auth/callback?code=code&state=${state}`, {
@@ -66,10 +71,21 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
   assert.equal((await fetch(base + '/api/admin/reports', {
     method: 'POST', headers, body: '{}',
   })).status, 403);
+  assert.equal((await fetch(base + crm + '/contacts', { headers: { cookie } })).status, 200);
+  const exportAs = (authHeaders) => fetch(base + crm + '/export', {
+    method: 'POST', headers: authHeaders, body: '{}',
+  });
+  assert.equal((await exportAs(headers)).status, 403);
+  accessRole = 'editor';
+  assert.equal((await exportAs(headers)).status, 403);
   accessRole = 'admin';
+  assert.equal((await exportAs({ ...headers, 'x-csrf-token': 'x'.repeat(43) })).status, 401);
+  assert.equal((await exportAs({ ...headers, origin: 'https://other.example' })).status, 401);
+  assert.match((await exportAs(headers)).headers.get('content-type'), /^text\/csv/);
   assert.equal((await fetch(base + '/api/admin/reports', {
     method: 'POST', headers, body: '{}',
   })).status, 400); // Role passed; report validation still rejects invalid input.
   assert.equal((await fetch(base + '/api/staff/logout', { method: 'POST', headers })).status, 204);
   assert.equal((await fetch(base + '/api/admin/reports', { headers: { cookie } })).status, 401);
+  assert.equal((await fetch(base + crm + '/contacts', { headers: { cookie } })).status, 401);
 });

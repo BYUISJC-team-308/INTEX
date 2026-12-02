@@ -23,6 +23,6 @@ export default function AdminPreview() {
     </section>
   );
 
-  return <AdminApp role={role} preview previewControls={previewControls}
+  return <AdminApp role={role} previewControls={previewControls}
     refreshAccount={async () => ({ role: currentRole.current })} />;
 }

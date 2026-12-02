@@ -100,10 +100,17 @@ City centers are approximate. The map reads the city catalog and keeps source GP
 - The normalized email identifies a contact, with one inquiry per message. Reusing a key for the same submission
   returns the original acknowledgment. Reusing it with changed details returns 409. The public response
   contains no contact record or information about whether a contact already existed.
-- `GET /api/admin/crm/contacts` returns a recent list of at most 50 contact records and their latest inquiry.
-  The existing server role guard requires a verified admin, editor, or viewer session. The preview role
-  selector does not grant API access.
-- For a local integration rehearsal, load the IS 402 setup into a disposable PostgreSQL database and apply
-  `db/migrations/003_inquiry_retry_key.sql`. Point `INTEX_CRM_TEST_DATABASE_URL` at it and run
-  `node --test server/routes/crm.test.js`. `createApp({ crm: { pool, intakeEnabled: true, verifyStaff } })`
-  wires the integrated handlers. Normal entry points leave them disabled pending the M11 and S6 handoffs.
+- The CRM tab checks `GET /api/staff/session`. With staff sessions disabled, the current fictional preview
+  remains available. With sessions enabled, staff can use the existing Cognito flow and sign out from the CRM tab.
+  The demo role selector has no effect on CRM permissions.
+- When `createApp` receives both `crm: { pool }` and `staffAuth`, its shared verifier protects all CRM routes.
+  Admins, editors and viewers can read inquiry details and filter contacts. Editors and admins can assign
+  owners, update status, add notes and contacts, and log first responses. CSV export is admin-only and logged
+  before download. The client includes the session-bound CSRF token on all CRM writes and export requests.
+- Apply migration 006 to the shared IS 402 schema once. Its follow-up calculation counts weekdays in
+  Solomon Islands time. Confirm the holiday policy and remaining write audit and CRUD requirements before rollout.
+  Migration 012 supplies the staff access roles used to populate available owners.
+- To verify locally, load the IS 402 setup and repo migrations into a disposable PostgreSQL database,
+  set `INTEX_CRM_TEST_DATABASE_URL`, and run
+  `node --test server/routes/crm.test.js server/routes/staff-auth-integration.test.js`.
+  Production startup continues to disable staff auth and inquiry intake pending configuration, enrollment and acceptance.

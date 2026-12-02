@@ -1,5 +1,15 @@
 # Status
 
+## Staff CRM integration — December 2, 2026
+
+Ported the reviewed CRM workflows from Bryce's branch to the main-based integration branch and wired
+the CRM screen to the shared staff session. An opted-in environment can show guarded contact history,
+filters, notes, assignment, first responses and audited admin CSV export. The public preview remains
+available while staff sessions are disabled. Production activation still needs approved migrations,
+configured Cognito/runtime settings, explicit staff enrollment, verified HTTPS and acceptance tests.
+The time zone uses Solomon Islands weekdays until the holiday policy is agreed. Full CRUD and audit
+coverage for writes remain separate requirements.
+
 ## CRM site preview — December 2, 2026
 
 The existing Admin Preview now includes a read-only CRM with six fictional contacts and seven

@@ -1,5 +1,12 @@
 # Decisions
 
+## Shared staff CRM integration — December 2, 2026
+
+Use Bryce's CRM handlers and inquiry screen with the shared M11 identity verifier and session-bound CSRF.
+Keep the local rehearsal login and the website preview out of the staff authorization path. CRM availability
+continues to depend on explicit staff-auth configuration and reviewed migrations. The public inquiry route
+continues to require the existing shared PostgreSQL rate limiter.
+
 ## R12 class deployment network — December 1, 2026
 
 - Use a separate `10.20.0.0/16` VPC for INTEX. Public ALB and app subnets span `us-west-2a`/`2b`; the database uses isolated subnets in those zones. Keep the older `10.10.0.0/16` environment and database for rollback during migration.
