@@ -1,5 +1,9 @@
 # Status
 
+## S6 shared inquiry limiter — December 1, 2026
+
+Added an opt-in PostgreSQL sliding-window limiter to the public inquiry route. It requires a shared random HMAC key, stores only bucket digests and timestamps, returns 429 with `Retry-After` on a burst, and fails closed with 503 on store errors. A disposable PostgreSQL 18 test verified concurrent decisions shared by two limiter instances; route tests verified the 429/503 responses. The default production entry point still leaves inquiry intake disabled. S6 remains open until the combined inquiry/contact test runs against the agreed schema and reviewed migrations, realistic thresholds are checked, and the deployed route is verified.
+
 ## Website Content and public map polish — December 1, 2026
 
 The editor shows the highlighted public section and updates it as staff type. The page and tool controls

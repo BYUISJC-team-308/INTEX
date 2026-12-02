@@ -1,5 +1,10 @@
 # Decisions
 
+## S6 shared inquiry rate limit — December 1, 2026
+
+- Require a PostgreSQL-backed limiter whenever public inquiry intake is enabled. Use one global sliding-window bucket and one normalized-email bucket, with transactional decisions shared across app instances. Provisional defaults are 60 global and 5 per contact per minute; adjust only after traffic and abuse testing.
+- Store only HMAC digests and timestamps. Use the same protected random key on every instance, purge expired attempts, return 429 with `Retry-After` for a burst, and fail closed with 503 when the store is unavailable. Do not trust client-supplied proxy/IP headers in the current origin configuration. Production intake stays disabled until migrations and the full integration are reviewed.
+
 ## M25 audit record preparation — December 1, 2026
 
 - Use a minimal server-side audit event shape with timestamp, request ID, verified actor ID, admin/field surface, action token, target type/ID and allowed/denied outcome. Omit arbitrary request data and keep anonymous denied attempts without an invented actor.

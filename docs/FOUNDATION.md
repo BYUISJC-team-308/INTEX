@@ -92,6 +92,11 @@ City centers are approximate. The map reads the city catalog and keeps source GP
 
 - `GET /api/inquiries/status` drives Contact form availability. `POST /api/inquiries` accepts the form JSON
   and an `Idempotency-Key` header when intake is enabled. It acknowledges only committed submissions.
+- Enabling intake now also requires `crm.rateLimiter`. The PostgreSQL adapter in
+  `server/lib/inquiry-rate-limit.js` needs a shared random key (at least 32 bytes) from a protected setting
+  and migration 011. It applies global and normalized-email sliding windows before validation or persistence,
+  returning 429 with `Retry-After` on a burst and 503 if the store fails. The default entry point supplies
+  neither intake nor a limiter, so production remains closed until the database and deployment handoff.
 - The normalized email identifies a contact, with one inquiry per message. Reusing a key for the same submission
   returns the original acknowledgment. Reusing it with changed details returns 409. The public response
   contains no contact record or information about whether a contact already existed.

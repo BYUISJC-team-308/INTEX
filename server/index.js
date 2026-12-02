@@ -26,7 +26,7 @@ export function createApp({ fieldReview, crm } = {}) {
     }
   });
   // Production opts in only after the intake migration, abuse controls and staff session handoff are ready.
-  if (crm?.intakeEnabled) app.use('/api/inquiries', createInquiryRouter(crm.pool));
+  if (crm?.intakeEnabled) app.use('/api/inquiries', createInquiryRouter(crm.pool, crm.rateLimiter));
   else app.get('/api/inquiries/status', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ available: false });
   });

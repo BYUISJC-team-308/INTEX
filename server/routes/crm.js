@@ -1,13 +1,28 @@
 import { Router } from 'express';
 import { requireStaffRoles } from '../lib/staff-access.js';
 import { parseInquiry, saveInquiry } from '../lib/crm-intake.js';
-import { normalizeInquiryRetryKey } from '../lib/inquiry-protection.js';
+import { normalizeInquiryEmail, normalizeInquiryRetryKey } from '../lib/inquiry-protection.js';
 
-export function createInquiryRouter(pool) {
+export function createInquiryRouter(pool, rateLimiter) {
+  if (typeof rateLimiter?.consume !== 'function') {
+    throw new TypeError('Public inquiry intake requires a shared rate limiter');
+  }
   const router = Router();
   router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   router.get('/status', (_req, res) => res.json({ available: true }));
   router.post('/', async (req, res) => {
+    try {
+      // Count malformed submissions too. No raw email or request body enters the limiter store.
+      const result = await rateLimiter.consume(normalizeInquiryEmail(req.body?.email));
+      if (typeof result?.allowed !== 'boolean') throw new TypeError('Invalid rate decision');
+      if (!result.allowed) {
+        const seconds = Math.max(1, Math.ceil(result.retryAfterMs / 1_000));
+        if (!Number.isFinite(seconds)) throw new TypeError('Invalid retry interval');
+        return res.set('Retry-After', String(seconds)).status(429).json({ error: 'rate_limited' });
+      }
+    } catch {
+      return res.status(503).json({ error: 'inquiry_unavailable' });
+    }
     const key = normalizeInquiryRetryKey(req.get('Idempotency-Key'));
     let inquiry;
     try {

@@ -1,6 +1,6 @@
 # S6 inquiry protection handoff (preparation)
 
-November 30, 2026. S6 is Lot's live Sprint Backlog card and Bryce reviews it. This branch provides reusable email identity and retry-key rules plus a sliding-window rate decision. It does **not** create a live public inquiry endpoint, persist contacts, or enforce a rate limit in production. Matthew's M12 form and Bryce's M13/M14 contact/inquiry model remain integration gates.
+Updated December 1, 2026. S6 is Lot's live In progress card and Bryce reviews it. The contact and inquiry retry rules are implemented in the opt-in PostgreSQL inquiry handler. This branch adds a shared sliding-window limiter, but the default production entry point still leaves public intake disabled. M12 form and M13/M14 database rollout remain integration gates.
 
 ## Identity and persistence contract to agree
 
@@ -11,10 +11,12 @@ November 30, 2026. S6 is Lot's live Sprint Backlog card and Bryce reviews it. Th
 
 ## Rate and spam controls
 
-The `rateWindowDecision` helper describes a sliding-window policy and is tested for bursts and recovery. The live route still needs an **atomic shared store** keyed by a privacy-conscious client identity, plus a controlled HTTP 429 response with `Retry-After`. An in-process counter would split across the course-required load-balanced instances and is not acceptable as the final control. Decide proxy/IP handling, abuse thresholds and retention before wiring the route. Avoid exposing whether a contact already exists in public responses. Record denied attempts without storing inquiry bodies in logs.
+The opt-in route now requires a shared limiter and rejects startup without one. `createPostgresInquiryRateLimiter` uses PostgreSQL transactions and an advisory lock to make its sliding-window decisions atomic across app instances. It counts every JSON POST in a global bucket and valid normalized emails in a second bucket. Defaults are 60 global attempts and 5 per email per minute; these are provisional operating thresholds to test with realistic traffic. A rejected burst receives HTTP 429 and `Retry-After`; a store failure returns 503 without saving an inquiry. Invalid JSON rejected by Express before the route needs separate edge protection.
+
+The store persists only HMAC-SHA256 bucket digests and timestamps, never raw email, IP address or request bodies. All instances must use the same random secret of at least 32 bytes, supplied through a protected deployment setting; do not commit it. Apply `db/migrations/011_inquiry_rate_attempts.sql` before enabling intake. Expired attempts are deleted during each decision. This avoids trusting proxy-supplied IP headers while the public origin remains open and the proxy path is being redesigned. Revisit identity, limits and upstream protection after the final ALB/CloudFront routing is reviewed.
 
 ## Evidence needed for S6 acceptance
 
-- Integrate the guard into Matthew's actual inquiry route. Verify ordinary and abusive bursts receive the intended responses without dropping accepted messages.
+- Run the opt-in inquiry route against a disposable PostgreSQL database with the agreed IS 402 schema, migrations 003 and 011, and a shared HMAC key. Verify ordinary and abusive bursts receive the intended responses without dropping accepted messages.
 - With Bryce's real PostgreSQL schema, submit two different inquiries from the same email and verify one contact plus two inquiry rows. Repeat the same retry key concurrently and verify exactly one inquiry row. Test mismatched retry payloads as conflicts.
-- Run these checks on a safe environment with the actual shared rate store and document the PR, response codes and database evidence. Pure helper tests in this branch do not clear those gates.
+- The limiter's concurrent database test and route-level 429/503 tests run locally. The combined contact/inquiry/rate-limit test and deployment check remain needed before S6 is complete. Document the PR, response codes and database evidence without personal values.
