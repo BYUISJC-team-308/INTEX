@@ -2,7 +2,7 @@
 
 ## S13 AI input boundary — December 2, 2026
 
-- Future inquiry-assistance requests use `sanitizeInquiryForAi` as a fixed allowlist: inquiry type, pillar labels, and support-type labels only. Contact permission alone is insufficient; the server must load a separate, current AI-use consent record from trusted storage. Messages, names, email, beneficiary details, precise locations and photos are excluded, even when supplied in nested input. This preparation does not configure an AI provider or authorize a production send.
+- Future inquiry-assistance requests use `sanitizeInquiryForAi` as a fixed allowlist: inquiry type, pillar labels, and support-type labels only. Contact permission alone is insufficient; the server must load a separate, current AI-use consent record from trusted storage. Messages, names, email, beneficiary details, precise locations and photos are excluded, even when supplied in nested input. This payload cannot support content-based triage or personalized replies; those would need a separately reviewed safe-summary contract. This preparation does not configure an AI provider or authorize a production send.
 
 ## S12 dated public impact metrics — December 2, 2026
 
