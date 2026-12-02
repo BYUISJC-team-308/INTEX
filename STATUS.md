@@ -4,6 +4,10 @@
 
 Prepared a fail-closed runtime switch to mount the existing PostgreSQL story routes only with M11 staff authentication. A read-only R12 query on December 2 still found zero tables in the target `public` schema, and the live `/api/public/stories` endpoint returned `{"available":false}`. Publishing remains blocked until Jacob's R8 base schema, migration 021, staff enrollment and MFA, and live admin publish/signed-out read checks are complete. M16 is assigned to Bryce with Lot reviewing; M11 is assigned to Lot. The R8 card is assigned to Jacob, though its description still names Lot.
 
+## Combined About and Our Work — December 2, 2026
+
+Lot's Trello card “Complete about page and merge everything from both pages into 1” is In progress. The team approved the separate mockup. This branch replaces the two public page components with one photo-rich `/about` page and preserves old `/our-work` links as an alias. It retains approved-only metrics, published stories, verified pillar activity, business profiles, and university projects. Eight optimized organization photos total about 631 KB. M4/M5 remain Matthew's cards; verified leadership/registration/partner details, individual photo consent records and withdrawal controls still need follow-up. CI, PR merge, production deployment, and live verification are pending at this point.
+
 ## M11 opt-in runtime configuration — December 2, 2026
 
 Added `server/lib/runtime-config.js` (composing `createInquiryRuntimeOptions`) and unit tests (`server/lib/runtime-config.test.js`) so `server/index.js` can read opt-in environment settings (`INTEX_ENABLE_STAFF_AUTH`, `INTEX_ENABLE_FIELD_REVIEW`, `INTEX_ENABLE_CRM`, `INTEX_ENABLE_CRM_INTAKE`) while staying fail-closed by default and throwing on partial or non-HTTPS configurations. Production remains closed until R8/migrations `012`–`016`, Cognito user enrollment, and end-to-end HTTPS acceptance are completed.

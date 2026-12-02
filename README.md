@@ -12,7 +12,7 @@ PostgreSQL, Express, React + Vite, Node.js 22. Production uses a separate Amazon
 
 ## Local development
 
-Install Node.js 22, run `npm ci` then `npm run dev`, and open http://localhost:5173. The three starting routes are `/` (public), `/admin` (staff), and `/field` (phone-first field app). Express runs on port 3000. `/api/health` checks the app; `/api/db-health` runs `SELECT 1` against PostgreSQL. Set `DATABASE_URL` locally from `.env.example` when database work begins; do not commit credentials. Run `npm test` and `npm run build` before a pull request. The production server uses `npm start` and serves `client/dist` on `PORT`.
+Install Node.js 22, run `npm ci` then `npm run dev`, and open http://localhost:5173. The public pages are `/`, `/about` (including Our Work), and `/contact`; old `/our-work` links land on the combined About page. Staff and field apps are at `/admin` and `/field`. Express runs on port 3000. `/api/health` checks the app; `/api/db-health` runs `SELECT 1` against PostgreSQL. Set `DATABASE_URL` locally from `.env.example` when database work begins; do not commit credentials. Run `npm test` and `npm run build` before a pull request. The production server uses `npm start` and serves `client/dist` on `PORT`.
 
 See [docs/FOUNDATION.md](docs/FOUNDATION.md) for code ownership, API boundaries, data flow, and what each developer can build next.
 

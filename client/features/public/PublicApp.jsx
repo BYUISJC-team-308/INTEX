@@ -3,8 +3,7 @@ import './public.css';
 import { FEATURES } from './config.js';
 import { PublicLayout } from './PublicLayout.jsx';
 import { HomePage } from './HomePage.jsx';
-import { AboutPage } from './AboutPage.jsx';
-import { OurWorkPage } from './OurWorkPage.jsx';
+import { CombinedAboutPage } from './CombinedAboutPage.jsx';
 import { ContactPage } from './ContactPage.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
@@ -25,7 +24,7 @@ const ROUTE_META = {
       'Learn who Solomon Rise & Care Association serves in Honiara, our mission, the Solomon Islands context, and how we work with transparency.',
   },
   '/our-work': {
-    title: 'Our Work — Solomon Rise & Care Association',
+    title: 'About & Our Work — Solomon Rise & Care Association',
     description:
       'Explore SR&C’s three pillars in the Solomon Islands: Education, Clean water and shelter, and Job creation pilots.',
   },
@@ -43,13 +42,13 @@ function normalizePublicPath(pathname) {
 
 export function PublicPage({ currentPath, locationKey, navigate, stories = [], selectedStoryId }) {
   const storySection = <StorySection posts={stories} selectedId={selectedStoryId} navigate={navigate}
-    archive={currentPath === '/our-work'} />;
+    archive={currentPath === '/about' || currentPath === '/our-work'} />;
   return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
     {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
     {currentPath === '/' && storySection}
     {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
-    {currentPath === '/about' && <AboutPage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/our-work' && <OurWorkPage key={locationKey} onNavigate={navigate} stories={storySection} />}
+    {(currentPath === '/about' || currentPath === '/our-work') &&
+      <CombinedAboutPage key={locationKey} onNavigate={navigate} stories={storySection} />}
     {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
   </PublicLayout>;
 }
@@ -72,6 +71,14 @@ export function PublicApp() {
   );
 
   const currentPath = normalizePublicPath(window.location.pathname);
+  // Keep existing links and bookmarks while making About the single canonical page.
+  useEffect(() => {
+    if (window.location.pathname !== '/our-work' && window.location.pathname !== '/our-work.html') return;
+    const hash = window.location.hash || '#sr-work';
+    const next = `/about${window.location.search}${hash}`;
+    window.history.replaceState(null, '', next);
+    setLocationKey(next);
+  }, []);
   const selectedStoryId = storyFeed
     ? new URLSearchParams(window.location.search).get('story') : null;
 
@@ -197,6 +204,10 @@ export function PublicApp() {
     if (event) event.preventDefault();
 
     const targetUrl = new URL(href, window.location.origin);
+    if (targetUrl.pathname === '/our-work' || targetUrl.pathname === '/our-work.html') {
+      targetUrl.pathname = '/about';
+      if (!targetUrl.hash) targetUrl.hash = '#sr-work';
+    }
     if (targetUrl.pathname.startsWith('/admin') || targetUrl.pathname.startsWith('/field')) {
       window.location.assign(targetUrl.href);
       return;
