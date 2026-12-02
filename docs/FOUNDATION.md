@@ -43,7 +43,7 @@ approved, consent-eligible activities. The default entry point returns the empty
   server-verified Staff and Admin sign-in. It wires field review, CRM and university routes to an isolated
   PostgreSQL instance. Website Content remains browser-local. The default server keeps staff APIs closed.
 
-- `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data. M11's nullable `staff_user.access_role` is separate from the existing job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` for integration tests. The production entry point calls `createApp()` with no staff authentication option, so login and staff APIs remain closed. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
+- `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data. M11's nullable `staff_user.access_role` is separate from the existing job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` for integration tests or enabled via `createRuntimeAppOptions()` when `INTEX_ENABLE_STAFF_AUTH=true` and all required HTTPS/CSRF/Cognito settings are present. By default, `createRuntimeAppOptions()` returns `{}` so login and staff APIs remain closed. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
 - Design the database in the IS 402 3NF workbook and ERD before committing migrations. Use PostgreSQL and parameterized SQL. Keep credentials in environment settings and AWS Secrets Manager, never in source control.
 - Field work must support local drafts, retryable photo uploads, idempotent sync, and explicit conflict handling. Do not treat an online indicator as offline support. Test 10 photo reports in airplane mode before claiming the field app works.
 - Keep in-country screens lightweight: under 1 MB first load and readable within 5 seconds on slow 3G. Compress and resize images on upload. Avoid video on those screens.
@@ -92,6 +92,8 @@ The city catalog is a starter set of populated places from [GeoNames](https://ww
 City centers are approximate. The map reads the city catalog and keeps source GPS private.
 
 ## Inquiry intake and CRM lookup
+
+The production entry point may mount the public inquiry router only when `INTEX_ENABLE_CRM_INTAKE=true` and `INQUIRY_RATE_LIMIT_KEY` is a protected, shared value of at least 32 bytes. Without both, the form stays closed. Before enabling this on R12, verify migrations 003 and 011 on the target database and use a clearly labeled test inquiry for R9 evidence. This flag does not open private CRM routes or staff sessions.
 
 The authenticated CRM inquiry detail includes the recorded source page, contact consent, newsletter
 request, pillars, types of support, and conditional giving range or university program. These are

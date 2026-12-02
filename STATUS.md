@@ -1,5 +1,17 @@
 # Status
 
+## M11 opt-in runtime configuration — December 2, 2026
+
+Added `server/lib/runtime-config.js` (composing `createInquiryRuntimeOptions`) and unit tests (`server/lib/runtime-config.test.js`) so `server/index.js` can read opt-in environment settings (`INTEX_ENABLE_STAFF_AUTH`, `INTEX_ENABLE_FIELD_REVIEW`, `INTEX_ENABLE_CRM`, `INTEX_ENABLE_CRM_INTAKE`) while staying fail-closed by default and throwing on partial or non-HTTPS configurations. Production remains closed until R8/migrations `012`–`016`, Cognito user enrollment, and end-to-end HTTPS acceptance are completed.
+
+## R13 least-privilege RDS role and Secrets Manager — December 2, 2026
+
+Attached `AmazonSSMManagedInstanceCore` to `intex-eb-instance-role` with Lot's approval to inspect private `intex-postgres-r12` (`MultiAZ: true`, `PubliclyAccessible: false`, `StorageEncrypted: true`, PostgreSQL `18.3`). Created least-privilege role `intex_app` (`LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT`) with `CONNECT`, schema `USAGE`, table `SELECT/INSERT/UPDATE/DELETE`, and sequence `USAGE/SELECT` grants (plus `ALTER DEFAULT PRIVILEGES` for `intexadmin`), and verified `CREATE TABLE` is denied (`permission denied for schema public`). Stored `intex_app` credentials in Secrets Manager (`intex/r12/app-db-secret-mzpqZb`), granted `intex-eb-instance-role` `secretsmanager:GetSecretValue`, and updated `intex-r12-production` `environmentsecrets` `DB_SECRET` from the master secret to `intex_app`. Verified `https://intex.3-08.is404.net/api/db-health` returns `HTTP/2 200 {"status":"ok"}`. Application tables (`R8` create/populate scripts and migrations) have not yet been applied to `intex-postgres-r12`.
+
+## R9 deployed Contact form demonstration — December 2, 2026
+
+Prepared an explicit production opt-in for the existing PostgreSQL-backed inquiry route and shared rate limiter. The default deployment remains closed. A read-only query from the running R12 app instance on December 2 returned zero tables in the target database's `public` schema, confirming that R8's base schema and lookup data have not been installed. R9 is not yet accepted: R8's schema and migrations 003/011, a protected limiter key, a live form submission, matching database row, reload/read evidence, and screenshots are still needed. Lot owns the card and Bryce reviews it.
+
 ## Admin review navigation and queue badges — December 2, 2026
 
 The admin review update keeps University Projects on the public Our Work page and retains the direct

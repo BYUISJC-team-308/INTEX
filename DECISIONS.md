@@ -1,5 +1,18 @@
 # Decisions
 
+## M11 opt-in runtime configuration — December 2, 2026
+
+- Added `createRuntimeAppOptions` in `server/lib/runtime-config.js` (composing `createInquiryRuntimeOptions`) and wired it into `server/index.js` startup. All staff auth, field review, CRM, and inquiry intake routes remain disabled unless explicitly opted in via `INTEX_ENABLE_*` environment variables with complete HTTPS origin, 32-byte secret, and Cognito settings; partial configurations fail closed at startup.
+
+## R13 least-privilege PostgreSQL role — December 2, 2026
+
+- Run `intex-r12-production` against a dedicated least-privilege PostgreSQL role (`intex_app`: `NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT`, DML-only table/sequence grants, `CREATE TABLE` denied) via Secrets Manager `intex/r12/app-db-secret-mzpqZb` in Beanstalk `environmentsecrets` (`DB_SECRET`), rather than the RDS master `intexadmin` secret. Keep `intexadmin` for schema/migration administration only.
+
+## R9 public inquiry runtime gate — December 2, 2026
+
+- Use the existing Contact form and PostgreSQL inquiry transaction for the deployed database write demonstration. The normal server keeps intake closed unless `INTEX_ENABLE_CRM_INTAKE=true` and a protected, shared `INQUIRY_RATE_LIMIT_KEY` of at least 32 bytes are supplied. An invalid key stops startup rather than opening an unprotected route.
+- Do not enable the flag until production migrations 003 and 011, the shared rate limiter, consent text, and a labeled test-submission procedure are verified. The public acknowledgment contains no contact data; private CRM reading remains behind the separate M11 staff-authentication gate. Bryce reviews R9 evidence before acceptance.
+
 ## Shared public stories — December 2, 2026
 
 - Chosen to let SRCA staff draft stories privately and let admins publish an approved version that any visitor
