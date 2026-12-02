@@ -34,12 +34,14 @@ test('field reports persist through creation, review, edits and deletion with ro
   const queue = async () => (await send('GET', '')).json();
   const overview = async () => (await fetch(base + '/api/public/overview')).json();
   const map = async () => (await fetch(base + '/api/public/map')).json();
+  const pillars = async () => (await fetch(base + '/api/public/pillars')).json();
   const feature = {
     projectId: 1, type: 'visit', date: '2026-11-30', activity: 'Installed sample tank',
     cityKey: 'honiara', categoryIds: [1, 2], metrics: [{ id: 2, value: 2.5 }],
     note: 'Private fixture note', clientEntryId: randomUUID(),
   };
   assert.equal((await send('GET', '')).status, 401);
+  assert.equal((await send('GET', '/metrics')).status, 401);
   assert.equal((await send('POST', '', feature)).status, 401);
   role = 'viewer';
   assert.equal((await send('POST', '', feature)).status, 403);
@@ -59,6 +61,10 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal(report.activity, feature.activity);
   assert.equal(report.date, feature.date);
   assert.deepEqual((await map()).entries, []);
+  assert.deepEqual((await pillars()).pillars, {});
+  const staffMetric = await send('GET', '/metrics');
+  assert.equal(staffMetric.headers.get('cache-control'), 'no-store');
+  assert.ok((await staffMetric.json()).pending >= 1);
   const review = (value, decision = 'approved', publicMapSummary) =>
     send('POST', '/' + id + '/review', { decision, revision: value, publicMapSummary });
   assert.equal((await review(revision)).status, 403);
@@ -79,6 +85,10 @@ test('field reports persist through creation, review, edits and deletion with ro
     visibility: 'public', consentGranted: true, locationPrecision: 'community',
     activities: [{ summary: 'Installed a public rainwater tank.', date: feature.date }],
   }]);
+  assert.deepEqual((await pillars()).pillars, {
+    education: [{ summary: 'Installed a public rainwater tank.', date: feature.date }],
+    'water-shelter': [{ summary: 'Installed a public rainwater tank.', date: feature.date }],
+  });
   const corrected = await send('PATCH', '/' + id, { ...feature, cityKey: 'auki', revision, activity: 'Repaired sample tank' });
   assert.equal(corrected.status, 200);
   const next = (await corrected.json()).revision;
@@ -129,7 +139,21 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal((await approveAnother(rejected, undefined, 'rejected')).status, 200);
   const story = await send('POST', '', { ...feature, type: 'story', cityKey: 'gizo', metrics: [], clientEntryId: randomUUID() })
     .then((res) => res.json());
-  assert.equal((await approveAnother(story, 'Community story without recorded consent.')).status, 200);
+  const photo = (await pool.query("INSERT INTO entry_photo (field_entry_id, photo_url) VALUES ($1, 'sample-story.png') RETURNING photo_id", [story.id])).rows[0];
+  const consent = { person: 'Fictional participant', minor: true, guardian: '', guardianConsent: false, given: true, date: '2026-11-29' };
+  const consentRoute = '/' + story.id + '/consents';
+  assert.equal((await send('POST', consentRoute, { ...consent, photoId: photo.photo_id })).status, 400);
+  assert.equal((await send('POST', consentRoute, { ...consent, photoId: photo.photo_id,
+    guardian: 'Fictional guardian', guardianConsent: true })).status, 201);
+  assert.equal((await send('POST', consentRoute, { ...consent, minor: false, photoId: null })).status, 201);
+  assert.equal((await approveAnother(story, 'Community education story.')).status, 200);
+  assert.ok((await map()).entries.some((entry) => entry.id === 'gizo'));
+  const storyReport = (await queue()).reports.find((record) => record.id === story.id);
+  const grant = storyReport.consents.find((record) => record.photoId === photo.photo_id);
+  role = 'editor';
+  assert.equal((await send('POST', consentRoute + '/' + grant.id + '/withdraw', {})).status, 204);
+  role = 'admin';
+  assert.ok(!(await pillars()).pillars.education.some((item) => item.summary === 'Community education story.'));
   const grouped = await map();
   assert.equal(grouped.entries.length, 1);
   assert.deepEqual(grouped.entries[0].activities.map((item) => item.summary), ['Serviced a water pump.', 'Repaired a well.']);
@@ -138,4 +162,5 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal((await send('DELETE', '/' + sameCity.id, { revision: sameCity.revision })).status, 204);
   assert.deepEqual((await overview()).metrics, []);
   assert.deepEqual((await map()).entries, []);
+  assert.deepEqual((await pillars()).pillars, {});
 });

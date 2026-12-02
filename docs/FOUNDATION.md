@@ -39,6 +39,9 @@ approved, consent-eligible activities. The default entry point returns the empty
 - Website Content and the public components share editorial defaults under `client/features/public/publicContent.js`. The editor's browser-local changes are read on `/admin/content-preview` only. Public visitors see the defaults and approved report data.
 
 - The admin preview at `/admin` uses fictional data and a demonstration role selector. Drafts, consent actions and publishing affect only the browser sample. Public and field routes use their own existing data boundaries.
+- The optional [local M11 rehearsal](STAFF_ACCESS_CONTRACT.md#local-staff-rehearsal) replaces that selector with
+  server-verified Staff and Admin sign-in. It wires field review, CRM and university routes to an isolated
+  PostgreSQL instance. Website Content remains browser-local. The default server keeps staff APIs closed.
 
 - `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data. M11's nullable `staff_user.access_role` is separate from the existing job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` for integration tests. The production entry point calls `createApp()` with no staff authentication option, so login and staff APIs remain closed. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
 - Design the database in the IS 402 3NF workbook and ERD before committing migrations. Use PostgreSQL and parameterized SQL. Keep credentials in environment settings and AWS Secrets Manager, never in source control.
@@ -90,6 +93,11 @@ City centers are approximate. The map reads the city catalog and keeps source GP
 
 ## Inquiry intake and CRM lookup
 
+The authenticated CRM inquiry detail includes the recorded source page, contact consent, newsletter
+request, pillars, types of support, and conditional giving range or university program. These are
+per-inquiry fields. A newsletter request here is distinct from the contact’s saved preference.
+
+
 - `GET /api/inquiries/status` drives Contact form availability. `POST /api/inquiries` accepts the form JSON
   and an `Idempotency-Key` header when intake is enabled. It acknowledges only committed submissions.
 - Enabling intake now also requires `crm.rateLimiter`. The PostgreSQL adapter in
@@ -107,3 +115,61 @@ City centers are approximate. The map reads the city catalog and keeps source GP
   `db/migrations/003_inquiry_retry_key.sql`. Point `INTEX_CRM_TEST_DATABASE_URL` at it and run
   `node --test server/routes/crm.test.js`. `createApp({ crm: { pool, intakeEnabled: true, verifyStaff } })`
   wires the integrated handlers. Normal entry points leave them disabled pending the M11 and S6 handoffs.
+
+## Sprint follow-up integration
+
+- Migration 006 adds CRM relationship revisions, a durable audit table and `inquiry_due_at`. Type and
+  pillar must match the same inquiry when combined. Admin export uses the same filters, caps the file at
+  5,000 contacts and records an audit event before returning the CSV. Staff can mark the first human response.
+- Migration 007 adds actor attribution for field consent. Editors and admins can record consent against a
+  pending report or an attached photo, and can withdraw extant consent. A granted record for a child requires
+  a named guardian and affirmation. The public map, pillar pages and metrics suppress affected reports.
+- `GET /api/admin/reports/metrics` returns pending and approved counts through the verified staff guard.
+  `GET /api/public/pillars` returns up to five recent public activities per pillar from approved revisions,
+  including multi-pillar reports. The default app returns an empty pillar result.
+- Apply migrations 001 through 007 to the disposable IS 402 test database before running the CRM and field
+  integration tests. Production activation stays separate from this sprint review.
+### University project board (S2)
+
+- Migration `008_university_project_board.sql` adds `university_problem` and `university_application`. One
+  problem has many applications. Each application stores that team's submitted details. The problem references
+  the staff who drafted and published it. An alternate key on problem and normalized email prevents duplicate
+  applications from the same contact for that problem.
+- `createApp({ university: { pool, verifyStaff, intakeEnabled } })` is the server wiring contract. The default
+  entry point keeps private routes closed and reports the board unavailable to the public. Use the real M11
+  session and MFA adapter for staff operations. Review the 3NF workbook and ERD with the database owner,
+  apply the migrations, and configure shared public abuse controls before activation.
+- Migration `009_university_application_reviews.sql` adds one optional review per application. Its primary key
+  references the application, and scorer and approver reference staff. The record holds the rubric version and
+  four criteria. The API calculates the total and keeps approval attribution and the revision in PostgreSQL.
+- The verified staff application queue returns the review with each application. Only administrators can save
+  scores using `PUT /api/admin/university/problems/:id/applications/:applicationId/score` and approve a saved
+  score using `POST /api/admin/university/problems/:id/applications/:applicationId/approve`. Pass revision 0
+  for initial scoring and the saved revision for later writes. Stale writes return 409. Approval locks the
+  score and makes the approved application available to C2.
+- Migration `010_university_milestones.sql` links milestones to the application review. An approved team can
+  have multiple milestones, each with separate progress report and funding release histories. Foreign keys
+  preserve the application, milestone and recorder links. Lot reviews this schema with the workbook and ERD.
+- The staff-only milestone API under `/api/admin/university/problems/:id/applications/:applicationId/milestones`
+  verifies approval and project membership before serving or accepting records. Editors and admins can
+  create milestones, change status with the current revision, and append progress reports. Only admins
+  can append funding release records. The amount is an exact SBD decimal and the accounting reference is
+  unique per milestone irrespective of capitalization. These records have no payment-provider integration.
+- For the local PostgreSQL integration test, apply migrations 001 through 010 to a disposable IS 402 database
+  and give a fixture staff row the auth subject `test-staff`. Run with `INTEX_UNIVERSITY_TEST_DATABASE_URL`.
+  Use a separate test database from the field review suite, which changes its fixture staff subject.
+
+### Admin workspace workflow
+
+- Migration 016 adds private JPEG attachments, persisted key results, and CRM note drafts. Rehearsal and full
+  integration checks should apply it after migrations 001–015. Admins configure manual progress or counts
+  and measurements from approved, undeleted field reports in a date range with an optional project filter.
+- The pending report queue and past reports are separate paginated views. Bulk approval uses a snapshot of
+  report IDs and revisions. It approves the entire selection and writes review records only if all selected
+  reports are still pending. A dashboard inquiry links to its actual CRM contact.
+- The workspace helper answers built-in questions and opens existing forms. Its Staff CRM path can save a
+  proposed note, and only the admin approval endpoint can apply it. It uses no external model provider.
+- Staff Website Content access is limited to their own new homepage post drafts in the browser preview.
+  Admins review them, edit pages, and publish to the preview. An approved-report handoff copies public-facing
+  details and links eligible photos through a private endpoint that rechecks consent. Notes, names, and exact
+  coordinates are excluded. The preview and its drafts remain browser-local.

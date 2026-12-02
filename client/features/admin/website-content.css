@@ -95,3 +95,14 @@
   .editor-live-preview { position: relative; top: auto; }
   .editor-live-preview .content-page-preview { height: clamp(19rem, 52vh, 28rem); }
 }
+.site-editor .content-edit-board {
+  margin-top: 1rem; padding: clamp(.65rem, 2.5vw, 1.25rem);
+  border: 1px solid #d1dbd2; border-radius: .85rem; background: #f8faf7;
+  box-shadow: 0 9px 24px rgb(17 37 68 / 6%);
+}
+.site-editor .content-edit-board .content-mode { background: #e8eee9; border-radius: .55rem; padding: .55rem; margin-top: 0; }
+.site-editor .content-edit-board .content-mode button { border-color: transparent; background: #fff; border-radius: .4rem; }
+.site-editor .content-edit-board .content-mode button[aria-pressed=true] { background: #174c3d; color: #fff; }
+.site-editor .content-page-tabs { background: #183252; border-color: #183252; }
+.site-editor .content-page-tabs button { background: #233f63; border-color: #3b5574; color: #fff; }
+.site-editor .content-page-tabs button[aria-pressed=true], .site-editor .content-page-tabs button:hover { background: #f7f5e9; color: #14293d; }

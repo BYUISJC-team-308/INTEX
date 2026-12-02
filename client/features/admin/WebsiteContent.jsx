@@ -1,20 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
-import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
+import { canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
 import { HomepagePosts } from './HomepagePosts.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
 import { loadContentPreview, nextContentVersion, pageDraftIssue, previewKey, publishPageDraft, restoredContentVersion, saveContentPreview } from './contentPreviewStore.js';
 import './website-content.css';
 
 const groupNames = {
-  'home-hero': 'Hero', 'home-intro': 'Who we are', 'home-metrics': 'Impact in numbers',
+  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are', 'home-metrics': 'Impact in numbers',
   'home-pillars': 'Where we focus', 'job-first': 'A job first, then a business',
   'who-we-serve': 'Who we serve', 'closing-callout': 'Closing call to action',
   about: 'Page introduction', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
   founders: 'How SR&C began', transparency: 'Transparency', 'about-focus': 'Our focus',
   work: 'Page introduction', education: 'Education', water: 'Clean water and shelter',
-  jobs: 'Job creation and pilot businesses', contact: 'Contact and inquiry status',
+  jobs: 'Job creation', 'business-profiles': 'Business profiles', contact: 'Contact and inquiry status',
   intro: 'Navigation accessibility', header: 'Header', footer: 'Footer', identity: 'Mission statement',
   'impact-map': 'Impact map',
 };
@@ -86,18 +86,18 @@ function EditPhoto({ field, value, permission, change, onWithdraw }) {
   </fieldset>;
 }
 
-export function WebsiteContent({ role, refreshAccount }) {
+export function WebsiteContent({ role, actor, refreshAccount, initialPost }) {
   const [page, setPage] = useState('home');
   const [section, setSection] = useState('home-hero');
-  const [mode, setMode] = useState('edit');
+  const [mode, setMode] = useState(initialPost ? 'posts' : 'posts-review');
   const [saved, setSaved] = useState(loadContentPreview);
   const [working, setWorking] = useState({});
   const [permissions, setPermissions] = useState({});
   const [postEditing, setPostEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
-  const canEdit = canEditWebsite(role);
   const canPublish = canPublishWebsite(role);
+  const canEdit = canPublish;
   const groups = publicContent[page];
   const fields = groups[section];
   const pending = Object.keys(working).length > 0;
@@ -151,7 +151,7 @@ export function WebsiteContent({ role, refreshAccount }) {
   function selectPage(next) {
     setPage(next);
     setSection(next === 'shared' ? 'identity' : Object.keys(publicContent[next])[0]);
-    if (mode === 'posts') setMode('edit');
+    setMode('edit');
     setNotice('');
   }
 
@@ -161,8 +161,8 @@ export function WebsiteContent({ role, refreshAccount }) {
     setSaving(true);
     try {
       const verified = await refreshAccount();
-      if (!canEditWebsite(verified?.role)) {
-        setNotice('Choose Staff editor or Admin to save drafts.');
+      if (!canPublishWebsite(verified?.role)) {
+        setNotice('An admin account is required to save page edits.');
         return;
       }
       const latest = loadContentPreview();
@@ -226,7 +226,7 @@ export function WebsiteContent({ role, refreshAccount }) {
     setSaving(true);
     try {
       const account = await refreshAccount();
-      if (!canEditWebsite(account?.role)) return;
+      if (!canPublishWebsite(account?.role)) return;
       const latest = loadContentPreview();
       if (latest.changes[field.id] !== source) {
         setSaved(latest);
@@ -246,17 +246,18 @@ export function WebsiteContent({ role, refreshAccount }) {
 
   return <div className="site-editor">
     <div className="admin-section-heading admin-heading-with-action">
-      <div><h2>Website Content</h2><p>Edit the same pages visitors see. Sample changes stay in this browser.</p></div>
-      <a className="content-preview-link" href={previewUrl} target="_blank" rel="noreferrer">Open page preview ↗</a>
+      <div><h2>Website Content</h2><p>{canPublish ? 'Review post drafts and edit the site preview.' : 'Draft homepage posts for an admin to review.'} Changes stay in this browser.</p></div>
     </div>
+    {!canPublish ? <HomepagePosts role={role} actor={actor} refreshAccount={refreshAccount} onEditing={setPostEditing} initialPost={initialPost} /> : <>
     <nav className="editor-toolbar content-page-tabs" aria-label="Public pages">
       {Object.entries(pageChoices).map(([key, { label }]) =>
-        <button type="button" key={key} aria-pressed={page === key} disabled={editing || saving}
+        <button type="button" key={key} aria-pressed={page === key && mode !== 'posts-review'} disabled={editing || saving}
           onClick={() => selectPage(key)}>{label}</button>)}
     </nav>
-    <p className="admin-feedback">{canPublish ? 'Review saved drafts before publishing to the preview.'
-      : 'You can save drafts. An admin reviews and publishes them.'}</p>
+    <section className="content-edit-board" aria-label="Editor workspace">
     <div className="content-mode" role="group" aria-label="Content tools">
+      <button type="button" aria-pressed={mode === 'posts-review'} disabled={editing || saving}
+        onClick={() => setMode('posts-review')}>Review post drafts</button>
       <button type="button" aria-pressed={mode === 'edit'} disabled={postEditing || saving} onClick={() => setMode('edit')}>Edit content</button>
       <button type="button" aria-pressed={mode === 'preview'} disabled={editing || saving} onClick={() => setMode('preview')}>View page preview</button>
       <button type="button" aria-pressed={mode === 'review'} disabled={editing || saving} onClick={() => {
@@ -289,7 +290,9 @@ export function WebsiteContent({ role, refreshAccount }) {
         </div>
       </>}
     </section>}
-    {mode === 'posts' && <HomepagePosts role={role} refreshAccount={refreshAccount} onEditing={setPostEditing} />}
+    {(mode === 'posts' || mode === 'posts-review') && <HomepagePosts key={mode} role={role} actor={actor}
+      refreshAccount={refreshAccount} onEditing={setPostEditing} initialPost={mode === 'posts' ? initialPost : null}
+      reviewOnly={mode === 'posts-review'} />}
     {mode === 'history' && <ContentHistory saved={saved} previewUrl={previewUrl} pageLabel={pageLabel}
       canEdit={canPublish && !draftFields.length} busy={saving} onRestore={restore} />}
     {mode === 'history' && canPublish && draftFields.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
@@ -314,9 +317,11 @@ export function WebsiteContent({ role, refreshAccount }) {
                 onWithdraw={canEdit && !editing && value === saved.changes[field.id]
                   ? () => withdrawPhoto(field, saved.changes[field.id]) : undefined} />
             : <label key={field.id}>{field.label}
-                {field.value.length > 90 && field.kind !== 'link'
+                {field.kind === 'multiline' || (field.value.length > 90 && field.kind !== 'link')
                   ? <textarea rows={3} value={value} onChange={(event) => update(event.target.value)} />
-                  : <input value={value} onChange={(event) => update(event.target.value)} />}
+                  : <input type={field.kind === 'count' ? 'number' : field.kind === 'date' ? 'date' : 'text'}
+                      min={field.kind === 'count' ? 0 : undefined} max={field.kind === 'date' ? '9999-12-31' : undefined}
+                      value={value} onChange={(event) => update(event.target.value)} />}
               </label>;
         })}
       </fieldset>
@@ -326,5 +331,7 @@ export function WebsiteContent({ role, refreshAccount }) {
       </div>}
       </form>
     </div>}
+    </section>
+    </>}
   </div>;
 }

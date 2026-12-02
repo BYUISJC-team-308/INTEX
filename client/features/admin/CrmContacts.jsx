@@ -1,49 +1,235 @@
 import { useEffect, useState } from 'react';
 
-const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const endpoint = '/api/admin/crm';
+const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal' });
+const label = (type) => type[0].toUpperCase() + type.slice(1);
+const givingRanges = {
+  under_1k: 'Under $1,000',
+  '1k_5k': '$1,000 to $5,000',
+  '5k_25k': '$5,000 to $25,000',
+  '25k_plus': '$25,000 or more',
+  exploring: 'Still exploring',
+};
 
-export function CrmContacts() {
+function ContactWorkspace({ contact, options, onChange, helperMode }) {
+  const [state, setState] = useState({});
+  const [reload, setReload] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [drafts, setDrafts] = useState([]);
+  const directEdit = options.canEdit && (!helperMode || options.canExport);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(endpoint + '/contacts/' + contact.id, { signal: controller.signal })
+      .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
+      .then((details) => { if (!controller.signal.aborted) setState({ details }); })
+      .catch(() => { if (!controller.signal.aborted) setState({ error: 'Contact details could not load.' }); });
+    if (options.canEdit) fetch(endpoint + '/contacts/' + contact.id + '/note-drafts', { signal: controller.signal })
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => { if (!controller.signal.aborted && data) setDrafts(data.drafts); }).catch(() => {});
+    return () => controller.abort();
+  }, [contact.id, options.canEdit, reload]);
+
+  async function save(method, route, data, form) {
+    if (busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch(endpoint + '/contacts/' + contact.id + route, {
+        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+      });
+      if (response.status === 409) {
+        onChange();
+        throw new Error('The contact changed or the staff account is unavailable. Check the current record.');
+      }
+      if (!response.ok) throw new Error('The change could not be saved.');
+      form?.reset();
+      setNotice('Saved.');
+      onChange();
+      setReload((previous) => previous + 1);
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(event, method, route, transform) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    save(method, route, transform ? transform(fields) : fields, route ? event.currentTarget : null);
+  }
+
+  if (!state.details) return <p role="status">{state.error ?? 'Loading contact details…'}</p>;
+  const { inquiries, notes, contacts } = state.details;
+  return <div className="admin-form">
+    {notice && <p role="status">{notice}</p>}
+    {directEdit && <form className="admin-form" key={contact.revision} onSubmit={(event) => submit(event, 'PATCH', '',
+      ({ status, owner }) => ({ status, ownerId: owner ? Number(owner) : null, revision: contact.revision }))}>
+      <label>Relationship status<select name="status" defaultValue={contact.status}>
+        {options.statuses.map((status) => <option key={status}>{status}</option>)}
+      </select></label>
+      <label>Assigned owner<select name="owner" defaultValue={contact.ownerId ?? ''}>
+        <option value="">Unassigned</option>
+        {contact.ownerId && !options.owners.some(({ id }) => id === contact.ownerId)
+          && <option value={contact.ownerId}>{contact.owner}</option>}
+        {options.owners.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+      </select></label>
+      <button type="submit" disabled={busy}>Save relationship</button>
+    </form>}
+    <section>
+      <h4>Inquiry history</h4>
+      {!inquiries.length && <p>No inquiries yet.</p>}
+      {inquiries.map((inquiry) => <article key={inquiry.id} className="admin-detail">
+        <strong>{label(inquiry.type)} · {dates.format(new Date(inquiry.submittedAt))}</strong>
+        {inquiry.organization && <p>{[inquiry.organization, inquiry.roleTitle].filter(Boolean).join(' · ')}</p>}
+        <p>{inquiry.message}</p>
+        <dl>
+          <dt>Pillars of interest</dt>
+          <dd>{inquiry.pillars.join(', ') || 'None specified'}</dd>
+          <dt>Support offered</dt>
+          <dd>{inquiry.supportTypes.join(', ') || 'None specified'}</dd>
+          {inquiry.givingRange && <><dt>Giving range</dt><dd>{givingRanges[inquiry.givingRange] ?? inquiry.givingRange}</dd></>}
+          {inquiry.universityProgram && <><dt>University program</dt><dd>{inquiry.universityProgram}</dd></>}
+          <dt>Source page</dt><dd>{inquiry.sourcePage}</dd>
+          <dt>Consent to be contacted</dt><dd>{inquiry.contactConsent ? 'Recorded' : 'Not recorded'}</dd>
+          <dt>Newsletter opt-in on this inquiry</dt><dd>{inquiry.newsletterRequested ? 'Requested' : 'Not requested'}</dd>
+        </dl>
+        {inquiry.respondedAt ? <p>First response {dates.format(new Date(inquiry.respondedAt))}</p>
+          : <><p>{inquiry.overdue ? 'Overdue' : 'Awaiting response'} · Due {dates.format(new Date(inquiry.dueAt))} Solomon Islands time</p>
+            {directEdit && <button type="button" disabled={busy}
+              onClick={() => save('POST', '/inquiries/' + inquiry.id + '/responded', {})}>Mark responded</button>}</>}
+      </article>)}
+    </section>
+    <section>
+      <h4>Staff notes</h4>
+      {notes.map((note) => <p key={note.id}><strong>{note.author}</strong> · {note.text}</p>)}
+      {directEdit && <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/notes')}>
+        <label>New note<textarea name="text" required maxLength={4000} rows={2} /></label>
+        <button type="submit" disabled={busy}>Add note</button>
+      </form>}
+    </section>
+    {options.canEdit && (helperMode || drafts.length > 0) && <section>
+      <h4>Note drafts awaiting approval</h4>
+      {drafts.map((draft) => <article key={draft.id}>
+        <p><strong>{draft.author}</strong> · {draft.text}</p>
+        {options.canExport && <button type="button" disabled={busy}
+          onClick={() => save('POST', '/note-drafts/' + draft.id + '/approve', {})}>Approve note</button>}
+      </article>)}
+      {helperMode && <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/note-drafts')}>
+        <label>Draft CRM note<textarea name="text" required maxLength={4000} rows={3} /></label>
+        <button type="submit" disabled={busy}>Save note draft</button>
+      </form>}
+    </section>}
+    <section>
+      <h4>Additional contacts</h4>
+      {contacts.map((person) => <p key={person.id}>{[person.name, person.role, person.email, person.phone].filter(Boolean).join(' · ')}</p>)}
+      {directEdit && <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/additional-contacts')}>
+        <div className="editor-fields">
+          <label>Contact name<input name="name" required maxLength={120} /></label>
+          <label>Role<input name="role" maxLength={120} /></label>
+          <label>Email<input name="email" type="email" maxLength={254} /></label>
+          <label>Phone<input name="phone" maxLength={30} /></label>
+        </div>
+        <button type="submit" disabled={busy}>Add contact</button>
+      </form>}
+    </section>
+  </div>;
+}
+
+const emptyFilters = { type: '', status: '', pillar: '', owner: '' };
+
+export function CrmContacts({ contactId, helperMode }) {
+  const [options, setOptions] = useState(null);
   const [contacts, setContacts] = useState(null);
+  const [filters, setFilters] = useState(emptyFilters);
+  const [reload, setReload] = useState(0);
+  const [openId, setOpenId] = useState(contactId);
+  const [directory, setDirectory] = useState(!contactId);
+  const [offset, setOffset] = useState(0);
+  const [next, setNext] = useState(null);
   const [message, setMessage] = useState('Loading contacts…');
 
   useEffect(() => {
     const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch('/api/admin/crm/contacts', { signal: controller.signal });
-        if (response.status === 401 || response.status === 403) {
-          setMessage('Sign in with a staff account to view contacts.');
-          return;
-        }
-        if (response.status === 503) {
-          setMessage('The shared CRM is unavailable.');
-          return;
-        }
-        if (!response.ok) throw new Error();
-        const result = await response.json();
-        if (!controller.signal.aborted) setContacts(result.contacts);
-      } catch {
-        if (!controller.signal.aborted) setMessage('Contacts could not load. Reopen CRM to try again.');
-      }
-    }
-    load();
+    fetch(endpoint + '/options', { signal: controller.signal }).then(async (res) => {
+      if (res.status === 503) throw new Error('The shared CRM is unavailable.');
+      if (res.status === 401 || res.status === 403) throw new Error('Sign in with a staff account to view contacts.');
+      if (!res.ok) throw new Error('CRM options could not load.');
+      const data = await res.json();
+      if (!controller.signal.aborted) setOptions(data);
+    }).catch((error) => { if (!controller.signal.aborted) setMessage(error.message); });
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    if (!options) return;
+    const controller = new AbortController();
+    const params = new URLSearchParams(filters);
+    if (!directory) params.set('contactId', contactId);
+    if (offset) params.set('offset', offset);
+    fetch(endpoint + '/contacts?' + params, { signal: controller.signal })
+      .then(async (res) => { if (!res.ok) throw new Error(); return res.json(); })
+      .then((data) => { if (!controller.signal.aborted) { setContacts(data.contacts); setNext(data.next); setMessage(''); } })
+      .catch(() => { if (!controller.signal.aborted) { setContacts(null); setMessage('Contacts could not load.'); } });
+    return () => controller.abort();
+  }, [options, filters, reload, directory, contactId, offset]);
+
+  async function exportContacts() {
+    try {
+      const response = await fetch(endpoint + '/export', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(filters),
+      });
+      if (response.status === 422) throw new Error('Narrow the filters before exporting more than 5,000 contacts.');
+      if (!response.ok) throw new Error('The export could not be created.');
+      const url = URL.createObjectURL(await response.blob());
+      const link = Object.assign(document.createElement('a'), { href: url, download: 'crm-contacts.csv' });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
+
   return <>
     <div className="admin-section-heading"><h2>CRM</h2></div>
-    <section className="admin-panel" aria-label="CRM contacts">
-      <h3>Recent contacts</h3>
-      {contacts === null ? <p role="status">{message}</p>
-        : contacts.length === 0 ? <p>No inquiries have been submitted yet.</p>
-          : contacts.map((contact) => <details className="admin-detail" key={contact.id}>
-            <summary>
-              <span><strong>{contact.name}</strong><small>{contact.email}</small></span>
-              <span className="admin-pill">{contact.status}</span>
-            </summary>
-            <p>{contact.inquiryCount} {contact.inquiryCount === 1 ? 'inquiry' : 'inquiries'} · Latest on {dates.format(new Date(contact.latestInquiryAt))}</p>
-            <p>{contact.latestMessage}</p>
-          </details>)}
+    {helperMode && <p className="admin-feedback">Open a contact to prepare a note for admin review.</p>}
+    <section className="admin-panel admin-directory" aria-label="CRM contacts">
+      <div className="admin-panel-heading"><h3>{directory ? 'Contact directory' : 'Inquiry contact'}</h3>
+        {directory && options?.canExport && <button type="button" onClick={exportContacts}>Export filtered CSV</button>}
+        {!directory && <button type="button" onClick={() => { setDirectory(true); setOpenId(null); }}>See all contacts</button>}
+      </div>
+      {directory && options && <div className="admin-form editor-fields admin-filter-bar">
+        {[
+          ['type', 'Inquiry type', options.types.map((value) => [value, label(value)])],
+          ['status', 'Status', options.statuses.map((value) => [value, value])],
+          ['pillar', 'Pillar', options.pillars.map(({ id, name }) => [id, name])],
+          ['owner', 'Owner', [['unassigned', 'Unassigned'], ...options.owners.map(({ id, name }) => [id, name])]],
+        ].map(([key, name, choices]) => <label key={key}>{name}<select value={filters[key]} onChange={(event) => {
+          setFilters({ ...filters, [key]: event.target.value });
+          setOffset(0);
+          setOpenId(null);
+        }}><option value="">All</option>{choices.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>)}
+      </div>}
+      {message && <p role="status">{message}</p>}
+      {contacts?.length === 0 && <p>No contacts match these filters.</p>}
+      {contacts?.map((contact) => <details className="admin-detail" key={contact.id}
+        open={contact.id === openId} onToggle={(event) => {
+          const open = event.currentTarget.open;
+          setOpenId((previous) => open ? contact.id : previous === contact.id ? null : previous);
+        }}>
+        <summary>
+          <span><strong>{contact.name}</strong><small>{contact.email} · {contact.owner ?? 'Unassigned'}</small></span>
+          <span className="admin-pill">{contact.overdueCount > 0 ? contact.overdueCount + ' overdue' : contact.status}</span>
+        </summary>
+        {contact.id === openId && <ContactWorkspace contact={contact} options={options} helperMode={helperMode}
+          onChange={() => setReload((value) => value + 1)} />}
+      </details>)}
+      {directory && contacts?.length > 0 && <div className="admin-actions admin-pagination">
+        <button type="button" disabled={!offset} onClick={() => setOffset(offset - 50)}>Previous</button>
+        <span>Contacts {offset + 1}–{offset + contacts.length}</span>
+        <button type="button" disabled={next === null} onClick={() => setOffset(next)}>Next</button>
+      </div>}
     </section>
   </>;
 }

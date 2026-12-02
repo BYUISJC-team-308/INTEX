@@ -1,5 +1,54 @@
 # Decisions
 
+## Admin workspace feedback — December 1, 2026
+
+- Chosen to give recently submitted reports and inquiries their own review entry points. Use the existing
+  staff permissions for individual review and require the complete batch to remain current for bulk approval.
+- Store manual key results and date-bounded approved-report rules in PostgreSQL. Keep report photos private
+  and reuse a consent-checked link when an admin turns an approved report into a preview post.
+- Limit staff Website Content access to their own post drafts. Use a guided local helper for report and post
+  drafts and proposed CRM notes, with existing admin approvals. Keep external model access outside this change.
+
+## CRM inquiry context and sample records — December 1, 2026
+
+Staff need the inquiry context captured by the public form to prepare a useful response.
+Read it from the existing inquiry and lookup tables on the guarded detail endpoint. Keep
+newsletter requests attached to the original inquiry and distinct from the contact’s saved
+preference. Use an opt-in fixture in the disposable staff rehearsal for fictional examples;
+the production startup does not load it.
+
+## M11 local staff rehearsal — December 1, 2026
+
+- Chosen for integration checks so Bryce can exercise staff and admin actions with server-verified roles.
+  Require separate fictional accounts, random passwords and time-based authenticator keys. Keep the
+  switch flow on the server through logout and fresh MFA. Bind the launcher and fixture database to loopback.
+- Keep production sign-in and account lifecycle work with the Cognito rollout. The rehearsal does not
+  change production authentication, deployment configuration or staff ownership.
+
+## C2 milestone tracking — December 1, 2026
+
+- Chosen to give SRCA an accounting trail for funded student projects. Use the S3 approval as the team link.
+  Each milestone has a target date, status and separate dated progress reports and release entries.
+- Editors and admins can update progress. Admins record funding releases in SBD with a reference unique within
+  a milestone. Store exact amounts and recorder attribution in PostgreSQL. Keep payment processing outside C2.
+
+## S3 university application review — December 1, 2026
+
+- Chosen for the demo so SRCA can compare teams consistently. Project fit, feasibility, team readiness and community
+  benefit are equally weighted at 1–5 points each. The total is descriptive. Admins separately approve a saved
+  revision and approved scores are retained. The record captures the scorer, approver and timestamps.
+- Keep the demo rubric explicit in the staff UI. Confirm the rubric with SRCA before production use. C2 can
+  reference the approved application once the team reviews the schema.
+
+## M7 business profiles and S2 university project board — December 1, 2026
+
+- Chosen M7 so partners can assess sustainable job creation. Add the four profile fields to the existing Our Work pilot
+  cards and use the Website Content draft workflow. Display an explicit pending confirmation state for unverified facts.
+- Chosen S2 so SRCA can connect student teams to concrete needs. Staff draft and review. Admins publish and close
+  problems. Each problem accepts one application per contact email. Keep contact data in the verified reviewer queue
+  and enable public intake only after abuse controls and the staff identity handoff.
+- Deferred S3 pending the client rubric. Deferred C2 until approvals can supply funded-team records.
+
 ## R12 class deployment network — December 1, 2026
 
 - Use a separate `10.20.0.0/16` VPC for INTEX. Public ALB and app subnets span `us-west-2a`/`2b`; the database uses isolated subnets in those zones. Keep the older `10.10.0.0/16` environment and database for rollback during migration.
@@ -166,3 +215,14 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
   A type label covers approved entries without public copy. Stories require an active report-level consent record.
 - Support hover summaries and a town list for touch and keyboard users. Enable public data through the
   configured database after the migrations and the staff sign-in handoff are reviewed.
+
+## CRM follow-up, consent, and verified results — December 1, 2026
+
+- Store the CRM owner and status on the relationship, with an expected revision on updates. Notes use the
+  verified staff-to-database mapping. Additional contacts and inquiry history remain separate records.
+- Use the same filters for the CRM list and admin CSV. Log completed export attempts before releasing the file,
+  and neutralize spreadsheet formulas. Keep notes and inquiry bodies out of the export.
+- Use the fifth weekday after submission in Solomon Islands time, at the same local clock time, as the
+  rehearsal response deadline. A first human response clears the flag and is preserved on retries.
+- Record field consent only on pending reports. Withdrawal excludes the associated report from public results.
+  Use the same approval and consent rules across the map and pillar pages, and keep staff counts private.

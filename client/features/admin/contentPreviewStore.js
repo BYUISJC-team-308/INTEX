@@ -16,6 +16,15 @@ export function pageDraftIssue(draft) {
     if (!field) return 'A draft field is no longer available. Discard the page drafts and try again.';
     if (/heading|headline/i.test(field.label) && !value.trim()) return 'Enter a heading before publishing.';
     if (field.kind === 'link' && !isPreviewLink(value)) return 'Use a site path such as /about or an HTTPS address.';
+    if (field.kind === 'count' && value && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) {
+      return 'Enter a whole, non-negative employee count.';
+    }
+    if (field.kind === 'date' && value) {
+      const date = new Date(value + 'T00:00:00Z');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+        return 'Enter a valid business start date.';
+      }
+    }
     if (field.kind === 'photo' && value && value !== field.value && !consentComplete(permission ? [permission] : [])) {
       return 'Complete the photo permission and date before publishing.';
     }

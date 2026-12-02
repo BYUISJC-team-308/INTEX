@@ -3,6 +3,7 @@ import { usePublicContent } from './PublicContent.jsx';
 // merged into AboutPage.jsx later if the team prefers fewer top-level routes.
 import React, { useEffect, useState } from 'react';
 import { PhotoPlaceholder, PillarIcon, SoftCtaBand } from './PublicLayout.jsx';
+import { UniversityProjects } from './UniversityProjects.jsx';
 
 const SUBNAV_ITEMS = [
   { id: 'education', label: 'Education' },
@@ -10,9 +11,49 @@ const SUBNAV_ITEMS = [
   { id: 'jobs', label: 'Job creation' },
 ];
 
+const resultDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+
+function BusinessProfile({ business, badge, title, purpose, exploring }) {
+  const content = usePublicContent();
+  const employees = content(`work.business.${business}.employees`);
+  const start = content(`work.business.${business}.start`);
+  const progress = content(`work.business.${business}.progress`);
+  const date = new Date(start + 'T00:00:00Z');
+  return <article className="src-card">
+    <span className={exploring ? 'src-badge src-badge--explore' : 'src-badge'}>{badge}</span>
+    <h4>{title}</h4>
+    <dl className="src-business-facts">
+      <dt>Purpose</dt><dd>{purpose}</dd>
+      <dt>Employees</dt><dd>{employees || 'Awaiting confirmation'}</dd>
+      <dt>Start date</dt><dd>{Number.isFinite(date.getTime())
+        ? <time dateTime={start}>{resultDate.format(date)}</time> : 'Awaiting confirmation'}</dd>
+      <dt>Progress toward self-sustaining</dt><dd>{progress.trim() || 'No verified update yet'}</dd>
+    </dl>
+  </article>;
+}
+
+function PillarUpdates({ activities }) {
+  if (!activities?.length) return null;
+  return <div className="src-card" style={{ marginTop: 'var(--space-3)' }}>
+    <h3>Recent verified activity</h3>
+    <ul className="src-facts-list">{activities.map(({ summary, date }, index) => <li key={index}>
+      {summary} <time dateTime={date}>{resultDate.format(new Date(date + 'T00:00:00Z'))}</time>
+    </li>)}</ul>
+  </div>;
+}
+
 export function OurWorkPage({ onNavigate }) {
   const content = usePublicContent();
   const [activeSection, setActiveSection] = useState('education');
+  const [pillars, setPillars] = useState({});
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/public/pillars', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (!controller.signal.aborted && result?.pillars) setPillars(result.pillars); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   // Track the currently visible pillar section so the sticky sub-nav highlights accurately.
   useEffect(() => {
@@ -93,6 +134,7 @@ export function OurWorkPage({ onNavigate }) {
             <p className="src-eyebrow">{content("work.education.1")}</p>
             <h2 id="education-heading">{content("work.education.2")}</h2>
             <p className="src-body">{content("work.education.3")}</p>
+            <PillarUpdates activities={pillars.education} />
 
             <div className="src-card" style={{ marginTop: 'var(--space-3)' }}>
               <div className="src-pillar-card__icon">
@@ -148,6 +190,7 @@ export function OurWorkPage({ onNavigate }) {
           <div className="src-measure">
             <p className="src-eyebrow">{content("work.water.1")}</p>
             <h2 id="water-heading">{content("work.water.2")}</h2>
+            <PillarUpdates activities={pillars['water-shelter']} />
             <p className="src-body">{content("work.water.3")}</p>
           </div>
 
@@ -216,6 +259,7 @@ export function OurWorkPage({ onNavigate }) {
             <div>
               <p className="src-eyebrow">{content("work.jobs.1")}</p>
               <h2 id="jobs-heading">{content("work.jobs.2")}</h2>
+              <PillarUpdates activities={pillars.jobs} />
               <p className="src-body">{content("work.jobs.3")}</p>
 
               {/* Honest inline-SVG visual of the ~9,000 vs ~2,100 annual formal jobs gap */}
@@ -296,30 +340,15 @@ export function OurWorkPage({ onNavigate }) {
             </ol>
           </div>
 
-          {/* Pilots subsection */}
-          <div style={{ marginTop: 'var(--space-5)' }}>
+          <div id="business-profiles" style={{ marginTop: 'var(--space-5)' }}>
             <p className="src-eyebrow">{content("work.jobs.26")}</p>
             <h3>{content("work.jobs.27")}</h3>
             <p className="src-body">{content("work.jobs.28")}</p>
 
             <div className="src-pilots-grid">
-              <article className="src-card">
-                <span className="src-badge">{content("work.jobs.29")}</span>
-                <h4>{content("work.jobs.30")}</h4>
-                <p className="src-muted src-small" style={{ margin: 0 }}>{content("work.jobs.31")}</p>
-              </article>
-
-              <article className="src-card">
-                <span className="src-badge">{content("work.jobs.32")}</span>
-                <h4>{content("work.jobs.33")}</h4>
-                <p className="src-muted src-small" style={{ margin: 0 }}>{content("work.jobs.34")}</p>
-              </article>
-
-              <article className="src-card">
-                <span className="src-badge src-badge--explore">{content("work.jobs.35")}</span>
-                <h4>{content("work.jobs.36")}</h4>
-                <p className="src-muted src-small" style={{ margin: 0 }}>{content("work.jobs.37")}</p>
-              </article>
+              <BusinessProfile business="cafe" badge={content("work.jobs.29")} title={content("work.jobs.30")} purpose={content("work.jobs.31")} />
+              <BusinessProfile business="farm" badge={content("work.jobs.32")} title={content("work.jobs.33")} purpose={content("work.jobs.34")} />
+              <BusinessProfile business="her" badge={content("work.jobs.35")} title={content("work.jobs.36")} purpose={content("work.jobs.37")} exploring />
             </div>
 
             <div className="src-actions">
@@ -333,6 +362,7 @@ export function OurWorkPage({ onNavigate }) {
         </div>
       </section>
 
+      <UniversityProjects />
       <SoftCtaBand
         heading={content("work.closing-callout.1")}
         body={content("work.closing-callout.2")}

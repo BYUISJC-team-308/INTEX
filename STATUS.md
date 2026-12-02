@@ -1,5 +1,97 @@
 # Status
 
+## Admin workspace release candidate — December 2, 2026
+
+The release branch brings the updated review branch onto current main and keeps the fictional hosted
+CRM preview. The local rehearsal launcher stays on the review branch. The default server still requires
+separate staff-authentication and migration rollout before protected workflows can run on the shared site.
+Shared browser-preview content publishing remains outside this release.
+All 61 automated tests passed on the integrated code, with isolated PostgreSQL databases for CRM,
+field review, university projects, and staff identity. The production build and documentation checks passed.
+
+## Admin workspace feedback — December 1, 2026
+
+The local rehearsal includes the updated workspace design, a report inbox and archive, database-backed
+OKRs, linked CRM inquiries and contact pagination, a guided helper, and separate staff post drafting
+and admin page editing. PostgreSQL migration 016 provides the new shared data. Website Content retains the
+browser preview workflow while production publication and identity rollout await review.
+The browser test covered staff and admin roles, publication to the preview, a manual progress edit,
+approved-only automatic progress, atomic bulk approval, private photo handoff, and CRM note approval.
+All 42 automated tests passed with PostgreSQL enabled.
+
+## CRM inquiry details and rehearsal data — December 1, 2026
+
+Extended the guarded inquiry history with intake context and added an opt-in fictional dataset
+for Bryce’s M13/S4/S5 rehearsal. It covers all inquiry types and relationship statuses, repeat
+contact history, assigned and unassigned contacts, and a first-response deadline. Production
+review still needs the shared staff login integration, verified sender delivery, the approved
+business calendar, and any remaining CRM CRUD scope. See the local staff rehearsal guide for setup.
+
+## M11 local staff rehearsal — December 1, 2026
+
+- Connected the admin workspace to real local server sessions for fictional Staff and Admin accounts.
+  Sign-in requires a password and time-based authenticator code. Switching accounts revokes the old session.
+- All 42 automated tests passed with PostgreSQL. The browser rehearsal signed in as both roles, verified
+  password-only denial and logout, recorded a field report as Staff, denied Staff approval and CSV export,
+  then approved the report and exported the CRM sample as Admin. The approved report was returned for the map.
+  Staff saved a Website Content draft and Admin published it to the browser preview after switching accounts.
+  University project access and the isolated S3 and C2 database tests passed.
+- The default deployment still fails closed. Website Content publishing remains a browser preview. Lot owns
+  M11 review. Production Cognito, invitations, recovery and complete HTTPS verification are still pending.
+
+## C2 university milestone tracking — December 1, 2026
+
+The staff University Projects queue now links to milestones for approved teams. Editors and admins can create
+milestones, update their status, and record dated progress. Admins can record an SBD funding release with an
+accounting reference. These entries track released funds. They do not initiate payment.
+
+Disposable PostgreSQL and a 718px browser rehearsal verified Demo Pacific University after S3 approval.
+The checklist milestone reached Complete, its report persisted, and a sample SBD 1,250.50 release with
+reference DEMO-SBD-001 was visible after reload. The API denied access for unapproved teams and denied
+editor funding writes, duplicate funding references and stale status updates. All 40 automated tests passed.
+Live release awaits Lot's migration and staff access review.
+
+## S3 university application scoring — December 1, 2026
+
+Bryce chose a demo rubric for project fit, feasibility, team readiness and community benefit. Verified admins
+can score each criterion from 1–5, save the 20-point review and explicitly approve the saved revision. Approved
+reviews retain the scores, approving actor and approval time. Editors have read-only review access.
+
+Two fictional applications scored 18/20 and 13/20 in disposable PostgreSQL. The first was approved by an admin.
+Tests denied editor, viewer and anonymous approvals and blocked unscored, stale and already-approved writes.
+A 718px browser rehearsal verified both saved scores, one admin approval and read-only editor access after reload.
+Lot reviews S3 and the migration before live activation with M11. SRCA still needs to confirm the production rubric.
+
+## Business profiles and university intake — December 1, 2026
+
+- M7 adds purpose, employee count, start date and sustainability progress to the existing Our Work pilot profiles.
+  Website Content uses the sample draft and admin preview flow. Unverified figures and dates remain blank in the catalog.
+- S2 adds a staff project board and public team applications. Editors draft problems and read applications. Admins
+  publish and close problems. Applicant contact details and proposals are visible only in the verified staff queue.
+  Live intake awaits Lot's session and MFA adapter, reviewed migration, and deployment abuse controls.
+- The 718px browser rehearsal verified a sample profile from staff draft through admin preview publication,
+  and a university problem from draft through publication, application, staff review and closure.
+  Test data stayed local. Both cards await team review and the relevant release checks.
+
+## Bryce sprint follow-up — December 1, 2026
+
+- M13 and S4 add staff-visible inquiry history, assigned owner, status, notes and additional contacts.
+- S5 adds database-side type, status, pillar and owner filters, with a filtered admin CSV and durable export audit.
+- C3 adds inquiry-level due and overdue states and a first-response action. The rehearsal uses Monday–Friday in
+  Solomon Islands time. SRCA's holiday calendar remains unconfirmed.
+- S8 records or withdraws report and photo permission in the staff workspace and requires a named guardian's
+  permission for child consent. Shared website-editor storage and mobile photo upload are still open.
+- M22 adds the consent-filtered results to the three Our Work pillars. R11 adds verified staff-only report counts.
+  Live staff access and protected writes still need Lot's M11 identity adapter, security review and migration rollout.
+- C2 depends on the approved-team workflow in S2/S3. No approved-team source was available to integrate.
+- R5 snapshot from the live board at the start of this work: 34 Product Backlog, 16 Sprint Backlog, 22 In progress,
+  2 Done and 0 Accepted. This is a current checkpoint. The FigJam connector limit prevented checking timed
+  evidence, and the board exposed no R5 attachment. Product Owner acceptance and course submission remain open.
+
+Local PostgreSQL tests verified all five status values, four CRM filters, admin-only audited export, clearing
+the overdue flag, guardian consent, withdrawal, public pillar exclusions and anonymous metric denial. Browser
+checks verified the CRM workflow, consent capture, both pillar results, staff counts and OpenStreetMap HTTP 200.
+
 ## CRM site preview — December 2, 2026
 
 The existing Admin Preview now includes a read-only CRM with six fictional contacts and seven

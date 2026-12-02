@@ -6,8 +6,9 @@ import { publicRouter } from './routes/public.js';
 import { adminRouter } from './routes/admin.js';
 import { fieldRouter } from './routes/field.js';
 import { createFieldReviewRouter } from './routes/field-review.js';
-import { readApprovedFieldMap, readApprovedVisitMetric } from './lib/public-field-reports.js';
+import { readApprovedFieldMap, readApprovedPillarResults, readApprovedVisitMetric } from './lib/public-field-reports.js';
 import { createCrmRouter, createInquiryRouter } from './routes/crm.js';
+import { createPublicUniversityRouter, createStaffUniversityRouter } from './routes/university.js';
 import { createStaffIdentityAdapter } from './lib/staff-identity.js';
 import { createStaffSessionIdentityVerifier } from './lib/staff-session.js';
 import { createStaffLoginRouter } from './routes/staff-login.js';
@@ -15,14 +16,18 @@ import { createStaffSessionRouter } from './routes/staff-session.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm, staffAuth } = {}) {
+export function createApp({ fieldReview, crm, university, staffAuth, staffRehearsal, healthPool } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+  if (staffRehearsal) app.use('/api/staff-auth', staffRehearsal);
+  else app.get('/api/staff-auth/session', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ available: false });
+  });
   app.get('/api/db-health', async (_req, res) => {
     try {
-      await database().query('SELECT 1');
+      await (healthPool ?? database()).query('SELECT 1');
       res.json({ status: 'ok' });
     } catch (error) {
       console.error('Database health check failed:', error.message);
@@ -49,6 +54,18 @@ export function createApp({ fieldReview, crm, staffAuth } = {}) {
   if (crm && (verifyStaff || crm.verifyStaff)) {
     app.use('/api/admin/crm', createCrmRouter(crm.pool, verifyStaff || crm.verifyStaff));
   }
+  const verifyUniversity = university && (verifyStaff || university.verifyStaff);
+  // Enable public university intake only with the reviewed staff adapter and deployment abuse controls.
+  if (verifyUniversity && university.intakeEnabled) {
+    app.use('/api/public/university', createPublicUniversityRouter(university.pool));
+  } else {
+    app.get('/api/public/university/problems', (_req, res) => {
+      res.set('Cache-Control', 'no-store').json({ available: false, problems: [] });
+    });
+  }
+  if (verifyUniversity) {
+    app.use('/api/admin/university', createStaffUniversityRouter(university.pool, verifyUniversity));
+  }
   // Wire up after the real session/MFA adapter and reviewed migrations are ready.
   if (fieldReview) {
     app.use('/api/admin', createFieldReviewRouter(fieldReview.pool, verifyStaff || fieldReview.verifyStaff));
@@ -59,6 +76,10 @@ export function createApp({ fieldReview, crm, staffAuth } = {}) {
     app.get('/api/public/map', async (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.json(await readApprovedFieldMap(fieldReview.pool));
+    });
+    app.get('/api/public/pillars', async (_req, res) => {
+      res.set('Cache-Control', 'no-store');
+      res.json(await readApprovedPillarResults(fieldReview.pool));
     });
   }
   app.use('/api/public', publicRouter);

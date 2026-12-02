@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 export const publicRouter = Router();
+publicRouter.get('/pillars', (_req, res) => res.json({ pillars: {} }));
 
 // Until approved field reports exist, return an explicit empty state. Never invent impact figures.
 publicRouter.get('/overview', (_req, res) => {

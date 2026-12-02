@@ -1107,6 +1107,15 @@ html.src-public-active body {
   margin-bottom: var(--space-1);
 }
 
+.src-university-projects { display: grid; gap: var(--space-3); }
+.src-university-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.src-university-application > summary { cursor: pointer; font-weight: 700; }
+.src-university-application input, .src-university-application textarea { display: block; }
+
+.src-business-facts { margin-block: 1rem 0; overflow-wrap: anywhere; }
+.src-business-facts dt { font-weight: 700; }
+.src-business-facts dd { margin: 0 0 0.65rem; }
+
 .src-pilots-grid {
   display: grid;
   gap: var(--space-3);

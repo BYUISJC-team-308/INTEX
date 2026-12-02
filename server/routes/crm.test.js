@@ -46,6 +46,9 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
     body: JSON.stringify(payload),
   });
   const staff = () => fetch(base + '/api/admin/crm/contacts');
+  const call = (method, path, body) => fetch(base + '/api/admin/crm' + path, {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
   assert.deepEqual(await fetch(base + '/api/inquiries/status').then((res) => res.json()), { available: true });
   assert.equal((await submit({ ...person, consent_contact: false })).status, 400);
   assert.equal((await submit({ ...person, website_url: 'filled-honeypot' })).status, 400);
@@ -87,4 +90,56 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.equal(contact.id, rows[0].supporter_id);
   assert.equal(contact.inquiryCount, 2);
   assert.equal(contact.latestMessage, rows[1].message);
+  const id = contact.id;
+  await pool.query("UPDATE staff_user SET auth_subject = 'test-staff' WHERE staff_user_id = 1");
+  await pool.query(`
+    UPDATE inquiry SET submitted_at = '2026-11-20 03:00:00+00'
+    WHERE supporter_id = $1 AND retry_key = $2
+  `, [id, key]);
+  const route = '/contacts/' + id;
+  const details = async () => (await call('GET', route)).json();
+  const first = (await details()).inquiries.find((item) => item.message === person.message);
+  assert.equal(first.overdue, true);
+  assert.deepEqual(first.pillars, ['Education']);
+  assert.deepEqual(first.supportTypes, ['funding']);
+  assert.equal(first.givingRange, 'exploring');
+  assert.equal(first.universityProgram, null);
+  assert.equal(first.sourcePage, '/contact');
+  assert.equal(first.contactConsent, true);
+  assert.equal(first.newsletterRequested, false);
+  assert.equal((await details()).inquiries.find((item) => item.id !== first.id).newsletterRequested, true);
+  assert.equal(new Date(first.dueAt).toISOString(), '2026-11-27T03:00:00.000Z');
+  assert.equal((await call('POST', route + '/notes', { text: 'Sample internal follow-up' })).status, 201);
+  assert.equal((await call('POST', route + '/additional-contacts', { name: 'Sample secondary contact', email: 'SECOND@EXAMPLE.ORG' })).status, 201);
+  let revision = contact.revision;
+  for (const status of ['Contacted', 'In conversation', 'Partner/Donor', 'Closed', 'New']) {
+    const update = await call('PATCH', route, { ownerId: 1, status, revision });
+    assert.equal(update.status, 200);
+    revision = (await update.json()).revision;
+    const updated = (await staff().then((res) => res.json())).contacts.find((row) => row.id === id);
+    assert.deepEqual([updated.status, updated.ownerId], [status, 1]);
+  }
+  assert.equal((await call('PATCH', route, { ownerId: 1, status: 'Closed', revision: contact.revision })).status, 409);
+  const detailsAfter = await details();
+  assert.equal(detailsAfter.notes[0].text, 'Sample internal follow-up');
+  assert.equal(detailsAfter.contacts[0].email, 'second@example.org');
+  for (const query of ['type=donor','status=New','pillar=1','owner=1','type=donor&status=New&pillar=1&owner=1']) {
+    const result = await call('GET', '/contacts?' + query).then((res) => res.json());
+    assert.ok(result.contacts.some((row) => row.id === id), query);
+  }
+  const filtered = await call('GET', '/contacts?type=donor&status=Closed&pillar=1&owner=1').then((res) => res.json());
+  assert.ok(!filtered.contacts.some((row) => row.id === id));
+  assert.equal((await call('POST', route + '/inquiries/' + first.id + '/responded', {})).status, 204);
+  assert.equal((await details()).inquiries.find((row) => row.id === first.id).overdue, false);
+  assert.equal((await call('POST', '/export', {})).status, 403);
+  testRole = 'admin';
+  await pool.query("UPDATE supporter SET full_name = '=1+1' WHERE supporter_id = $1", [id]);
+  const exported = await call('POST', '/export', { status: 'New', owner: '1', pillar: '1', type: 'donor' });
+  assert.equal(exported.status, 200);
+  const csv = await exported.text();
+  assert.match(csv, /"'=1\+1"/);
+  assert.ok(csv.includes(email));
+  assert.ok(!csv.includes('Sample internal follow-up'));
+  const { rows: auditRows } = await pool.query("SELECT event FROM staff_audit_event WHERE event->>'action' = 'crm.export' ORDER BY occurred_at");
+  assert.equal(auditRows.at(-1).event.actorId, 'test-staff');
 });
