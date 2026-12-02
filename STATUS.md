@@ -1,5 +1,9 @@
 # Status
 
+## M27 & S15 runbook refresh — December 2, 2026
+
+Updated [the operator runbook](docs/RUNBOOK.md) to reflect the verified R12/R14 live cutover (`intex-r12-production`, `intex.3-08.is404.net` direct ALB HTTPS), `R13` least-privilege `intex_app` role (`intex/r12/app-db-secret-mzpqZb`), and `S15` 7-day automated backup schedule on `intex-postgres-r12` (`13:29–13:59` UTC, automated snapshots `available`) with isolated restore-test steps. S15 restore verification remains open pending `R8` schema installation and approval for the temporary recovery instance.
+
 ## R8 PostgreSQL handoff — December 2, 2026
 
 Jacob prepared the base schema, lookup values, fictional samples, and verification procedure in [db/bootstrap](db/bootstrap/README.md). A clean PostgreSQL 18.6 run passed the 20-table, relationship, and constraint checks. Bryce and Lot can review the base against the ERD before Lot coordinates the R12 install. Migration 022 needs a separate fix for its conflict with the audit table from migration 006.
