@@ -1,5 +1,9 @@
 # Decisions
 
+## S15 isolated recovery verification — December 2, 2026
+
+- Verified `intex-postgres-r12` backup/restore in `intex-r12-vpc` by restoring snapshot `intex-r12-s15-verify-20261202` to a private, single-AZ recovery instance (`intex-postgres-r12-s15-test`), comparing schema/grant/reference row counts against primary via `intex_app`, and deleting the recovery instance immediately after verification.
+
 ## Public page publishing gate — December 2, 2026
 
 - Mount the PostgreSQL page editor with `INTEX_ENABLE_WEBSITE_CONTENT=true` and verified M11 staff sessions. Use migration 018 and the existing staff audit table. The page editor stays in browser preview mode when shared storage is unavailable, with separate labels for preview actions.
