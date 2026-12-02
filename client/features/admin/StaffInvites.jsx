@@ -15,7 +15,7 @@ export function StaffInvites({ csrfToken }) {
         if (!response.ok) throw new Error();
         return response.json();
       })
-      .then(data => { if (data) setStaff(data.staff); })
+      .then(data => { if (data) { setStaff(data.staff); setAvailable(true); } })
       .catch(() => { if (!controller.signal.aborted) setNotice('Staff accounts could not be loaded.'); });
     return () => controller.abort();
   }, []);

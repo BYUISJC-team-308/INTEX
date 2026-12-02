@@ -245,7 +245,7 @@ the production startup does not load it.
 
 - Lot selected one required CI `check` followed by GitHub native auto-merge for routine feature PRs. An author or agent inspects the diff and enables auto-merge (squash) on each eligible PR. Native auto-merge remains opt-in; no custom privileged merge bot or mandatory Codex review is needed.
 - Keep branch protection requiring PRs, current-base `check`, and admin enforcement. Retire `Codex AI review` as a required status and remove the duplicate trusted PR workflow and sandbox test/build repetition. A main-branch merge still triggers the existing AWS deployment workflow. Codex reviews are selective and do not replace course teammate-review evidence.
-- Changes to `.github/`, `scripts/`, dependency manifests/lockfiles, `.npmrc`, and the Vite config require Lot's separate approval of the actual PR and a manual reviewed merge. Do not enable native auto-merge on these changes. This is a human scope check, not a GitHub path rule; see [the PR workflow](docs/PR_WORKFLOW.md).
+- The original protected-path exception for workflows, scripts, dependencies, and Vite configuration was superseded by the December 2 team merge decision below.
 
 ## Public site release boundary — December 1, 2026
 
@@ -379,4 +379,9 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
 Keep Android bearer authentication separate from the browser cookie flow. Reuse the database staff role adapter and require Cognito's MFA enrollment check before report submission. Store the report and the audit in one transaction, using the device ID to deduplicate retries. Keep received reports in a private inbox until the team agrees on how they enter the shared review catalog.
 # Staff invitation decision — December 2, 2026
 
-Lot requested that only an existing admin may approve a new staff or admin account. Keep Cognito self-registration disabled. Use the existing Cognito pool and server-verified staff session: an admin invitation creates a user, adds the field group, and grants `editor` or `admin` in PostgreSQL. Mount the route only with an explicit runtime flag after the IAM and acceptance gates in [staff invitations](docs/STAFF_INVITATIONS.md). This is implementation planning, not a claim of live activation.
+Lot requested that only an existing admin may approve a new staff or admin account. Keep Cognito self-registration disabled. Use the existing Cognito pool and server-verified staff session: an admin invitation creates a user, adds the field group, and grants `editor` or `admin` in PostgreSQL. The runtime flag and scoped IAM policy were activated with Lot's approval on December 2; authenticated invitation and first login acceptance remain open. See [staff invitations](docs/STAFF_INVITATIONS.md).
+
+## Team merge permissions — December 2, 2026
+
+- Any teammate with repository write access may merge a ready PR or enable squash auto-merge, including workflow, script, dependency, and deployment changes. No separate Lot approval or mandatory AI review is needed.
+- Retain the GitHub required up-to-date `check` job and PR history for course evidence. AWS access remains separately controlled; record cost and security impact for new resources or IAM changes.
