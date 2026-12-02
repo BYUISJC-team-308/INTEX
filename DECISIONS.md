@@ -1,5 +1,9 @@
 # Decisions
 
+## R13 least-privilege PostgreSQL role — December 2, 2026
+
+- Run `intex-r12-production` against a dedicated least-privilege PostgreSQL role (`intex_app`: `NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT`, DML-only table/sequence grants, `CREATE TABLE` denied) via Secrets Manager `intex/r12/app-db-secret-mzpqZb` in Beanstalk `environmentsecrets` (`DB_SECRET`), rather than the RDS master `intexadmin` secret. Keep `intexadmin` for schema/migration administration only.
+
 ## Shared public stories — December 2, 2026
 
 - Chosen to let SRCA staff draft stories privately and let admins publish an approved version that any visitor
