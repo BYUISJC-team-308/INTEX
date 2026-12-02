@@ -1,5 +1,9 @@
 # Decisions
 
+## Production runtime secrets via Beanstalk environmentsecrets — December 2, 2026
+
+- Inject `STAFF_CSRF_SECRET` (`intex/r12/staff-csrf-secret-YSFK62`) and `INQUIRY_RATE_LIMIT_KEY` (`intex/r12/inquiry-rate-limit-key-piQdSq`) through Elastic Beanstalk `environmentsecrets` (referenced by `intex-eb-instance-role`) alongside `DB_SECRET`, keeping all runtime keys out of plaintext Beanstalk environment properties and Git.
+
 ## C7/C8 optional AI safeguards — December 2, 2026
 
 - AI suggestions remain draft-only. A verified staff member must explicitly approve the exact draft revision and content before any future external send or publication; the gate itself performs no delivery. Proposed Bedrock use, data allowlist, cost assumptions, and manual outage fallback are documented in `docs/AI_SERVICE_AND_APPROVAL_DRAFT.md`. No provider or live AI workflow is active; C5 newsletters remain on hold.

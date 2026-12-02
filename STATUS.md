@@ -1,5 +1,14 @@
 # Status
 
+## Live R9, S6, and M11 runtime verification — December 2, 2026
+
+Enabled `INTEX_ENABLE_STAFF_AUTH`, `INTEX_ENABLE_CRM_INTAKE`, `INTEX_ENABLE_CRM`, and `INTEX_ENABLE_FIELD_REVIEW` on `intex-r12-production` (`Ready`/`Green`/`Ok`), with `STAFF_CSRF_SECRET` (`intex/r12/staff-csrf-secret-YSFK62`) and `INQUIRY_RATE_LIMIT_KEY` (`intex/r12/inquiry-rate-limit-key-piQdSq`) injected via Beanstalk `environmentsecrets`.
+
+Live HTTPS checks on `https://intex.3-08.is404.net` verified:
+- `GET /api/inquiries/status` → `200 {"available":true}`; `POST /api/inquiries` with `Idempotency-Key` → `201 {"received":true}`, same-key replay → `200` (no duplicate), modified-payload replay → `409`; `intex_app` readback on `intex-postgres-r12` confirmed 1 `inquiry` row before test-data cleanup (**R9** / **S6**).
+- Anonymous requests to `/api/admin/reports`, `/api/admin/crm/inquiries`, `/api/staff/session`, and `POST /api/admin/reports` → `401`; `/api/field/reports` remains `503`.
+- `GET /api/auth/login` → `302` to Cognito (`us-west-2_R3bK8iICf`) with `__Host-intex_oauth` (`Secure; HttpOnly; SameSite=Lax`). Interactive browser login/MFA/role round-trip remains to be exercised with an enrolled user.
+
 ## C7/C8 AI safeguards preparation — December 2, 2026
 
 Added a fail-closed approval contract for exact AI draft revisions and a proposed service, privacy, cost and outage plan in [AI service and approval draft](docs/AI_SERVICE_AND_APPROVAL_DRAFT.md). Unit tests cover missing approval, stale/edited output, revoked approval and staff roles. No provider, live send/publish route, approval persistence, or manual-outage UI test exists yet; Bryce review and C9 model evaluation remain pending. C5 newsletters remain on hold.
