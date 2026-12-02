@@ -1,5 +1,9 @@
 # Status
 
+## M11 opt-in integration — December 1, 2026
+
+Wired the Cognito login router, session status/logout and common role verifier into an explicit `createApp({ staffAuth })` option. An Express integration test covers the full mock-provider round trip, anonymous denial, viewer write denial, role changes from the database and revocation. The production entry point does not supply this option. M11 remains open for origin HTTPS, login-start abuse limits, production migrations/configuration, real staff TOTP enrollment, access grants and end-to-end acceptance evidence.
+
 ## M11 Cognito setup and callback preparation — December 1, 2026
 
 With Lot's approval, created and verified the invite-only Cognito user pool, public code/PKCE client, active managed-login domain, required TOTP MFA and default branding. There are zero users. Prepared an unmounted callback router with one-time PostgreSQL state, token and nonce verification, and an enrolled-TOTP check before session issuance. Local tests use fake Cognito responses and a disposable PostgreSQL fixture; a real staff login has not been demonstrated. The production staff routes remain closed. Next: secure the CloudFront-to-origin HTTPS path, apply migrations, configure the runtime, enroll a test staff user, and exercise login/MFA, role denial, CSRF, logout and revocation end to end.
