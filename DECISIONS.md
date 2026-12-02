@@ -1,8 +1,8 @@
 # Decisions
 
-## Solomon Islands hero backdrop — December 2, 2026
+## Proposed Solomon Islands hero backdrop — December 2, 2026
 
-- Keep the existing admin-managed hero photo as the first choice. When no photo is published, the homepage may use the supplied Solomon Islands video, stored through Git LFS at `client/public/assets/video/solomon-islands-backdrop.mp4`. GitHub Actions must materialize LFS content for the Vite build. Review the resulting deployment size and obtain Lot's required workflow approval before merge.
+- Keep the existing admin-managed hero photo as the first choice. When no photo is published, the homepage may use the supplied Solomon Islands video, stored through Git LFS at `client/public/assets/video/solomon-islands-backdrop.mp4`. The current GitHub Actions workflow does not materialize LFS content; enabling it requires Lot's separate workflow approval. Review the resulting deployment size before merge.
 
 ## R12 reproducible Beanstalk installs — December 2, 2026
 

@@ -1,8 +1,8 @@
 # Status
 
-## Solomon Islands homepage video — December 2, 2026 (draft PR)
+## Solomon Islands homepage video — December 2, 2026 (draft PR; blocked)
 
-Prepared the user-provided MP4 as the public homepage visual fallback when no admin-managed hero photo is configured. The asset is tracked with Git LFS and both GitHub Actions check/deploy checkouts are configured to materialize it. The deployment will include the full video; the PR remains unmerged pending Lot's required workflow approval and review of the deployment size. Live Trello ownership could not be verified in this session.
+Prepared the user-provided MP4 as the public homepage visual fallback when no admin-managed hero photo is configured. The asset is tracked with Git LFS. The existing GitHub Actions workflow still does not fetch LFS content, so this branch is not deployable yet. Updating that workflow was rejected because the connected GitHub authorization lacks the `workflow` scope; the repository also requires Lot's separate workflow approval. Live Trello ownership could not be verified in this session.
 
 ## Admin workspace release candidate — December 2, 2026
 
