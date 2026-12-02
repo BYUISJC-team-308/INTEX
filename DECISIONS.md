@@ -1,8 +1,101 @@
 # Decisions
 
+## S12 dated public impact metrics — December 2, 2026
+
+- When field review is configured, calculate field-visit counts and allowlisted `People Served` and `Hours Logged` totals from current, approved, consent-eligible field entries. The displayed `asOf` is the latest included field activity date. Do not publish revenue, employee totals, pending/rejected/deleted entries, entries with withdrawn or incomplete consent, or manually entered headline figures through this API. The default unconfigured route remains empty.
+
+## S15 isolated recovery verification — December 2, 2026
+
+- Verified `intex-postgres-r12` backup/restore in `intex-r12-vpc` by restoring snapshot `intex-r12-s15-verify-20261202` to a private, single-AZ recovery instance (`intex-postgres-r12-s15-test`), comparing schema/grant/reference row counts against primary via `intex_app`, and deleting the recovery instance immediately after verification.
+
+## Public page publishing gate — December 2, 2026
+
+- Mount the PostgreSQL page editor with `INTEX_ENABLE_WEBSITE_CONTENT=true` and verified M11 staff sessions. Use migration 018 and the existing staff audit table. The page editor stays in browser preview mode when shared storage is unavailable, with separate labels for preview actions.
+
+## S7 durable inquiry notification outbox — December 2, 2026
+
+- Add migration `db/migrations/023_inquiry_notification_outbox.sql` and `createInquiryNotificationOutbox` in `server/lib/inquiry-outbox.js`. Enqueueing uses `planInquiryNotifications` with `ON CONFLICT (notification_key) DO NOTHING` so inquiry retries do not duplicate messages. A worker claims pending rows atomically before delivery, and failed sends stay retryable. Real outbound delivery remains gated on an authenticated SRCA sender domain (C10) and SES configuration.
+
+## Android field app source — December 2, 2026
+
+- Keep Jacob’s Expo app in `field-app-expo/` with its own dependencies and EAS configuration. This lets the team review and reproduce Android work in the shared repo while keeping the Expo build separate from the PERN web deployment.
+- Keep the existing EAS project and Android preview channel linked. Coordinate the mobile sign-in and report API contract with Lot before connecting to shared AWS resources.
+
+## R8 PostgreSQL bootstrap
+
+- Install the 20-table R8 base and reference values before applying the numbered migrations. Keep fictional examples in the disposable rehearsal database so the AWS install begins with empty application records and publication queues.
+
+## M25 durable staff audit storage — December 2, 2026
+
+- Migration `022` extends the existing `staff_audit_event` table from migration `006`. Its sanitized JSON event remains the source of truth, and generated columns support indexed queries without losing older CRM events. The new audit store and the CRM, site-content, story and field-review writers use explicit columns. Field-review mutations and their audit records commit in the same transaction. Apply `022` only after `006`; production migration and HTTPS acceptance remain with the AWS operator.
+
+## Story API production gate — December 2, 2026
+
+- Mount the shared story routes only with `INTEX_ENABLE_WEBSITE_STORIES=true` and the verified M11 staff session. Keep the public feed disabled by default. Enable after the R8 base schema, migration 021, staff enrollment, and authenticated publish plus signed-out read checks are complete.
+
+## December 2, 2026 — combine About and Our Work
+
+- Lot and the team approved the separate photo-rich About mockup for production. Combine organizational story, island context, all three work pillars, results/accountability, and ways to get involved at `/about`; keep `/our-work` as a legacy URL that lands on the matching About section. This changes the brief's separate pillar-page presentation to a continuous story with fewer navigation steps while preserving the required pillar substance.
+- Keep the existing header, footer, contact page, admin content provider, published stories, approved pillar activity, business details, university board, and published-only metrics. Country-context figures are labeled separately from SRCA results. Missing board/legal/partner evidence is described as pending confirmation rather than invented.
+- Organization-supplied photos are approved for use by Lot. The local optimized copies came from the team-reviewed mockup. The production photo workflow still needs per-image consent records and a withdrawal mechanism; remove affected assets through a code release if consent is withdrawn before that workflow is integrated.
+
+## M11 opt-in runtime configuration — December 2, 2026
+
+- Added `createRuntimeAppOptions` in `server/lib/runtime-config.js` (composing `createInquiryRuntimeOptions`) and wired it into `server/index.js` startup. All staff auth, field review, CRM, and inquiry intake routes remain disabled unless explicitly opted in via `INTEX_ENABLE_*` environment variables with complete HTTPS origin, 32-byte secret, and Cognito settings; partial configurations fail closed at startup.
+
+## R13 least-privilege PostgreSQL role — December 2, 2026
+
+- Run `intex-r12-production` against a dedicated least-privilege PostgreSQL role (`intex_app`: `NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT`, DML-only table/sequence grants, `CREATE TABLE` denied) via Secrets Manager `intex/r12/app-db-secret-mzpqZb` in Beanstalk `environmentsecrets` (`DB_SECRET`), rather than the RDS master `intexadmin` secret. Keep `intexadmin` for schema/migration administration only.
+
+## R9 public inquiry runtime gate — December 2, 2026
+
+- Use the existing Contact form and PostgreSQL inquiry transaction for the deployed database write demonstration. The normal server keeps intake closed unless `INTEX_ENABLE_CRM_INTAKE=true` and a protected, shared `INQUIRY_RATE_LIMIT_KEY` of at least 32 bytes are supplied. An invalid key stops startup rather than opening an unprotected route.
+- Do not enable the flag until production migrations 003 and 011, the shared rate limiter, consent text, and a labeled test-submission procedure are verified. The public acknowledgment contains no contact data; private CRM reading remains behind the separate M11 staff-authentication gate. Bryce reviews R9 evidence before acceptance.
+
+## Shared public stories — December 2, 2026
+
+- Chosen to let SRCA staff draft stories privately and let admins publish an approved version that any visitor
+  can read. Store the draft, current publication and compressed JPEG images in the existing PostgreSQL database.
+  Keep permissions private and audit publication, removal and withdrawal. The public feed reads published
+  content only and serves the current approved photo URLs.
+- The built-in editor uses admin-only publication as requested for this branch. Field-report-linked stories
+  and shared version restore need separate consent and history work before activation. Browser-only drafts
+  stay in their existing preview store. A paid CMS, media service or subscription was not added.
+
+## CRM inquiry replies — December 2, 2026
+
+- Chosen to make the required inquiry follow-up visible for every donor or partner. The queue uses each
+  inquiry's first human response and the contact's current owner. Relationship status and internal notes
+  do not resolve an inquiry.
+- Staff reply using the mail or phone app they already use. An authorized editor or admin explicitly logs
+  the response channel. The database stores the first recorder and timestamp, including when requests are retried.
+
+## M15 shared page content — December 2, 2026
+
+- Chosen so admins can maintain public pages without changing code. Use the existing field catalog and
+  publish only saved, validated page fields from an authorized admin session.
+- Keep photo uploads and story publishing in the existing preview until server-side consent, media and
+  story review are ready. Calculated public results stay tied to approved field entries.
+
+## M14 CRM record maintenance — December 2, 2026
+
+- Keep the normalized supporter email as the intake key. Allow staff to create and update supporter
+  profiles, notes, and additional contacts. Require an admin for removal and preserve inquiries through
+  reversible supporter archiving. Record maintenance events with the mutation.
+
+## R12 & R14 live cutover — December 2, 2026
+
+- Cut over `intex.3-08.is404.net` CNAME in `dns.is404.net` from CloudFront (`di74k52b2hkpj.cloudfront.net`) to `intex-r12-production.us-west-2.elasticbeanstalk.com` after `Run 46934740390` and PR #56 (`8fd7740`) deployed cleanly to `intex-r12-production` and direct ALB HTTPS probes passed. Keep the legacy `intex-production` / `intex-postgres` / CloudFront resources intact during the rollback window, and keep staff login/inquiry intake closed pending M11/S6 gates.
+
 ## R12 reproducible Beanstalk installs — December 2, 2026
 
 - Ship the root `package-lock.json` with the GitHub Beanstalk application bundle. The runner's `npm ci` is not a substitute for the instance's production dependency install. A fresh R12 release failed on both instances with `npm ETARGET` for `@babel/code-frame@^7.29.17` when the bundle omitted the lockfile. Keep the public DNS on the old target until a new GitHub release succeeds and the R12 HTTPS health probes pass.
+
+## M11 invited staff email MFA — December 2, 2026
+
+- Lot chose email codes for individual invited team accounts. Keep Cognito self-registration disabled; invitations and an explicit `staff_user.access_role` grant control CRM access. A new email identity alone grants no staff role.
+- Require verified Cognito ID and access tokens to show `pwd`, `email_otp`, and `mfa` for the current sign-in, plus a matching subject and activated `EMAIL_OTP` user setting, before issuing the revocable application session. This blocks the first-sign-in token that Cognito can issue before MFA enrollment.
+- Use administrator-managed password recovery for this invited pilot because Cognito cannot send recovery codes to the same email used for MFA. AWS approved SES production sending access in `us-west-2` on December 2, 2026 (case `179623341800862`). Keep production staff routes closed until recipient delivery, database mappings, HTTPS origin and end-to-end tests are complete.
 
 ## Admin workspace feedback — December 1, 2026
 

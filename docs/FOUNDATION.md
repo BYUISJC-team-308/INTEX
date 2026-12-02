@@ -28,7 +28,7 @@ Field draft on device
   -> dated public metrics, pillar pages, and map
 ```
 
-Only approved reports may supply public results. A pending, rejected, or withdrawn report must never appear in the public API. The current `GET /api/public/overview` returns `{ status: "awaiting_approved_reports", asOf: null, metrics: [] }`; it is a real empty state, not seeded impact data. Replace it with a database query only after the schema and approval flow exist.
+Only approved reports may supply public results. A pending, rejected, or withdrawn report must never appear in the public API. The default `GET /api/public/overview` returns `{ status: "awaiting_approved_reports", asOf: null, metrics: [] }`. When field review and its database are configured, it calculates approved, consent-eligible visit count, people served, and hours logged with an `asOf` activity date; it does not use manually entered headline totals.
 
 The M6 map uses `GET /api/public/map`. When field review is configured, the server returns town pins with
 approved, consent-eligible activities. The default entry point returns the empty state. See the
@@ -43,7 +43,7 @@ approved, consent-eligible activities. The default entry point returns the empty
   server-verified Staff and Admin sign-in. It wires field review, CRM and university routes to an isolated
   PostgreSQL instance. Website Content remains browser-local. The default server keeps staff APIs closed.
 
-- `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data. M11's nullable `staff_user.access_role` is separate from the existing job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` for integration tests. The production entry point calls `createApp()` with no staff authentication option, so login and staff APIs remain closed. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
+- `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data. M11's nullable `staff_user.access_role` is separate from the existing job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` for integration tests or enabled via `createRuntimeAppOptions()` when `INTEX_ENABLE_STAFF_AUTH=true` and all required HTTPS/CSRF/Cognito settings are present. By default, `createRuntimeAppOptions()` returns `{}` so login and staff APIs remain closed. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
 - Design the database in the IS 402 3NF workbook and ERD before committing migrations. Use PostgreSQL and parameterized SQL. Keep credentials in environment settings and AWS Secrets Manager, never in source control.
 - Field work must support local drafts, retryable photo uploads, idempotent sync, and explicit conflict handling. Do not treat an online indicator as offline support. Test 10 photo reports in airplane mode before claiming the field app works.
 - Keep in-country screens lightweight: under 1 MB first load and readable within 5 seconds on slow 3G. Compress and resize images on upload. Avoid video on those screens.
@@ -89,8 +89,10 @@ neither and continues to return the existing closed response for private routes.
   retaining the database record, deletion actor and time. `POST /api/admin/reports/:id/review` requires a current
   revision and an approved or rejected decision. An approval can include a separate 240-character
   `publicMapSummary`. A conflicting or stale action returns 409.
-- The configured `GET /api/public/overview` projects a count of reviewed field visits. It excludes rejected, pending,
-  and consent-ineligible reports. The configured public map groups approved activity by town.
+- The configured `GET /api/public/overview` projects a count of reviewed field visits and sums allowlisted
+  `People Served` and `Hours Logged` values from `field_entry_metric`. It returns the latest included activity
+  date and excludes rejected, pending, deleted, and consent-ineligible reports. Revenue and employee totals are
+  not approved headline metrics. The configured public map groups approved activity by town.
 - For local tests, load the IS 402 reset SQL into a disposable PostgreSQL database, apply field migrations 001,
   002, 004 and 005, and set `INTEX_REVIEW_TEST_DATABASE_URL` before running `node --test server/routes/field-review.test.js`.
 - Jacob's M19–M21 client can use the existing `field_entry`, `field_entry_metric`, `entry_photo`, and
@@ -102,6 +104,8 @@ The city catalog is a starter set of populated places from [GeoNames](https://ww
 City centers are approximate. The map reads the city catalog and keeps source GPS private.
 
 ## Inquiry intake and CRM lookup
+
+The production entry point may mount the public inquiry router only when `INTEX_ENABLE_CRM_INTAKE=true` and `INQUIRY_RATE_LIMIT_KEY` is a protected, shared value of at least 32 bytes. Without both, the form stays closed. Before enabling this on R12, verify migrations 003 and 011 on the target database and use a clearly labeled test inquiry for R9 evidence. This flag does not open private CRM routes or staff sessions.
 
 The authenticated CRM inquiry detail includes the recorded source page, contact consent, newsletter
 request, pillars, types of support, and conditional giving range or university program. These are
@@ -131,6 +135,10 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 - Migration 006 adds CRM relationship revisions, a durable audit table and `inquiry_due_at`. Type and
   pillar must match the same inquiry when combined. Admin export uses the same filters, caps the file at
   5,000 contacts and records an audit event before returning the CSV. Staff can mark the first human response.
+- Migration 022 extends migration 006's audit table in place: it preserves JSON events and adds an identity
+  key plus generated, indexed event fields. The audit store records only the sanitized event contract. CRM,
+  site-content, story and field-review writers name their insert columns; field-report edits and review
+  actions commit with audit records. Apply 022 after 006 before enabling protected production writes.
 - Migration 007 adds actor attribution for field consent. Editors and admins can record consent against a
   pending report or an attached photo, and can withdraw extant consent. A granted record for a child requires
   a named guardian and affirmation. The public map, pillar pages and metrics suppress affected reports.
@@ -171,6 +179,22 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 
 ### Admin workspace workflow
 
+- Apply migration `021_website_stories.sql` before enabling database-backed stories. Configure
+  `createApp({ websiteStories: { pool }, staffAuth })` with the existing verified staff session adapter.
+  The loopback rehearsal can supply its own verifier through `websiteStories.verifyStaff`.
+  Verify the signed-out public feed and photo routes separately from the protected admin endpoints.
+- Production uses `INTEX_ENABLE_WEBSITE_STORIES=true` only alongside `INTEX_ENABLE_STAFF_AUTH=true`.
+  The default runtime leaves stories disabled. Verify the R8 base schema, migration 021, a real
+  enrolled staff account, and HTTPS admin publication before enabling this flag on R12.
+- Editors can see their own unpublished stories. Admins review a saved revision before publishing.
+  Draft changes leave the existing public story visible until approved. Current publication and approved
+  JPEGs are public, while permission records, private drafts and raw storage remain behind staff authorization.
+  Story writes use the existing staff audit table. Manual content supports up to three photos per story.
+  Report-linked material and durable version restore are separate. Existing browser drafts remain in local
+  storage. Preview demo data is seeded separately from the migration.
+
+- [CRM data operations](CRM_DATA_OPERATIONS.md) maps M14 permissions and operations to the normalized tables.
+
 - Migration 016 adds private JPEG attachments, persisted key results, and CRM note drafts. Rehearsal and full
   integration checks should apply it after migrations 001–015. Admins configure manual progress or counts
   and measurements from approved, undeleted field reports in a date range with an optional project filter.
@@ -183,3 +207,20 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   Admins review them, edit pages, and publish to the preview. An approved-report handoff copies public-facing
   details and links eligible photos through a private endpoint that rechecks consent. Notes, names, and exact
   coordinates are excluded. The preview and its drafts remain browser-local.
+
+### Shared website page content
+
+- On R12, enable page publishing with `INTEX_ENABLE_WEBSITE_CONTENT=true` only after the R8 base schema,
+  staff-auth and audit dependencies, and migration 018 are installed. This switch requires
+  `INTEX_ENABLE_STAFF_AUTH=true`; the story flag controls a separate workflow. Verify a private admin draft,
+  then publish and check the new copy in a signed-out session. Browser preview drafts stay in their browser.
+- Migration 018 adds field-keyed draft and publication tables, staff attribution, and one revision counter
+  to serialize edits. `createApp({ websiteContent: { pool, verifyStaff } })` opts into shared page editing.
+  When `staffAuth` is configured its verified session adapter takes precedence. The default startup
+  leaves the write routes closed and the public site uses its existing defaults.
+- Admins can save and preview shared text, approved links and business profile fields. Publishing commits
+  the current draft set and audit event together. Public clients read only committed field values from
+  `GET /api/public/site-content`. The shared catalog ships in the server and also feeds the public
+  client validation. Photos, story publishing and rollback still use the separate browser preview.
+- Set `INTEX_SITE_CONTENT_TEST_DATABASE_URL` to a disposable local database with migrations through
+  018 applied and a fixture staff subject of `test-staff` to run the publication integration test.

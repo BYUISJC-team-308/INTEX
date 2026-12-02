@@ -1,6 +1,6 @@
 # Public Website Foundation — Solomon Rise & Care Association
 
-This guide documents the four-page public front-end foundation integrated inside Team 308's React + Vite PERN application (`client/features/public/`).
+This guide documents the public front-end inside Team 308's React + Vite PERN application (`client/features/public/`).
 
 ## Running locally
 
@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173/ (Home), `/about`, `/our-work`, and `/contact`. Express serves `/api/*` on port `3000`, and in production `npm run build && npm start` serves the compiled bundle from `client/dist` with fallback routing to all four public paths.
+Open http://localhost:5173/ (Home), `/about` (About and Our Work), and `/contact`. Legacy `/our-work` links land at the relevant `/about` section. Express serves `/api/*` on port `3000`, and in production `npm run build && npm start` serves the compiled bundle from `client/dist` with fallback routing to public paths.
 
 ## Folder structure
 
@@ -28,8 +28,8 @@ client/
     ├── PublicLayout.jsx                # Sticky header, mobile disclosure nav, footer, WaveDivider, PhotoPlaceholder
     ├── HomePage.jsx                    # Hero, heartfelt intro, metrics band, pillars, job-first band, CTA
     ├── ImpactMap.jsx                   # Public map shell; empty until approved location projection is integrated
-    ├── AboutPage.jsx                   # Mission & goals, Solomon Islands stats & timeline, founders placeholder, transparency
-    ├── OurWorkPage.jsx                 # Sticky sub-nav, 3 pillars, SVG jobs-gap chart, microloan lesson, 3 pilot cards
+    ├── CombinedAboutPage.jsx           # Story, three pillars, approved results, accountability
+    ├── combined-about.css              # Combined About layout
     ├── ContactPage.jsx                 # Inquiry form foundation; unavailable until persistence is connected
     ├── config.js                       # Public metrics and inquiry endpoints
     ├── metricsData.js                  # Approved-results fetch loader + empty fallback + Intl.NumberFormat
@@ -51,7 +51,7 @@ client/
 
 ## Publishing metrics & replacing placeholders
 
-- **Headline metrics:** The home page reads `GET /api/public/overview` and displays figures only when that endpoint returns `status: "published"` with approved, consent-appropriate metrics. Until then it shows an unavailable message. Add approved aggregation server-side; do not restore static or fallback impact figures.
+- **Headline metrics:** Home and About read `GET /api/public/overview` and display figures only when it returns `status: "published"` with approved, consent-appropriate metrics. Until then they show an unavailable message. Add approved aggregation server-side; do not restore static or fallback impact figures.
 - **Placeholders:** See [PLACEHOLDERS.md](../PLACEHOLDERS.md) for the complete list of `[BRACKETED_ALL_CAPS]` tokens, files, and required assets/consent records.
 
 ## Database & API integration hooks (`DB-HOOK`)
@@ -62,13 +62,13 @@ Search for `DB-HOOK:` across `client/features/public/`:
 2. Verify the M13 review-branch inquiry flow and shared spam protection before exposing the form through `GET /api/inquiries/status`.
 3. `client/features/public/PublicLayout.jsx` — `PhotoPlaceholder` `data-consent-id=""`: connects each published photo to a verified photo-consent record (mandatory for photos of children).
 4. `client/features/public/ContactPage.jsx` — Add a named contact only after staff contact details are approved.
-5. `client/features/public/OurWorkPage.jsx` — Success story slots (`[EDUCATION_STORY]`, `[WATER_SHELTER_STORY]`, `[JOBS_STORY]`): connect to approved stories filtered by pillar.
+5. `client/features/public/CombinedAboutPage.jsx` — Published stories and verified pillar activity appear on About. Add per-pillar story filtering after the data contract supports it.
 6. `client/features/public/ImpactMap.jsx` — The home page map reads `/api/public/map`; publish only approved, consent-appropriate, community-level locations through the server projection in [PUBLIC_MAP_CONTRACT.md](PUBLIC_MAP_CONTRACT.md).
 
 ## Known gaps & unfinished items
 
 - **Self-hosted WOFF2 fonts:** System serif/sans fallback stack is active until Latin WOFF2 subsets for Source Serif 4 and Inter are added to `client/public/assets/fonts/` and `@font-face` rules in `public.css` are uncommented.
-- **Photography & founder details:** Real SR&C photography (with recorded consent) and approved founder names/bios are pending from the client.
+- **Photography & founder details:** Eight organization-supplied optimized photos are used on About with Lot's permission. Per-image consent records, withdrawal controls, and final board/partner details remain follow-up work.
 - **Backend inquiry storage & rate limiting:** The contact page keeps submissions unavailable unless the server enables intake. The M13 branch has tested local PostgreSQL persistence. Production activation still needs shared abuse protection.
 - **Approved metrics:** `GET /api/public/overview` currently returns `awaiting_approved_reports` and no figures. No static impact totals are served publicly.
 - **Service worker:** Skipped for now to avoid stale-cache issues during rapid iteration; add once production assets stabilize.

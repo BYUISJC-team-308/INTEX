@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AdminApp } from './AdminApp.jsx';
 import AdminPreview from './AdminPreview.jsx';
+import { readStaffSession, staffJsonHeaders } from './staffRequests.js';
 
 const errorMessages = {
   invalid_credentials: 'Check your email and password.',
@@ -27,11 +28,11 @@ export default function StaffSignIn() {
   const [session, setSession] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const { account, available, accounts, mfaRequired, fixedCode } = session ?? {};
+  const { account, available, accounts, mfaRequired, fixedCode, hosted } = session ?? {};
 
   async function refreshAccount() {
     try {
-      const fresh = await request('session');
+      const fresh = await readStaffSession();
       setSession(fresh);
       return fresh.account;
     } catch {
@@ -69,22 +70,41 @@ export default function StaffSignIn() {
 
   if (available === false) return <AdminPreview />;
 
-  if (account) return <AdminApp key={account.email} role={account.role} actor={account.email} refreshAccount={refreshAccount}
-    previewControls={<section className="admin-preview-notice" aria-label="Verified rehearsal account">
-      <p><strong>Verified {roleName(account.role)}</strong> · {account.email}</p>
-      <p>Fictional data. Website Content drafts still stay in this browser.</p>
-      <div className="admin-actions"><button disabled={busy} type="button" onClick={() => act('sign-out', {})}>
-        Switch account
+  async function logout() {
+    if (!hosted) return act('sign-out', {});
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch('/api/staff/logout', {
+        method: 'POST', headers: staffJsonHeaders(account.csrfToken),
+      });
+      if (!response.ok) throw new Error();
+      setSession({ hosted: true });
+    } catch {
+      setNotice('Sign-out could not be confirmed. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (account) return <AdminApp key={account.email ?? account.staffId} role={account.role}
+    actor={account.email ?? account.staffId} refreshAccount={refreshAccount} csrfToken={account.csrfToken}
+    previewControls={<section className="admin-preview-notice" aria-label="Verified staff account">
+      <p><strong>Verified {roleName(account.role)}</strong>{account.email ? ' · ' + account.email : ''}</p>
+      {!hosted && <p>Fictional rehearsal data.</p>}
+      <div className="admin-actions"><button disabled={busy} type="button" onClick={logout}>
+        {hosted ? 'Sign out' : 'Switch account'}
       </button></div>
       {notice && <p role="alert">{notice}</p>}
     </section>} />;
 
   return <div className="admin-home">
     <section className="admin-panel admin-sign-in" aria-labelledby="staff-sign-in-heading">
-      <p className="admin-kicker">SRCA staff rehearsal</p>
+      <p className="admin-kicker">{hosted ? 'SRCA staff' : 'SRCA staff rehearsal'}</p>
       <h1 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Staff sign-in'}</h1>
       {notice && <p role="alert">{notice}</p>}
       {!session && !notice && <p role="status">Checking staff access…</p>}
+      {hosted && <a href="/api/auth/login">Continue to staff sign-in</a>}
       {available && <form key={mfaRequired ? 'code' : 'password'} className="admin-form"
         onSubmit={(event) => {
           event.preventDefault();

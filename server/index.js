@@ -6,7 +6,6 @@ import { publicRouter } from './routes/public.js';
 import { adminRouter } from './routes/admin.js';
 import { fieldRouter } from './routes/field.js';
 import { createMobileReportRouter } from './routes/mobile-reports.js';
-import { createMobileStaffVerifier } from './lib/mobile-staff.js';
 import { createFieldReviewRouter } from './routes/field-review.js';
 import { readApprovedFieldMap, readApprovedPillarResults, readApprovedVisitMetric } from './lib/public-field-reports.js';
 import { createCrmRouter, createInquiryRouter } from './routes/crm.js';
@@ -15,10 +14,13 @@ import { createStaffIdentityAdapter } from './lib/staff-identity.js';
 import { createStaffSessionIdentityVerifier } from './lib/staff-session.js';
 import { createStaffLoginRouter } from './routes/staff-login.js';
 import { createStaffSessionRouter } from './routes/staff-session.js';
+import { createWebsiteContentRouter, readPublishedContent } from './routes/website-content.js';
+import { createPublicStoryRouter, createWebsiteStoryRouter } from './routes/website-stories.js';
+import { createRuntimeAppOptions } from './lib/runtime-config.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm, university, staffAuth, staffRehearsal, healthPool, mobileReports } = {}) {
+export function createApp({ fieldReview, crm, university, staffAuth, staffRehearsal, healthPool, websiteContent, websiteStories, mobileReports } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -47,6 +49,23 @@ export function createApp({ fieldReview, crm, university, staffAuth, staffRehear
       loginLimiter: staffAuth.loginLimiter }));
     app.use('/api/staff', createStaffSessionRouter({ pool: staffAuth.pool,
       store: staffAuth.sessionStore, origin: staffAuth.origin, csrfSecret: staffAuth.csrfSecret }));
+  }
+  const verifyContent = websiteContent && (verifyStaff || websiteContent.verifyStaff);
+  if (verifyContent) {
+    app.use('/api/admin/site-content', createWebsiteContentRouter(websiteContent.pool, verifyContent));
+    app.get('/api/public/site-content', async (_req, res) => {
+      res.set('Cache-Control', 'no-store').json(await readPublishedContent(websiteContent.pool));
+    });
+  } else {
+    app.get('/api/public/site-content', (_req, res) => res.json({ changes: {} }));
+  }
+  const verifyStories = websiteStories && (verifyStaff || websiteStories.verifyStaff);
+  if (verifyStories) {
+    app.use('/api/admin/stories', createWebsiteStoryRouter(websiteStories.pool, verifyStories));
+    app.use('/api/public/stories', createPublicStoryRouter(websiteStories.pool));
+  } else {
+    app.get('/api/admin/stories', (_req, res) => res.status(503).json({ error: 'story_storage_not_configured' }));
+    app.get('/api/public/stories', (_req, res) => res.json({ available: false }));
   }
   // Production opts in only after the intake migration, abuse controls and staff session handoff are ready.
   if (crm?.intakeEnabled) app.use('/api/inquiries', createInquiryRouter(crm.pool, crm.rateLimiter));
@@ -99,10 +118,5 @@ export function createApp({ fieldReview, crm, university, staffAuth, staffRehear
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
-  const mobileReports = process.env.MOBILE_REPORT_SYNC_ENABLED === 'true' ? {
-    pool: database(),
-    verifyIdentity: createMobileStaffVerifier({ userPoolId: process.env.MOBILE_COGNITO_USER_POOL_ID,
-      clientId: process.env.MOBILE_COGNITO_APP_CLIENT_ID }),
-  } : undefined;
-  createApp({ mobileReports }).listen(port, () => console.log('Listening on ' + port));
+  createApp(createRuntimeAppOptions()).listen(port, () => console.log('Listening on ' + port));
 }

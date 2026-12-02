@@ -37,14 +37,36 @@ The field review, CRM and university routes use the server session and existing 
 Website Content uses the verified role for its browser preview workflow. Its drafts and publishing
 still use browser storage. Local MFA follows [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html).
 
-For production, the proposed direction is [Cognito with required TOTP MFA](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa-totp.html).
+### Team-only CRM walkthrough
+
+This rehearsal needs no SRCA staff, client records, email domain or outbound messages. Work only in
+the disposable `intex_staff_rehearsal` database. Bryce's fictional Staff and Admin accounts are local
+test roles, not individual identities for the four team members. Pass the local machine to the next
+tester and sign out between roles; do not share the generated access file or expose the loopback app.
+
+1. Matthew submits a fictional inquiry through the local public form using an `example.test` address.
+   Confirm the form acknowledges the submission once and a repeat submission with the same retry key
+   does not create another inquiry. This tests intake, not email delivery.
+2. Bryce signs in as Staff, opens CRM, finds the contact, assigns an owner, changes status, records a
+   note, and marks the first human response. Check that the inquiry history and due date remain visible.
+3. Jacob checks the preloaded overdue donor inquiry, filters by type, pillar, status and owner, and
+   confirms that logging a response removes its overdue state. Use the Staff role for edits.
+4. Lot signs in as Staff and confirms CSV export is denied. Sign out, use Admin, export the fictional
+   contacts, and check that an audit event was stored. Never put the rehearsal CSV in a shared client
+   folder. Verify that anonymous CRM requests are denied.
+
+Record each result, the tester, and any defect on the team's active Trello card. The shared site
+requires named team accounts, verified HTTPS end to end, reviewed migrations and explicit role grants
+before the same workflow can be tested there. The fictional local accounts cannot log in to Cognito.
+
+For production, Lot chose [Cognito with required email MFA](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa-sms-email-message.html) for invited staff on December 2. This replaces the earlier TOTP rollout plan; the local rehearsal remains TOTP-based.
 The local rehearsal does not configure Cognito, issue invitations or activate production routes.
 Production verification still includes identity-to-staff mapping, role changes and revocation,
 end-to-end HTTPS, secure cookies, invitation/recovery, and Lot's review.
 
 ## December 1 Cognito callback preparation
 
-The optional login router uses one-time PostgreSQL OAuth state, PKCE, a nonce, verified Cognito tokens, and an explicit TOTP enrollment check before calling the existing revocable session issuer. It remains unmounted. The AWS pool/client/domain settings and deployment handoff are in [COGNITO_STAFF_SETUP](COGNITO_STAFF_SETUP.md). No user or access grant was created.
+The optional login router uses one-time PostgreSQL OAuth state, PKCE, a nonce, verified Cognito tokens, and checks for completed password-plus-email MFA before calling the existing revocable session issuer. It remains unmounted. The AWS pool/client/domain settings and deployment handoff are in [COGNITO_STAFF_SETUP](COGNITO_STAFF_SETUP.md). No user or access grant was created.
 
 ## December 1 revocable session slice
 

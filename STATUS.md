@@ -1,5 +1,119 @@
 # Status
 
+## S12 dated impact metrics — December 2, 2026
+
+The configured public overview now calculates visit count, people served, and hours logged from approved, consent-eligible PostgreSQL field entries, with the latest included activity date. Unit tests cover the output and safety filter; the existing PostgreSQL field-review integration test now checks a known metric total and date, but needs a disposable database to run. Public activation still depends on the guarded field-review runtime and live verification; the default route stays empty. Bryce reviews the S12 card.
+
+## R16/R17 evidence preparation — December 2, 2026
+
+Drafted the [R16 infrastructure handoff](docs/R16_INFRASTRUCTURE_HANDOFF_DRAFT.md), [R17 submission and AI-disclosure checklist](docs/R17_SUBMISSION_CHECKLIST_DRAFT.md), and [C11 improvements / proposed Product Goal note](docs/C11_IMPROVEMENTS_AND_PRODUCT_GOAL_DRAFT.md). These are working documents, not submitted evidence or an approved Product Goal. PR #72 records the S15 isolated restore test and R8/R13 database install; the final R16 PDF still needs the complete sanitized CloudShell/console outputs and cost estimate. The R16/R17 live Trello cards and official portal were inaccessible in this drafting session; confirm exact acceptance criteria, upload fields, and deadline before final PDF/export/submission.
+
+## S15 backup restore test & R8/R13 production DB install — December 2, 2026
+
+Installed Jacob's R8 bootstrap (`db/bootstrap/create.sql`, `db/bootstrap/reference.sql`) and reviewed migrations `001`–`019` plus `021_website_stories.sql` (holding `022` due to its conflict with `006` and omitting sample `populate.sql`) on `intex-postgres-r12` as `intexadmin` via SSM. Verified **39 tables** in `public`, least-privilege `intex_app` DML grants across all 39 tables, and 3 `pillar` reference rows.
+
+For **S15**, verified `intex-postgres-r12`'s 7-day automated backup schedule (`13:29–13:59` UTC), created snapshot `intex-r12-s15-verify-20261202`, and restored it into isolated private RDS instance `intex-postgres-r12-s15-test` inside `intex-r12-vpc`. Readback via `intex_app` matched primary (`39` tables, `39` granted tables, `3` pillars, `5` support types). Deleted `intex-postgres-r12-s15-test` with `--skip-final-snapshot`.
+
+## M15 public page publishing activation path — December 2, 2026
+
+Added an opt-in for the existing PostgreSQL page editor and marked the browser-only editing preview clearly. The runtime test verifies signed-out draft protection. A disposable PostgreSQL rehearsal verified that a saved headline stays private until an admin publishes it. Chromium verified that applying a browser draft does not affect the signed-out homepage. R12 activation and signed-in acceptance still depend on the R8 schema, M11 configuration, migration 018, and Lot’s rollout.
+
+## S7 durable inquiry notification outbox — December 2, 2026
+
+Added `db/migrations/023_inquiry_notification_outbox.sql`, `server/lib/inquiry-outbox.js`, and `server/lib/inquiry-outbox.test.js` for deduplicated inquiry acknowledgments and assigned-staff alerts with retryable failure tracking. Unit tests cover validation, deduplication, mock-transport delivery, and failure retention. Real email delivery remains incomplete until R8 schema rollout, inquiry/staff-assignment integration, and an SRCA-owned sender domain (`C10`) are available.
+
+## M27 & S15 runbook refresh — December 2, 2026
+
+Updated [the operator runbook](docs/RUNBOOK.md) to reflect the verified R12/R14 live cutover (`intex-r12-production`, `intex.3-08.is404.net` direct ALB HTTPS), `R13` least-privilege `intex_app` role (`intex/r12/app-db-secret-mzpqZb`), and `S15` 7-day automated backup schedule on `intex-postgres-r12` (`13:29–13:59` UTC, automated snapshots `available`) with isolated restore-test steps. S15 restore verification remains open pending `R8` schema installation and approval for the temporary recovery instance.
+
+## Android field app preview — December 2, 2026
+
+Jacob built and installed the internal Android APK and confirmed that EAS Update delivered Preview 01 on his phone. The Expo source lives in `field-app-expo/`. Cognito sign-in and report persistence in the shared database still need end-to-end verification, and photo upload remains separate. [Trello evidence](https://trello.com/c/kMTaK6vH).
+
+## R8 PostgreSQL handoff — December 2, 2026
+
+Jacob prepared the base schema, lookup values, fictional samples, and verification procedure in [db/bootstrap](db/bootstrap/README.md). A clean PostgreSQL 18.6 run passed the 20-table, relationship, and constraint checks. Bryce and Lot can review the base against the ERD before Lot coordinates the R12 install. Migration 022 needs a separate fix for its conflict with the audit table from migration 006.
+
+## M25 durable staff audit storage — December 2, 2026
+
+Reconciled migration `022` with migration `006`'s existing JSON audit table so older CRM events remain readable. Updated CRM, site-content and story inserts to name columns, and field-review mutations now commit their audit events in the same transaction. Local unit and route checks cover sanitized records and guarded writes. M25 remains open for applying `022` in the R12 database, verifying denied-access/MFA and audit evidence over HTTPS, and Bryce's review. The draft mobile report route is still separate.
+
+## Shared story production activation — December 2, 2026
+
+Prepared a fail-closed runtime switch to mount the existing PostgreSQL story routes only with M11 staff authentication. A read-only R12 query on December 2 still found zero tables in the target `public` schema, and the live `/api/public/stories` endpoint returned `{"available":false}`. Publishing remains blocked until Jacob's R8 base schema, migration 021, staff enrollment and MFA, and live admin publish/signed-out read checks are complete. M16 is assigned to Bryce with Lot reviewing; M11 is assigned to Lot. The R8 card is assigned to Jacob, though its description still names Lot.
+
+## Combined About and Our Work — December 2, 2026
+
+Lot's Trello card “Complete about page and merge everything from both pages into 1” is In progress. The team approved the separate mockup. This branch replaces the two public page components with one photo-rich `/about` page and preserves old `/our-work` links as an alias. It retains approved-only metrics, published stories, verified pillar activity, business profiles, and university projects. Eight optimized organization photos total about 631 KB. M4/M5 remain Matthew's cards; verified leadership/registration/partner details, individual photo consent records and withdrawal controls still need follow-up. CI, PR merge, production deployment, and live verification are pending at this point.
+
+## M11 opt-in runtime configuration — December 2, 2026
+
+Added `server/lib/runtime-config.js` (composing `createInquiryRuntimeOptions`) and unit tests (`server/lib/runtime-config.test.js`) so `server/index.js` can read opt-in environment settings (`INTEX_ENABLE_STAFF_AUTH`, `INTEX_ENABLE_FIELD_REVIEW`, `INTEX_ENABLE_CRM`, `INTEX_ENABLE_CRM_INTAKE`) while staying fail-closed by default and throwing on partial or non-HTTPS configurations. Production remains closed until R8/migrations `012`–`016`, Cognito user enrollment, and end-to-end HTTPS acceptance are completed.
+
+## R13 least-privilege RDS role and Secrets Manager — December 2, 2026
+
+Attached `AmazonSSMManagedInstanceCore` to `intex-eb-instance-role` with Lot's approval to inspect private `intex-postgres-r12` (`MultiAZ: true`, `PubliclyAccessible: false`, `StorageEncrypted: true`, PostgreSQL `18.3`). Created least-privilege role `intex_app` (`LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT`) with `CONNECT`, schema `USAGE`, table `SELECT/INSERT/UPDATE/DELETE`, and sequence `USAGE/SELECT` grants (plus `ALTER DEFAULT PRIVILEGES` for `intexadmin`), and verified `CREATE TABLE` is denied (`permission denied for schema public`). Stored `intex_app` credentials in Secrets Manager (`intex/r12/app-db-secret-mzpqZb`), granted `intex-eb-instance-role` `secretsmanager:GetSecretValue`, and updated `intex-r12-production` `environmentsecrets` `DB_SECRET` from the master secret to `intex_app`. Verified `https://intex.3-08.is404.net/api/db-health` returns `HTTP/2 200 {"status":"ok"}`. Application tables (`R8` create/populate scripts and migrations) have not yet been applied to `intex-postgres-r12`.
+
+## R9 deployed Contact form demonstration — December 2, 2026
+
+Prepared an explicit production opt-in for the existing PostgreSQL-backed inquiry route and shared rate limiter. The default deployment remains closed. A read-only query from the running R12 app instance on December 2 returned zero tables in the target database's `public` schema, confirming that R8's base schema and lookup data have not been installed. R9 is not yet accepted: R8's schema and migrations 003/011, a protected limiter key, a live form submission, matching database row, reload/read evidence, and screenshots are still needed. Lot owns the card and Bryce reviews it.
+
+## Admin review navigation and queue badges — December 2, 2026
+
+The admin review update keeps University Projects on the public Our Work page and retains the direct
+staff review route. The CRM has separate queue and directory controls, focused reply logging, and the
+total unanswered count across all pages. Field Reports and Website Content use the same capped red
+count badge. Page preview and consent actions sit with the content they affect.
+
+## Shared public stories — December 2, 2026
+
+Migration 021 adds PostgreSQL drafts and publication with revision checks and audit records. A verified editor
+can save and reopen their own unpublished draft. Admins can review, publish, remove and withdraw media.
+The homepage shows up to four stories and Our Work lists the complete public feed. Disposable PostgreSQL and
+three independent Chromium sessions verified the draft and photo boundary, signed-out publication, edit and
+republish, withdrawal and removal. The feature is on the review branch and is pending shared rollout.
+
+## CRM follow-up queue — December 2, 2026
+
+The CRM shows all unanswered, assigned-to-me, unassigned and overdue inquiries. Each row opens its inquiry
+with email, copy and callback actions for authorized staff when contact consent was recorded. Saving a
+response removes that inquiry from the queue and retains its response history. Migration 019 adds first
+response attribution and channel. All 63 automated tests passed with disposable PostgreSQL databases.
+The Chromium rehearsal verified that an existing donor's inquiry stayed queued after opening an email draft
+and disappeared after an editor saved the reply. The queue and migration are for review.
+
+## M15 shared page editing — December 2, 2026
+
+Admins can save website copy, links and business profile changes as shared PostgreSQL drafts, preview
+them privately and publish them atomically with a revision check. Staff continue to draft homepage posts
+in the browser workflow. Automated API checks covered unsafe links, anonymous/editor denials, stale
+publication, draft visibility and audit attribution. A separate signed-out browser saw the new headline
+only after admin publication. Shared story/photo publication and durable rollback remain open.
+The complete 62-test suite passed with disposable PostgreSQL databases. The production build and
+documentation checks passed.
+
+## M14 CRM record maintenance — December 2, 2026
+
+Migration 017 adds contact archive and child-record revisions. The CRM now supports manual contact
+creation, profile updates, note and additional contact editing, and admin archive, restore and removal.
+PostgreSQL verification covered duplicate emails, stale revisions, role denials, retained inquiries,
+child deletion, and durable archive audit records. See [CRM data operations](docs/CRM_DATA_OPERATIONS.md).
+
+## R12 & R14 cutover verified — December 2, 2026
+
+Updated `intex-github-deploy` (`intex-deployment` policy) with Lot's explicit approval to allow `s3:PutObject` on `resources/_runtime/_embedded_extensions/intex-team-308/*`, `s3:GetBucketPolicy` on `elasticbeanstalk-us-west-2-272175291884`, `ec2:DescribeLaunchTemplates`, and `autoscaling:SuspendProcesses`/`ResumeProcesses` on the R12 Auto Scaling group. `Run 46934740390` then succeeded (`deploy` in 1m0s), and PR #56 (`8fd7740`) auto-deployed cleanly to `intex-r12-production` (`Ready`/`Green`/`Ok`, two healthy targets across `us-west-2a`/`2b`, Multi-AZ `intex-postgres-r12` `available`).
+
+Updated the `intex.3-08.is404.net` CNAME in the IS 404 DNS portal to `intex-r12-production.us-west-2.elasticbeanstalk.com`. External verification confirmed `1.1.1.1` resolves to the two-AZ ALB IPs, `http://intex.3-08.is404.net/api/health` returns `301` to HTTPS (`awselb/2.0`), and HTTPS requests to `/`, `/admin`, `/field`, `/api/health`, and `/api/db-health` return `200` directly from the R12 ALB without CloudFront. R12 infrastructure and R14 class-domain cutover are live; `R16` handoff PDF evidence and staff-auth/database rollout remain separate steps.
+
+## M24 & S14 inventory refresh — December 2, 2026
+
+Updated [the M24 service costs and ownership inventory](docs/COSTS_AND_OWNERSHIP.md) to reflect the December 1 R12 parallel environment (`intex-r12-production` two-AZ ALB and two `t3.micro` instances, Multi-AZ `intex-postgres-r12` with log export), Cognito user pool `us-west-2_R3bK8iICf`, rollback-window overlap, and open Expo/EAS confirmation from PR #53. Updated [the S14 build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) to reflect S14's December 2 `In progress` status and Lot's confirmation that SRCA has provided no monthly budget and owns no domain. Both remain open pending Bryce's review, live Cost Explorer/pricing readback, and client budget/domain decisions.
+## M11 email MFA migration — December 2, 2026
+
+Lot selected email MFA for invited team members. The callback now requires both verified tokens to prove a password and email-code challenge for the current sign-in, then checks the Cognito subject and active email MFA setting. Local tests cover missing enrollment and password-only/email-only token methods. `lotstarr@gmail.com` is verified as an SES sender in `us-west-2`; AWS approved production sending access on December 2 (case `179623341800862`), and the SES account dashboard shows a healthy account and a sending quota. An SES test message to `lotstarr@gmail.com` was accepted and received, but Gmail placed it in Spam: DKIM and SPF passed for `amazonses.com`, while DMARC failed alignment with the `gmail.com` From address. Resolve the sender domain before relying on email codes for the team. The Cognito pool has required email MFA only, SES-backed delivery, admin-only password recovery and disabled self-registration. It still has zero users. Staff routes remain disabled in the production entry point. Next: use a sender domain with aligned authentication, verify inbox delivery, invite and explicitly map staff, then test real login and revocation through HTTPS before enabling protected routes.
+
+Prepared an SES Easy DKIM identity for `intex.lotholmstead.com`; verification is pending three Cloudflare CNAME records listed in [Cognito staff setup](docs/COGNITO_STAFF_SETUP.md). The user is choosing whether to use this domain for the staff sender. The current Cognito sender remains `lotstarr@gmail.com`, and no users were invited.
+
 ## Admin workspace release candidate — December 2, 2026
 
 The release branch brings the updated review branch onto current main and keeps the fictional hosted

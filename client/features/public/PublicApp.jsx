@@ -3,11 +3,14 @@ import './public.css';
 import { FEATURES } from './config.js';
 import { PublicLayout } from './PublicLayout.jsx';
 import { HomePage } from './HomePage.jsx';
-import { AboutPage } from './AboutPage.jsx';
-import { OurWorkPage } from './OurWorkPage.jsx';
+import { CombinedAboutPage } from './CombinedAboutPage.jsx';
 import { ContactPage } from './ContactPage.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
+import { PublicContentProvider } from './PublicContent.jsx';
+import { StorySection } from './Stories.jsx';
+import { usesLocalStoryPreview } from './demoStories.js';
+import { loadContentPreview, previewKey } from '../admin/contentPreviewStore.js';
 
 const ROUTE_META = {
   '/': {
@@ -21,7 +24,7 @@ const ROUTE_META = {
       'Learn who Solomon Rise & Care Association serves in Honiara, our mission, the Solomon Islands context, and how we work with transparency.',
   },
   '/our-work': {
-    title: 'Our Work — Solomon Rise & Care Association',
+    title: 'About & Our Work — Solomon Rise & Care Association',
     description:
       'Explore SR&C’s three pillars in the Solomon Islands: Education, Clean water and shelter, and Job creation pilots.',
   },
@@ -37,23 +40,82 @@ function normalizePublicPath(pathname) {
   return Object.values(publicRoutes).find((route) => route.path === path)?.path ?? '/';
 }
 
-export function PublicPage({ currentPath, locationKey, navigate, homepageUpdates }) {
+export function PublicPage({ currentPath, locationKey, navigate, stories = [], selectedStoryId }) {
+  const storySection = <StorySection posts={stories} selectedId={selectedStoryId} navigate={navigate}
+    archive={currentPath === '/about' || currentPath === '/our-work'} />;
   return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
     {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/' && homepageUpdates}
+    {currentPath === '/' && storySection}
     {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
-    {currentPath === '/about' && <AboutPage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/our-work' && <OurWorkPage key={locationKey} onNavigate={navigate} />}
+    {(currentPath === '/about' || currentPath === '/our-work') &&
+      <CombinedAboutPage key={locationKey} onNavigate={navigate} stories={storySection} />}
     {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
   </PublicLayout>;
 }
 
+function localPublishedStories() {
+  if (!usesLocalStoryPreview(window.location.hostname)) return [];
+  return loadContentPreview().posts.slice().reverse()
+    // Report-linked stories can contain private report media and are reviewed in the staff preview.
+    .filter(({ published }) => published && !published.sourceReportId)
+    .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
+    .map(({ id, published }) => ({ id, post: published }));
+}
+
 export function PublicApp() {
+  const [published, setPublished] = useState({});
+  const [storyFeed, setStoryFeed] = useState(null);
+  const stories = storyFeed?.stories ?? [];
   const [locationKey, setLocationKey] = useState(
     () => `${window.location.pathname}${window.location.search}${window.location.hash}`
   );
 
   const currentPath = normalizePublicPath(window.location.pathname);
+  // Keep existing links and bookmarks while making About the single canonical page.
+  useEffect(() => {
+    if (window.location.pathname !== '/our-work' && window.location.pathname !== '/our-work.html') return;
+    const hash = window.location.hash || '#sr-work';
+    const next = `/about${window.location.search}${hash}`;
+    window.history.replaceState(null, '', next);
+    setLocationKey(next);
+  }, []);
+  const selectedStoryId = storyFeed
+    ? new URLSearchParams(window.location.search).get('story') : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        const response = await fetch('/api/public/stories', { signal: controller.signal, cache: 'no-store' });
+        const oldLocalPreview = response.status === 404 && usesLocalStoryPreview(window.location.hostname);
+        if (!response.ok && !oldLocalPreview) return;
+        const data = oldLocalPreview ? { available: false } : await response.json();
+        if (controller.signal.aborted) return;
+        setStoryFeed(data.available ? { stories: data.stories, local: false }
+          : { stories: localPublishedStories(), local: true });
+      } catch {
+        // The site can still load when the story feed is unavailable.
+      }
+    }
+    function sync(event) {
+      if (event.key === previewKey || event.key === null) {
+        setStoryFeed((current) => current?.local ? { ...current, stories: localPublishedStories() } : current);
+      }
+    }
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('storage', sync);
+    return () => { controller.abort(); window.removeEventListener('focus', refresh); window.removeEventListener('storage', sync); };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/public/site-content', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (!controller.signal.aborted && result) setPublished(result.changes); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [locationKey]);
 
   // Apply the warm cream public background directly to <html>/<body> while on public routes
   // so page-to-page View Transitions crossfade without a white flash.
@@ -94,7 +156,7 @@ export function PublicApp() {
     } else {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [locationKey]);
+  }, [locationKey, Boolean(storyFeed)]);
 
   // One-time IntersectionObserver scroll reveals (opacity + transform only, never display:none).
   useEffect(() => {
@@ -142,6 +204,10 @@ export function PublicApp() {
     if (event) event.preventDefault();
 
     const targetUrl = new URL(href, window.location.origin);
+    if (targetUrl.pathname === '/our-work' || targetUrl.pathname === '/our-work.html') {
+      targetUrl.pathname = '/about';
+      if (!targetUrl.hash) targetUrl.hash = '#sr-work';
+    }
     if (targetUrl.pathname.startsWith('/admin') || targetUrl.pathname.startsWith('/field')) {
       window.location.assign(targetUrl.href);
       return;
@@ -165,5 +231,7 @@ export function PublicApp() {
     }
   }, []);
 
-  return <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} />;
+  return <PublicContentProvider changes={published}>
+    <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} stories={stories} selectedStoryId={selectedStoryId} />
+  </PublicContentProvider>;
 }

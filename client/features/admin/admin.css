@@ -240,6 +240,87 @@
 .admin-directory > .admin-panel-heading { margin-bottom: 1rem; }
 .admin-directory details:nth-of-type(even) { background: #f4f7f3; }
 .admin-directory .admin-detail { padding-inline: .65rem; }
+.crm-views {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem;
+  width: min(100%, 32rem); margin-bottom: 1rem;
+}
+.admin-home .crm-button {
+  display: inline-flex; justify-content: center; align-items: center; min-height: 44px;
+  padding: .55rem .75rem; border: 1px solid var(--admin-border); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-navy); font-size: .88rem; font-weight: 650;
+  text-decoration: none; text-align: center;
+}
+.admin-home .crm-button:hover { border-color: var(--color-navy); background: var(--color-bg); }
+.admin-home .crm-views .crm-button { font-size: 1rem; }
+.admin-home .crm-views .crm-button[aria-current] {
+  background: var(--color-navy); border-color: var(--color-navy); color: var(--color-surface);
+}
+.crm-follow-up-rows { list-style: none; padding: 0; }
+.crm-follow-up-rows .admin-inquiry-link { flex-wrap: wrap; align-items: center; }
+.crm-follow-up-rows small { text-transform: none; }
+.crm-follow-up-rows .crm-overdue { background: #f8e3d8; color: #823c21; }
+.crm-contact-workspace { --crm-sticky-top: 4.75rem; margin: 0; padding: clamp(.65rem, 2vw, 1rem); }
+.crm-disclosure {
+  min-width: 0; border: 1px solid var(--admin-border); border-radius: .75rem; background: var(--color-surface);
+}
+.admin-directory .crm-disclosure.crm-contact-row { margin-block: .65rem; background: var(--color-surface); }
+.crm-disclosure > summary {
+  display: flex; align-items: center; gap: .7rem; padding: .7rem .85rem; list-style: none;
+  cursor: pointer; color: var(--color-navy); min-height: 44px;
+}
+.crm-disclosure > summary::-webkit-details-marker { display: none; }
+.crm-disclosure > summary::before {
+  content: ''; width: .48rem; height: .48rem; margin: 0 .2rem;
+  border-right: 2px solid var(--admin-accent); border-bottom: 2px solid var(--admin-accent);
+  transform: rotate(-45deg); flex: none;
+}
+.crm-disclosure[open] > summary::before { transform: translateY(-.1rem) rotate(45deg); }
+.crm-disclosure[open] > summary { background: #e9f1ea; border-bottom: 1px solid var(--admin-border); border-radius: .72rem .72rem 0 0; }
+.crm-disclosure > summary:hover { background: #edf3ef; border-radius: .72rem; }
+.crm-disclosure > summary small { color: var(--admin-muted); text-align: right; margin-inline-start: auto; }
+.crm-contact-row > summary > span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.crm-contact-row > summary > span:first-of-type small { display: block; text-align: start; }
+.crm-disclosure-body { padding: .8rem; }
+.crm-profile-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .85rem; }
+.crm-profile-fields fieldset, .crm-assignment fieldset {
+  min-width: 0; display: grid; align-content: start; gap: .7rem;
+  margin: 0; padding: .75rem; border: 1px solid var(--admin-border); border-radius: .6rem;
+}
+.crm-profile-fields legend, .crm-assignment legend { padding-inline: .3rem; font-weight: 700; color: var(--admin-accent); }
+.crm-profile-fields small { color: var(--admin-muted); font-weight: 500; }
+.crm-profile-fields label > span { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .6rem; }
+.crm-profile-email { display: grid; gap: .2rem; overflow-wrap: anywhere; }
+.crm-inquiry-detail { scroll-margin-top: calc(var(--crm-sticky-top) + 4.75rem); }
+.crm-inquiry-detail:focus { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+.crm-inquiry-detail p { padding-inline-start: 0; }
+.crm-inquiry-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.crm-inquiry-facts { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+.crm-inquiry-facts > div { background: #e9f1ea; padding: .35rem .65rem; border-radius: .4rem; overflow-wrap: anywhere; }
+.crm-inquiry-facts dt { font-size: .75rem; font-weight: 700; color: var(--admin-accent); }
+.crm-inquiry-facts dd { margin: 0; font-size: .85rem; color: var(--color-navy); }
+.crm-reply { margin-block: .75rem; padding: .75rem; border: 1px solid var(--admin-border); border-radius: .65rem; }
+.crm-reply p { margin: 0; overflow-wrap: anywhere; }
+.crm-response-bar {
+  position: sticky; top: var(--crm-sticky-top); z-index: 5; display: flex; align-items: center;
+  justify-content: space-between; gap: .6rem; padding: .55rem .75rem;
+  border: 1px solid #a5c4af; border-radius: .65rem; background: #e4efe6;
+  box-shadow: 0 3px 9px rgb(17 37 68 / 12%);
+}
+.crm-response-bar small { display: block; color: var(--admin-muted); }
+.crm-response-bar > button { flex: none; }
+.crm-response-dialog {
+  width: min(29rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); padding: 1.2rem;
+  border: 1px solid var(--admin-border); border-radius: .8rem; background: var(--color-surface);
+  color: var(--admin-ink);
+}
+.crm-response-dialog::backdrop { background: rgb(15 31 53 / 55%); }
+.crm-response-dialog :is(h4, p, .admin-form) { margin: 0; }
+.crm-response-dialog h4 { margin-bottom: .65rem; }
+.crm-response-message { max-height: 8rem; overflow: auto; overflow-wrap: anywhere; background: #edf3ef; padding: .5rem; }
+@media (max-width: 550px) {
+  .crm-contact-workspace { --crm-sticky-top: 7.25rem; }
+  .crm-disclosure-body { padding: .6rem; }
+}
 .admin-pagination { justify-content: flex-end; align-items: center; margin-top: .8rem; }
 .admin-okra { border-top: 3px solid #bc8c34; }
 .admin-okr-group { margin-top: 1.2rem; }
@@ -249,7 +330,8 @@
 .admin-key-result small { color: var(--admin-muted); }
 .admin-key-result button { justify-self: start; }
 .admin-okr-form { margin-top: .9rem; padding: .85rem; border: 1px solid var(--admin-border); border-radius: .65rem; }
-.workspace-helper { position: fixed; z-index: 30; left: clamp(.75rem, 2vw, 2rem); bottom: clamp(.75rem, 2vw, 2rem); }
+.workspace-helper { position: fixed; z-index: 30; right: clamp(.75rem, 2vw, 2rem); bottom: clamp(.75rem, 2vw, 2rem);
+  display: grid; justify-items: end; }
 .admin-home button.workspace-helper-trigger { display: flex; align-items: center; gap: .55rem; border: 0;
   border-radius: 2rem; padding: .65rem 1rem; color: #fff; background: #174c3d; box-shadow: 0 5px 16px #19392650; }
 .workspace-helper-trigger span { display: grid; place-items: center; border: 1px solid #a8d3b8; border-radius: 50%; width: 1.3rem; height: 1.3rem; }

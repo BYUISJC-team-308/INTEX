@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCognitoStaffProvider } from './cognito-staff.js';
 
-test('Cognito callback requires verified matching tokens, nonce and TOTP enrollment', async () => {
+test('Cognito callback requires verified password and email MFA for this sign-in', async () => {
   let enrolled = true;
+  let idMethods = ['pwd', 'email_otp', 'mfa'];
+  let accessMethods = ['pwd', 'email_otp', 'mfa'];
   let exchanged;
   const provider = createCognitoStaffProvider({
     userPoolId: 'us-west-2_EXAMPLE', clientId: 'exampleclient',
@@ -13,10 +15,10 @@ test('Cognito callback requires verified matching tokens, nonce and TOTP enrollm
       exchanged = Object.fromEntries(options.body);
       return { ok: true, json: async () => ({ id_token: 'id', access_token: 'access' }) };
     },
-    idVerifier: { verify: async () => ({ sub: 'subject-1', nonce: 'nonce-1' }) },
-    accessVerifier: { verify: async () => ({ sub: 'subject-1' }) },
+    idVerifier: { verify: async () => ({ sub: 'subject-1', nonce: 'nonce-1', amr: idMethods }) },
+    accessVerifier: { verify: async () => ({ sub: 'subject-1', amr: accessMethods }) },
     getUser: async () => ({ UserAttributes: [{ Name: 'sub', Value: 'subject-1' }],
-      UserMFASettingList: enrolled ? ['SOFTWARE_TOKEN_MFA'] : [] }),
+      UserMFASettingList: enrolled ? ['EMAIL_OTP'] : [] }),
   });
   const url = new URL(provider.authorizeUrl({ state: 'state-1', challenge: 'challenge-1', nonce: 'nonce-1' }));
   assert.equal(url.protocol, 'https:');
@@ -28,7 +30,13 @@ test('Cognito callback requires verified matching tokens, nonce and TOTP enrollm
   });
   assert.equal(exchanged.code_verifier, 'verifier-1');
   enrolled = false;
-  await assert.rejects(() => provider.exchangeAndVerify('code-1', 'verifier-1', 'nonce-1'), /TOTP/u);
+  await assert.rejects(() => provider.exchangeAndVerify('code-1', 'verifier-1', 'nonce-1'), /Email MFA/u);
+  enrolled = true;
+  idMethods = ['pwd'];
+  await assert.rejects(() => provider.exchangeAndVerify('code-1', 'verifier-1', 'nonce-1'), /Password and email MFA/u);
+  idMethods = ['pwd', 'email_otp', 'mfa'];
+  accessMethods = ['email_otp'];
+  await assert.rejects(() => provider.exchangeAndVerify('code-1', 'verifier-1', 'nonce-1'), /Password and email MFA/u);
 });
 
 test('Cognito provider rejects a non-Cognito domain', () => {

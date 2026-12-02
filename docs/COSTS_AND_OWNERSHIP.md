@@ -1,8 +1,22 @@
 # M24 — service costs and ownership inventory
 
-Checked November 30, 2026 (America/Denver). This is a working inventory for [M24](https://trello.com/c/2saDXAZB), not a client-approved operating budget or proof that SRCA owns the services. The [official brief](https://intex.schuetzler.net/projects/intex-f26) asks for each paid service and monthly cost, a comparison with a budget set by SRCA, and SRCA ownership of accounts and domains. Lot confirmed on November 30 that SRCA has **not set a monthly budget**, he owns the AWS account. On November 30, Group 3-08 added a free instructor-owned class hostname for INTEX; SRCA still has **no domain it owns**.
+Checked November 30, 2026 (America/Denver), with R12/Cognito resource additions recorded December 2, 2026 from [the R12 migration record](R12_DEPLOYMENT.md) and [the Cognito setup record](COGNITO_STAFF_SETUP.md). This is a working inventory for [M24](https://trello.com/c/2saDXAZB), not a client-approved operating budget or proof that SRCA owns the services. The [official brief](https://intex.schuetzler.net/projects/intex-f26) asks for each paid service and monthly cost, a comparison with a budget set by SRCA, and SRCA ownership of accounts and domains. Lot confirmed on November 30 that SRCA has **not set a monthly budget**, he owns the AWS account. On November 30, Group 3-08 added a free instructor-owned class hostname for INTEX; SRCA still has **no domain it owns**.
 
-## Current AWS resources
+## December 2 R12 and Cognito additions
+
+The November 30 table below predates the parallel R12 environment and Cognito user pool created on December 1:
+
+| Added INTEX resource | Verified configuration | Monthly cost driver to estimate |
+| --- | --- | --- |
+| R12 Beanstalk / EC2 | `intex-r12-production` (`e-nbpgyjjdmi`), two `t3.micro` instances across `us-west-2a`/`2b` | Two EC2 instance-months, two 8 GB `gp3` EBS volumes, and public IPv4 hours (while `intex-production` also stays up during rollback window). |
+| R12 ALB | `awseb--AWSEB-5h5twbV9ihza` across two public subnets, ACM cert `fc4eb3c9-efa6-4d19-8867-4282c4ffed6e` | ALB hourly charge and LCU usage. |
+| R12 RDS PostgreSQL | `intex-postgres-r12` restored into private subnets (`subnet-0819069da13467e60`, `subnet-073bf424c42730495`), Multi-AZ, managed secret, automated backups, PostgreSQL log export | Multi-AZ DB instance hours (2x Single-AZ compute), storage, backup storage, CloudWatch Logs ingestion/retention, and Secrets Manager secret. |
+| Cognito user pool | `us-west-2_R3bK8iICf` (Essentials tier, managed login, 0 users at last check) | Monthly active user (MAU) tier pricing and any email/MFA delivery beyond free tier. |
+| Expo / EAS (open PR #53) | Standalone Android app in `field-app-expo/` (preview APK / EAS Update) | Confirm with Jacob whether any paid EAS plan or build quota applies beyond the free tier. |
+
+Note: During the R12 rollback window, both the legacy (`intex-production`, `intex-postgres`, CloudFront `E36N4NED0GV3EY`) and R12 stacks run in parallel. After cutover and stabilization, retiring the legacy stack removes duplicate EC2/RDS charges.
+
+## Current AWS resources (November 30 baseline)
 
 The following was read from AWS account `272175291884`, region `us-west-2`, on November 30. It describes what exists; it does not allocate the bill to INTEX.
 

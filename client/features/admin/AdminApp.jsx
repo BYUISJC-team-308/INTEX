@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
 import { CrmContacts } from './CrmContacts.jsx';
+import { CrmFollowUps } from './CrmFollowUps.jsx';
 import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
 import { KeyResults } from './KeyResults.jsx';
-import { WorkspaceHelper } from './WorkspaceHelper.jsx';
 import './admin.css';
 
 const sections = [
@@ -13,7 +13,6 @@ const sections = [
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
   ['crm', 'CRM'],
-  ['university', 'University Projects'],
 ];
 
 const reports = [
@@ -23,16 +22,19 @@ const reports = [
 ];
 
 function getRoute() {
-  const [section, id] = window.location.hash.slice(1).split('/');
+  const [section, id, inquiry] = window.location.hash.slice(1).split('/');
+  const contactId = section === 'crm' && /^[1-9]\d{0,9}$/.test(id ?? '') ? Number(id) : null;
   return {
-    section: sections.some(([key]) => key === section) ? section : 'overview',
-    contactId: section === 'crm' && /^[1-9]\d{0,9}$/.test(id ?? '') ? Number(id) : null,
+    section: section === 'university' || sections.some(([key]) => key === section) ? section : 'overview',
+    contactId,
+    inquiryId: contactId && /^[1-9]\d{0,9}$/.test(inquiry ?? '') ? Number(inquiry) : null,
+    crmDirectory: section === 'crm' && id === 'contacts',
   };
 }
 
 const inquiryDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'Pacific/Guadalcanal' });
 
-function Overview({ isAdmin }) {
+function Overview({ isAdmin, csrfToken }) {
   const [metrics, setMetrics] = useState(null);
   const [inquiries, setInquiries] = useState(null);
   useEffect(() => {
@@ -59,23 +61,23 @@ function Overview({ isAdmin }) {
           : <p>Staff report totals are unavailable until verified access is connected.</p>}
       </section>
       <section className="admin-panel">
-        <div className="admin-panel-heading"><h3>New inquiries</h3><a className="admin-card-link" href="#crm">Open CRM <span aria-hidden="true">→</span></a></div>
+        <div className="admin-panel-heading"><h3>Inquiries awaiting reply</h3><a className="admin-card-link" href="#crm">Open follow-up queue <span aria-hidden="true">→</span></a></div>
         {!inquiries && <p>Inquiries are available when the shared CRM is connected.</p>}
-        {inquiries?.length === 0 && <p>No new inquiries are waiting.</p>}
+        {inquiries?.length === 0 && <p>No inquiries are awaiting a reply.</p>}
         <div className="admin-rows">
-          {inquiries?.map((inquiry) => <a className="admin-inquiry-link" href={`#crm/${inquiry.contactId}`} key={inquiry.id}>
-            <span><strong>{inquiry.name}</strong><small>{inquiry.count > 1 ? `${inquiry.count} new inquiries` : `${inquiry.type} inquiry`}</small></span>
+          {inquiries?.map((inquiry) => <a className="admin-inquiry-link" href={`#crm/${inquiry.contactId}/${inquiry.id}`} key={inquiry.id}>
+            <span><strong>{inquiry.name}</strong><small>{inquiry.count > 1 ? `${inquiry.count} awaiting reply` : `${inquiry.type} inquiry`}</small></span>
             <time dateTime={inquiry.submittedAt}>{inquiryDate.format(new Date(inquiry.submittedAt))}</time>
           </a>)}
         </div>
       </section>
     </div>
-    <KeyResults canManage={isAdmin} />
+    <KeyResults canManage={isAdmin} csrfToken={csrfToken} />
   </>;
 }
 
-export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, preview = false }) {
-  const [{ section, contactId }, setRoute] = useState(getRoute);
+export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, csrfToken, preview = false }) {
+  const [{ section, contactId, inquiryId, crmDirectory }, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState(null);
   const isAdmin = role === 'admin';
 
@@ -85,9 +87,9 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
     return () => window.removeEventListener('hashchange', syncSection);
   }, []);
 
-  function prepare(target, data) {
-    setHandoff({ section: target, data, id: crypto.randomUUID() });
-    window.location.hash = target;
+  function preparePost(data) {
+    setHandoff({ data, id: crypto.randomUUID() });
+    window.location.hash = 'website-content';
   }
 
   return <section className="admin-home">
@@ -99,15 +101,23 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {sections.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setHandoff(null)}
         aria-current={section === id ? 'location' : undefined}>{label}</a>)}
     </nav>
-    {section === 'overview' && <Overview isAdmin={isAdmin} />}
-    {section === 'field-reports' && <FieldReports samples={reports} key={handoff?.id}
-      initialDraft={handoff?.section === section ? handoff.data : null} onPost={(data) => prepare('website-content', data)} />}
+    {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
+    {section === 'field-reports' && <FieldReports samples={reports} csrfToken={csrfToken} onPost={preparePost} />}
     {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
-      refreshAccount={refreshAccount} initialPost={handoff?.section === section ? handoff.data : null} />}
-    {section === 'crm' && (preview ? <CrmPreview /> : <CrmContacts key={contactId ?? handoff?.id ?? 'directory'} contactId={contactId}
-      helperMode={handoff?.section === 'crm'} />)}
-    {section === 'university' && <UniversityBoard />}
-    <WorkspaceHelper isAdmin={isAdmin} onReport={(data) => prepare('field-reports', data)} onCrm={() => prepare('crm', null)}
-      onPost={(data) => prepare('website-content', data)} />
+      refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.data} />}
+    {section === 'crm' && (preview ? <CrmPreview /> : <>
+      <div className="admin-section-heading"><h2>CRM</h2></div>
+      <nav className="crm-views" aria-label="CRM views">
+        <a className="crm-button" href="#crm" aria-current={!crmDirectory ? 'page' : undefined}
+          onClick={() => setHandoff(null)}>Follow-up queue</a>
+        <a className="crm-button" href="#crm/contacts" aria-current={crmDirectory ? 'page' : undefined}
+          onClick={() => setHandoff(null)}>Contact directory</a>
+      </nav>
+      {crmDirectory || contactId
+        ? <CrmContacts key={inquiryId ? `${contactId}/${inquiryId}` : contactId ?? 'directory'}
+          contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
+        : <CrmFollowUps />}
+    </>)}
+    {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
   </section>;
 }

@@ -1,5 +1,8 @@
 import { publicContent } from '../public/publicContent.js';
 import { canPublishWebsite, consentComplete } from './sampleWebsite.js';
+import { websiteValueIssue } from '../../../server/lib/website-value.js';
+import { demoPublishedStories, usesLocalStoryPreview } from '../public/demoStories.js';
+export { isPreviewLink } from '../../../server/lib/website-value.js';
 
 export const previewKey = 'intex.website-content.preview.v1';
 export const emptyPreview = { changes: {}, posts: [] };
@@ -14,24 +17,14 @@ export function pageDraftIssue(draft) {
   for (const [id, { value, permission }] of Object.entries(draft)) {
     const field = pageFields.get(id);
     if (!field) return 'A draft field is no longer available. Discard the page drafts and try again.';
-    if (/heading|headline/i.test(field.label) && !value.trim()) return 'Enter a heading before publishing.';
-    if (field.kind === 'link' && !isPreviewLink(value)) return 'Use a site path such as /about or an HTTPS address.';
-    if (field.kind === 'count' && value && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) {
-      return 'Enter a whole, non-negative employee count.';
-    }
-    if (field.kind === 'date' && value) {
-      const date = new Date(value + 'T00:00:00Z');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
-        return 'Enter a valid business start date.';
-      }
-    }
+    const issue = websiteValueIssue(field, value);
+    if (issue) return issue;
     if (field.kind === 'photo' && value && value !== field.value && !consentComplete(permission ? [permission] : [])) {
       return 'Complete the photo permission and date before publishing.';
     }
   }
   return '';
 }
-
 export function publishPageDraft(data, role) {
   if (!canPublishWebsite(role) || !Object.keys(data.pageDraft ?? {}).length || pageDraftIssue(data.pageDraft)) return null;
   const changes = { ...data.changes };
@@ -49,18 +42,26 @@ export function publishPageDraft(data, role) {
 }
 
 export function loadContentPreview() {
+  let data = emptyPreview;
   try {
     const saved = JSON.parse(window.localStorage.getItem(previewKey));
-    if (saved?.changes && typeof saved.changes === 'object' && Array.isArray(saved.posts)) return saved;
-    const previous = JSON.parse(window.localStorage.getItem('intex.admin-mock.website.v1'));
-    if (Array.isArray(previous)) {
-      const posts = previous.filter((item) => item.kind === 'story' && item.id !== 'sample-education' && (item.draft?.value || item.published));
-      return { ...emptyPreview, posts };
+    if (saved?.changes && typeof saved.changes === 'object' && Array.isArray(saved.posts)) data = saved;
+    else {
+      const previous = JSON.parse(window.localStorage.getItem('intex.admin-mock.website.v1'));
+      if (Array.isArray(previous)) {
+        const posts = previous.filter((item) => item.kind === 'story' && item.id !== 'sample-education' && (item.draft?.value || item.published));
+        data = { ...emptyPreview, posts };
+      }
     }
   } catch {
     // Browser storage may be disabled.
   }
-  return emptyPreview;
+  if (typeof window === 'undefined' || !usesLocalStoryPreview(window.location?.hostname) || data.demoStoriesSeeded) return data;
+  const ids = new Set(data.posts.map(({ id }) => id));
+  const seeded = { ...data, demoStoriesSeeded: true,
+    posts: [...data.posts, ...demoPublishedStories.filter(({ id }) => !ids.has(id))] };
+  try { return saveContentPreview(seeded); }
+  catch { return seeded; }
 }
 
 export function contentVersions(data) {
@@ -104,6 +105,7 @@ export function nextContentVersion(data, next, action, { withdrawal, restoredFro
   }
   return {
     ...snapshot,
+    ...(data.demoStoriesSeeded && { demoStoriesSeeded: true }),
     ...(next.pageDraft && { pageDraft: Object.fromEntries(Object.entries(next.pageDraft)
       .filter(([, { value }]) => !withdrawal?.photoSources?.includes(value))) }),
     version: { id: crypto.randomUUID(), at: new Date().toISOString(), ...action, ...(restoredFrom && { restoredFrom }) },
@@ -135,15 +137,5 @@ export function saveContentPreview(data, storage = window.localStorage) {
       if (error.name !== 'QuotaExceededError' || (next.history?.length ?? 0) <= 1) throw error;
       next = { ...next, history: next.history.slice(0, -1) };
     }
-  }
-}
-
-export function isPreviewLink(value) {
-  if (/^#[\w-]+$/.test(value)) return true;
-  if (/^\/(?![\/\\])/.test(value) && !/[\\\s]/.test(value)) return true;
-  try {
-    return new URL(value).protocol === 'https:';
-  } catch {
-    return false;
   }
 }
