@@ -1,5 +1,10 @@
 # Decisions
 
+## Android field app source — December 2, 2026
+
+- Keep Jacob’s Expo app in `field-app-expo/` with its own dependencies and EAS configuration. This lets the team review and reproduce Android work in the shared repo while keeping the Expo build separate from the PERN web deployment.
+- Keep the existing EAS project and Android preview channel linked. Coordinate the mobile sign-in and report API contract with Lot before connecting to shared AWS resources.
+
 ## R8 PostgreSQL bootstrap
 
 - Install the 20-table R8 base and reference values before applying the numbered migrations. Keep fictional examples in the disposable rehearsal database so the AWS install begins with empty application records and publication queues.

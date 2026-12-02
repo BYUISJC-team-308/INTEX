@@ -1,6 +1,6 @@
 # Team operator runbook (M27 draft)
 
-Checked against repository `main` (`2f8cd9f`) on December 2, 2026. Recheck the live deployment and update this guide as features land. Bryce should review the admin procedures; an unfamiliar teammate must follow the setup and recovery steps before M27 can be accepted.
+Checked against repository `main` on December 2, 2026. Recheck the live deployment and update this guide as features land. Bryce should review the admin procedures; an unfamiliar teammate must follow the setup and recovery steps before M27 can be accepted.
 
 ## Start the project
 
