@@ -1,5 +1,9 @@
 # Status
 
+## M25 durable staff audit storage — December 2, 2026
+
+Added `db/migrations/022_staff_audit_events.sql`, `server/lib/audit-store.js`, and `server/lib/audit-store.test.js` to persist and query sanitized allowed/denied staff and field audit events in PostgreSQL. Unit tests verified input validation, actor/email rejection, parameterized SQL, and bounded filtering; an isolated PostgreSQL test (`INTEX_AUDIT_TEST_DATABASE_URL`) is included. M25 remains open for applying migration `022` in production, wiring `createStaffAuditStore` into active admin/field routes, and end-to-end HTTPS acceptance.
+
 ## Shared story production activation — December 2, 2026
 
 Prepared a fail-closed runtime switch to mount the existing PostgreSQL story routes only with M11 staff authentication. A read-only R12 query on December 2 still found zero tables in the target `public` schema, and the live `/api/public/stories` endpoint returned `{"available":false}`. Publishing remains blocked until Jacob's R8 base schema, migration 021, staff enrollment and MFA, and live admin publish/signed-out read checks are complete. M16 is assigned to Bryce with Lot reviewing; M11 is assigned to Lot. The R8 card is assigned to Jacob, though its description still names Lot.
