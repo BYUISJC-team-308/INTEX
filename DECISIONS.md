@@ -1,5 +1,9 @@
 # Decisions
 
+## Solomon Islands hero backdrop — December 2, 2026
+
+- Keep the existing admin-managed hero photo as the first choice. When no photo is published, the homepage may use the supplied Solomon Islands video, stored through Git LFS at `client/public/assets/video/solomon-islands-backdrop.mp4`. GitHub Actions must materialize LFS content for the Vite build. Review the resulting deployment size and obtain Lot's required workflow approval before merge.
+
 ## R12 reproducible Beanstalk installs — December 2, 2026
 
 - Ship the root `package-lock.json` with the GitHub Beanstalk application bundle. The runner's `npm ci` is not a substitute for the instance's production dependency install. A fresh R12 release failed on both instances with `npm ETARGET` for `@babel/code-frame@^7.29.17` when the bundle omitted the lockfile. Keep the public DNS on the old target until a new GitHub release succeeds and the R12 HTTPS health probes pass.

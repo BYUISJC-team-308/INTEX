@@ -712,8 +712,50 @@ html.src-public-active body {
   aspect-ratio: 4 / 3;
 }
 
+.src-hero-video {
+  position: relative;
+}
+
+.src-hero-video__media {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  aspect-ratio: 4 / 3;
+  background: var(--color-navy);
+  object-fit: cover;
+}
+
+.src-hero-video__toggle {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  inset-block-end: calc(var(--space-2) + 2.2rem);
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: var(--radius-sm);
+  background: rgba(20, 31, 43, 0.88);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.src-hero-video__toggle:hover {
+  background: var(--color-navy);
+}
+
+.src-hero-video__toggle:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
 @media (min-width: 960px) {
   .src-photo-slot--wide {
+    aspect-ratio: 16 / 10;
+  }
+
+  .src-hero-video__media {
     aspect-ratio: 16 / 10;
   }
 }
