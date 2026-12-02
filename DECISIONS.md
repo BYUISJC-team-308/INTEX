@@ -4,6 +4,10 @@
 
 - AI suggestions remain draft-only. A verified staff member must explicitly approve the exact draft revision and content before any future external send or publication; the gate itself performs no delivery. Proposed Bedrock use, data allowlist, cost assumptions, and manual outage fallback are documented in `docs/AI_SERVICE_AND_APPROVAL_DRAFT.md`. No provider or live AI workflow is active; C5 newsletters remain on hold.
 
+## S13 AI input boundary — December 2, 2026
+
+- Future inquiry-assistance requests use `sanitizeInquiryForAi` as a fixed allowlist: inquiry type, pillar labels, and support-type labels only. Contact permission alone is insufficient; the server must load a separate, current AI-use consent record from trusted storage. Messages, names, email, beneficiary details, precise locations and photos are excluded, even when supplied in nested input. This payload cannot support content-based triage or personalized replies; those would need a separately reviewed safe-summary contract. This preparation does not configure an AI provider or authorize a production send.
+
 ## S12 dated public impact metrics — December 2, 2026
 
 - When field review is configured, calculate field-visit counts and allowlisted `People Served` and `Hours Logged` totals from current, approved, consent-eligible field entries. The displayed `asOf` is the latest included field activity date. Do not publish revenue, employee totals, pending/rejected/deleted entries, entries with withdrawn or incomplete consent, or manually entered headline figures through this API. The default unconfigured route remains empty.

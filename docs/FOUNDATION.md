@@ -52,6 +52,7 @@ approved, consent-eligible activities. The default entry point returns the empty
 - Field work must support local drafts, retryable photo uploads, idempotent sync, and explicit conflict handling. Do not treat an online indicator as offline support. Test 10 photo reports in airplane mode before claiming the field app works.
 - Keep in-country screens lightweight: under 1 MB first load and readable within 5 seconds on slow 3G. Compress and resize images on upload. Avoid video on those screens.
 - Record consent for stories and photos and support withdrawal. Public data must exclude beneficiary details and unapproved locations.
+- The optional AI input boundary is `server/lib/ai-inquiry-input.js`. It projects only fixed inquiry/category labels and requires separate AI-use consent; it does not forward free-text messages, contact details, beneficiary data, locations or photos. This structured payload cannot support content-based triage or personalized replies without a separately reviewed safe-summary contract. It has no provider wiring. A future server adapter must load consent from trusted storage and inspect the final outbound request before enabling AI features.
 
 ## Suggested next branches
 
