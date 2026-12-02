@@ -31,7 +31,7 @@ client/
     ├── AboutPage.jsx                   # Mission & goals, Solomon Islands stats & timeline, founders placeholder, transparency
     ├── OurWorkPage.jsx                 # Sticky sub-nav, 3 pillars, SVG jobs-gap chart, microloan lesson, 3 pilot cards
     ├── ContactPage.jsx                 # Inquiry form foundation; unavailable until persistence is connected
-    ├── config.js                       # Single config point: METRICS_ENDPOINT, API_ENDPOINT, USE_MOCK_API
+    ├── config.js                       # Public metrics and inquiry endpoints
     ├── metricsData.js                  # Approved-results fetch loader + empty fallback + Intl.NumberFormat
     ├── public.css                      # Design tokens, base, layout, components, pages, reduced-motion overrides
     └── optimize-images.mjs             # Helper script to generate 480/800/1200px WebP + JPEG assets
@@ -59,7 +59,7 @@ client/
 Search for `DB-HOOK:` across `client/features/public/`:
 
 1. `server/routes/public.js` — implement approved field-report aggregation behind the existing `/api/public/overview` endpoint, including a published status and as-of/source metadata.
-2. `client/features/public/config.js` & `ContactPage.jsx` — implement and verify persistent `POST /api/inquiries` with server validation and spam protection before setting `USE_MOCK_API = false` and exposing the form.
+2. Verify the M13 review-branch inquiry flow and shared spam protection before exposing the form through `GET /api/inquiries/status`.
 3. `client/features/public/PublicLayout.jsx` — `PhotoPlaceholder` `data-consent-id=""`: connects each published photo to a verified photo-consent record (mandatory for photos of children).
 4. `client/features/public/ContactPage.jsx` — Add a named contact only after staff contact details are approved.
 5. `client/features/public/OurWorkPage.jsx` — Success story slots (`[EDUCATION_STORY]`, `[WATER_SHELTER_STORY]`, `[JOBS_STORY]`): connect to approved stories filtered by pillar.
@@ -69,6 +69,6 @@ Search for `DB-HOOK:` across `client/features/public/`:
 
 - **Self-hosted WOFF2 fonts:** System serif/sans fallback stack is active until Latin WOFF2 subsets for Source Serif 4 and Inter are added to `client/public/assets/fonts/` and `@font-face` rules in `public.css` are uncommented.
 - **Photography & founder details:** Real SR&C photography (with recorded consent) and approved founder names/bios are pending from the client.
-- **Backend inquiry storage & rate limiting:** The contact page clearly states that online inquiries are unavailable while `USE_MOCK_API = true`. The form must remain hidden until real server-side validation, spam protection, and PostgreSQL persistence are verified.
+- **Backend inquiry storage & rate limiting:** The contact page keeps submissions unavailable unless the server enables intake. The M13 branch has tested local PostgreSQL persistence. Production activation still needs shared abuse protection.
 - **Approved metrics:** `GET /api/public/overview` currently returns `awaiting_approved_reports` and no figures. No static impact totals are served publicly.
 - **Service worker:** Skipped for now to avoid stale-cache issues during rapid iteration; add once production assets stabilize.

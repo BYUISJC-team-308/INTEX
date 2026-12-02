@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import pg from 'pg';
+import { createApp } from '../index.js';
+import { setVerifiedStaff } from '../lib/staff-access.js';
+
+const connectionString = process.env.INTEX_CRM_TEST_DATABASE_URL;
+
+test('PostgreSQL links normalized repeat emails and keeps inquiry records private', {
+  skip: !connectionString && 'Set INTEX_CRM_TEST_DATABASE_URL to a disposable local database with CRM fixtures and migrations.',
+}, async (t) => {
+  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
+  const pool = new pg.Pool({ connectionString });
+  let testRole;
+  const app = createApp({ crm: {
+    pool, intakeEnabled: true,
+    verifyStaff(_req, res, next) {
+      if (testRole) setVerifiedStaff(res, { staffId: 'test-staff', role: testRole, sessionActive: true, mfaComplete: true });
+      next();
+    },
+  } });
+  const server = app.listen(0, '127.0.0.1');
+  t.after(async () => {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await pool.end();
+  });
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const email = 'sample+' + randomUUID() + '@example.org';
+  const key = randomUUID();
+  const person = {
+    inquiry_type: 'donor', name: 'Sample Donor', email: ' ' + email.toUpperCase() + ' ',
+    phone: '555-0100', country: 'United States', state_province: 'Utah',
+    pillars: ['education'], support_types: ['funding'], giving_range: 'exploring',
+    message: 'A sample question about sponsoring school supplies.',
+    consent_contact: true, newsletter_opt_in: false, source_page: '/contact', website_url: '',
+  };
+  const submit = (payload, id = randomUUID()) => fetch(base + '/api/inquiries', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': id },
+    body: JSON.stringify(payload),
+  });
+  const staff = () => fetch(base + '/api/admin/crm/contacts');
+  assert.deepEqual(await fetch(base + '/api/inquiries/status').then((res) => res.json()), { available: true });
+  assert.equal((await submit({ ...person, consent_contact: false })).status, 400);
+  assert.equal((await submit({ ...person, website_url: 'filled-honeypot' })).status, 400);
+  const replies = await Promise.all([submit(person, key), submit({ ...person, email }, key)]);
+  assert.deepEqual(replies.map((res) => res.status).sort(), [200, 201]);
+  for (const reply of replies) assert.deepEqual(await reply.json(), { received: true });
+  assert.equal((await submit({ ...person, email: 'changed+' + email, message: 'Changed request' }, key)).status, 409);
+  assert.equal((await submit({
+    ...person, email, name: 'Different input', message: 'Follow-up from the same address.', newsletter_opt_in: true,
+  })).status, 201);
+
+  const { rows } = await pool.query(`
+    SELECT s.supporter_id, s.full_name, s.newsletter_opt_in, i.message, i.newsletter_requested, d.giving_range,
+      p.pillar_name, st.support_type_name
+    FROM supporter s JOIN inquiry i USING (supporter_id)
+    JOIN inquiry_donor_detail d USING (inquiry_id)
+    JOIN inquiry_pillar ip USING (inquiry_id) JOIN pillar p USING (pillar_id)
+    JOIN inquiry_support_type ist USING (inquiry_id) JOIN support_type st USING (support_type_id)
+    WHERE s.email = $1 ORDER BY i.inquiry_id
+  `, [email]);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].supporter_id, rows[1].supporter_id);
+  assert.deepEqual(rows.map((row) => row.message), [person.message, 'Follow-up from the same address.']);
+  assert.deepEqual(rows.map((row) => row.newsletter_requested), [false, true]);
+  for (const row of rows) {
+    assert.equal(row.full_name, person.name);
+    assert.equal(row.newsletter_opt_in, false);
+    assert.equal(row.pillar_name, 'Education');
+    assert.equal(row.support_type_name, 'funding');
+    assert.equal(row.giving_range, 'exploring');
+  }
+  assert.equal((await staff()).status, 401);
+  assert.equal((await fetch(base + '/api/inquiries')).status, 404);
+  testRole = 'editor';
+  const response = await staff();
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  const { contacts } = await response.json();
+  const contact = contacts.find((item) => item.email === email);
+  assert.equal(contact.id, rows[0].supporter_id);
+  assert.equal(contact.inquiryCount, 2);
+  assert.equal(contact.latestMessage, rows[1].message);
+});

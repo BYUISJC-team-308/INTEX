@@ -112,3 +112,13 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
   suppresses that report. Private notes, exact GPS, and media never enter the overview response.
 - Keep one consent per person per entry-wide or photo scope. PostgreSQL 15+ treats NULL photo IDs as the same
   entry-wide scope in the unique constraint. The composite foreign key still limits a photo to its own entry.
+
+## M13 contact matching and inquiry persistence — December 1, 2026
+
+- Use a unique normalized email for the supporter and a separate retry key for each submission. Store the
+  inquiry and its relationships in one PostgreSQL transaction. Repeat submissions leave the existing profile
+  and newsletter preference in place. Newsletter interest is recorded on the inquiry for later follow-up.
+- In the Contact form, collect organization and role separately so inquiry affiliation can use the normalized
+  organization relationship. The CRM displays the latest inquiry and inquiry count behind the staff guard.
+- Keep the production form and CRM read route gated until the database migration, shared abuse controls, and
+  verified staff sessions are ready. Email delivery, CRM editing, and export remain separate work.

@@ -6,10 +6,11 @@ import { publicRouter } from './routes/public.js';
 import { adminRouter } from './routes/admin.js';
 import { fieldRouter } from './routes/field.js';
 import { createFieldReviewRouter, readApprovedVisitMetric } from './routes/field-review.js';
+import { createCrmRouter, createInquiryRouter } from './routes/crm.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview } = {}) {
+export function createApp({ fieldReview, crm } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -23,6 +24,12 @@ export function createApp({ fieldReview } = {}) {
       res.status(503).json({ status: 'unavailable' });
     }
   });
+  // Production opts in only after the intake migration, abuse controls and staff session handoff are ready.
+  if (crm?.intakeEnabled) app.use('/api/inquiries', createInquiryRouter(crm.pool));
+  else app.get('/api/inquiries/status', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ available: false });
+  });
+  if (crm?.verifyStaff) app.use('/api/admin/crm', createCrmRouter(crm.pool, crm.verifyStaff));
   // Wire up after the real session/MFA adapter and reviewed migrations are ready.
   if (fieldReview) {
     app.use('/api/admin', createFieldReviewRouter(fieldReview.pool, fieldReview.verifyStaff));

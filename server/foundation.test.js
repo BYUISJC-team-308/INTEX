@@ -21,6 +21,12 @@ test('public overview contains no fabricated impact figures', async () => {
   });
 });
 
+test('the default app keeps inquiry intake unavailable', async () => {
+  const status = await fetch(base + '/api/inquiries/status');
+  assert.deepEqual(await status.json(), { available: false });
+  assert.equal((await fetch(base + '/api/inquiries', { method: 'POST' })).status, 404);
+});
+
 test('public map remains empty until the approved projection is integrated', async () => {
   const response = await fetch(base + '/api/public/map');
   assert.equal(response.status, 200);

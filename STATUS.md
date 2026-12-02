@@ -1,5 +1,14 @@
 # Status
 
+## M13 inquiry-to-CRM review branch — December 1, 2026
+
+Bryce's M13 branch saves submitted inquiries and looks up the linked contact by normalized email. Disposable
+PostgreSQL 18 testing verified concurrent retries, two inquiries linked to one contact, consent validation,
+rejection of changed retry payloads, and a private CRM lookup using the existing staff guard. A browser rehearsal
+submitted a sample business inquiry from Contact and found the linked email and message in CRM. Lot reviews M13.
+Pending production handoffs are M11 verified staff sessions, S6 shared abuse controls, and reviewed migration
+rollout. M13 sends no email and leaves S4/S5 relationship editing and export open.
+
 ## M22/M14/R11 field review slice — December 1, 2026
 
 Bryce's review branch connects the staff Field Reports queue to PostgreSQL when a real session adapter is supplied.

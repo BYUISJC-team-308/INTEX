@@ -71,3 +71,18 @@ neither and continues to return the existing closed response for private routes.
   after review. The second migration adds an operational review table. The setup script used for the IS 402 examples
   is a reset script for disposable databases. Use `INTEX_REVIEW_TEST_DATABASE_URL` against local PostgreSQL to run
   `node --test server/routes/field-review.test.js`.
+
+## Inquiry intake and CRM lookup
+
+- `GET /api/inquiries/status` drives Contact form availability. `POST /api/inquiries` accepts the form JSON
+  and an `Idempotency-Key` header when intake is enabled. It acknowledges only committed submissions.
+- The normalized email identifies a contact, with one inquiry per message. Reusing a key for the same submission
+  returns the original acknowledgment. Reusing it with changed details returns 409. The public response
+  contains no contact record or information about whether a contact already existed.
+- `GET /api/admin/crm/contacts` returns a recent list of at most 50 contact records and their latest inquiry.
+  The existing server role guard requires a verified admin, editor, or viewer session. The preview role
+  selector does not grant API access.
+- For a local integration rehearsal, load the IS 402 setup into a disposable PostgreSQL database and apply
+  `db/migrations/003_inquiry_retry_key.sql`. Point `INTEX_CRM_TEST_DATABASE_URL` at it and run
+  `node --test server/routes/crm.test.js`. `createApp({ crm: { pool, intakeEnabled: true, verifyStaff } })`
+  wires the integrated handlers. Normal entry points leave them disabled pending the M11 and S6 handoffs.

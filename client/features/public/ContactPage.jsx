@@ -1,6 +1,6 @@
 import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { API_ENDPOINT, USE_MOCK_API } from './config.js';
+import { API_ENDPOINT } from './config.js';
 
 const INQUIRY_TYPES = [
   { value: 'donor', label: 'Individual supporter' },
@@ -90,6 +90,7 @@ export function ContactPage({ onNavigate }) {
   }
 
   const mountedAtRef = useRef(Date.now());
+  const retryRef = useRef(null);
   const errorSummaryRef = useRef(null);
   const successRef = useRef(null);
 
@@ -98,6 +99,7 @@ export function ContactPage({ onNavigate }) {
     name: '',
     email: '',
     phone: '',
+    organization_name: '',
     organization_role: '',
     country_state: '',
     country_other: '',
@@ -113,6 +115,7 @@ export function ContactPage({ onNavigate }) {
   }));
 
   const [errors, setErrors] = useState({});
+  const [intakeAvailable, setIntakeAvailable] = useState(false);
   const [touched, setTouched] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitState, setSubmitState] = useState('idle'); // 'idle' | 'success' | 'error'
@@ -125,7 +128,13 @@ export function ContactPage({ onNavigate }) {
   const showOtherCountry = values.country_state === 'Other country';
 
   useEffect(() => {
-    // Keep this page visible while the real inquiry API is being connected.
+    if (window.location.pathname.startsWith('/admin/')) return;
+    const controller = new AbortController();
+    fetch(API_ENDPOINT + '/status', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((status) => { if (!controller.signal.aborted) setIntakeAvailable(status?.available === true); })
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   const validateAll = (currentValues) => {
@@ -146,8 +155,8 @@ export function ContactPage({ onNavigate }) {
     } else if (!isValidEmail(currentValues.email)) {
       nextErrors.email = 'Please enter a valid email address (for example, name@example.org).';
     }
-    if (needsOrg && !currentValues.organization_role.trim()) {
-      nextErrors.organization_role = 'Please enter your organization and role.';
+    if (needsOrg && !currentValues.organization_name.trim()) {
+      nextErrors.organization_name = 'Please enter your organization or university.';
     }
     if (!currentValues.country_state) {
       nextErrors.country_state = 'Please select your state or choose "Other country".';
@@ -165,7 +174,7 @@ export function ContactPage({ onNavigate }) {
       nextErrors.giving_range = 'Please select an approximate funding scope.';
     }
     if (needsUni && !currentValues.university_program.trim()) {
-      nextErrors.university_program = 'Please enter your university and program.';
+      nextErrors.university_program = 'Please enter your university program.';
     }
     if (!currentValues.message.trim()) {
       nextErrors.message = 'Please share a brief message so our team knows how to help.';
@@ -213,6 +222,7 @@ export function ContactPage({ onNavigate }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!intakeAvailable || submitting) return;
     setSubmitErrorMessage('');
 
     // Basic client-side spam protection stub: honeypot + minimum human interaction time.
@@ -234,19 +244,16 @@ export function ContactPage({ onNavigate }) {
       return;
     }
 
-    // Serialize through FormData into snake_case keys matching the future PostgreSQL inquiries table.
     const formData = new FormData(event.currentTarget);
     const payload = {
       inquiry_type: String(formData.get('inquiry_type') || ''),
       name: String(formData.get('name') || '').trim(),
       email: String(formData.get('email') || '').trim(),
       phone: String(formData.get('phone') || '').trim() || null,
-      organization_role: showOrgField
-        ? String(formData.get('organization_role') || '').trim()
-        : null,
-      country_state: showOtherCountry
-        ? String(formData.get('country_other') || '').trim()
-        : String(formData.get('country_state') || ''),
+      organization_name: showOrgField ? values.organization_name.trim() : null,
+      organization_role: showOrgField ? values.organization_role.trim() : null,
+      country: showOtherCountry ? values.country_other.trim() : 'United States',
+      state_province: showOtherCountry ? null : values.country_state,
       pillars: formData.getAll('pillars').map(String),
       support_types: formData.getAll('support_types').map(String),
       giving_range: showFundingRange ? String(formData.get('giving_range') || '') : null,
@@ -257,23 +264,20 @@ export function ContactPage({ onNavigate }) {
       newsletter_opt_in: Boolean(formData.get('newsletter_opt_in')),
       consent_contact: Boolean(formData.get('consent_contact')),
       source_page: String(formData.get('source_page') || 'contact'),
+      website_url: values.website_url,
     };
 
+    const body = JSON.stringify(payload);
+    if (retryRef.current?.body !== body) retryRef.current = { body, key: crypto.randomUUID() };
     setSubmitting(true);
     try {
-      if (USE_MOCK_API) {
-        throw new Error('Inquiry submission is not connected.');
-      } else {
-        // DB-HOOK: Real Express/PostgreSQL inquiry submission endpoint.
-        const response = await fetch(API_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!response.ok) {
-          throw new Error(`Submission failed with HTTP ${response.status}`);
-        }
-      }
+      const response = await fetch(API_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': retryRef.current.key },
+        body,
+      });
+      if (!response.ok || (await response.json()).received !== true) throw new Error('Submission failed');
+      retryRef.current = null;
 
       setSubmittedSummary({
         name: payload.name,
@@ -287,7 +291,7 @@ export function ContactPage({ onNavigate }) {
     } catch {
       setSubmitState('error');
       setSubmitErrorMessage(
-        'We could not send your message right now. Your details are still here—please try again, or email [CONTACT_EMAIL] directly.'
+        'We could not confirm that your message was received. Your details are still here. Please try again.'
       );
     } finally {
       setSubmitting(false);
@@ -313,7 +317,7 @@ export function ContactPage({ onNavigate }) {
 
           {/* Right column: inquiry form or confirmation state */}
           <div>
-            {USE_MOCK_API ? (
+            {!intakeAvailable ? (
               <div className="src-card" role="status">
                 <h2>{content("contact.contact.5")}</h2>
                 <p>{content("contact.contact.6")}</p>
@@ -448,6 +452,7 @@ export function ContactPage({ onNavigate }) {
                     <input
                       id="field-name"
                       name="name"
+                      maxLength={120}
                       type="text"
                       className="src-input"
                       autoComplete="name"
@@ -474,6 +479,7 @@ export function ContactPage({ onNavigate }) {
                     <input
                       id="field-email"
                       name="email"
+                      maxLength={254}
                       type="email"
                       inputMode="email"
                       className="src-input"
@@ -501,6 +507,7 @@ export function ContactPage({ onNavigate }) {
                     <input
                       id="field-phone"
                       name="phone"
+                      maxLength={30}
                       type="tel"
                       inputMode="tel"
                       className="src-input"
@@ -517,30 +524,36 @@ export function ContactPage({ onNavigate }) {
                     aria-hidden={!showOrgField || undefined}
                   >
                     <div className="src-field__label-row">
-                      <label htmlFor="field-organization_role">Organization and role</label>
+                      <label htmlFor="field-organization_name">Organization or university</label>
                       <span className="src-required-tag">Required</span>
                     </div>
                     <input
-                      id="field-organization_role"
-                      name="organization_role"
+                      id="field-organization_name"
+                      name="organization_name"
                       type="text"
                       className="src-input"
                       autoComplete="organization"
                       disabled={!showOrgField}
                       required={showOrgField}
-                      value={values.organization_role}
-                      onChange={handleChange('organization_role')}
-                      onBlur={handleBlur('organization_role')}
-                      aria-invalid={Boolean(errors.organization_role)}
-                      aria-describedby={
-                        errors.organization_role ? 'error-organization_role' : undefined
-                      }
+                      maxLength={150}
+                      value={values.organization_name}
+                      onChange={handleChange('organization_name')}
+                      onBlur={handleBlur('organization_name')}
+                      aria-invalid={Boolean(errors.organization_name)}
+                      aria-describedby={errors.organization_name ? 'error-organization_name' : undefined}
                     />
-                    {errors.organization_role && (
-                      <p id="error-organization_role" className="src-field-error">
-                        {errors.organization_role}
+                    {errors.organization_name && (
+                      <p id="error-organization_name" className="src-field-error">
+                        {errors.organization_name}
                       </p>
                     )}
+                    <label htmlFor="field-organization_role">Role at organization (optional)</label>
+                    <input id="field-organization_role" name="organization_role" type="text"
+                      className="src-input" autoComplete="organization-title" disabled={!showOrgField}
+                      maxLength={120}
+                      value={values.organization_role}
+                      onChange={handleChange('organization_role')}
+                    />
                   </div>
 
                   {/* 10. University and program (conditional) */}
@@ -550,12 +563,13 @@ export function ContactPage({ onNavigate }) {
                     aria-hidden={!showUniversityField || undefined}
                   >
                     <div className="src-field__label-row">
-                      <label htmlFor="field-university_program">University and program</label>
+                      <label htmlFor="field-university_program">University program</label>
                       <span className="src-required-tag">Required</span>
                     </div>
                     <input
                       id="field-university_program"
                       name="university_program"
+                      maxLength={150}
                       type="text"
                       className="src-input"
                       disabled={!showUniversityField}
@@ -656,6 +670,7 @@ export function ContactPage({ onNavigate }) {
                     <input
                       id="field-country_other"
                       name="country_other"
+                      maxLength={80}
                       type="text"
                       className="src-input"
                       autoComplete="country-name"
@@ -748,6 +763,7 @@ export function ContactPage({ onNavigate }) {
                     <textarea
                       id="field-message"
                       name="message"
+                      maxLength={4000}
                       className="src-textarea"
                       required
                       value={values.message}

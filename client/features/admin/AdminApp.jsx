@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
+import { CrmContacts } from './CrmContacts.jsx';
 import './admin.css';
 
 const sections = [
@@ -184,9 +185,6 @@ export function AdminApp({ role, refreshAccount, previewControls }) {
     {section === 'overview' && <Overview />}
     {section === 'field-reports' && <FieldReports />}
     {section === 'website-content' && <WebsiteContent role={role} refreshAccount={refreshAccount} />}
-    {section === 'crm' && <>
-      <div className="admin-section-heading"><h2>CRM</h2></div>
-      <section className="admin-panel admin-empty"><h3>No contacts yet</h3><p>Donor, partner, and inquiry records will appear here when the CRM is connected.</p></section>
-    </>}
+    {section === 'crm' && <CrmContacts />}
   </section>;
 }
