@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { test } from 'node:test';
 import { createApp } from '../index.js';
 import { createRuntimeAppOptions } from './runtime-config.js';
@@ -35,11 +36,11 @@ test('refuses staff routes without staff auth enabled', () => {
     /INTEX_ENABLE_STAFF_AUTH=true is required/,
   );
   assert.throws(
-    () => createRuntimeAppOptions({ INTEX_ENABLE_WEBSITE_STORIES: 'true' }, { getDatabase: () => mockPool }),
+    () => createRuntimeAppOptions({ INTEX_ENABLE_WEBSITE_CONTENT: 'true' }, { getDatabase: () => mockPool }),
     /INTEX_ENABLE_STAFF_AUTH=true is required/,
   );
   assert.throws(
-    () => createRuntimeAppOptions({ INTEX_ENABLE_WEBSITE_CONTENT: 'true' }, { getDatabase: () => mockPool }),
+    () => createRuntimeAppOptions({ INTEX_ENABLE_WEBSITE_STORIES: 'true' }, { getDatabase: () => mockPool }),
     /INTEX_ENABLE_STAFF_AUTH=true is required/,
   );
 });
@@ -70,7 +71,7 @@ test('requires rate-limit secret when public inquiry intake is enabled', () => {
   );
 });
 
-test('builds complete opt-in staff and application options and mounts createApp cleanly', () => {
+test('mounts opted-in website pages alongside the other staff routes', async (t) => {
   const options = createRuntimeAppOptions(
     {
       ...validStaffEnv,
@@ -94,9 +95,17 @@ test('builds complete opt-in staff and application options and mounts createApp 
   assert.equal(options.crm.pool, mockPool);
   assert.equal(options.crm.intakeEnabled, true);
   assert.equal(typeof options.crm.rateLimiter.consume, 'function');
-  assert.deepEqual(options.websiteStories, { pool: mockPool });
   assert.deepEqual(options.websiteContent, { pool: mockPool });
+  assert.deepEqual(options.websiteStories, { pool: mockPool });
 
-  const app = createApp(options);
-  assert.equal(typeof app, 'function');
+  const server = createApp(options).listen(0, '127.0.0.1');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const publicContent = await fetch(base + '/api/public/site-content');
+  assert.equal(publicContent.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await publicContent.json(), { changes: {} });
+  const response = await fetch(base + '/api/admin/site-content');
+  assert.equal(response.status, 401);
+  assert.equal(createRuntimeAppOptions(validStaffEnv, { getDatabase: () => mockPool }).websiteContent, undefined);
 });

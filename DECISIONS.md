@@ -1,16 +1,13 @@
 # Decisions
 
+## Public page publishing gate — December 2, 2026
+
+- Mount the PostgreSQL page editor with `INTEX_ENABLE_WEBSITE_CONTENT=true` and verified M11 staff sessions. Use migration 018 and the existing staff audit table. Keep the explicitly labeled browser preview in the demo and rehearsal workspaces. Signed-in production admins see a storage error if shared page editing is unavailable.
+- M15/M16 remain chosen client Must Haves because staff need to update the public site without developer help and review drafts privately. Edit only fields used by the current public layouts and preserve retired field rows. Shared page photos and version restoration remain separate scope.
+
 ## S7 durable inquiry notification outbox — December 2, 2026
 
 - Add migration `db/migrations/023_inquiry_notification_outbox.sql` and `createInquiryNotificationOutbox` in `server/lib/inquiry-outbox.js`. Enqueueing uses `planInquiryNotifications` with `ON CONFLICT (notification_key) DO NOTHING` so inquiry retries do not duplicate messages. A worker claims pending rows atomically before delivery, and failed sends stay retryable. Real outbound delivery remains gated on an authenticated SRCA sender domain (C10) and SES configuration.
-
-## Shared website publishing runtime — December 2, 2026
-
-M15/M16 remain selected client Must Haves. Staff need to update the public site without developer help
-and review drafts privately before publication. Wire the existing PostgreSQL page routes into the
-staff-authenticated runtime with an explicit opt-in. Preserve the existing tables, revisions, roles and
-audit contract. Keep retired field rows for data preservation and keep browser-rehearsal content separate
-from shared publication. Shared page photos and version restoration remain separate scope.
 
 ## Android field app source — December 2, 2026
 

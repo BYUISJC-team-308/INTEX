@@ -30,7 +30,7 @@ function requireSecret(value, name) {
 /**
  * Builds opt-in production dependencies for `createApp` from environment variables.
  * Composes `createInquiryRuntimeOptions` for public inquiry intake and leaves staff,
- * field-review, CRM, and website routes closed unless explicitly enabled and completely configured.
+ * field-review, CRM, and website content routes closed unless explicitly enabled and completely configured.
  */
 export function createRuntimeAppOptions(env = process.env, { getDatabase = database } = {}) {
   const staffAuthEnabled = isEnabled(env.INTEX_ENABLE_STAFF_AUTH);
@@ -40,7 +40,7 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
   const websiteStoriesEnabled = isEnabled(env.INTEX_ENABLE_WEBSITE_STORIES);
 
   if (!staffAuthEnabled && (fieldReviewEnabled || crmEnabled || websiteContentEnabled || websiteStoriesEnabled)) {
-    throw new TypeError('INTEX_ENABLE_STAFF_AUTH=true is required before enabling fieldReview, CRM, website content, or website stories');
+    throw new TypeError('INTEX_ENABLE_STAFF_AUTH=true is required before enabling field review, CRM, website pages, or website stories');
   }
 
   const inquiryOptions = createInquiryRuntimeOptions(env, getDatabase);
@@ -79,12 +79,12 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
     options.crm = { pool, intakeEnabled: false };
   }
 
-  if (websiteStoriesEnabled) {
-    options.websiteStories = { pool };
-  }
-
   if (websiteContentEnabled) {
     options.websiteContent = { pool };
+  }
+
+  if (websiteStoriesEnabled) {
+    options.websiteStories = { pool };
   }
 
   return options;

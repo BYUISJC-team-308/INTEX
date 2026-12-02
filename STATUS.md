@@ -1,5 +1,9 @@
 # Status
 
+## M15 public page publishing activation path — December 2, 2026
+
+Added an opt-in for the existing PostgreSQL page editor and marked the browser-only editing preview clearly. The runtime test verifies signed-out draft protection. A disposable PostgreSQL rehearsal verified that a saved headline stays private until an admin publishes it. Chromium verified that applying a browser draft does not affect the signed-out homepage. R12 activation and signed-in acceptance still depend on the R8 schema, M11 configuration, migration 018, and Lot’s rollout.
+
 ## S7 durable inquiry notification outbox — December 2, 2026
 
 Added `db/migrations/023_inquiry_notification_outbox.sql`, `server/lib/inquiry-outbox.js`, and `server/lib/inquiry-outbox.test.js` for deduplicated inquiry acknowledgments and assigned-staff alerts with retryable failure tracking. Unit tests cover validation, deduplication, mock-transport delivery, and failure retention. Real email delivery remains incomplete until R8 schema rollout, inquiry/staff-assignment integration, and an SRCA-owned sender domain (`C10`) are available.
@@ -10,10 +14,9 @@ Updated [the operator runbook](docs/RUNBOOK.md) to reflect the verified R12/R14 
 
 ## M15/M16 shared page publishing — December 2, 2026
 
-The live public content API returned empty overrides and the admin API returned 503. The normal
-server entry point omitted the shared page-content configuration, leaving edits in the browser
-preview. The review branch wires the existing PostgreSQL routes to the verified staff runtime,
-reports shared storage failures, and exposes only fields rendered by the current public layouts.
+The live public content API returned empty overrides and the admin API returned 503. PR #70 added the
+runtime switch for shared page content after diagnosis. This follow-up reports shared storage failures to
+signed-in admins and exposes only fields rendered by the current public layouts.
 The public endpoint reads committed overrides, and migration 018 and existing stored content are preserved.
 
 Bryce owns [M15](https://trello.com/c/9TOqC1iV) and [M16](https://trello.com/c/LU4ja0Jt) with Lot reviewing.
