@@ -1,5 +1,9 @@
 # Decisions
 
+## R12 deployment policy restoration — December 2, 2026
+
+- Keep `intex-r12-production` at `AllAtOnce` until the GitHub deploy role's permissions are deliberately reviewed. A trial of `Rolling` with fixed batch size 1 was reverted because the deploy role lacks `elasticloadbalancing:DescribeTargetHealth` and `elasticloadbalancing:DescribeTargetGroups`; subsequent application releases failed and caused version mismatch health alerts. Changing IAM permissions requires Lot's separate approval under the team PR policy. Avoid overlapping releases while this policy is in place.
+
 ## About title card editing — December 2, 2026
 
 - Give the redesigned title card its own field IDs. The prior About introduction IDs remain assigned to the Who We Are section, so an existing edit to that section does not replace the new title card.

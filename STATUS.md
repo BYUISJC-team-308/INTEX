@@ -1,5 +1,9 @@
 # Status
 
+## M11 sign-out release and R12 deployment recovery — December 2, 2026
+
+PR #82 merged as `7a15b7f`. Its initial [deploy run](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46990103998) failed because Beanstalk was already `Updating`. The uploaded version was deployed manually and live `GET /api/auth/logout` redirected through Cognito to `/admin`; both health endpoints returned 200 and signed-out CRM access returned 401. A trial of one-instance `Rolling` deployments exposed missing load-balancer read permissions on the GitHub deploy role, so the policy was restored to `AllAtOnce`. The latest `main` bundle `66afa47` was redeployed to both instances; Beanstalk returned `Ready`/`Green`. After a full refresh, Lot reported that Sign Out returned to `/admin`, the next Sign In required a new password and email MFA step, and the code returned him to the CRM. Do not call rolling deployment active or grant IAM permissions without a separate review.
+
 ## About title card editor — December 2, 2026
 
 The About title card uses the same content fields in the public page and the editor preview. Chromium verified the fields, background photo replacement and reset, and draft persistence. The disposable PostgreSQL test verified draft privacy and authorized publication of the new text and link fields.
