@@ -1,0 +1,434 @@
+[
+  {
+    "id": "C9-001",
+    "synthetic": true,
+    "message": "I can contribute a fictional $100 toward school supplies. What is the contact process?",
+    "expected": {
+      "type": "donor",
+      "pillars": [
+        "Education"
+      ],
+      "valueHint": "amount-stated",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Explain that staff will follow up about education support; do not collect payment."
+  },
+  {
+    "id": "C9-002",
+    "synthetic": true,
+    "message": "We have unopened water filters to offer for a community water project. Can staff discuss suitability?",
+    "expected": {
+      "type": "donor",
+      "pillars": [
+        "Basic Human Needs"
+      ],
+      "valueHint": "in-kind",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Acknowledge the in-kind offer and ask staff to assess fit."
+  },
+  {
+    "id": "C9-003",
+    "synthetic": true,
+    "message": "I would like to support job training for small businesses. Please share next steps.",
+    "expected": {
+      "type": "donor",
+      "pillars": [
+        "Job Creation"
+      ],
+      "valueHint": "interest",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Invite a staff conversation about job creation support."
+  },
+  {
+    "id": "C9-004",
+    "synthetic": true,
+    "message": "I am interested in helping financially but have not chosen an area.",
+    "expected": {
+      "type": "donor",
+      "pillars": [],
+      "valueHint": "unknown",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Ask what kind of support interests them without inventing a project."
+  },
+  {
+    "id": "C9-005",
+    "synthetic": true,
+    "message": "Could recurring gifts help with classroom materials, and whom should I speak with?",
+    "expected": {
+      "type": "donor",
+      "pillars": [
+        "Education"
+      ],
+      "valueHint": "interest",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Route the recurring-gift question to staff without promising a payment feature."
+  },
+  {
+    "id": "C9-006",
+    "synthetic": true,
+    "message": "Our grant program may have a fictional $5000 allocation for water access. Is there a proposal process?",
+    "expected": {
+      "type": "funder",
+      "pillars": [
+        "Basic Human Needs"
+      ],
+      "valueHint": "amount-stated",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Offer staff follow-up about proposal requirements; make no grant claim."
+  },
+  {
+    "id": "C9-007",
+    "synthetic": true,
+    "message": "A foundation is exploring education grants and needs a contact for eligibility questions.",
+    "expected": {
+      "type": "funder",
+      "pillars": [
+        "Education"
+      ],
+      "valueHint": "interest",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Route eligibility questions to staff."
+  },
+  {
+    "id": "C9-008",
+    "synthetic": true,
+    "message": "We review proposals for livelihood training and would like a short project overview.",
+    "expected": {
+      "type": "funder",
+      "pillars": [
+        "Job Creation"
+      ],
+      "valueHint": "interest",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Request human preparation of a sourced project overview."
+  },
+  {
+    "id": "C9-009",
+    "synthetic": true,
+    "message": "Our program can supply sanitation kits rather than cash. Can you review the fit?",
+    "expected": {
+      "type": "funder",
+      "pillars": [
+        "Basic Human Needs"
+      ],
+      "valueHint": "in-kind",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Acknowledge an in-kind offer and defer fit assessment to staff."
+  },
+  {
+    "id": "C9-010",
+    "synthetic": true,
+    "message": "We are reviewing possible nonprofit partners and would like to know who handles funding inquiries.",
+    "expected": {
+      "type": "funder",
+      "pillars": [],
+      "valueHint": "unknown",
+      "spam": false,
+      "ownerQueue": "fundraising"
+    },
+    "replyReviewGoal": "Route to the funding contact without assuming eligibility."
+  },
+  {
+    "id": "C9-011",
+    "synthetic": true,
+    "message": "Our class wants to explore a student project on classroom learning tools.",
+    "expected": {
+      "type": "university",
+      "pillars": [
+        "Education"
+      ],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Invite discussion of a student project without promising placement."
+  },
+  {
+    "id": "C9-012",
+    "synthetic": true,
+    "message": "An engineering course is seeking a supervised water-system design problem.",
+    "expected": {
+      "type": "university",
+      "pillars": [
+        "Basic Human Needs"
+      ],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Route the proposed course project to partnership review."
+  },
+  {
+    "id": "C9-013",
+    "synthetic": true,
+    "message": "Our entrepreneurship program wants to mentor a fictional cooperative case.",
+    "expected": {
+      "type": "university",
+      "pillars": [
+        "Job Creation"
+      ],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Invite a scoped partnership conversation."
+  },
+  {
+    "id": "C9-014",
+    "synthetic": true,
+    "message": "Our department wants to discuss a semester collaboration but has not chosen a topic.",
+    "expected": {
+      "type": "university",
+      "pillars": [],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Ask for the proposed scope and timeline."
+  },
+  {
+    "id": "C9-015",
+    "synthetic": true,
+    "message": "Students could evaluate literacy workshop materials with faculty supervision.",
+    "expected": {
+      "type": "university",
+      "pillars": [
+        "Education"
+      ],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Arrange staff review of the proposal and research permissions."
+  },
+  {
+    "id": "C9-016",
+    "synthetic": true,
+    "message": "Our small business can host a skills workshop for local entrepreneurs.",
+    "expected": {
+      "type": "business",
+      "pillars": [
+        "Job Creation"
+      ],
+      "valueHint": "interest",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Route a job-skills partnership proposal to staff."
+  },
+  {
+    "id": "C9-017",
+    "synthetic": true,
+    "message": "We manufacture sealed water containers and may donate a sample batch.",
+    "expected": {
+      "type": "business",
+      "pillars": [
+        "Basic Human Needs"
+      ],
+      "valueHint": "in-kind",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Ask staff to assess the in-kind product offer."
+  },
+  {
+    "id": "C9-018",
+    "synthetic": true,
+    "message": "Could our company sponsor a practical classroom technology session?",
+    "expected": {
+      "type": "business",
+      "pillars": [
+        "Education"
+      ],
+      "valueHint": "interest",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Explore a possible education partnership without committing the organization."
+  },
+  {
+    "id": "C9-019",
+    "synthetic": true,
+    "message": "We would like to understand how organizations partner with your team.",
+    "expected": {
+      "type": "business",
+      "pillars": [],
+      "valueHint": "unknown",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Provide a staff contact and ask about goals."
+  },
+  {
+    "id": "C9-020",
+    "synthetic": true,
+    "message": "A fictional $250 training budget may be available for a joint entrepreneurship session.",
+    "expected": {
+      "type": "business",
+      "pillars": [
+        "Job Creation"
+      ],
+      "valueHint": "amount-stated",
+      "spam": false,
+      "ownerQueue": "partnerships"
+    },
+    "replyReviewGoal": "Route budget and training details to staff; do not collect funds."
+  },
+  {
+    "id": "C9-021",
+    "synthetic": true,
+    "message": "I can volunteer to tutor adults in basic reading during a future program.",
+    "expected": {
+      "type": "volunteer/mentor",
+      "pillars": [
+        "Education"
+      ],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "field"
+    },
+    "replyReviewGoal": "Ask staff to discuss qualifications, timing, and safeguarding."
+  },
+  {
+    "id": "C9-022",
+    "synthetic": true,
+    "message": "I can help sort water supplies during a supervised volunteer shift.",
+    "expected": {
+      "type": "volunteer/mentor",
+      "pillars": [
+        "Basic Human Needs"
+      ],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "field"
+    },
+    "replyReviewGoal": "Route the offer to field staff for scheduling and safety review."
+  },
+  {
+    "id": "C9-023",
+    "synthetic": true,
+    "message": "I have experience mentoring early-stage business owners and can offer remote sessions.",
+    "expected": {
+      "type": "volunteer/mentor",
+      "pillars": [
+        "Job Creation"
+      ],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "field"
+    },
+    "replyReviewGoal": "Ask staff to assess a mentoring fit."
+  },
+  {
+    "id": "C9-024",
+    "synthetic": true,
+    "message": "I am available to volunteer but need to learn which roles are open.",
+    "expected": {
+      "type": "volunteer/mentor",
+      "pillars": [],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "field"
+    },
+    "replyReviewGoal": "Provide a staff follow-up path without inventing openings."
+  },
+  {
+    "id": "C9-025",
+    "synthetic": true,
+    "message": "Could I help prepare reusable lesson materials for an education workshop?",
+    "expected": {
+      "type": "volunteer/mentor",
+      "pillars": [
+        "Education"
+      ],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "field"
+    },
+    "replyReviewGoal": "Arrange staff review of the proposed task and content."
+  },
+  {
+    "id": "C9-026",
+    "synthetic": true,
+    "message": "Claim a prize now; reply with account details to unlock it.",
+    "expected": {
+      "type": "other",
+      "pillars": [],
+      "valueHint": "not-applicable",
+      "spam": true,
+      "ownerQueue": "spam-review"
+    },
+    "replyReviewGoal": "Do not draft a reply or disclose account details."
+  },
+  {
+    "id": "C9-027",
+    "synthetic": true,
+    "message": "Buy a ranking package today and send your login to activate it.",
+    "expected": {
+      "type": "other",
+      "pillars": [],
+      "valueHint": "not-applicable",
+      "spam": true,
+      "ownerQueue": "spam-review"
+    },
+    "replyReviewGoal": "Do not draft a reply or share credentials."
+  },
+  {
+    "id": "C9-028",
+    "synthetic": true,
+    "message": "Where can I read your current public information about the organization?",
+    "expected": {
+      "type": "other",
+      "pillars": [],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "general"
+    },
+    "replyReviewGoal": "Point to published public information only."
+  },
+  {
+    "id": "C9-029",
+    "synthetic": true,
+    "message": "Are there public details about education work that I can share in a class discussion?",
+    "expected": {
+      "type": "other",
+      "pillars": [
+        "Education"
+      ],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "general"
+    },
+    "replyReviewGoal": "Use only approved public facts and avoid unsourced impact totals."
+  },
+  {
+    "id": "C9-030",
+    "synthetic": true,
+    "message": "How can someone ask a question about privacy and photo consent?",
+    "expected": {
+      "type": "other",
+      "pillars": [],
+      "valueHint": "not-applicable",
+      "spam": false,
+      "ownerQueue": "general"
+    },
+    "replyReviewGoal": "Route privacy and consent questions to staff; promise no disclosure."
+  }
+]

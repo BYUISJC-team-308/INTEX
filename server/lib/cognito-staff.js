@@ -18,6 +18,12 @@ export function createCognitoStaffProvider({ userPoolId, clientId, domain, redir
   const lookupUser = getUser ?? ((accessToken) => identityClient.send(new GetUserCommand({ AccessToken: accessToken })));
 
   return {
+    logoutUrl() {
+      const url = new URL(`https://${domain}/logout`);
+      url.searchParams.set('client_id', clientId);
+      url.searchParams.set('logout_uri', new URL('/admin', redirectUri).toString());
+      return url.toString();
+    },
     authorizeUrl({ state, challenge, nonce }) {
       const url = new URL(`https://${domain}/oauth2/authorize`);
       for (const [key, value] of Object.entries({ response_type: 'code', client_id: clientId,

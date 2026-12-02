@@ -30,7 +30,13 @@ test('website drafts stay private and only a current admin revision reaches the 
     method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   });
   const field = 'home.home-hero.2';
-  const content = { [field]: 'Publication rehearsal ' + randomUUID(), 'work.business.cafe.employees': '4' };
+  const aboutHeading = 'about.title-card.heading';
+  const content = {
+    [field]: 'Publication rehearsal ' + randomUUID(),
+    [aboutHeading]: 'New About headline\nSecond line',
+    'about.title-card.link-destination': '/about#education',
+    'work.business.cafe.employees': '4',
+  };
   assert.equal((await fetch(route)).status, 401);
   role = 'editor';
   assert.equal((await write('PUT', '/drafts', { revision: 1, changes: content })).status, 403);
@@ -43,7 +49,9 @@ test('website drafts stay private and only a current admin revision reaches the 
   const draft = await write('PUT', '/drafts', { revision: before.revision, changes: content });
   assert.equal(draft.status, 200);
   const { revision } = await draft.json();
-  assert.notEqual((await publicView()).changes[field], content[field]);
+  const publicDraftCheck = (await publicView()).changes;
+  assert.notEqual(publicDraftCheck[field], content[field]);
+  assert.notEqual(publicDraftCheck[aboutHeading], content[aboutHeading]);
   assert.deepEqual((await fetch(route).then((res) => res.json())).drafts, content);
   assert.equal((await write('POST', '/publish', { revision: before.revision })).status, 409);
   role = 'editor';

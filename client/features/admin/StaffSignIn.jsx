@@ -79,7 +79,7 @@ export default function StaffSignIn() {
         method: 'POST', headers: staffJsonHeaders(account.csrfToken),
       });
       if (!response.ok) throw new Error();
-      setSession({ hosted: true });
+      window.location.assign('/api/auth/logout');
     } catch {
       setNotice('Sign-out could not be confirmed. Try again.');
     } finally {

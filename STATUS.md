@@ -1,5 +1,38 @@
 # Status
 
+## About title card editor — December 2, 2026
+
+The About title card uses the same content fields in the public page and the editor preview. Chromium verified the fields, background photo replacement and reset, and draft persistence. The disposable PostgreSQL test verified draft privacy and authorized publication of the new text and link fields.
+
+## C4/C6 AI inquiry proposal preparation — December 2, 2026
+
+Added bounded, private proposal constructors and synthetic tests in `server/lib/ai-inquiry-proposals.js`; no provider, route, storage, send, publication or automatic owner assignment was added. S13's strict category-only input cannot support real content-based triage or personalized replies. C4/C6 remain open for a safe-summary and consent-storage decision, Bryce's CRM override/draft integration, C7 persisted approval, and C9 evaluation. See [the contract](docs/AI_INQUIRY_PROPOSAL_CONTRACT.md).
+
+## M11 hosted sign-out follow-up — December 2, 2026
+
+Lot reported completing a real password-plus-email-code staff sign-in after all four invited accounts were assigned `EMAIL_OTP` and mapped to individual admin roles. The app's Sign Out revoked its PostgreSQL session, but Cognito's managed-login browser session remained, so a new Sign In did not prompt again. This change adds the Cognito browser logout redirect after local revocation. Automated tests cover the URL, redirect, and role-bound local session revocation. Live browser sign-out/re-entry remains to be verified after deployment.
+
+## C9 evaluation fixtures — December 2, 2026
+
+Prepared 30 wholly synthetic inquiry examples, proposed C4 labels, C6 reply-review goals, and a scoring module that separates coverage from accuracy and exposes spam errors. No AI model has been run and no accuracy is claimed. Bryce must review labels and rubric; C4/C6 implementations, their predictions, and human draft review remain before C9 can be accepted. The S13 allowlist excludes message text, so content-based evaluation also requires a separately reviewed safe-summary contract. The live C9 description and current review owner were not available in this session.
+
+## Live R9, S6, and M11 runtime verification — December 2, 2026
+
+Enabled `INTEX_ENABLE_STAFF_AUTH`, `INTEX_ENABLE_CRM_INTAKE`, `INTEX_ENABLE_CRM`, and `INTEX_ENABLE_FIELD_REVIEW` on `intex-r12-production` (`Ready`/`Green`/`Ok`), with `STAFF_CSRF_SECRET` (`intex/r12/staff-csrf-secret-YSFK62`) and `INQUIRY_RATE_LIMIT_KEY` (`intex/r12/inquiry-rate-limit-key-piQdSq`) injected via Beanstalk `environmentsecrets`.
+
+Live HTTPS checks on `https://intex.3-08.is404.net` verified:
+- `GET /api/inquiries/status` → `200 {"available":true}`; `POST /api/inquiries` with `Idempotency-Key` → `201 {"received":true}`, same-key replay → `200` (no duplicate), modified-payload replay → `409`; `intex_app` readback on `intex-postgres-r12` confirmed 1 `inquiry` row before test-data cleanup (**R9** / **S6**).
+- Anonymous requests to `/api/admin/reports`, `/api/admin/crm/inquiries`, `/api/staff/session`, and `POST /api/admin/reports` → `401`; `/api/field/reports` remains `503`.
+- `GET /api/auth/login` → `302` to Cognito (`us-west-2_R3bK8iICf`) with `__Host-intex_oauth` (`Secure; HttpOnly; SameSite=Lax`). Interactive browser login/MFA/role round-trip remains to be exercised with an enrolled user.
+
+## C7/C8 AI safeguards preparation — December 2, 2026
+
+Added a fail-closed approval contract for exact AI draft revisions and a proposed service, privacy, cost and outage plan in [AI service and approval draft](docs/AI_SERVICE_AND_APPROVAL_DRAFT.md). Unit tests cover missing approval, stale/edited output, revoked approval and staff roles. No provider, live send/publish route, approval persistence, or manual-outage UI test exists yet; Bryce review and C9 model evaluation remain pending. C5 newsletters remain on hold.
+
+## S13 AI privacy safeguard preparation — December 2, 2026
+
+Added a standalone inquiry AI-input projector and tests that require separate AI-use consent and emit only fixed category labels. Tests show nested beneficiary details, private contact data and an unconsented photo cannot appear in the projected request. No provider is called, no AI-use consent is yet stored in the database, and no live inquiry route uses this module. Bryce review and inspection of the eventual provider request remain before S13 acceptance.
+
 ## S12 dated impact metrics — December 2, 2026
 
 The configured public overview now calculates visit count, people served, and hours logged from approved, consent-eligible PostgreSQL field entries, with the latest included activity date. Unit tests cover the output and safety filter; the existing PostgreSQL field-review integration test now checks a known metric total and date, but needs a disposable database to run. Public activation still depends on the guarded field-review runtime and live verification; the default route stays empty. Bryce reviews the S12 card.

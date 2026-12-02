@@ -17,6 +17,10 @@ The current file and command inventory is generated in [PROJECT_MAP.md](PROJECT_
 
 See [DEPLOY.md](DEPLOY.md) for the shared release path and live environment checks.
 
+## Optional AI assistance boundary
+
+The proposed AI features may suggest inquiry labels and reply drafts only after the S13 allowlist and consent checks. Pure C4/C6 proposal constructors accept an injected response but do not call a provider or store a draft; their [contract](AI_INQUIRY_PROPOSAL_CONTRACT.md) records the missing safe-summary and CRM gates. `server/lib/ai-approval.js` binds a human approval to one draft revision and content hash; it never sends or publishes. The future authenticated CRM route must persist approval and audit in PostgreSQL and re-check it before any external action. Without the provider, staff continue the manual CRM workflow. See [C7/C8 draft](AI_SERVICE_AND_APPROVAL_DRAFT.md); no production AI feature is enabled.
+
 ## Data flow
 
 ```text
@@ -43,11 +47,12 @@ approved, consent-eligible activities. The default entry point returns the empty
   server-verified Staff and Admin sign-in. It wires field review, CRM and university routes to an isolated
   PostgreSQL instance. Website Content remains browser-local. The default server keeps staff APIs closed.
 
-- `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data. M11's nullable `staff_user.access_role` is separate from the existing job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` for integration tests or enabled via `createRuntimeAppOptions()` when `INTEX_ENABLE_STAFF_AUTH=true` and all required HTTPS/CSRF/Cognito settings are present. By default, `createRuntimeAppOptions()` returns `{}` so login and staff APIs remain closed. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
+- `/api/admin/*` and `/api/field/*` stay closed without verified staff identity. M11's nullable `staff_user.access_role` is separate from the job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` or enabled via `createRuntimeAppOptions()` when `INTEX_ENABLE_STAFF_AUTH=true` and all required HTTPS/CSRF/Cognito settings are present. By default, `createRuntimeAppOptions()` returns `{}`. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. Hosted Sign Out revokes the app session, then navigates through Cognito `/logout` to clear its browser session. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
 - Design the database in the IS 402 3NF workbook and ERD before committing migrations. Use PostgreSQL and parameterized SQL. Keep credentials in environment settings and AWS Secrets Manager, never in source control.
 - Field work must support local drafts, retryable photo uploads, idempotent sync, and explicit conflict handling. Do not treat an online indicator as offline support. Test 10 photo reports in airplane mode before claiming the field app works.
 - Keep in-country screens lightweight: under 1 MB first load and readable within 5 seconds on slow 3G. Compress and resize images on upload. Avoid video on those screens.
 - Record consent for stories and photos and support withdrawal. Public data must exclude beneficiary details and unapproved locations.
+- The optional AI input boundary is `server/lib/ai-inquiry-input.js`. It projects only fixed inquiry/category labels and requires separate AI-use consent; it does not forward free-text messages, contact details, beneficiary data, locations or photos. This structured payload cannot support content-based triage or personalized replies without a separately reviewed safe-summary contract. It has no provider wiring. A future server adapter must load consent from trusted storage and inspect the final outbound request before enabling AI features.
 
 ## Suggested next branches
 
