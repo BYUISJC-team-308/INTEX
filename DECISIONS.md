@@ -352,3 +352,6 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
   rehearsal response deadline. A first human response clears the flag and is preserved on retries.
 - Record field consent only on pending reports. Withdrawal excludes the associated report from public results.
   Use the same approval and consent rules across the map and pillar pages, and keep staff counts private.
+# M20 Android report intake
+
+Keep Android bearer authentication separate from the browser cookie flow. Reuse the database staff role adapter and require Cognito's MFA enrollment check before report submission. Store the report and the audit in one transaction, using the device ID to deduplicate retries. Keep received reports in a private inbox until the team agrees on how they enter the shared review catalog.

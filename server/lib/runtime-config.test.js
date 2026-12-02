@@ -26,6 +26,22 @@ test('default environment leaves all opt-in runtime features disabled', () => {
   assert.equal(dbCalled, false);
 });
 
+test('enables mobile reports independently of browser staff login', async (t) => {
+  const options = createRuntimeAppOptions({
+    MOBILE_REPORT_SYNC_ENABLED: 'true',
+    MOBILE_COGNITO_USER_POOL_ID: 'us-west-2_TestPool',
+    MOBILE_COGNITO_APP_CLIENT_ID: 'TestMobileClient',
+  }, { getDatabase: () => mockPool });
+
+  assert.equal(options.staffAuth, undefined);
+  assert.equal(options.mobileReports.pool, mockPool);
+  const server = createApp(options).listen(0, '127.0.0.1');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, 'listening');
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/field/reports`, { method: 'POST' });
+  assert.equal(response.status, 401);
+});
+
 test('refuses staff routes without staff auth enabled', () => {
   assert.throws(
     () => createRuntimeAppOptions({ INTEX_ENABLE_FIELD_REVIEW: 'true' }, { getDatabase: () => mockPool }),
