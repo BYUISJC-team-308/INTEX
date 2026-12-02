@@ -25,11 +25,13 @@ export function createFieldReviewRouter(pool, verifyStaff) {
       await client.query('BEGIN');
       const result = await client.query(sql, values);
       if (result.rowCount) {
-        await createStaffAuditStore(client).record({
-          requestId: randomUUID(), actorId: getVerifiedStaff(res).staffId,
-          surface: 'field', action, targetType: 'field_entry',
-          targetId: targetId == null ? null : String(targetId), outcome: 'allowed',
-        });
+        for (const id of Array.isArray(targetId) ? targetId : [targetId]) {
+          await createStaffAuditStore(client).record({
+            requestId: randomUUID(), actorId: getVerifiedStaff(res).staffId,
+            surface: 'admin', action, targetType: 'field_entry',
+            targetId: id == null ? null : String(id), outcome: 'allowed',
+          });
+        }
       }
       await client.query('COMMIT');
       return result;
@@ -222,7 +224,7 @@ export function createFieldReviewRouter(pool, verifyStaff) {
     const staffId = getVerifiedStaff(res).staffId;
     const result = await saveReport(pool, report, staffId, id, (client, row) =>
       createStaffAuditStore(client).record({
-        requestId: randomUUID(), actorId: staffId, surface: 'field',
+        requestId: randomUUID(), actorId: staffId, surface: 'admin',
         action: id === undefined ? 'report.create' : 'report.update',
         targetType: 'field_entry', targetId: String(row.id), outcome: 'allowed',
       }));
@@ -252,7 +254,7 @@ export function createFieldReviewRouter(pool, verifyStaff) {
       || new Set(items.map(({ id }) => id)).size !== items.length) {
       return res.status(400).json({ error: 'invalid_review_batch' });
     }
-    const { rowCount } = await auditedQuery(res, 'report.review_batch', null, `
+    const { rowCount } = await auditedQuery(res, 'report.review_batch', items.map(({ id }) => id), `
       WITH requested AS (SELECT * FROM jsonb_to_recordset($1) AS x(id int, revision int)),
       eligible AS MATERIALIZED (
         SELECT e.field_entry_id, e.revision FROM field_entry e JOIN requested r

@@ -51,10 +51,10 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal(created.status, 201);
   const { id, revision } = await created.json();
   const createdAudit = await pool.query(
-    "SELECT actor_id, action, target_id FROM staff_audit_event WHERE action = 'report.create' AND target_id = $1 ORDER BY audit_event_id DESC LIMIT 1",
+    "SELECT actor_id, surface, action, target_id FROM staff_audit_event WHERE action = 'report.create' AND target_id = $1 ORDER BY audit_event_id DESC LIMIT 1",
     [String(id)],
   );
-  assert.deepEqual(createdAudit.rows[0], { actor_id: 'fixture-user', action: 'report.create', target_id: String(id) });
+  assert.deepEqual(createdAudit.rows[0], { actor_id: 'fixture-user', surface: 'admin', action: 'report.create', target_id: String(id) });
   assert.equal((await send('POST', '', feature)).status, 409);
   const read = await send('GET', '');
   assert.equal(read.headers.get('cache-control'), 'no-store');
