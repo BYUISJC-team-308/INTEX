@@ -2,22 +2,93 @@ import { useEffect, useState } from 'react';
 
 const endpoint = '/api/admin/university/problems';
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'Pacific/Guadalcanal' });
+const criteria = [
+  ['projectFit', 'Fit with the project'],
+  ['feasibility', 'Feasibility'],
+  ['teamReadiness', 'Team readiness'],
+  ['communityBenefit', 'Community benefit'],
+];
 
-function ApplicationQueue({ problemId }) {
-  const [state, setState] = useState(null);
+function ApplicationReview({ problemId, item, canApprove, onUpdate }) {
   const [busy, setBusy] = useState(false);
+  const [pendingChanges, setPendingChanges] = useState(false);
   const [notice, setNotice] = useState('');
+  const { review } = item;
+  const approved = Boolean(review?.approvedAt);
 
-  async function load() {
+  async function save(action, method, scores = {}) {
     if (busy) return;
     setBusy(true);
     setNotice('');
     try {
-      const before = state?.next ? '?before=' + state.next : '';
+      const response = await fetch(`${endpoint}/${problemId}/applications/${item.id}/${action}`, {
+        method, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...scores, revision: review?.revision ?? 0 }),
+      });
+      if (!response.ok) {
+        setNotice(response.status === 409
+          ? 'The saved review changed. Refresh the applications before trying again.'
+          : 'The change could not be saved. Check your access and try again.');
+        return;
+      }
+      onUpdate((await response.json()).review);
+    } catch {
+      setNotice('We could not connect. Refresh applications to check whether the change saved.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="admin-application-review">
+    <p role="status"><strong>Demo rubric</strong> · {review ? `Saved score: ${review.total} / 20` : 'Awaiting score'}</p>
+    {approved && <p>Approved on {date.format(new Date(review.approvedAt))}.</p>}
+    {review && (!canApprove || approved) && <dl className="admin-application-scores">
+      {criteria.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{review[key]} / 5</dd></div>)}
+    </dl>}
+    {canApprove && !approved && <form key={review?.revision} className="admin-form"
+      onChange={() => setPendingChanges(true)} onSubmit={(event) => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        save('score', 'PUT', Object.fromEntries(criteria.map(([key]) => [key, Number(values.get(key))])));
+      }}>
+      <p>Score each criterion from 1 (low) to 5 (high). Save the scores before approving.</p>
+      <div className="admin-application-scores">
+        {criteria.map(([key, label]) => <label key={key}>{label}
+          <select name={key} defaultValue={review?.[key] ?? ''} required disabled={busy}>
+            <option value="">Choose a score</option>
+            {[1, 2, 3, 4, 5].map((score) => <option key={score}>{score}</option>)}
+          </select>
+        </label>)}
+      </div>
+      <div className="admin-actions">
+        <button type="submit" disabled={busy || !pendingChanges}>Save scores</button>
+        <button type="button" className="admin-primary" disabled={busy || !review || pendingChanges}
+          onClick={() => {
+            if (window.confirm(`Approve ${item.teamName} with a saved score of ${review.total} out of 20?`)) {
+              save('approve', 'POST');
+            }
+          }}>Approve team</button>
+      </div>
+    </form>}
+    {notice && <p role="status">{notice}</p>}
+  </div>;
+}
+
+function ApplicationQueue({ problemId, canApprove }) {
+  const [state, setState] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  async function load(refresh = false) {
+    if (busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const before = !refresh && state?.next ? '?before=' + state.next : '';
       const response = await fetch(`${endpoint}/${problemId}/applications${before}`);
       if (!response.ok) throw new Error();
       const page = await response.json();
-      setState({ applications: [...(state?.applications ?? []), ...page.applications], next: page.next });
+      setState({ applications: [...(refresh ? [] : state?.applications ?? []), ...page.applications], next: page.next });
     } catch {
       setNotice('The applications could not load. Try again.');
     } finally {
@@ -26,15 +97,23 @@ function ApplicationQueue({ problemId }) {
   }
 
   return <>
-    {(!state || state.next) && <button type="button" disabled={busy} onClick={load}>
+    {(!state || state.next) && <button type="button" disabled={busy} onClick={() => load()}>
       {busy ? 'Loading…' : state ? 'Load more applications' : 'View applications'}
     </button>}
+    {state && <button type="button" disabled={busy} onClick={() => load(true)}>Refresh applications</button>}
     {notice && <p role="status">{notice}</p>}
     {state && !state.applications.length && <p>No applications received.</p>}
     {state?.applications.map((item) => <details className="admin-detail" key={item.id}>
-      <summary><span><strong>{item.teamName}</strong><small>{date.format(new Date(item.receivedAt))}</small></span></summary>
+      <summary>
+        <span><strong>{item.teamName}</strong><small>{date.format(new Date(item.receivedAt))}</small></span>
+        <span className="admin-pill">{item.review?.approvedAt ? 'Approved' : item.review ? 'Scored' : 'Submitted'}</span>
+      </summary>
       <p>{item.contactName} · {item.email}</p>
       <p className="admin-university-copy">{item.proposal}</p>
+      <ApplicationReview key={item.review?.revision ?? 0} problemId={problemId} item={item} canApprove={canApprove}
+        onUpdate={(review) => setState((current) => ({
+          ...current, applications: current.applications.map((old) => old.id === item.id ? { ...old, review } : old),
+        }))} />
     </details>)}
   </>;
 }
@@ -121,7 +200,7 @@ export function UniversityBoard() {
                   save('PATCH', `/${problem.id}/status`, { status: 'closed' }, 'Applications closed.');
                 }
               }}>Close applications</button>}
-            {problem.status !== 'draft' && <ApplicationQueue problemId={problem.id} />}
+            {problem.status !== 'draft' && <ApplicationQueue problemId={problem.id} canApprove={board.canPublish} />}
           </div>
         </article>)}
       </div>

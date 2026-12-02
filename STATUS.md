@@ -1,5 +1,16 @@
 # Status
 
+## S3 university application scoring — December 1, 2026
+
+Bryce chose a demo rubric for project fit, feasibility, team readiness and community benefit. Verified admins
+can score each criterion from 1–5, save the 20-point review and explicitly approve the saved revision. Approved
+reviews retain the scores, approving actor and approval time. Editors have read-only review access.
+
+Two fictional applications scored 18/20 and 13/20 in disposable PostgreSQL. The first was approved by an admin.
+Tests denied editor, viewer and anonymous approvals and blocked unscored, stale and already-approved writes.
+A 718px browser rehearsal verified both saved scores, one admin approval and read-only editor access after reload.
+Lot reviews S3 and the migration before live activation with M11. SRCA still needs to confirm the production rubric.
+
 ## Business profiles and university intake — December 1, 2026
 
 - M7 adds purpose, employee count, start date and sustainability progress to the existing Our Work pilot profiles.
@@ -7,7 +18,7 @@
 - S2 adds a staff project board and public team applications. Editors draft problems and read applications. Admins
   publish and close problems. Applicant contact details and proposals are visible only in the verified staff queue.
   Live intake awaits Lot's session and MFA adapter, reviewed migration, and deployment abuse controls.
-- S3 scoring awaits SRCA's rubric. C2 milestone and funding-release records depend on S3 team approvals.
+- C2 milestone and funding-release records depend on S3 team approvals.
 - The 718px browser rehearsal verified a sample profile from staff draft through admin preview publication,
   and a university problem from draft through publication, application, staff review and closure.
   Test data stayed local. Both cards await team review and the relevant release checks.

@@ -17,7 +17,7 @@ test('university intake stays disabled with the default app', async (t) => {
   assert.equal((await fetch(base + '/admin/university/problems')).status, 503);
 });
 
-test('a published problem accepts applications and exposes them only to verified reviewers', {
+test('two applications keep their own rubric scores and only an admin can approve a scored team', {
   skip: !connectionString && 'Set INTEX_UNIVERSITY_TEST_DATABASE_URL to a disposable local database with migrations and test-staff.',
 }, async (t) => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
@@ -35,6 +35,10 @@ test('a published problem accepts applications and exposes them only to verified
     await new Promise((resolve) => server.close(resolve));
     try {
       if (id) {
+        await pool.query(`
+          DELETE FROM university_application_review
+          WHERE application_id IN (SELECT application_id FROM university_application WHERE problem_id = $1)
+        `, [id]);
         await pool.query('DELETE FROM university_application WHERE problem_id = $1', [id]);
         await pool.query('DELETE FROM university_problem WHERE problem_id = $1', [id]);
       }
@@ -52,6 +56,7 @@ test('a published problem accepts applications and exposes them only to verified
   });
   const problem = { title: 'Sample clean water project', description: 'Assess local tank maintenance options.' };
   const application = { teamName: 'Sample University', contactName: 'Test Student', email: 'team@example.test', proposal: 'Survey tank maintenance needs.' };
+  const other = { ...application, teamName: 'Example Technical College', email: 'other-team@example.test' };
   role = 'editor';
   const created = await send(staff, 'POST', problem);
   assert.equal(created.status, 201);
@@ -70,19 +75,66 @@ test('a published problem accepts applications and exposes them only to verified
   assert.equal((await fetch(queue).then((res) => res.json())).applications.length, 0);
   assert.equal((await apply(application)).status, 202);
   assert.equal((await apply({ ...application, email: 'TEAM@example.test', proposal: 'Retry' })).status, 202);
+  assert.equal((await apply(other)).status, 202);
   role = 'editor';
-  const saved = (await fetch(queue).then((res) => res.json())).applications;
-  assert.equal(saved.length, 1);
-  const { teamName, contactName, email, proposal } = saved[0];
+  const applications = async () => (await fetch(queue).then((res) => res.json())).applications;
+  const saved = await applications();
+  assert.equal(saved.length, 2);
+  const first = saved.find(({ email }) => email === application.email);
+  const second = saved.find(({ email }) => email === other.email);
+  const { teamName, contactName, email, proposal } = first;
   assert.deepEqual({ teamName, contactName, email, proposal }, application);
+  assert.equal(first.review, null);
+  assert.equal(second.review, null);
   assert.ok(!JSON.stringify(await list()).includes(application.email));
+  const score = (id, ratings, revision = 0) => send(`${queue}/${id}/score`, 'PUT', { ...ratings, revision });
+  const approve = (id, revision) => send(`${queue}/${id}/approve`, 'POST', { revision });
+  const firstScores = { projectFit: 5, feasibility: 4, teamReadiness: 4, communityBenefit: 5 };
+  const secondScores = { projectFit: 4, feasibility: 2, teamReadiness: 3, communityBenefit: 4 };
+  assert.equal((await score(first.id, firstScores)).status, 403);
+  assert.equal((await approve(first.id, 1)).status, 403);
   role = 'viewer';
   assert.equal((await fetch(queue)).status, 403);
+  assert.equal((await approve(first.id, 1)).status, 403);
   role = undefined;
   assert.equal((await fetch(queue)).status, 401);
+  assert.equal((await approve(first.id, 1)).status, 401);
   role = 'admin';
+  assert.equal((await approve(first.id, 1)).status, 409);
+  assert.equal((await score(first.id, { ...firstScores, projectFit: 6 })).status, 400);
+  assert.equal((await score(first.id, { ...firstScores, projectFit: 1.5 })).status, 400);
+  assert.equal((await score(first.id, firstScores, 1)).status, 409);
+  for (const [id, ratings, total] of [[first.id, firstScores, 18], [second.id, secondScores, 13]]) {
+    const response = await score(id, ratings);
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).review, { ...ratings, total, revision: 1, rubricVersion: 'demo-v1', approvedAt: null });
+  }
+  assert.equal((await score(first.id, firstScores, 1)).status, 200);
+  assert.equal((await approve(first.id, 1)).status, 409);
+  role = 'editor';
+  assert.equal((await approve(first.id, 2)).status, 403);
+  role = 'admin';
+  const approval = await approve(first.id, 2);
+  assert.equal(approval.status, 200);
+  assert.ok((await approval.json()).review.approvedAt);
+  assert.equal((await score(first.id, firstScores, 3)).status, 409);
+  assert.equal((await approve(first.id, 3)).status, 409);
+  const persisted = await applications();
+  assert.equal(persisted.find(({ id }) => id === first.id).review.total, 18);
+  assert.ok(persisted.find(({ id }) => id === first.id).review.approvedAt);
+  assert.equal(persisted.find(({ id }) => id === second.id).review.total, 13);
+  assert.equal(persisted.find(({ id }) => id === second.id).review.approvedAt, null);
+  const attribution = await pool.query(`
+    SELECT scorer.auth_subject AS scored_by, approver.auth_subject AS approved_by
+    FROM university_application_review r
+    JOIN staff_user scorer ON scorer.staff_user_id = r.scored_by_staff_id
+    JOIN staff_user approver ON approver.staff_user_id = r.approved_by_staff_id
+    WHERE r.application_id = $1
+  `, [first.id]);
+  assert.deepEqual(attribution.rows, [{ scored_by: 'test-staff', approved_by: 'test-staff' }]);
+  assert.ok(!(await list()).problems.some((problem) => 'review' in problem));
   assert.equal((await change('closed')).status, 200);
   assert.ok(!(await list()).problems.some((problem) => problem.id === id));
   assert.equal((await apply(application)).status, 404);
-  assert.equal((await fetch(queue).then((res) => res.json())).applications.length, 1);
+  assert.equal((await applications()).length, 2);
 });

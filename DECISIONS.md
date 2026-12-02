@@ -1,5 +1,13 @@
 # Decisions
 
+## S3 university application review — December 1, 2026
+
+- Chosen for the demo so SRCA can compare teams consistently. Project fit, feasibility, team readiness and community
+  benefit are equally weighted at 1–5 points each. The total is descriptive. Admins separately approve a saved
+  revision and approved scores are retained. The record captures the scorer, approver and timestamps.
+- Keep the demo rubric explicit in the staff UI. Confirm the rubric with SRCA before production use. C2 can
+  reference the approved application once the team reviews the schema.
+
 ## M7 business profiles and S2 university project board — December 1, 2026
 
 - Chosen M7 so partners can assess sustainable job creation. Add the four profile fields to the existing Our Work pilot

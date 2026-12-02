@@ -3,6 +3,14 @@ import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 import { normalizeInquiryEmail } from '../lib/inquiry-protection.js';
 import { identifier } from '../lib/crm-contacts.js';
 
+const reviewResult = `jsonb_build_object(
+  'rubricVersion', r.rubric_version,
+  'projectFit', r.project_fit, 'feasibility', r.feasibility,
+  'teamReadiness', r.team_readiness, 'communityBenefit', r.community_benefit,
+  'total', r.project_fit + r.feasibility + r.team_readiness + r.community_benefit,
+  'revision', r.revision, 'approvedAt', r.approved_at
+)`;
+
 function boundedText(value, max) {
   if (typeof value !== 'string') return '';
   const text = value.trim();
@@ -109,13 +117,62 @@ export function createStaffUniversityRouter(pool, verifyStaff) {
       return res.status(400).json({ error: 'invalid_application_query' });
     }
     const { rows } = await pool.query(`
-      SELECT application_id AS id, team_name AS "teamName", contact_name AS "contactName", contact_email AS email,
-             proposal, received_at AS "receivedAt"
-      FROM university_application WHERE problem_id = $1 AND ($2::int IS NULL OR application_id < $2)
-      ORDER BY application_id DESC LIMIT 51
+      SELECT a.application_id AS id, team_name AS "teamName", contact_name AS "contactName", contact_email AS email,
+             proposal, received_at AS "receivedAt", CASE WHEN r.application_id IS NOT NULL THEN ${reviewResult} END AS review
+      FROM university_application a LEFT JOIN university_application_review r USING (application_id)
+      WHERE a.problem_id = $1 AND ($2::int IS NULL OR a.application_id < $2)
+      ORDER BY a.application_id DESC LIMIT 51
     `, [id, before]);
     const next = rows.length > 50 ? rows[49].id : null;
     res.json({ applications: rows.slice(0, 50), next });
+  });
+  router.put('/problems/:id/applications/:applicationId/score', admin, async (req, res) => {
+    const problemId = identifier(req.params.id);
+    const applicationId = identifier(req.params.applicationId);
+    const { projectFit, feasibility, teamReadiness, communityBenefit, revision } = req.body ?? {};
+    const scores = [projectFit, feasibility, teamReadiness, communityBenefit];
+    if (!req.is('application/json') || !problemId || !applicationId
+      || (revision !== 0 && !(typeof revision === 'number' && identifier(revision)))
+      || !scores.every((score) => Number.isInteger(score) && score >= 1 && score <= 5)) {
+      return res.status(400).json({ error: 'invalid_application_score' });
+    }
+    const { rows } = await pool.query(`
+      INSERT INTO university_application_review AS r (
+        application_id, project_fit, feasibility, team_readiness, community_benefit, scored_by_staff_id
+      )
+      SELECT a.application_id, $3, $4, $5, $6, s.staff_user_id
+      FROM university_application a CROSS JOIN staff_user s
+      WHERE a.problem_id = $1 AND a.application_id = $2 AND s.auth_subject = $7
+        AND ($8 = 0 OR EXISTS (SELECT 1 FROM university_application_review WHERE application_id = $2))
+      ON CONFLICT (application_id) DO UPDATE SET
+        project_fit = EXCLUDED.project_fit, feasibility = EXCLUDED.feasibility,
+        team_readiness = EXCLUDED.team_readiness, community_benefit = EXCLUDED.community_benefit,
+        scored_by_staff_id = EXCLUDED.scored_by_staff_id, scored_at = statement_timestamp(),
+        revision = r.revision + 1
+      WHERE r.revision = $8 AND r.approved_at IS NULL
+      RETURNING ${reviewResult} AS review
+    `, [problemId, applicationId, ...scores, getVerifiedStaff(res).staffId, revision]);
+    if (!rows.length) return res.status(409).json({ error: 'application_review_changed' });
+    return res.json(rows[0]);
+  });
+  router.post('/problems/:id/applications/:applicationId/approve', admin, async (req, res) => {
+    const problemId = identifier(req.params.id);
+    const applicationId = identifier(req.params.applicationId);
+    const revision = req.body?.revision;
+    if (!req.is('application/json') || !problemId || !applicationId || typeof revision !== 'number' || !identifier(revision)) {
+      return res.status(400).json({ error: 'invalid_application_approval' });
+    }
+    // Approval and rescoring write the same row. The revision check binds approval to the scores the admin saw.
+    const { rows } = await pool.query(`
+      UPDATE university_application_review r
+      SET approved_by_staff_id = s.staff_user_id, approved_at = statement_timestamp(), revision = r.revision + 1
+      FROM university_application a CROSS JOIN staff_user s
+      WHERE a.problem_id = $1 AND a.application_id = $2 AND r.application_id = a.application_id
+        AND r.revision = $3 AND r.approved_at IS NULL AND s.auth_subject = $4
+      RETURNING ${reviewResult} AS review
+    `, [problemId, applicationId, revision, getVerifiedStaff(res).staffId]);
+    if (!rows.length) return res.status(409).json({ error: 'application_review_changed' });
+    return res.json(rows[0]);
   });
   router.use(unavailable);
   return router;

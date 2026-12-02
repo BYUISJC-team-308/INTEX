@@ -125,7 +125,15 @@ City centers are approximate. The map reads the city catalog and keeps source GP
 - `createApp({ university: { pool, verifyStaff, intakeEnabled } })` is the server wiring contract. The default
   entry point keeps private routes closed and reports the board unavailable to the public. Use the real M11
   session and MFA adapter for staff operations. Review the 3NF workbook and ERD with the database owner,
-  apply the migration, and configure shared public abuse controls before activation.
-- For the local PostgreSQL integration test, apply migrations 001 through 008 to a disposable IS 402 database
+  apply the migrations, and configure shared public abuse controls before activation.
+- Migration `009_university_application_reviews.sql` adds one optional review per application. Its primary key
+  references the application, and scorer and approver reference staff. The record holds the rubric version and
+  four criteria. The API calculates the total and keeps approval attribution and the revision in PostgreSQL.
+- The verified staff application queue returns the review with each application. Only administrators can save
+  scores using `PUT /api/admin/university/problems/:id/applications/:applicationId/score` and approve a saved
+  score using `POST /api/admin/university/problems/:id/applications/:applicationId/approve`. Pass revision 0
+  for initial scoring and the saved revision for later writes. Stale writes return 409. Approval locks the
+  score and makes the approved application available for a later C2 integration.
+- For the local PostgreSQL integration test, apply migrations 001 through 009 to a disposable IS 402 database
   and give a fixture staff row the auth subject `test-staff`. Run with `INTEX_UNIVERSITY_TEST_DATABASE_URL`.
   Use a separate test database from the field review suite, which changes its fixture staff subject.
