@@ -1,5 +1,11 @@
 # Status
 
+## R12 & R14 cutover verified — December 2, 2026
+
+Updated `intex-github-deploy` (`intex-deployment` policy) with Lot's explicit approval to allow `s3:PutObject` on `resources/_runtime/_embedded_extensions/intex-team-308/*`, `s3:GetBucketPolicy` on `elasticbeanstalk-us-west-2-272175291884`, `ec2:DescribeLaunchTemplates`, and `autoscaling:SuspendProcesses`/`ResumeProcesses` on the R12 Auto Scaling group. `Run 46934740390` then succeeded (`deploy` in 1m0s), and PR #56 (`8fd7740`) auto-deployed cleanly to `intex-r12-production` (`Ready`/`Green`/`Ok`, two healthy targets across `us-west-2a`/`2b`, Multi-AZ `intex-postgres-r12` `available`).
+
+Updated the `intex.3-08.is404.net` CNAME in the IS 404 DNS portal to `intex-r12-production.us-west-2.elasticbeanstalk.com`. External verification confirmed `1.1.1.1` resolves to the two-AZ ALB IPs, `http://intex.3-08.is404.net/api/health` returns `301` to HTTPS (`awselb/2.0`), and HTTPS requests to `/`, `/admin`, `/field`, `/api/health`, and `/api/db-health` return `200` directly from the R12 ALB without CloudFront. R12 infrastructure and R14 class-domain cutover are live; `R16` handoff PDF evidence and staff-auth/database rollout remain separate steps.
+
 ## M24 & S14 inventory refresh — December 2, 2026
 
 Updated [the M24 service costs and ownership inventory](docs/COSTS_AND_OWNERSHIP.md) to reflect the December 1 R12 parallel environment (`intex-r12-production` two-AZ ALB and two `t3.micro` instances, Multi-AZ `intex-postgres-r12` with log export), Cognito user pool `us-west-2_R3bK8iICf`, rollback-window overlap, and open Expo/EAS confirmation from PR #53. Updated [the S14 build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) to reflect S14's December 2 `In progress` status and Lot's confirmation that SRCA has provided no monthly budget and owns no domain. Both remain open pending Bryce's review, live Cost Explorer/pricing readback, and client budget/domain decisions.
