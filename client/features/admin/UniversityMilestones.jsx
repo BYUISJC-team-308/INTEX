@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { staffJsonHeaders } from './staffRequests.js';
 
 const statuses = { planned: 'Planned', in_progress: 'In progress', complete: 'Complete' };
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -62,7 +63,7 @@ function Milestone({ milestone, canRecordFunding, busy, submit }) {
   </details>;
 }
 
-export function UniversityMilestones({ endpoint, teamName, canRecordFunding }) {
+export function UniversityMilestones({ endpoint, teamName, canRecordFunding, csrfToken }) {
   const panelId = useId();
   const [visible, setVisible] = useState(false);
   const [milestones, setMilestones] = useState(null);
@@ -94,7 +95,7 @@ export function UniversityMilestones({ endpoint, teamName, canRecordFunding }) {
     setNotice('');
     try {
       const response = await fetch(endpoint + path, {
-        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...fields, ...extra }),
+        method, headers: staffJsonHeaders(csrfToken), body: JSON.stringify({ ...fields, ...extra }),
       });
       if (!response.ok) {
         const { error } = await response.json();

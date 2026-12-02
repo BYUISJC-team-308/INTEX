@@ -1,0 +1,86 @@
+import { database } from './database.js';
+import { createCognitoStaffProvider } from './cognito-staff.js';
+import { createInquiryRuntimeOptions } from './inquiry-runtime.js';
+import { createStaffLoginRateLimiter } from './staff-login-rate-limit.js';
+import { createStaffOauthStore } from './staff-oauth.js';
+import { createStaffSessionStore } from './staff-session.js';
+
+function isEnabled(value) {
+  return value === 'true';
+}
+
+function requireOrigin(value) {
+  if (typeof value !== 'string' || !value.startsWith('https://')) {
+    throw new TypeError('STAFF_SESSION_ORIGIN must be an exact https:// origin');
+  }
+  const parsed = new URL(value);
+  if (parsed.origin !== value) {
+    throw new TypeError('STAFF_SESSION_ORIGIN must not include a path, query, or trailing slash');
+  }
+  return value;
+}
+
+function requireSecret(value, name) {
+  if (typeof value !== 'string' || Buffer.byteLength(value, 'utf8') < 32) {
+    throw new TypeError(`${name} must be at least 32 bytes`);
+  }
+  return value;
+}
+
+/**
+ * Builds opt-in production dependencies for `createApp` from environment variables.
+ * Composes `createInquiryRuntimeOptions` for public inquiry intake and leaves staff,
+ * field-review, and CRM routes closed unless explicitly enabled and completely configured.
+ */
+export function createRuntimeAppOptions(env = process.env, { getDatabase = database } = {}) {
+  const staffAuthEnabled = isEnabled(env.INTEX_ENABLE_STAFF_AUTH);
+  const fieldReviewEnabled = isEnabled(env.INTEX_ENABLE_FIELD_REVIEW);
+  const crmEnabled = isEnabled(env.INTEX_ENABLE_CRM);
+  const websiteStoriesEnabled = isEnabled(env.INTEX_ENABLE_WEBSITE_STORIES);
+
+  if (!staffAuthEnabled && (fieldReviewEnabled || crmEnabled || websiteStoriesEnabled)) {
+    throw new TypeError('INTEX_ENABLE_STAFF_AUTH=true is required before enabling fieldReview, CRM, or website stories');
+  }
+
+  const inquiryOptions = createInquiryRuntimeOptions(env, getDatabase);
+  if (!staffAuthEnabled) {
+    return inquiryOptions;
+  }
+
+  const pool = inquiryOptions.crm?.pool ?? getDatabase();
+  const origin = requireOrigin(env.STAFF_SESSION_ORIGIN);
+  const csrfSecret = requireSecret(env.STAFF_CSRF_SECRET, 'STAFF_CSRF_SECRET');
+  const provider = createCognitoStaffProvider({
+    userPoolId: env.COGNITO_USER_POOL_ID,
+    clientId: env.COGNITO_CLIENT_ID,
+    domain: env.COGNITO_DOMAIN,
+    redirectUri: env.COGNITO_REDIRECT_URI,
+  });
+
+  const options = {
+    ...inquiryOptions,
+    staffAuth: {
+      pool,
+      origin,
+      csrfSecret,
+      sessionStore: createStaffSessionStore(pool),
+      oauthStore: createStaffOauthStore(pool),
+      loginLimiter: createStaffLoginRateLimiter(pool),
+      provider,
+    },
+  };
+
+  if (fieldReviewEnabled) {
+    options.fieldReview = { pool };
+  }
+
+  if (crmEnabled && !options.crm) {
+    options.crm = { pool, intakeEnabled: false };
+  }
+
+  if (websiteStoriesEnabled) {
+    options.websiteStories = { pool };
+  }
+
+  return options;
+}

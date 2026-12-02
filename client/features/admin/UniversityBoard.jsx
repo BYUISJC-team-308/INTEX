@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { UniversityMilestones } from './UniversityMilestones.jsx';
+import { staffJsonHeaders } from './staffRequests.js';
 
 const endpoint = '/api/admin/university/problems';
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'Pacific/Guadalcanal' });
@@ -10,7 +11,7 @@ const criteria = [
   ['communityBenefit', 'Community benefit'],
 ];
 
-function ApplicationReview({ problemId, item, canApprove, onUpdate }) {
+function ApplicationReview({ problemId, item, canApprove, onUpdate, csrfToken }) {
   const [busy, setBusy] = useState(false);
   const [pendingChanges, setPendingChanges] = useState(false);
   const [notice, setNotice] = useState('');
@@ -23,7 +24,7 @@ function ApplicationReview({ problemId, item, canApprove, onUpdate }) {
     setNotice('');
     try {
       const response = await fetch(`${endpoint}/${problemId}/applications/${item.id}/${action}`, {
-        method, headers: { 'Content-Type': 'application/json' },
+        method, headers: staffJsonHeaders(csrfToken),
         body: JSON.stringify({ ...scores, revision: review?.revision ?? 0 }),
       });
       if (!response.ok) {
@@ -75,7 +76,7 @@ function ApplicationReview({ problemId, item, canApprove, onUpdate }) {
   </div>;
 }
 
-function ApplicationQueue({ problemId, canApprove }) {
+function ApplicationQueue({ problemId, canApprove, csrfToken }) {
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -111,18 +112,18 @@ function ApplicationQueue({ problemId, canApprove }) {
       </summary>
       <p>{item.contactName} · {item.email}</p>
       <p className="admin-university-copy">{item.proposal}</p>
-      <ApplicationReview key={item.review?.revision ?? 0} problemId={problemId} item={item} canApprove={canApprove}
+      <ApplicationReview key={item.review?.revision ?? 0} problemId={problemId} item={item} canApprove={canApprove} csrfToken={csrfToken}
         onUpdate={(review) => setState((current) => ({
           ...current, applications: current.applications.map((old) => old.id === item.id ? { ...old, review } : old),
         }))} />
       {item.review?.approvedAt && <UniversityMilestones
         endpoint={`${endpoint}/${problemId}/applications/${item.id}/milestones`} teamName={item.teamName}
-        canRecordFunding={canApprove} />}
+        canRecordFunding={canApprove} csrfToken={csrfToken} />}
     </details>)}
   </>;
 }
 
-export function UniversityBoard() {
+export function UniversityBoard({ csrfToken }) {
   const [board, setBoard] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -158,7 +159,7 @@ export function UniversityBoard() {
     setBusy(true);
     try {
       const response = await fetch(endpoint + path, {
-        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value),
+        method, headers: staffJsonHeaders(csrfToken), body: JSON.stringify(value),
       });
       if (!response.ok) {
         setNotice(response.status === 409 ? 'The board or staff account changed. Check the current list and try again.'
@@ -204,7 +205,7 @@ export function UniversityBoard() {
                   save('PATCH', `/${problem.id}/status`, { status: 'closed' }, 'Applications closed.');
                 }
               }}>Close applications</button>}
-            {problem.status !== 'draft' && <ApplicationQueue problemId={problem.id} canApprove={board.canPublish} />}
+            {problem.status !== 'draft' && <ApplicationQueue problemId={problem.id} canApprove={board.canPublish} csrfToken={csrfToken} />}
           </div>
         </article>)}
       </div>
