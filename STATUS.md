@@ -1,5 +1,9 @@
 # Status
 
+## S12 dated impact metrics — December 2, 2026
+
+The configured public overview now calculates visit count, people served, and hours logged from approved, consent-eligible PostgreSQL field entries, with the latest included activity date. Unit tests cover the output and safety filter; the existing PostgreSQL field-review integration test now checks a known metric total and date, but needs a disposable database to run. Public activation still depends on the guarded field-review runtime and live verification; the default route stays empty. Bryce reviews the S12 card.
+
 ## R16/R17 evidence preparation — December 2, 2026
 
 Drafted the [R16 infrastructure handoff](docs/R16_INFRASTRUCTURE_HANDOFF_DRAFT.md), [R17 submission and AI-disclosure checklist](docs/R17_SUBMISSION_CHECKLIST_DRAFT.md), and [C11 improvements / proposed Product Goal note](docs/C11_IMPROVEMENTS_AND_PRODUCT_GOAL_DRAFT.md). These are working documents, not submitted evidence or an approved Product Goal. PR #72 records the S15 isolated restore test and R8/R13 database install; the final R16 PDF still needs the complete sanitized CloudShell/console outputs and cost estimate. The R16/R17 live Trello cards and official portal were inaccessible in this drafting session; confirm exact acceptance criteria, upload fields, and deadline before final PDF/export/submission.

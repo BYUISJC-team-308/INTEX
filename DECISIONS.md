@@ -1,5 +1,9 @@
 # Decisions
 
+## S12 dated public impact metrics — December 2, 2026
+
+- When field review is configured, calculate field-visit counts and allowlisted `People Served` and `Hours Logged` totals from current, approved, consent-eligible field entries. The displayed `asOf` is the latest included field activity date. Do not publish revenue, employee totals, pending/rejected/deleted entries, entries with withdrawn or incomplete consent, or manually entered headline figures through this API. The default unconfigured route remains empty.
+
 ## S15 isolated recovery verification — December 2, 2026
 
 - Verified `intex-postgres-r12` backup/restore in `intex-r12-vpc` by restoring snapshot `intex-r12-s15-verify-20261202` to a private, single-AZ recovery instance (`intex-postgres-r12-s15-test`), comparing schema/grant/reference row counts against primary via `intex_app`, and deleting the recovery instance immediately after verification.
