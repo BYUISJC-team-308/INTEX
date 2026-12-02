@@ -62,6 +62,16 @@ For each feature, open a branch, add only the relevant files, run `npm test` and
 
 ## Field review integration slice
 
+### Android report sync (M20)
+
+The Android client posts a stable ID and report body to `POST /api/field/reports` using a Cognito access token. Apply migration 017 after the staff role migrations. The server uses the mobile app client, requires Cognito to confirm the same subject and an enrolled software MFA factor, then checks that the subject is mapped to an approved database role. The proposed submit roles for this slice are editor and admin, pending the team's review. Keep the Cognito pool's MFA requirement enabled.
+
+The endpoint returns 201 after committing the report and its creation audit together, 200 for an identical replay by the same staff subject, and 409 when an ID is reused with different data or by another subject. Mobile submissions land in a private inbox. Review ingestion, public publication, and binary photo uploads are separate work.
+
+On the Android app client in Cognito, allow `openid`, `email`, and `aws.cognito.signin.user.admin`, and request those scopes in the Android build, including after token refresh. The last scope lets the API call Cognito GetUser with the user's access token. The Android build in PR #53 currently omits that scope.
+
+After team review, use the new Oregon environment and apply the schema through the team's migration process. Confirm the API is reachable end-to-end over HTTPS, invite a demo user, have them complete TOTP enrollment, and provision their database staff mapping. Set `MOBILE_COGNITO_USER_POOL_ID` and `MOBILE_COGNITO_APP_CLIENT_ID` on the server. Set `MOBILE_REPORT_SYNC_ENABLED=true` only after these prerequisites. Without the flag, field routes continue returning 503. Verify an offline demo report survives restart, syncs after reconnect, and produces exactly one inbox row attributed to the demo staff account. Leave the public DNS change to the R12 cutover.
+
 The optional field review wiring in `createApp` needs a PostgreSQL connection and Lot's server-side session and MFA
 middleware. It must verify revocation and enforce the agreed CSRF protection before writes. The default app passes
 neither and continues to return the existing closed response for private routes.
