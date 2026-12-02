@@ -29,7 +29,8 @@ test('mobile sync denies unverified staff and deduplicates an authenticated repl
     clientId: 'mobileClient',
     accessVerifier: { verify: async token => {
       if (token === 'invalid') throw new Error('invalid');
-      return { sub: token, scope: 'openid aws.cognito.signin.user.admin' };
+      return { sub: token, scope: 'openid aws.cognito.signin.user.admin',
+        'cognito:groups': token === 'editor-without-field-group' ? ['other-staff'] : ['field-staff'] };
     } },
     getUser: async token => ({
       UserAttributes: [{ Name: 'sub', Value: token }],
@@ -49,7 +50,9 @@ test('mobile sync denies unverified staff and deduplicates an authenticated repl
     return { status: result.status, body: await result.json() };
   }
 
-  for (const token of [null, 'invalid', 'no-mfa']) assert.equal((await send(token)).status, 401);
+  for (const token of [null, 'invalid', 'no-mfa', 'editor-without-field-group']) {
+    assert.equal((await send(token)).status, 401);
+  }
   assert.equal((await send('viewer')).status, 403);
   assert.equal(saved, undefined);
   assert.equal((await send('editor', { ...report, visitDate: '2026-02-30' })).status, 400);

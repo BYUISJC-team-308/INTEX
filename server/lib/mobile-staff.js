@@ -21,6 +21,10 @@ export function createMobileStaffVerifier({ userPoolId, clientId, accessVerifier
       return null;
     }
     if (!claims.sub || !claims.scope?.split(' ').includes('aws.cognito.signin.user.admin')) return null;
+    const groups = claims['cognito:groups'];
+    if (!Array.isArray(groups) || !groups.some(group => group === 'field-staff' || group === 'field-admins')) {
+      return null;
+    }
 
     let user;
     try {
