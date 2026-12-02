@@ -66,6 +66,9 @@ Updated the `intex.3-08.is404.net` CNAME in the IS 404 DNS portal to `intex-r12-
 ## M24 & S14 inventory refresh — December 2, 2026
 
 Updated [the M24 service costs and ownership inventory](docs/COSTS_AND_OWNERSHIP.md) to reflect the December 1 R12 parallel environment (`intex-r12-production` two-AZ ALB and two `t3.micro` instances, Multi-AZ `intex-postgres-r12` with log export), Cognito user pool `us-west-2_R3bK8iICf`, rollback-window overlap, and open Expo/EAS confirmation from PR #53. Updated [the S14 build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) to reflect S14's December 2 `In progress` status and Lot's confirmation that SRCA has provided no monthly budget and owns no domain. Both remain open pending Bryce's review, live Cost Explorer/pricing readback, and client budget/domain decisions.
+## M11 email MFA migration — December 2, 2026
+
+Lot selected email MFA for invited team members. The callback now requires both verified tokens to prove a password and email-code challenge for the current sign-in, then checks the Cognito subject and active email MFA setting. Local tests cover missing enrollment and password-only/email-only token methods. `lotstarr@gmail.com` is verified as an SES sender in `us-west-2`; production sending access was requested and is pending. The AWS user pool still has required TOTP MFA and zero users. Staff routes remain disabled in the production entry point. Next: obtain SES production access, configure SES-backed email MFA and admin-managed recovery, invite and explicitly map staff, then test real login and revocation through HTTPS.
 
 ## Admin workspace release candidate — December 2, 2026
 

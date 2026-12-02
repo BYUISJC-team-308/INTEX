@@ -1,5 +1,11 @@
 # M11 Cognito staff setup
 
+## Email MFA change in progress — December 2, 2026
+
+Lot chose email codes for invited team members only. Keep `AllowAdminCreateUserOnly` true and do not expose self-registration. The server callback now requires `pwd`, `email_otp`, and `mfa` in both verified token `amr` claims, a matching subject, and `EMAIL_OTP` in `GetUser.UserMFASettingList`. A Cognito identity without a mapped staff record and explicit access role receives no session. The local fictional rehearsal still uses authenticator codes.
+
+AWS inspection found required TOTP MFA and no Cognito users. Lot verified `lotstarr@gmail.com` as the SES sender in `us-west-2`. SES production sending access was requested and is pending; do not rely on sandbox sending for team rollout. The live pool has not yet changed to email MFA. Once SES is ready, switch the pool to SES-backed email MFA, keep required MFA, and use admin-only recovery because email MFA and email password reset cannot share the same address. Record the pool configuration and a real two-factor login before activating production staff routes. Source: [AWS MFA setup](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa.html), [token authentication method claims](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-step-up-authentication.html), [account recovery](https://docs.aws.amazon.com/cognito/latest/developerguide/managing-users-passwords.html), [SES sandbox](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-email.html).
+
 Observed December 1, 2026 in Lot's AWS account `272175291884`, `us-west-2`:
 
 | Resource | Value | Verified setting |

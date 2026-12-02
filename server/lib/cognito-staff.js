@@ -45,10 +45,18 @@ export function createCognitoStaffProvider({ userPoolId, clientId, domain, redir
       if (!id.sub || id.sub !== access.sub || id.nonce !== nonce) {
         throw new Error('Cognito subject or nonce mismatch');
       }
+      // Managed login can issue a first-sign-in token before MFA enrollment is complete.
+      // Require evidence of both factors in the verified tokens for this login.
+      const completedEmailMfa = [id, access].every((token) =>
+        Array.isArray(token.amr)
+        && token.amr.includes('pwd')
+        && token.amr.includes('email_otp')
+        && token.amr.includes('mfa'));
+      if (!completedEmailMfa) throw new Error('Password and email MFA are required');
       const user = await lookupUser(tokens.access_token);
       const userSub = user.UserAttributes?.find((attribute) => attribute.Name === 'sub')?.Value;
-      if (userSub !== id.sub || !user.UserMFASettingList?.includes('SOFTWARE_TOKEN_MFA')) {
-        throw new Error('TOTP MFA enrollment is required');
+      if (userSub !== id.sub || !user.UserMFASettingList?.includes('EMAIL_OTP')) {
+        throw new Error('Email MFA enrollment is required');
       }
       return { subject: id.sub, sessionActive: true, mfaComplete: true };
     },

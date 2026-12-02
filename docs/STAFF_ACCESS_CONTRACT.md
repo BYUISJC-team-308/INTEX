@@ -37,7 +37,7 @@ The field review, CRM and university routes use the server session and existing 
 Website Content uses the verified role for its browser preview workflow. Its drafts and publishing
 still use browser storage. Local MFA follows [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html).
 
-For production, the proposed direction is [Cognito with required TOTP MFA](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa-totp.html).
+For production, Lot chose [Cognito with required email MFA](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa-sms-email-message.html) for invited staff on December 2. This replaces the earlier TOTP rollout plan; the local rehearsal remains TOTP-based.
 The local rehearsal does not configure Cognito, issue invitations or activate production routes.
 Production verification still includes identity-to-staff mapping, role changes and revocation,
 end-to-end HTTPS, secure cookies, invitation/recovery, and Lot's review.
