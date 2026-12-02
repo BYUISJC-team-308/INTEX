@@ -19,7 +19,7 @@ See [DEPLOY.md](DEPLOY.md) for the shared release path and live environment chec
 
 ## Optional AI assistance boundary
 
-The proposed AI features may suggest inquiry labels and reply drafts only after the S13 allowlist and consent checks. `server/lib/ai-approval.js` binds a human approval to one draft revision and content hash; it never sends or publishes. The future authenticated CRM route must persist approval and audit in PostgreSQL and re-check it before any external action. Without the provider, staff continue the manual CRM workflow. See [C7/C8 draft](AI_SERVICE_AND_APPROVAL_DRAFT.md); no production AI feature is enabled.
+The proposed AI features may suggest inquiry labels and reply drafts only after the S13 allowlist and consent checks. Pure C4/C6 proposal constructors accept an injected response but do not call a provider or store a draft; their [contract](AI_INQUIRY_PROPOSAL_CONTRACT.md) records the missing safe-summary and CRM gates. `server/lib/ai-approval.js` binds a human approval to one draft revision and content hash; it never sends or publishes. The future authenticated CRM route must persist approval and audit in PostgreSQL and re-check it before any external action. Without the provider, staff continue the manual CRM workflow. See [C7/C8 draft](AI_SERVICE_AND_APPROVAL_DRAFT.md); no production AI feature is enabled.
 
 ## Data flow
 
