@@ -6,6 +6,8 @@ The release branch brings the updated review branch onto current main and keeps 
 CRM preview. The local rehearsal launcher stays on the review branch. The default server still requires
 separate staff-authentication and migration rollout before protected workflows can run on the shared site.
 Shared browser-preview content publishing remains outside this release.
+All 61 automated tests passed on the integrated code, with isolated PostgreSQL databases for CRM,
+field review, university projects, and staff identity. The production build and documentation checks passed.
 
 ## Admin workspace feedback — December 1, 2026
 
