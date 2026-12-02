@@ -93,6 +93,11 @@ City centers are approximate. The map reads the city catalog and keeps source GP
 
 ## Inquiry intake and CRM lookup
 
+The authenticated CRM inquiry detail includes the recorded source page, contact consent, newsletter
+request, pillars, types of support, and conditional giving range or university program. These are
+per-inquiry fields. A newsletter request here is distinct from the contact’s saved preference.
+
+
 - `GET /api/inquiries/status` drives Contact form availability. `POST /api/inquiries` accepts the form JSON
   and an `Idempotency-Key` header when intake is enabled. It acknowledges only committed submissions.
 - The normalized email identifies a contact, with one inquiry per message. Reusing a key for the same submission
