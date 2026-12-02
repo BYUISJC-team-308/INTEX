@@ -4,6 +4,12 @@
 
 - Mount the shared story routes only with `INTEX_ENABLE_WEBSITE_STORIES=true` and the verified M11 staff session. Keep the public feed disabled by default. Enable after the R8 base schema, migration 021, staff enrollment, and authenticated publish plus signed-out read checks are complete.
 
+## December 2, 2026 — combine About and Our Work
+
+- Lot and the team approved the separate photo-rich About mockup for production. Combine organizational story, island context, all three work pillars, results/accountability, and ways to get involved at `/about`; keep `/our-work` as a legacy URL that lands on the matching About section. This changes the brief's separate pillar-page presentation to a continuous story with fewer navigation steps while preserving the required pillar substance.
+- Keep the existing header, footer, contact page, admin content provider, published stories, approved pillar activity, business details, university board, and published-only metrics. Country-context figures are labeled separately from SRCA results. Missing board/legal/partner evidence is described as pending confirmation rather than invented.
+- Organization-supplied photos are approved for use by Lot. The local optimized copies came from the team-reviewed mockup. The production photo workflow still needs per-image consent records and a withdrawal mechanism; remove affected assets through a code release if consent is withdrawn before that workflow is integrated.
+
 ## M11 opt-in runtime configuration — December 2, 2026
 
 - Added `createRuntimeAppOptions` in `server/lib/runtime-config.js` (composing `createInquiryRuntimeOptions`) and wired it into `server/index.js` startup. All staff auth, field review, CRM, and inquiry intake routes remain disabled unless explicitly opted in via `INTEX_ENABLE_*` environment variables with complete HTTPS origin, 32-byte secret, and Cognito settings; partial configurations fail closed at startup.

@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 const NAV_ITEMS = [
   { path: '/', field: 'shared.header.nav-home' },
   { path: '/about', field: 'shared.header.nav-about' },
-  { path: '/our-work', field: 'shared.header.nav-our-work' },
   { path: '/contact', field: 'shared.header.nav-contact' },
 ];
 

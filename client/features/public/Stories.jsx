@@ -35,7 +35,7 @@ export function StoryArticle({ post, navigate, back, focus = false }) {
 }
 
 export function StorySection({ posts, selectedId, navigate, archive = false }) {
-  const base = archive ? '/our-work' : '/';
+  const base = archive ? '/about' : '/';
   const indexUrl = base + '#stories';
   if (!posts.length && !selectedId) return null;
   const selected = selectedId && posts.find(({ id }) => id === selectedId);
@@ -55,8 +55,8 @@ export function StorySection({ posts, selectedId, navigate, archive = false }) {
               </a>;
             })}
           </div>
-          {!archive && posts.length > 0 && <a className="src-link story-archive-link" href="/our-work#stories"
-            onClick={(event) => navigate(event, '/our-work#stories')}>See all stories on Our Work <span aria-hidden="true">→</span></a>}
+          {!archive && posts.length > 0 && <a className="src-link story-archive-link" href="/about#stories"
+            onClick={(event) => navigate(event, '/about#stories')}>See all project stories <span aria-hidden="true">→</span></a>}
         </>}
     </div>
   </section>;
