@@ -19,8 +19,9 @@ limit this HTTP setup to loopback.
    Filter for **Donor + Education + New + Unassigned** to find the contact, open its inquiry history,
    and mark the overdue inquiry responded. Use the editor account to try the workflow and the admin
    account to export. Sample addresses use `example.test` and the fixture sends no mail.
-3. Run `npm run build`. Point `INTEX_REHEARSAL_DATABASE_URL` at the disposable database on
-   `127.0.0.1`. Run `node scripts/staff-rehearsal.js` and open
+3. Use the [Bryce review branch](https://github.com/BYUISJC-team-308/INTEX/tree/feature/bryce-sprint-followup)
+   for the local launcher. Run `npm run build` there. Point `INTEX_REHEARSAL_DATABASE_URL` at the disposable
+   database on `127.0.0.1`. Run `node scripts/staff-rehearsal.js` and open
    `http://127.0.0.1:4189/admin`. Use `INTEX_REHEARSAL_PORT` for a different local port.
 4. Open the private local sign-in instructions path printed by the launcher. Add the matching time-based
    key to an authenticator app for each account. Choose the account, enter its password, then its

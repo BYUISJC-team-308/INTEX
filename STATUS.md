@@ -1,5 +1,12 @@
 # Status
 
+## Admin workspace release candidate — December 2, 2026
+
+The release branch brings the updated review branch onto current main and keeps the fictional hosted
+CRM preview. The local rehearsal launcher stays on the review branch. The default server still requires
+separate staff-authentication and migration rollout before protected workflows can run on the shared site.
+Shared browser-preview content publishing remains outside this release.
+
 ## Admin workspace feedback — December 1, 2026
 
 The local rehearsal includes the updated workspace design, a report inbox and archive, database-backed
