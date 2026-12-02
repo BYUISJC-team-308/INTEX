@@ -44,7 +44,7 @@ end-to-end HTTPS, secure cookies, invitation/recovery, and Lot's review.
 
 ## December 1 Cognito callback preparation
 
-The optional login router uses one-time PostgreSQL OAuth state, PKCE, a nonce, verified Cognito tokens, and an explicit TOTP enrollment check before calling the existing revocable session issuer. It remains unmounted. The AWS pool/client/domain settings and deployment handoff are in [COGNITO_STAFF_SETUP](COGNITO_STAFF_SETUP.md). No user or access grant was created.
+The optional login router uses one-time PostgreSQL OAuth state, PKCE, a nonce, verified Cognito tokens, and checks for completed password-plus-email MFA before calling the existing revocable session issuer. It remains unmounted. The AWS pool/client/domain settings and deployment handoff are in [COGNITO_STAFF_SETUP](COGNITO_STAFF_SETUP.md). No user or access grant was created.
 
 ## December 1 revocable session slice
 
