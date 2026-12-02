@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
 import { CrmContacts } from './CrmContacts.jsx';
+import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import './admin.css';
 
@@ -73,7 +74,7 @@ function Overview() {
   </>;
 }
 
-export function AdminApp({ role, refreshAccount, previewControls }) {
+export function AdminApp({ role, refreshAccount, previewControls, preview = false }) {
   const [section, setSection] = useState(getSection);
 
   useEffect(() => {
@@ -96,6 +97,6 @@ export function AdminApp({ role, refreshAccount, previewControls }) {
     {section === 'overview' && <Overview />}
     {section === 'field-reports' && <FieldReports samples={reports} />}
     {section === 'website-content' && <WebsiteContent role={role} refreshAccount={refreshAccount} />}
-    {section === 'crm' && <CrmContacts />}
+    {section === 'crm' && (preview ? <CrmPreview /> : <CrmContacts />)}
   </section>;
 }
