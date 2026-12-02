@@ -1,5 +1,9 @@
 # Decisions
 
+## C7/C8 optional AI safeguards — December 2, 2026
+
+- AI suggestions remain draft-only. A verified staff member must explicitly approve the exact draft revision and content before any future external send or publication; the gate itself performs no delivery. Proposed Bedrock use, data allowlist, cost assumptions, and manual outage fallback are documented in `docs/AI_SERVICE_AND_APPROVAL_DRAFT.md`. No provider or live AI workflow is active; C5 newsletters remain on hold.
+
 ## S12 dated public impact metrics — December 2, 2026
 
 - When field review is configured, calculate field-visit counts and allowlisted `People Served` and `Hours Logged` totals from current, approved, consent-eligible field entries. The displayed `asOf` is the latest included field activity date. Do not publish revenue, employee totals, pending/rejected/deleted entries, entries with withdrawn or incomplete consent, or manually entered headline figures through this API. The default unconfigured route remains empty.

@@ -38,6 +38,8 @@ The [S14 build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) records pr
 
 The [M11 staff access contract](docs/STAFF_ACCESS_CONTRACT.md) describes the tested server-side role helper and the remaining login/MFA integration; staff and field APIs remain closed.
 
+See the [optional AI service and approval draft](docs/AI_SERVICE_AND_APPROVAL_DRAFT.md) for the proposed human review, privacy, cost, and manual fallback gates.
+
 See [the security boundary and threat model](docs/SECURITY_THREAT_MODEL.md) for the current controls, open M25 gates, and the proposed guard/audit handoff.
 
 See [the operator runbook](docs/RUNBOOK.md) for setup, release verification, common failures, current admin limitations, and the M27 handoff check.
