@@ -103,3 +103,12 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
 - Public routes (`/`, `/about`, `/our-work`, `/contact`) are handled inside `client/features/public/PublicApp.jsx` with a dedicated branded Solomon Rise & Care Association header and footer, while `/admin` and `/field` remain on the shared internal staff shell in `client/App.jsx`.
 - The initial static headline metrics were removed before release because they had not passed the approved-report boundary. `GET /api/public/overview` remains in its `awaiting_approved_reports` empty state until approved PostgreSQL field-report aggregation is connected.
 - Contact inquiries have a 14-field snake_case form foundation for future `POST /api/inquiries` integration. The form stays unavailable to visitors until the Express/PostgreSQL endpoint persists submissions.
+
+## M22 field review and S8 consent scope — December 1, 2026
+
+- Use an admin decision to move a pending field entry to approved or rejected. Save the verified reviewer subject
+  in the same transaction. Staff can read the queue and its pending count.
+- Keep the first public output to a count of approved visits. A missing, denied, or withdrawn photo consent
+  suppresses that report. Private notes, exact GPS, and media never enter the overview response.
+- Keep one consent per person per entry-wide or photo scope. PostgreSQL 15+ treats NULL photo IDs as the same
+  entry-wide scope in the unique constraint. The composite foreign key still limits a photo to its own entry.

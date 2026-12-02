@@ -72,10 +72,82 @@ function Overview() {
 }
 
 function FieldReports() {
+  const [queue, setQueue] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/admin/reports', { signal: controller.signal })
+      .then(async (response) => {
+        if (response.status === 503) return null;
+        if (response.status === 401) throw new Error('Sign in to see staff reports.');
+        if (!response.ok) throw new Error('Field reports could not load. Try refreshing.');
+        return response.json();
+      })
+      .then((result) => { if (!controller.signal.aborted) setQueue(result); })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setQueue(null);
+        setMessage(error.message);
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [revision]);
+
+  async function review(id, decision) {
+    if (busy || !queue.canReview) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const response = await fetch(`/api/admin/reports/${id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      if (response.status === 409) {
+        setMessage('This report already changed. The queue has been refreshed.');
+      } else if (response.ok) {
+        setMessage(decision === 'approved' ? 'Report approved.' : 'Report rejected.');
+      } else {
+        setMessage('The decision could not be saved. Check your access and try again.');
+      }
+      setLoading(true);
+      setRevision((value) => value + 1);
+    } catch {
+      setMessage('The decision could not be confirmed. Reopen Field Reports to check its status.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (queue || loading || message) return <>
+    <div className="admin-section-heading"><h2>Field Reports</h2></div>
+    {message && <p className="admin-feedback" role="status">{message}</p>}
+    {loading ? <p role="status">Loading field reports…</p> : queue && <section className="admin-panel" aria-label="Staff field reports">
+      <h3>Reports awaiting review <span className="admin-pill">{queue.pending}</span></h3>
+      {!queue.reports.length && <p>No reports have been submitted yet.</p>}
+      {queue.reports.map((report) => <details className="admin-detail" key={report.id}>
+        <summary>
+          <span><strong>{report.project}</strong><small>{report.type} · {report.date}</small></span>
+          <span className={report.status === 'pending' ? 'admin-pill admin-pill-pending' : 'admin-pill'}>{report.status}</span>
+        </summary>
+        <p>{report.note || 'No notes were recorded.'}</p>
+        {queue.canReview && report.status === 'pending' && <div className="admin-actions">
+          <button type="button" className="admin-primary" disabled={busy}
+            onClick={() => review(report.id, 'approved')}>Approve report</button>
+          <button type="button" disabled={busy} onClick={() => review(report.id, 'rejected')}>Reject report</button>
+        </div>}
+      </details>)}
+    </section>}
+  </>;
+
   return <>
     <div className="admin-section-heading">
       <h2>Field Reports</h2>
-      <p>Open a sample report to see what staff would review.</p>
+      <p>Shared field review is unavailable. These are sample reports.</p>
     </div>
     <section className="admin-panel" aria-label="Sample field reports">
       {reports.map((report) => <details className="admin-detail" key={report.id}>

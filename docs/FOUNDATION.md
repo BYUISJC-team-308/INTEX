@@ -54,3 +54,20 @@ Ownership note (November 30, 2026): live Trello card assignments take precedence
 4. **Lot:** coordinate the 3NF schema, migrations, API contracts, and public approved-results query. Review cross-area changes and protect the deployment path.
 
 For each feature, open a branch, add only the relevant files, run `npm test` and `npm run build`, and open a PR for CI; see [the PR workflow](PR_WORKFLOW.md). Do not modify the same shared file in parallel without coordinating.
+
+## Field review integration slice
+
+The optional field review wiring in `createApp` needs a PostgreSQL connection and Lot's server-side session and MFA
+middleware. It must verify revocation and enforce the agreed CSRF protection before writes. The default app passes
+neither and continues to return the existing closed response for private routes.
+
+- `GET /api/admin/reports` returns up to 50 recent reports, with pending first, plus the full pending count and a
+  server-derived review permission. Verified admins, editors, and viewers can read.
+- `POST /api/admin/reports/:id/review` accepts `{ decision: "approved" | "rejected" }` from an admin. A pending report
+  is changed exactly once and the reviewer is recorded atomically. A missing or already reviewed report returns 409.
+- The configured `GET /api/public/overview` projects a count of reviewed field visits. It excludes rejected, pending,
+  and consent-ineligible reports. Map and pillar integration require an approved public location and media contract.
+- Apply `db/migrations/001_photo_consent_scope.sql` and `002_field_entry_review.sql` to the agreed 20-table schema
+  after review. The second migration adds an operational review table. The setup script used for the IS 402 examples
+  is a reset script for disposable databases. Use `INTEX_REVIEW_TEST_DATABASE_URL` against local PostgreSQL to run
+  `node --test server/routes/field-review.test.js`.

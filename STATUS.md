@@ -1,5 +1,20 @@
 # Status
 
+## M22/M14/R11 field review slice — December 1, 2026
+
+Bryce's review branch connects the staff Field Reports queue to PostgreSQL when a real session adapter is supplied.
+The queue shows a pending count. Admin decisions update the entry and record the reviewer in one SQL statement.
+The public overview counts reviewed, consent-safe field visits and removes a visit after a consent withdrawal.
+The map and pillar pages still need an agreed safe public projection. Lot reviews and owns the M11 session adapter.
+
+The PostgreSQL 18 rehearsal verified anonymous denial, editor write denial, approval, rejection, repeat-decision
+handling, two photo consents for the same person, duplicate rejection, and withdrawal. Browser checks verified
+staff draft, admin publish, rollback, and the existing external OpenStreetMap tile requests. A browser rehearsal
+also approved and rejected seeded reports and displayed the resulting visit count using the original schema
+plus both migrations and an isolated test principal.
+The default entry point keeps private routes closed and the public read empty. Next, Lot and Jacob should agree
+the identity and report contracts and review the migrations before deployment.
+
 ## M15/M16/S8 review branch — December 1, 2026
 
 Staff editors can save website page and homepage post drafts in the admin preview. Admins can open a draft preview,
@@ -12,10 +27,9 @@ audited publication, public reads, and deployed acceptance are open. The separat
 matched on 20 tables. A temporary PostgreSQL 18 database passed the CRM relationship, deduplication, status, and
 overdue-response checks. The setup script is a classroom reset and is unsuitable as a production migration.
 
-Before signing off R6/R7 or wiring S8 to PostgreSQL, align the workbook, ERD and constraint with the per-photo
-consent requirement. The current unique key on field entry and person name blocks that person from having
-separate consent for two photos in the same entry. The shared model also needs a source for published content
-versions and a verified identity link for staff before M14 can back the editor.
+The M22 review slice adds a migration for per-photo consent and the associated R6/R7 artifact revisions are
+available for review. The shared model still needs a source for published content versions and a verified identity
+link for staff before M14 can back the editor.
 
 ## M27 runbook refresh — December 1, 2026
 

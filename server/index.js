@@ -5,10 +5,11 @@ import { database } from './lib/database.js';
 import { publicRouter } from './routes/public.js';
 import { adminRouter } from './routes/admin.js';
 import { fieldRouter } from './routes/field.js';
+import { createFieldReviewRouter, readApprovedVisitMetric } from './routes/field-review.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp() {
+export function createApp({ fieldReview } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -22,6 +23,14 @@ export function createApp() {
       res.status(503).json({ status: 'unavailable' });
     }
   });
+  // Wire up after the real session/MFA adapter and reviewed migrations are ready.
+  if (fieldReview) {
+    app.use('/api/admin', createFieldReviewRouter(fieldReview.pool, fieldReview.verifyStaff));
+    app.get('/api/public/overview', async (_req, res) => {
+      res.set('Cache-Control', 'no-store');
+      res.json(await readApprovedVisitMetric(fieldReview.pool));
+    });
+  }
   app.use('/api/public', publicRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/field', fieldRouter);
