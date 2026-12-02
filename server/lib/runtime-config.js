@@ -1,6 +1,7 @@
 import { database } from './database.js';
 import { createCognitoStaffProvider } from './cognito-staff.js';
 import { createInquiryRuntimeOptions } from './inquiry-runtime.js';
+import { createMobileStaffVerifier } from './mobile-staff.js';
 import { createStaffLoginRateLimiter } from './staff-login-rate-limit.js';
 import { createStaffOauthStore } from './staff-oauth.js';
 import { createStaffSessionStore } from './staff-session.js';
@@ -44,8 +45,16 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
   }
 
   const inquiryOptions = createInquiryRuntimeOptions(env, getDatabase);
+  const options = { ...inquiryOptions };
+  if (isEnabled(env.MOBILE_REPORT_SYNC_ENABLED)) {
+    const verifyIdentity = createMobileStaffVerifier({
+      userPoolId: env.MOBILE_COGNITO_USER_POOL_ID,
+      clientId: env.MOBILE_COGNITO_APP_CLIENT_ID,
+    });
+    options.mobileReports = { pool: inquiryOptions.crm?.pool ?? getDatabase(), verifyIdentity };
+  }
   if (!staffAuthEnabled) {
-    return inquiryOptions;
+    return options;
   }
 
   const pool = inquiryOptions.crm?.pool ?? getDatabase();
@@ -58,17 +67,14 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
     redirectUri: env.COGNITO_REDIRECT_URI,
   });
 
-  const options = {
-    ...inquiryOptions,
-    staffAuth: {
-      pool,
-      origin,
-      csrfSecret,
-      sessionStore: createStaffSessionStore(pool),
-      oauthStore: createStaffOauthStore(pool),
-      loginLimiter: createStaffLoginRateLimiter(pool),
-      provider,
-    },
+  options.staffAuth = {
+    pool,
+    origin,
+    csrfSecret,
+    sessionStore: createStaffSessionStore(pool),
+    oauthStore: createStaffOauthStore(pool),
+    loginLimiter: createStaffLoginRateLimiter(pool),
+    provider,
   };
 
   if (fieldReviewEnabled) {

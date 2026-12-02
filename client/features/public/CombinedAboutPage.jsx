@@ -13,8 +13,8 @@ function VerifiedActivity({ activities }) {
     <li key={`${date}-${index}`}>{summary} {date && <time dateTime={date}>{dateFormat.format(new Date(`${date}T00:00:00Z`))}</time>}</li>)}</ul></div>;
 }
 
-function PagePhoto({ name, alt, className = '', eager = false }) {
-  return <img className={className} src={photo(name)} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
+function PagePhoto({ name, alt, className = '' }) {
+  return <img className={className} src={photo(name)} alt={alt} loading="lazy" decoding="async" />;
 }
 
 export function CombinedAboutPage({ onNavigate, stories }) {
@@ -30,6 +30,7 @@ export function CombinedAboutPage({ onNavigate, stories }) {
     return () => controller.abort();
   }, []);
   const link = (event, href) => onNavigate(event, href);
+  const titleCardLink = content('about.title-card.link-destination');
   const context = [
     { value: content('about.context.context_stats-1-value'), label: 'people across the Solomon Islands' },
     { value: '~1,000', label: 'islands across the archipelago' },
@@ -37,11 +38,15 @@ export function CombinedAboutPage({ onNavigate, stories }) {
   ];
   return <div className="srca-about">
     <section className="srca-about__hero" aria-labelledby="about-heading">
-      <PagePhoto name="team" alt="Solomon Rise and Care office team together" eager />
-      <div className="srca-about__hero-content"><p className="srca-about__eyebrow">Honiara · Solomon Islands · Since 2025</p>
-        <h1 id="about-heading">Rising together.<br />Caring forever.</h1>
-        <p>A local team. Practical support. A shared belief that families deserve the opportunity to learn, earn, and build a future with dignity.</p>
-        <a href="#sr-work">Discover our work <span aria-hidden="true">↓</span></a>
+      <img src={content('about.title-card.photo')} alt={content('about.title-card.photo-description')}
+        loading="eager" decoding="async" />
+      <div className="srca-about__hero-content">
+        <p className="srca-about__eyebrow">{content('about.title-card.label')}</p>
+        <h1 id="about-heading">{content('about.title-card.heading')}</h1>
+        <p>{content('about.title-card.intro')}</p>
+        <a href={titleCardLink} onClick={(event) => link(event, titleCardLink)}>
+          {content('about.title-card.link-text')} <span aria-hidden="true">↓</span>
+        </a>
       </div>
     </section>
     <nav className="srca-about__menu" aria-label="On this page"><strong>On this page</strong>

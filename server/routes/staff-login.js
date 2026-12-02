@@ -8,6 +8,7 @@ import { staffSessionCookie } from '../lib/staff-session.js';
 export function createStaffLoginRouter({ oauthStore, provider, sessionStore, loginLimiter }) {
   if (!oauthStore || typeof oauthStore.start !== 'function' || typeof oauthStore.consume !== 'function'
     || !provider || typeof provider.authorizeUrl !== 'function'
+    || typeof provider.logoutUrl !== 'function'
     || typeof provider.exchangeAndVerify !== 'function'
     || !sessionStore || typeof sessionStore.issue !== 'function'
     || !loginLimiter || typeof loginLimiter.consume !== 'function') {
@@ -37,6 +38,8 @@ export function createStaffLoginRouter({ oauthStore, provider, sessionStore, log
       return res.status(503).json({ error: 'staff_auth_unavailable' });
     }
   });
+
+  router.get('/logout', (_req, res) => res.redirect(302, provider.logoutUrl()));
 
   router.get('/callback', async (req, res) => {
     res.set('Set-Cookie', clearOauthStateCookie());

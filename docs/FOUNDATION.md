@@ -17,6 +17,10 @@ The current file and command inventory is generated in [PROJECT_MAP.md](PROJECT_
 
 See [DEPLOY.md](DEPLOY.md) for the shared release path and live environment checks.
 
+## Optional AI assistance boundary
+
+The proposed AI features may suggest inquiry labels and reply drafts only after the S13 allowlist and consent checks. Pure C4/C6 proposal constructors accept an injected response but do not call a provider or store a draft; their [contract](AI_INQUIRY_PROPOSAL_CONTRACT.md) records the missing safe-summary and CRM gates. `server/lib/ai-approval.js` binds a human approval to one draft revision and content hash; it never sends or publishes. The future authenticated CRM route must persist approval and audit in PostgreSQL and re-check it before any external action. Without the provider, staff continue the manual CRM workflow. See [C7/C8 draft](AI_SERVICE_AND_APPROVAL_DRAFT.md); no production AI feature is enabled.
+
 ## Data flow
 
 ```text
@@ -28,7 +32,7 @@ Field draft on device
   -> dated public metrics, pillar pages, and map
 ```
 
-Only approved reports may supply public results. A pending, rejected, or withdrawn report must never appear in the public API. The current `GET /api/public/overview` returns `{ status: "awaiting_approved_reports", asOf: null, metrics: [] }`; it is a real empty state, not seeded impact data. Replace it with a database query only after the schema and approval flow exist.
+Only approved reports may supply public results. A pending, rejected, or withdrawn report must never appear in the public API. The default `GET /api/public/overview` returns `{ status: "awaiting_approved_reports", asOf: null, metrics: [] }`. When field review and its database are configured, it calculates approved, consent-eligible visit count, people served, and hours logged with an `asOf` activity date; it does not use manually entered headline totals.
 
 The M6 map uses `GET /api/public/map`. When field review is configured, the server returns town pins with
 approved, consent-eligible activities. The default entry point returns the empty state. See the
@@ -43,11 +47,12 @@ approved, consent-eligible activities. The default entry point returns the empty
   server-verified Staff and Admin sign-in. It wires field review, CRM and university routes to an isolated
   PostgreSQL instance. Website Content remains browser-local. The default server keeps staff APIs closed.
 
-- `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` until staff authentication is integrated. Add real MFA, sessions, role checks, and audit logging before opening either area. The frontend pages are structural shells and must not display sensitive data. M11's nullable `staff_user.access_role` is separate from the existing job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` for integration tests or enabled via `createRuntimeAppOptions()` when `INTEX_ENABLE_STAFF_AUTH=true` and all required HTTPS/CSRF/Cognito settings are present. By default, `createRuntimeAppOptions()` returns `{}` so login and staff APIs remain closed. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
+- `/api/admin/*` and `/api/field/*` stay closed without verified staff identity. M11's nullable `staff_user.access_role` is separate from the job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` or enabled via `createRuntimeAppOptions()` when `INTEX_ENABLE_STAFF_AUTH=true` and all required HTTPS/CSRF/Cognito settings are present. By default, `createRuntimeAppOptions()` returns `{}`. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. Hosted Sign Out revokes the app session, then navigates through Cognito `/logout` to clear its browser session. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
 - Design the database in the IS 402 3NF workbook and ERD before committing migrations. Use PostgreSQL and parameterized SQL. Keep credentials in environment settings and AWS Secrets Manager, never in source control.
 - Field work must support local drafts, retryable photo uploads, idempotent sync, and explicit conflict handling. Do not treat an online indicator as offline support. Test 10 photo reports in airplane mode before claiming the field app works.
 - Keep in-country screens lightweight: under 1 MB first load and readable within 5 seconds on slow 3G. Compress and resize images on upload. Avoid video on those screens.
 - Record consent for stories and photos and support withdrawal. Public data must exclude beneficiary details and unapproved locations.
+- The optional AI input boundary is `server/lib/ai-inquiry-input.js`. It projects only fixed inquiry/category labels and requires separate AI-use consent; it does not forward free-text messages, contact details, beneficiary data, locations or photos. This structured payload cannot support content-based triage or personalized replies without a separately reviewed safe-summary contract. It has no provider wiring. A future server adapter must load consent from trusted storage and inspect the final outbound request before enabling AI features.
 
 ## Suggested next branches
 
@@ -61,6 +66,16 @@ Ownership note (November 30, 2026): live Trello card assignments take precedence
 For each feature, open a branch, add only the relevant files, run `npm test` and `npm run build`, and open a PR for CI; see [the PR workflow](PR_WORKFLOW.md). Do not modify the same shared file in parallel without coordinating.
 
 ## Field review integration slice
+
+### Android report sync (M20)
+
+The Android client posts a stable ID and report body to `POST /api/field/reports` using a Cognito access token. Apply migration 020 after the staff role migrations. The server verifies that the token proves password and email MFA for the session and includes `field-staff` or `field-admins`. Cognito must confirm the same subject and email MFA enrollment, and PostgreSQL must map the subject to an editor or admin role. Keep the pool's email MFA requirement enabled.
+
+The endpoint returns 201 after committing the report and its creation audit together, 200 for an identical replay by the same staff subject, and 409 when an ID is reused with different data or by another subject. Mobile submissions land in a private inbox. Review ingestion, public publication, and binary photo uploads are separate work.
+
+On the Android app client in Cognito, allow `openid`, `email`, and `aws.cognito.signin.user.admin`, and request those scopes in the Android build, including after token refresh. The last scope lets the API call Cognito GetUser with the user's access token. Sign out and sign back in if the device has a session issued before the new scope was added.
+
+After team review, use the new Oregon environment and apply the schema through the team's migration process. Confirm HTTPS to the API, provision the demo staff mapping, and verify on a fresh Android sign-in that Cognito supplies the required email MFA claims, including after token refresh. Treat missing claims as a deployment blocker. Set `MOBILE_COGNITO_USER_POOL_ID` and `MOBILE_COGNITO_APP_CLIENT_ID` on the server. Set `MOBILE_REPORT_SYNC_ENABLED=true` only after these prerequisites. Without the flag, field routes continue returning 503. Verify an offline demo report survives restart, syncs after reconnect, and produces exactly one inbox row attributed to the demo staff account. Leave the public DNS change to the R12 cutover.
 
 The optional field review wiring in `createApp` needs a PostgreSQL connection and Lot's server-side session and MFA
 middleware. It must verify revocation and enforce the agreed CSRF protection before writes. The default app passes
@@ -79,8 +94,10 @@ neither and continues to return the existing closed response for private routes.
   retaining the database record, deletion actor and time. `POST /api/admin/reports/:id/review` requires a current
   revision and an approved or rejected decision. An approval can include a separate 240-character
   `publicMapSummary`. A conflicting or stale action returns 409.
-- The configured `GET /api/public/overview` projects a count of reviewed field visits. It excludes rejected, pending,
-  and consent-ineligible reports. The configured public map groups approved activity by town.
+- The configured `GET /api/public/overview` projects a count of reviewed field visits and sums allowlisted
+  `People Served` and `Hours Logged` values from `field_entry_metric`. It returns the latest included activity
+  date and excludes rejected, pending, deleted, and consent-ineligible reports. Revenue and employee totals are
+  not approved headline metrics. The configured public map groups approved activity by town.
 - For local tests, load the IS 402 reset SQL into a disposable PostgreSQL database, apply field migrations 001,
   002, 004 and 005, and set `INTEX_REVIEW_TEST_DATABASE_URL` before running `node --test server/routes/field-review.test.js`.
 - Jacob's M19–M21 client can use the existing `field_entry`, `field_entry_metric`, `entry_photo`, and
@@ -123,6 +140,10 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 - Migration 006 adds CRM relationship revisions, a durable audit table and `inquiry_due_at`. Type and
   pillar must match the same inquiry when combined. Admin export uses the same filters, caps the file at
   5,000 contacts and records an audit event before returning the CSV. Staff can mark the first human response.
+- Migration 022 extends migration 006's audit table in place: it preserves JSON events and adds an identity
+  key plus generated, indexed event fields. The audit store records only the sanitized event contract. CRM,
+  site-content, story and field-review writers name their insert columns; field-report edits and review
+  actions commit with audit records. Apply 022 after 006 before enabling protected production writes.
 - Migration 007 adds actor attribution for field consent. Editors and admins can record consent against a
   pending report or an attached photo, and can withdraw extant consent. A granted record for a child requires
   a named guardian and affirmation. The public map, pillar pages and metrics suppress affected reports.

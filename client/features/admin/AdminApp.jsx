@@ -6,7 +6,6 @@ import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
 import { KeyResults } from './KeyResults.jsx';
-import { WorkspaceHelper } from './WorkspaceHelper.jsx';
 import './admin.css';
 
 const sections = [
@@ -88,9 +87,9 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
     return () => window.removeEventListener('hashchange', syncSection);
   }, []);
 
-  function prepare(target, data) {
-    setHandoff({ section: target, data, id: crypto.randomUUID() });
-    window.location.hash = target;
+  function preparePost(data) {
+    setHandoff({ data, id: crypto.randomUUID() });
+    window.location.hash = 'website-content';
   }
 
   return <section className="admin-home">
@@ -103,26 +102,23 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         aria-current={section === id ? 'location' : undefined}>{label}</a>)}
     </nav>
     {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
-    {section === 'field-reports' && <FieldReports samples={reports} key={handoff?.id}
-      initialDraft={handoff?.section === section ? handoff.data : null} csrfToken={csrfToken} onPost={(data) => prepare('website-content', data)} />}
+    {section === 'field-reports' && <FieldReports samples={reports} csrfToken={csrfToken} onPost={preparePost} />}
     {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
       allowLocalPagePreview={preview || rehearsal}
-      refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.section === section ? handoff.data : null} />}
+      refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.data} />}
     {section === 'crm' && (preview ? <CrmPreview /> : <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
       <nav className="crm-views" aria-label="CRM views">
-        <a className="crm-button" href="#crm" aria-current={!crmDirectory && handoff?.section !== 'crm' ? 'page' : undefined}
+        <a className="crm-button" href="#crm" aria-current={!crmDirectory ? 'page' : undefined}
           onClick={() => setHandoff(null)}>Follow-up queue</a>
-        <a className="crm-button" href="#crm/contacts" aria-current={crmDirectory || handoff?.section === 'crm' ? 'page' : undefined}
+        <a className="crm-button" href="#crm/contacts" aria-current={crmDirectory ? 'page' : undefined}
           onClick={() => setHandoff(null)}>Contact directory</a>
       </nav>
-      {crmDirectory || contactId || handoff?.section === 'crm'
-        ? <CrmContacts key={inquiryId ? `${contactId}/${inquiryId}` : contactId ?? handoff?.id ?? 'directory'}
-          contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} helperMode={handoff?.section === 'crm'} />
+      {crmDirectory || contactId
+        ? <CrmContacts key={inquiryId ? `${contactId}/${inquiryId}` : contactId ?? 'directory'}
+          contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
     </>)}
     {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
-    <WorkspaceHelper isAdmin={isAdmin} onReport={(data) => prepare('field-reports', data)} onCrm={() => prepare('crm', null)}
-      onPost={(data) => prepare('website-content', data)} />
   </section>;
 }

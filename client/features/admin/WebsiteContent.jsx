@@ -14,7 +14,7 @@ const groupNames = {
   'home-hero': 'Homepage opening section', 'home-intro': 'Who we are', 'home-metrics': 'Impact in numbers',
   'home-pillars': 'Where we focus', 'job-first': 'A job first, then a business',
   'who-we-serve': 'Who we serve', 'closing-callout': 'Closing call to action',
-  about: 'Page introduction', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
+  'about-title-card': 'About title card', about: 'Who we are', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
   founders: 'How SR&C began', transparency: 'Transparency', 'about-focus': 'Our focus',
   work: 'Page introduction', education: 'Education', water: 'Clean water and shelter',
   jobs: 'Job creation', 'business-profiles': 'Business profiles', contact: 'Contact and inquiry status',
@@ -22,6 +22,31 @@ const groupNames = {
   'impact-map': 'Impact map',
 };
 const pageChoices = { ...publicRoutes, shared: { label: 'Header, footer & mission' } };
+
+const sectionDestinations = [
+  { path: '/about#education', label: 'Education' },
+  { path: '/about#water-shelter', label: 'Clean water and shelter' },
+  { path: '/about#jobs', label: 'Job creation' },
+  { path: '/#impact-map', label: 'Impact map' },
+];
+
+function LinkDestination({ field, value, onChange }) {
+  const destinations = [...Object.values(publicRoutes), ...sectionDestinations].map((destination) =>
+    destination.path === publicRoutes.contact.path && field.value.startsWith('/contact?')
+      ? { ...destination, path: field.value }
+      : destination.path === publicRoutes.work.path && field.value === '/about#sr-work'
+        ? { ...destination, path: field.value }
+        : destination
+  );
+
+  return <label>{field.label}
+    <select value={value} onChange={(event) => onChange(event.target.value)}>
+      {!destinations.some(({ path }) => path === value) &&
+        <option value={value}>{value ? 'Current destination (' + value + ')' : 'Choose a page or section'}</option>}
+      {destinations.map(({ path, label }) => <option value={path} key={path}>{label}</option>)}
+    </select>
+  </label>;
+}
 
 function PageEditorPreview({ url, section, label, working, openPreview, previewDisabled }) {
   const frame = useRef(null);
@@ -424,6 +449,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         {fields.map((field) => {
           const value = working[field.id] ?? draft[field.id]?.value ?? currentChanges[field.id] ?? field.value;
           const update = (next) => setWorking((changes) => ({ ...changes, [field.id]: next }));
+          if (field.kind === 'link') return <LinkDestination key={field.id} field={field} value={value} onChange={update} />;
           return field.kind === 'photo'
             ? <EditPhoto key={field.id} field={field} value={value} permission={Object.hasOwn(permissions, field.id) ? permissions[field.id]
                 : (draft[field.id] ? draft[field.id].permission : saved.photoPermissions?.[field.id])}
@@ -431,7 +457,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
                 onWithdraw={canEdit && !editing && value === saved.changes[field.id]
                   ? () => withdrawPhoto(field, saved.changes[field.id]) : undefined} />
             : <label key={field.id}>{field.label}
-                {field.kind === 'multiline' || (field.value.length > 90 && field.kind !== 'link')
+                {field.kind === 'multiline' || field.value.length > 90
                   ? <textarea rows={3} value={value} onChange={(event) => update(event.target.value)} />
                   : <input type={field.kind === 'count' ? 'number' : field.kind === 'date' ? 'date' : 'text'}
                       min={field.kind === 'count' ? 0 : undefined} max={field.kind === 'date' ? '9999-12-31' : undefined}

@@ -1,5 +1,52 @@
 # Status
 
+## About title card editor — December 2, 2026
+
+The About title card uses the same content fields in the public page and the editor preview. Chromium verified the fields, background photo replacement and reset, and draft persistence. The disposable PostgreSQL test verified draft privacy and authorized publication of the new text and link fields.
+
+## C4/C6 AI inquiry proposal preparation — December 2, 2026
+
+Added bounded, private proposal constructors and synthetic tests in `server/lib/ai-inquiry-proposals.js`; no provider, route, storage, send, publication or automatic owner assignment was added. S13's strict category-only input cannot support real content-based triage or personalized replies. C4/C6 remain open for a safe-summary and consent-storage decision, Bryce's CRM override/draft integration, C7 persisted approval, and C9 evaluation. See [the contract](docs/AI_INQUIRY_PROPOSAL_CONTRACT.md).
+
+## M11 hosted sign-out follow-up — December 2, 2026
+
+Lot reported completing a real password-plus-email-code staff sign-in after all four invited accounts were assigned `EMAIL_OTP` and mapped to individual admin roles. The app's Sign Out revoked its PostgreSQL session, but Cognito's managed-login browser session remained, so a new Sign In did not prompt again. This change adds the Cognito browser logout redirect after local revocation. Automated tests cover the URL, redirect, and role-bound local session revocation. Live browser sign-out/re-entry remains to be verified after deployment.
+
+## C9 evaluation fixtures — December 2, 2026
+
+Prepared 30 wholly synthetic inquiry examples, proposed C4 labels, C6 reply-review goals, and a scoring module that separates coverage from accuracy and exposes spam errors. No AI model has been run and no accuracy is claimed. Bryce must review labels and rubric; C4/C6 implementations, their predictions, and human draft review remain before C9 can be accepted. The S13 allowlist excludes message text, so content-based evaluation also requires a separately reviewed safe-summary contract. The live C9 description and current review owner were not available in this session.
+
+## Live R9, S6, and M11 runtime verification — December 2, 2026
+
+Enabled `INTEX_ENABLE_STAFF_AUTH`, `INTEX_ENABLE_CRM_INTAKE`, `INTEX_ENABLE_CRM`, and `INTEX_ENABLE_FIELD_REVIEW` on `intex-r12-production` (`Ready`/`Green`/`Ok`), with `STAFF_CSRF_SECRET` (`intex/r12/staff-csrf-secret-YSFK62`) and `INQUIRY_RATE_LIMIT_KEY` (`intex/r12/inquiry-rate-limit-key-piQdSq`) injected via Beanstalk `environmentsecrets`.
+
+Live HTTPS checks on `https://intex.3-08.is404.net` verified:
+- `GET /api/inquiries/status` → `200 {"available":true}`; `POST /api/inquiries` with `Idempotency-Key` → `201 {"received":true}`, same-key replay → `200` (no duplicate), modified-payload replay → `409`; `intex_app` readback on `intex-postgres-r12` confirmed 1 `inquiry` row before test-data cleanup (**R9** / **S6**).
+- Anonymous requests to `/api/admin/reports`, `/api/admin/crm/inquiries`, `/api/staff/session`, and `POST /api/admin/reports` → `401`; `/api/field/reports` remains `503`.
+- `GET /api/auth/login` → `302` to Cognito (`us-west-2_R3bK8iICf`) with `__Host-intex_oauth` (`Secure; HttpOnly; SameSite=Lax`). Interactive browser login/MFA/role round-trip remains to be exercised with an enrolled user.
+
+## C7/C8 AI safeguards preparation — December 2, 2026
+
+Added a fail-closed approval contract for exact AI draft revisions and a proposed service, privacy, cost and outage plan in [AI service and approval draft](docs/AI_SERVICE_AND_APPROVAL_DRAFT.md). Unit tests cover missing approval, stale/edited output, revoked approval and staff roles. No provider, live send/publish route, approval persistence, or manual-outage UI test exists yet; Bryce review and C9 model evaluation remain pending. C5 newsletters remain on hold.
+
+## S13 AI privacy safeguard preparation — December 2, 2026
+
+Added a standalone inquiry AI-input projector and tests that require separate AI-use consent and emit only fixed category labels. Tests show nested beneficiary details, private contact data and an unconsented photo cannot appear in the projected request. No provider is called, no AI-use consent is yet stored in the database, and no live inquiry route uses this module. Bryce review and inspection of the eventual provider request remain before S13 acceptance.
+
+## S12 dated impact metrics — December 2, 2026
+
+The configured public overview now calculates visit count, people served, and hours logged from approved, consent-eligible PostgreSQL field entries, with the latest included activity date. Unit tests cover the output and safety filter; the existing PostgreSQL field-review integration test now checks a known metric total and date, but needs a disposable database to run. Public activation still depends on the guarded field-review runtime and live verification; the default route stays empty. Bryce reviews the S12 card.
+
+## R16/R17 evidence preparation — December 2, 2026
+
+Drafted the [R16 infrastructure handoff](docs/R16_INFRASTRUCTURE_HANDOFF_DRAFT.md), [R17 submission and AI-disclosure checklist](docs/R17_SUBMISSION_CHECKLIST_DRAFT.md), and [C11 improvements / proposed Product Goal note](docs/C11_IMPROVEMENTS_AND_PRODUCT_GOAL_DRAFT.md). These are working documents, not submitted evidence or an approved Product Goal. PR #72 records the S15 isolated restore test and R8/R13 database install; the final R16 PDF still needs the complete sanitized CloudShell/console outputs and cost estimate. The R16/R17 live Trello cards and official portal were inaccessible in this drafting session; confirm exact acceptance criteria, upload fields, and deadline before final PDF/export/submission.
+
+## S15 backup restore test & R8/R13 production DB install — December 2, 2026
+
+Installed Jacob's R8 bootstrap (`db/bootstrap/create.sql`, `db/bootstrap/reference.sql`) and reviewed migrations `001`–`019` plus `021_website_stories.sql` (holding `022` due to its conflict with `006` and omitting sample `populate.sql`) on `intex-postgres-r12` as `intexadmin` via SSM. Verified **39 tables** in `public`, least-privilege `intex_app` DML grants across all 39 tables, and 3 `pillar` reference rows.
+
+For **S15**, verified `intex-postgres-r12`'s 7-day automated backup schedule (`13:29–13:59` UTC), created snapshot `intex-r12-s15-verify-20261202`, and restored it into isolated private RDS instance `intex-postgres-r12-s15-test` inside `intex-r12-vpc`. Readback via `intex_app` matched primary (`39` tables, `39` granted tables, `3` pillars, `5` support types). Deleted `intex-postgres-r12-s15-test` with `--skip-final-snapshot`.
+
 ## M15 public page publishing activation path — December 2, 2026
 
 Added an opt-in for the existing PostgreSQL page editor and marked the browser-only editing preview clearly. The runtime test verifies signed-out draft protection. A disposable PostgreSQL rehearsal verified that a saved headline stays private until an admin publishes it. Chromium verified that applying a browser draft does not affect the signed-out homepage. R12 activation and signed-in acceptance still depend on the R8 schema, M11 configuration, migration 018, and Lot’s rollout.
@@ -22,10 +69,11 @@ The public endpoint reads committed overrides, and migration 018 and existing st
 Bryce owns [M15](https://trello.com/c/9TOqC1iV) and [M16](https://trello.com/c/LU4ja0Jt) with Lot reviewing.
 Local PostgreSQL tests cover all shared editable fields, draft privacy, stale revisions, admin and
 CSRF requirements, publication, discard, audit attribution and persistence across app restarts.
-The full suite passed 79 tests. The browser rehearsal saved and rendered 131 shared fields and
-verified signed-out draft privacy, page refresh and two server-process restarts with fictional data.
-Production activation and real staff acceptance remain pending the R8 install, reviewed migrations and
-staff auth setup. Migration 022's conflict with migration 006 remains tracked under R8/M25.
+Bryce's browser rehearsal saved and rendered 131 shared fields and verified signed-out draft privacy,
+page refresh and two server-process restarts with fictional data. The current field catalog also includes
+the About title card added on `main` after that rehearsal; its updated test covers draft privacy and publication.
+R8 and migration 018 are installed in the R12 database, and migration 022's schema conflict was reconciled
+in PR #75. Production activation, reviewed runtime flags, and signed-in staff acceptance remain open.
 
 ## Android field app preview — December 2, 2026
 
@@ -37,7 +85,7 @@ Jacob prepared the base schema, lookup values, fictional samples, and verificati
 
 ## M25 durable staff audit storage — December 2, 2026
 
-Added `db/migrations/022_staff_audit_events.sql`, `server/lib/audit-store.js`, and `server/lib/audit-store.test.js` to persist and query sanitized allowed/denied staff and field audit events in PostgreSQL. Unit tests verified input validation, actor/email rejection, parameterized SQL, and bounded filtering; an isolated PostgreSQL test (`INTEX_AUDIT_TEST_DATABASE_URL`) is included. M25 remains open for applying migration `022` in production, wiring `createStaffAuditStore` into active admin/field routes, and end-to-end HTTPS acceptance.
+Reconciled migration `022` with migration `006`'s existing JSON audit table so older CRM events remain readable. Updated CRM, site-content and story inserts to name columns, and field-review mutations now commit their audit events in the same transaction. Local unit and route checks cover sanitized records and guarded writes. M25 remains open for applying `022` in the R12 database, verifying denied-access/MFA and audit evidence over HTTPS, and Bryce's review. The draft mobile report route is still separate.
 
 ## Shared story production activation — December 2, 2026
 
@@ -441,3 +489,6 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
 ## Public website foundation — December 1, 2026 (in progress on `feature/public-page-design`)
 
 Built the four-page public website front-end foundation for Solomon Rise & Care Association (`/`, `/about`, `/our-work`, `/contact`) inside `client/features/public/` with cream/navy/green/gold design tokens, View Transitions + one-time scroll reveals, inline SVG visuals, `PLACEHOLDERS.md`, and `docs/PUBLIC_SITE_README.md`. The static metrics were removed after review, and the contact page displays an unavailable state until PostgreSQL `POST /api/inquiries` persists messages. `GET /api/public/overview` remains empty pending approved reports, and `/api/admin/*` plus `/api/field/*` remain closed. PR #22 is under review for release.
+# M20 Android report sync
+
+Prepared the shared backend intake, migration, access guard and retry handling. Use migration 020 to avoid conflicts with CRM migrations 017–019. Submission requires email MFA, a field group and an editor or admin database role. Activation in Oregon, staff mapping, live email MFA claim verification and a real Android-to-PostgreSQL test are pending. The current class endpoint stays closed.

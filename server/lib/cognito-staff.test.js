@@ -21,6 +21,10 @@ test('Cognito callback requires verified password and email MFA for this sign-in
       UserMFASettingList: enrolled ? ['EMAIL_OTP'] : [] }),
   });
   const url = new URL(provider.authorizeUrl({ state: 'state-1', challenge: 'challenge-1', nonce: 'nonce-1' }));
+  const logout = new URL(provider.logoutUrl());
+  assert.equal(logout.pathname, '/logout');
+  assert.equal(logout.searchParams.get('client_id'), 'exampleclient');
+  assert.equal(logout.searchParams.get('logout_uri'), 'https://intex.3-08.is404.net/admin');
   assert.equal(url.protocol, 'https:');
   assert.equal(url.searchParams.get('response_type'), 'code');
   assert.equal(url.searchParams.get('code_challenge_method'), 'S256');

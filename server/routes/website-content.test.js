@@ -11,6 +11,8 @@ const connectionString = process.env.INTEX_SITE_CONTENT_TEST_DATABASE_URL;
 const route = '/api/admin/site-content';
 const publicRoute = '/api/public/site-content';
 const headline = 'home.home-hero.2';
+const aboutHeading = 'about.title-card.heading';
+const aboutLink = 'about.title-card.link-destination';
 const retired = 'about.mission-goals.2';
 
 async function listen(options) {
@@ -103,6 +105,8 @@ test('configured runtime saves all editable fields privately and serves only dur
   const content = Object.fromEntries(fields.filter(({ kind }) => kind !== 'photo').map(({ id, kind }) => [
     id, { link: '/contact?rehearsal=1', date: '2026-11-30', count: '4' }[kind] ?? 'Local rehearsal ' + id,
   ]));
+  content[aboutHeading] = 'New About headline\nSecond line';
+  content[aboutLink] = '/about#education';
   assert.deepEqual(new Set(fields.map(({ kind }) => kind)), new Set(['text', 'multiline', 'link', 'date', 'count', 'photo']));
   assert.equal((await send('GET', '', undefined, {})).status, 401);
   const before = await read();
@@ -120,6 +124,7 @@ test('configured runtime saves all editable fields privately and serves only dur
   const { revision } = await draft.json();
   assert.deepEqual((await read()).drafts, content);
   assert.deepEqual(await publicView(), { 'home.home-hero.1': 'Existing publication' });
+  assert.equal((await publicView())[aboutHeading], undefined);
   await stop();
   await start();
   assert.deepEqual((await read()).drafts, content);

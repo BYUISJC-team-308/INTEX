@@ -54,7 +54,7 @@ export async function reportOptions(pool) {
   return { projects: projects.rows, categories: categories.rows, metrics: metrics.rows, cities, types };
 }
 
-export async function saveReport(pool, report, staffSubject, id) {
+export async function saveReport(pool, report, staffSubject, id, audit) {
   const db = await pool.connect();
   try {
     await db.query('BEGIN');
@@ -95,6 +95,7 @@ export async function saveReport(pool, report, staffSubject, id) {
     await db.query('INSERT INTO field_entry_pillar SELECT $1, unnest($2::int[])', [row.id, report.categoryIds]);
     await db.query('INSERT INTO field_entry_metric SELECT $1, * FROM unnest($2::int[], $3::numeric[])',
       [row.id, report.metrics.map((m) => m.id), report.metrics.map((m) => m.value)]);
+    if (audit) await audit(db, row);
     await db.query('COMMIT');
     return { row, status: id === undefined ? 201 : 200 };
   } catch (error) {

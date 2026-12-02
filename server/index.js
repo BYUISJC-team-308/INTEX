@@ -5,6 +5,7 @@ import { database } from './lib/database.js';
 import { publicRouter } from './routes/public.js';
 import { adminRouter } from './routes/admin.js';
 import { fieldRouter } from './routes/field.js';
+import { createMobileReportRouter } from './routes/mobile-reports.js';
 import { createFieldReviewRouter } from './routes/field-review.js';
 import { readApprovedFieldMap, readApprovedPillarResults, readApprovedVisitMetric } from './lib/public-field-reports.js';
 import { createCrmRouter, createInquiryRouter } from './routes/crm.js';
@@ -19,7 +20,7 @@ import { createRuntimeAppOptions } from './lib/runtime-config.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm, university, staffAuth, staffRehearsal, healthPool, websiteContent, websiteStories } = {}) {
+export function createApp({ fieldReview, crm, university, staffAuth, staffRehearsal, healthPool, websiteContent, websiteStories, mobileReports } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -104,6 +105,10 @@ export function createApp({ fieldReview, crm, university, staffAuth, staffRehear
   }
   app.use('/api/public', publicRouter);
   app.use('/api/admin', adminRouter);
+  if (mobileReports) {
+    const { pool, verifyIdentity } = mobileReports;
+    app.use('/api/field', createMobileReportRouter(pool, createStaffIdentityAdapter(pool, verifyIdentity)));
+  }
   app.use('/api/field', fieldRouter);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'not_found' }));
   app.use(express.static(clientDist));

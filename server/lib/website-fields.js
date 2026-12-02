@@ -80,6 +80,15 @@ export const publicContent = {
     ],
   },
   about: {
+    "about-title-card": [
+      { id: "about.title-card.label", label: "Label above the headline", kind: "text", value: "Honiara · Solomon Islands · Since 2025" },
+      { id: "about.title-card.heading", label: "Page headline", kind: "multiline", value: "Rising together.\nCaring forever." },
+      { id: "about.title-card.intro", label: "Intro paragraph", kind: "multiline", value: "A local team. Practical support. A shared belief that families deserve the opportunity to learn, earn, and build a future with dignity." },
+      { id: "about.title-card.link-text", label: "Button text", kind: "text", value: "Discover our work" },
+      { id: "about.title-card.link-destination", label: "Link destination", kind: "link", value: "/about#sr-work" },
+      { id: "about.title-card.photo", label: "Background photo", kind: "photo", value: "/assets/about/team.webp" },
+      { id: "about.title-card.photo-description", label: "Background photo description", kind: "text", value: "Solomon Rise and Care office team together" },
+    ],
     "about": [
       { id: "about.about.1", label: "Section label", kind: "text", value: "About SR&C" },
       { id: "about.about.2", label: "Page headline", kind: "text", value: "Opportunity, with dignity." },
@@ -333,6 +342,9 @@ export const publicContent = {
 // The combined About page uses a subset of the original About and Our Work fields.
 // Keep retired field definitions for existing preview history.
 const combinedAboutFields = new Set([
+  'about.title-card.label', 'about.title-card.heading', 'about.title-card.intro',
+  'about.title-card.link-text', 'about.title-card.link-destination',
+  'about.title-card.photo', 'about.title-card.photo-description',
   'about.about.2', 'about.about.3',
   'about.context.2', 'about.context.3', 'about.context.context_stats-1-value',
   'about.founders.2', 'about.founders.9',

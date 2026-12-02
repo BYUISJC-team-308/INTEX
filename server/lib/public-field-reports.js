@@ -21,13 +21,47 @@ const approvedFieldEntries = `
 `;
 
 export async function readApprovedVisitMetric(pool) {
-  const { rows: [metric] } = await pool.query(`
+  const { rows: [visits] } = await pool.query(`
     SELECT count(*)::integer AS value, max(e.entry_date)::text AS "asOf"
     ${approvedFieldEntries} AND e.entry_type = 'visit'
   `);
-  return metric.value ? {
-    status: 'published', asOf: metric.asOf, source: 'Reviewed SRCA field reports',
-    metrics: [{ key: 'field-visits', title: 'Verified field visits', value: metric.value }],
+  // Public headline measures are deliberately allowlisted. Revenue and employee
+  // counts need separate client approval before they can be published.
+  const headlineMeasures = new Map([
+    ['People Served', { key: 'people-served', title: 'People served' }],
+    ['Hours Logged', { key: 'hours-logged', title: 'Hours logged', suffix: ' hours' }],
+  ]);
+  const { rows } = await pool.query(`
+    WITH approved AS (
+      SELECT e.field_entry_id, e.entry_date ${approvedFieldEntries}
+    )
+    SELECT mt.metric_name AS name, sum(fem.metric_value)::text AS value,
+      max(a.entry_date)::text AS "asOf"
+    FROM approved a
+    JOIN field_entry_metric fem USING (field_entry_id)
+    JOIN metric_type mt USING (metric_type_id)
+    WHERE mt.metric_name = ANY($1::text[])
+    GROUP BY mt.metric_name
+  `, [[...headlineMeasures.keys()]]);
+  const metrics = visits.value
+    ? [{ key: 'field-visits', title: 'Verified field visits', value: visits.value }]
+    : [];
+  let asOf = visits.value ? visits.asOf : null;
+  const totals = new Map();
+  for (const row of rows) {
+    const definition = headlineMeasures.get(row.name);
+    const value = Number(row.value);
+    if (!definition || !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) {
+      throw new Error('Invalid public impact metric total');
+    }
+    totals.set(row.name, value);
+    if (!asOf || row.asOf > asOf) asOf = row.asOf;
+  }
+  for (const [name, definition] of headlineMeasures) {
+    if (totals.has(name)) metrics.push({ ...definition, value: totals.get(name) });
+  }
+  return metrics.length ? {
+    status: 'published', asOf, source: 'Reviewed SRCA field reports', metrics,
   } : { status: 'awaiting_approved_reports', asOf: null, metrics: [] };
 }
 
