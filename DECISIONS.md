@@ -13,6 +13,10 @@
   profiles, notes, and additional contacts. Require an admin for removal and preserve inquiries through
   reversible supporter archiving. Record maintenance events with the mutation.
 
+## R12 reproducible Beanstalk installs — December 2, 2026
+
+- Ship the root `package-lock.json` with the GitHub Beanstalk application bundle. The runner's `npm ci` is not a substitute for the instance's production dependency install. A fresh R12 release failed on both instances with `npm ETARGET` for `@babel/code-frame@^7.29.17` when the bundle omitted the lockfile. Keep the public DNS on the old target until a new GitHub release succeeds and the R12 HTTPS health probes pass.
+
 ## Admin workspace feedback — December 1, 2026
 
 - Chosen to give recently submitted reports and inquiries their own review entry points. Use the existing

@@ -46,7 +46,7 @@ jobs:
           aws-region: us-west-2
       - name: Upload application version
         run: |
-          zip -r deploy.zip package.json server client/dist certs
+          zip -r deploy.zip package.json package-lock.json server client/dist certs
           aws s3 cp deploy.zip "s3://elasticbeanstalk-us-west-2-272175291884/intex/${GITHUB_SHA}.zip"
           existing_version=$(aws elasticbeanstalk describe-application-versions --application-name intex-team-308 --version-labels "$GITHUB_SHA" --query 'ApplicationVersions[0].VersionLabel' --output text)
           if [ "$existing_version" != "$GITHUB_SHA" ]; then
