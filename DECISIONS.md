@@ -31,6 +31,10 @@
   profiles, notes, and additional contacts. Require an admin for removal and preserve inquiries through
   reversible supporter archiving. Record maintenance events with the mutation.
 
+## R12 & R14 live cutover — December 2, 2026
+
+- Cut over `intex.3-08.is404.net` CNAME in `dns.is404.net` from CloudFront (`di74k52b2hkpj.cloudfront.net`) to `intex-r12-production.us-west-2.elasticbeanstalk.com` after `Run 46934740390` and PR #56 (`8fd7740`) deployed cleanly to `intex-r12-production` and direct ALB HTTPS probes passed. Keep the legacy `intex-production` / `intex-postgres` / CloudFront resources intact during the rollback window, and keep staff login/inquiry intake closed pending M11/S6 gates.
+
 ## R12 reproducible Beanstalk installs — December 2, 2026
 
 - Ship the root `package-lock.json` with the GitHub Beanstalk application bundle. The runner's `npm ci` is not a substitute for the instance's production dependency install. A fresh R12 release failed on both instances with `npm ETARGET` for `@babel/code-frame@^7.29.17` when the bundle omitted the lockfile. Keep the public DNS on the old target until a new GitHub release succeeds and the R12 HTTPS health probes pass.
