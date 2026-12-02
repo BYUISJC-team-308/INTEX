@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createStaffInviter } from './staff-invites.js';
 
-function fixture({ existing = false, failGroup = false } = {}) {
+function fixture({ existing = false, failGroup = false, failMfa = false } = {}) {
   const commands = [];
   const queries = [];
   const db = { async query(sql, values) { queries.push({ sql, values }); return { rows: [] }; }, release() {} };
@@ -13,6 +13,7 @@ function fixture({ existing = false, failGroup = false } = {}) {
   const cognito = { async send(command) {
     commands.push(command);
     if (command.constructor.name === 'AdminAddUserToGroupCommand' && failGroup) throw new Error('group unavailable');
+    if (command.constructor.name === 'AdminSetUserMFAPreferenceCommand' && failMfa) throw new Error('MFA unavailable');
     if (command.constructor.name === 'AdminCreateUserCommand') {
       return { User: { Username: 'generated-name', Attributes: [{ Name: 'sub', Value: 'subject-1' }] } };
     }
@@ -21,22 +22,24 @@ function fixture({ existing = false, failGroup = false } = {}) {
   return { commands, queries, invite: createStaffInviter({ pool, cognito, userPoolId: 'us-west-2_Test' }) };
 }
 
-test('admin invitation creates Cognito account and field group before database access grant and audit', async () => {
+test('admin invitation activates email MFA and field group before database access grant and audit', async () => {
   const { commands, queries, invite } = fixture();
   const result = await invite({ email: ' NEW@Example.org ', name: ' New  Person ', role: 'admin', actorId: 'admin-1' });
   assert.deepEqual(result, { email: 'new@example.org', name: 'New Person', role: 'admin' });
   assert.equal(commands[0].constructor.name, 'AdminCreateUserCommand');
   assert.equal(commands[0].input.Username, 'new@example.org');
   assert.deepEqual(commands[0].input.DesiredDeliveryMediums, ['EMAIL']);
-  assert.equal(commands[1].constructor.name, 'AdminAddUserToGroupCommand');
-  assert.equal(commands[1].input.GroupName, 'field-staff');
+  assert.equal(commands[1].constructor.name, 'AdminSetUserMFAPreferenceCommand');
+  assert.deepEqual(commands[1].input.EmailMfaSettings, { Enabled: true, PreferredMfa: true });
+  assert.equal(commands[2].constructor.name, 'AdminAddUserToGroupCommand');
+  assert.equal(commands[2].input.GroupName, 'field-staff');
   assert.deepEqual(queries.map(({ sql }) => sql.trim().split(/\s+/u)[0]), ['BEGIN', 'INSERT', 'INSERT', 'COMMIT']);
   assert.deepEqual(queries[1].values.slice(-2), ['subject-1', 'admin']);
   assert.equal(queries[2].values[2].actorId, 'admin-1');
   assert.equal(queries[2].values[2].role, 'admin');
 });
 
-test('invalid, duplicate, and group-failed invitations never grant database access', async () => {
+test('invalid, duplicate, MFA-failed, and group-failed invitations never grant database access', async () => {
   const duplicate = fixture({ existing: true });
   assert.deepEqual(await duplicate.invite({ email: 'a@example.org', name: 'A', role: 'staff', actorId: 'admin-1' }),
     { error: 'already_exists' });
@@ -46,6 +49,9 @@ test('invalid, duplicate, and group-failed invitations never grant database acce
     { error: 'invalid_invitation' });
   await assert.rejects(failed.invite({ email: 'a@example.org', name: 'A', role: 'staff', actorId: 'admin-1' }));
   assert.equal(failed.queries.length, 0);
+  const mfaFailed = fixture({ failMfa: true });
+  await assert.rejects(mfaFailed.invite({ email: 'mfa@example.org', name: 'MFA', role: 'staff', actorId: 'admin-1' }));
+  assert.equal(mfaFailed.queries.length, 0);
 });
 
 test('database or audit failure rolls back the access grant', async () => {

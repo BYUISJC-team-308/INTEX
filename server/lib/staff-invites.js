@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { CognitoIdentityProviderClient, AdminAddUserToGroupCommand, AdminCreateUserCommand } from '@aws-sdk/client-cognito-identity-provider';
+import { CognitoIdentityProviderClient, AdminAddUserToGroupCommand, AdminCreateUserCommand,
+  AdminSetUserMFAPreferenceCommand } from '@aws-sdk/client-cognito-identity-provider';
 import { createAuditEvent } from './audit-event.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
@@ -32,6 +33,10 @@ export function createStaffInviter({ pool, userPoolId, cognito } = {}) {
     const subject = created.User?.Attributes?.find(attribute => attribute.Name === 'sub')?.Value;
     const username = created.User?.Username;
     if (!subject || !username) throw new Error('Cognito returned an incomplete staff identity');
+    await client.send(new AdminSetUserMFAPreferenceCommand({
+      UserPoolId: userPoolId, Username: username,
+      EmailMfaSettings: { Enabled: true, PreferredMfa: true },
+    }), { abortSignal: AbortSignal.timeout(8_000) });
     await client.send(new AdminAddUserToGroupCommand({
       UserPoolId: userPoolId, Username: username,
       GroupName: 'field-staff',
