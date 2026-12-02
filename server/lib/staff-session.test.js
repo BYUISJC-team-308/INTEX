@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import pg from 'pg';
+import {
+  clearStaffSessionCookie, createStaffSessionIdentityVerifier,
+  createStaffSessionStore, readStaffSessionCookie, staffSessionCookie,
+} from './staff-session.js';
+
+test('session cookies require a single opaque token and carry secure attributes', () => {
+  const token = 'a'.repeat(43);
+  assert.match(staffSessionCookie(token), /^__Host-intex_staff=.*; Path=\/; Max-Age=28800; Secure; HttpOnly; SameSite=Strict$/u);
+  assert.equal(readStaffSessionCookie(`other=1; __Host-intex_staff=${token}`), token);
+  assert.equal(readStaffSessionCookie(`__Host-intex_staff=${token}; __Host-intex_staff=${token}`), null);
+  assert.equal(readStaffSessionCookie('__Host-intex_staff=bad'), null);
+  assert.match(clearStaffSessionCookie(), /Max-Age=0; Secure; HttpOnly/u);
+  assert.throws(() => staffSessionCookie('not-a-token'), TypeError);
+});
+
+test('cookie identity verifier keeps writes closed until CSRF is implemented', async () => {
+  const token = 'b'.repeat(43);
+  const verifier = createStaffSessionIdentityVerifier({ verify: async (value) => ({ subject: value }) });
+  assert.deepEqual(await verifier({ method: 'GET', headers: { cookie: `__Host-intex_staff=${token}` } }), { subject: token });
+  assert.equal(await verifier({ method: 'POST', headers: { cookie: `__Host-intex_staff=${token}` } }), null);
+});
+
+const connectionString = process.env.INTEX_STAFF_TEST_DATABASE_URL;
+test('PostgreSQL sessions expire, revoke and never store a raw bearer token', {
+  skip: !connectionString && 'Set INTEX_STAFF_TEST_DATABASE_URL to a disposable local database with staff migrations.',
+}, async (t) => {
+  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
+  const pool = new pg.Pool({ connectionString });
+  const subject = `staff-${randomUUID()}`;
+  t.after(async () => {
+    await pool.query('DELETE FROM staff_user WHERE auth_subject = $1', [subject]);
+    await pool.end();
+  });
+  await pool.query(`
+    INSERT INTO staff_user (staff_email, staff_name, staff_role, auth_subject, access_role)
+    VALUES ($1, 'Session Fixture', 'Field Officer', $2, 'editor')
+  `, [`fixture-${randomUUID()}@example.org`, subject]);
+  const store = createStaffSessionStore(pool);
+  await assert.rejects(() => store.issue({ subject, sessionActive: true, mfaComplete: false }), TypeError);
+  const token = await store.issue({ subject, sessionActive: true, mfaComplete: true });
+  assert.equal(token.length, 43);
+  assert.deepEqual(await store.verify(token), { subject, sessionActive: true, mfaComplete: true });
+  const { rows } = await pool.query('SELECT token_hash FROM staff_session WHERE auth_subject = $1', [subject]);
+  assert.equal(rows[0].token_hash.length, 64);
+  assert.notEqual(rows[0].token_hash, token);
+  assert.equal(await store.revoke(token), true);
+  assert.equal(await store.verify(token), null);
+  assert.equal(await store.revoke(token), false);
+  const expiring = await store.issue({ subject, sessionActive: true, mfaComplete: true });
+  await pool.query(`UPDATE staff_session
+    SET created_at = clock_timestamp() - interval '9 hours',
+        expires_at = clock_timestamp() - interval '1 hour'
+    WHERE auth_subject = $1`, [subject]);
+  assert.equal(await store.verify(expiring), null);
+  await pool.query('UPDATE staff_user SET access_role = NULL WHERE auth_subject = $1', [subject]);
+  assert.equal(await store.issue({ subject, sessionActive: true, mfaComplete: true }), null);
+});

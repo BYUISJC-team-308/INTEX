@@ -1,5 +1,11 @@
 # M11 staff access boundary (preparation)
 
+## December 1 revocable session slice
+
+Migration `013_staff_sessions.sql` stores only a SHA-256 hash of each 256-bit random bearer token, the verified `auth_subject`, MFA completion time, expiry, and revocation time. `createStaffSessionStore(pool)` issues a session only for an existing staff subject with an explicit application access role after a trusted provider has confirmed an active MFA-complete identity. It expires after eight hours; logout can revoke it immediately. The `__Host-intex_staff` cookie is `Secure`, `HttpOnly`, `SameSite=Strict`, and scoped to `/`. Duplicate or malformed cookie values are rejected.
+
+`createStaffSessionIdentityVerifier(store)` can feed the existing database role adapter for read requests. It denies write requests until a same-origin CSRF check is implemented. There is no public issuance, login, callback, or logout route yet, and no production route uses this store. The issuer must never accept a client-asserted MFA flag or subject. Cognito token verification, MFA configuration, CSRF, origin HTTPS, login/logout endpoints, and audited access grants remain required before enabling staff access.
+
 ## December 1 role mapping slice
 
 The shared IS 402 setup script defines `staff_user.staff_role` as an operational job title (for example, Field Officer), not an application permission. Migration `012_staff_access_role.sql` adds a separate nullable `access_role` restricted to admin/editor/viewer. Existing staff receive no access automatically. `createStaffIdentityAdapter(pool, verifyIdentity)` accepts only a trusted server-side identity result with an active, MFA-complete session, looks up `auth_subject` and the current access role in PostgreSQL for every request, and attaches the verified principal used by route guards. Missing mapping/role is denied; verification or database failure keeps access closed. No public request field or header grants a role.
