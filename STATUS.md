@@ -1,5 +1,9 @@
 # Status
 
+## S7 durable inquiry notification outbox — December 2, 2026
+
+Added `db/migrations/023_inquiry_notification_outbox.sql`, `server/lib/inquiry-outbox.js`, and `server/lib/inquiry-outbox.test.js` for deduplicated inquiry acknowledgments and assigned-staff alerts with retryable failure tracking. Unit tests cover validation, deduplication, mock-transport delivery, and failure retention. Real email delivery remains incomplete until R8 schema rollout, inquiry/staff-assignment integration, and an SRCA-owned sender domain (`C10`) are available.
+
 ## M27 & S15 runbook refresh — December 2, 2026
 
 Updated [the operator runbook](docs/RUNBOOK.md) to reflect the verified R12/R14 live cutover (`intex-r12-production`, `intex.3-08.is404.net` direct ALB HTTPS), `R13` least-privilege `intex_app` role (`intex/r12/app-db-secret-mzpqZb`), and `S15` 7-day automated backup schedule on `intex-postgres-r12` (`13:29–13:59` UTC, automated snapshots `available`) with isolated restore-test steps. S15 restore verification remains open pending `R8` schema installation and approval for the temporary recovery instance.
