@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FEATURES, HERO_VIDEO } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
 import { PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
+import { useHeroVideo } from './useHeroVideo.js';
 import './hero-video.css';
 
 /**
@@ -63,18 +64,34 @@ export function HomePage({ onNavigate }) {
   const content = usePublicContent();
   const metricsData = useHeadlineMetrics();
   const [posterFailed, setPosterFailed] = useState(false);
+  const heroRef = useRef(null);
+  const videoRef = useRef(null);
 
   const adminHeroPhoto = content("home.home-hero.8");
   const hasPosterConfig = Boolean(adminHeroPhoto || HERO_VIDEO.posterWebp || HERO_VIDEO.posterJpg);
+
+  const heroVideo = useHeroVideo({
+    heroRef,
+    videoRef,
+    config: HERO_VIDEO,
+  });
 
   useEffect(() => {
     setPosterFailed(false);
   }, [adminHeroPhoto]);
 
+  const videoClassName = [
+    'src-hero__video',
+    heroVideo.isReady ? 'is-ready' : '',
+    heroVideo.isLoopFading ? 'is-loop-fading' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <>
       {/* 1. Full-bleed Hero with progressive video backdrop & poster/navy fallback */}
-      <section className="src-hero src-hero--backdrop" aria-labelledby="home-hero-heading">
+      <section ref={heroRef} className="src-hero src-hero--backdrop" aria-labelledby="home-hero-heading">
         <div className="src-hero__media" aria-hidden="true">
           {hasPosterConfig && !posterFailed && (
             <picture className="src-hero__poster">
@@ -92,6 +109,18 @@ export function HomePage({ onNavigate }) {
               />
             </picture>
           )}
+          <video
+            ref={videoRef}
+            className={videoClassName}
+            muted
+            playsInline
+            loop
+            preload="none"
+            aria-hidden="true"
+            tabIndex={-1}
+            disablePictureInPicture
+            disableRemotePlayback
+          />
         </div>
 
         <div className="src-hero__scrim" aria-hidden="true" />
@@ -115,6 +144,25 @@ export function HomePage({ onNavigate }) {
             </div>
           </div>
         </div>
+
+        {heroVideo.showControl && (
+          <button
+            type="button"
+            className="src-hero__control"
+            onClick={heroVideo.togglePause}
+            aria-label={heroVideo.isPaused ? 'Play background video' : 'Pause background video'}
+            aria-pressed={heroVideo.isPaused}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              {heroVideo.isPaused ? (
+                <path d="M4 2.75v10.5L13 8 4 2.75Z" />
+              ) : (
+                <path d="M3.5 2.75h3v10.5h-3V2.75Zm6 0h3v10.5h-3V2.75Z" />
+              )}
+            </svg>
+            <span>{heroVideo.isPaused ? 'Play' : 'Pause'}</span>
+          </button>
+        )}
 
         <div className="src-hero__wave">
           <WaveDivider fillBottom="#E6DFCC" />
