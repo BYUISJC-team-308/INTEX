@@ -1,5 +1,9 @@
 # Status
 
+## R8 PostgreSQL handoff — December 2, 2026
+
+Jacob prepared the base schema, lookup values, fictional samples, and verification procedure in [db/bootstrap](db/bootstrap/README.md). A clean PostgreSQL 18.6 run passed the 20-table, relationship, and constraint checks. Bryce and Lot can review the base against the ERD before Lot coordinates the R12 install. Migration 022 needs a separate fix for its conflict with the audit table from migration 006.
+
 ## M25 durable staff audit storage — December 2, 2026
 
 Added `db/migrations/022_staff_audit_events.sql`, `server/lib/audit-store.js`, and `server/lib/audit-store.test.js` to persist and query sanitized allowed/denied staff and field audit events in PostgreSQL. Unit tests verified input validation, actor/email rejection, parameterized SQL, and bounded filtering; an isolated PostgreSQL test (`INTEX_AUDIT_TEST_DATABASE_URL`) is included. M25 remains open for applying migration `022` in production, wiring `createStaffAuditStore` into active admin/field routes, and end-to-end HTTPS acceptance.

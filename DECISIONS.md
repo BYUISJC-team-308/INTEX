@@ -1,5 +1,9 @@
 # Decisions
 
+## R8 PostgreSQL bootstrap
+
+- Install the 20-table R8 base and reference values before applying the numbered migrations. Keep fictional examples in the disposable rehearsal database so the AWS install begins with empty application records and publication queues.
+
 ## M25 durable staff audit storage — December 2, 2026
 
 - Added migration `db/migrations/022_staff_audit_events.sql` and `createStaffAuditStore` in `server/lib/audit-store.js`. Every persisted event is validated and stripped through `createAuditEvent` before parameterized insertion into `staff_audit_event`, enforcing `outcome <> 'allowed' OR actor_id IS NOT NULL` at both the application and database layers. Route-level emission from CRM/field-review/mobile routes remains a separate integration step.
