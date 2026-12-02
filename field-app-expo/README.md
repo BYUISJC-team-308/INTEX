@@ -34,7 +34,7 @@ The existing preview APK received the [Preview 01 update](https://expo.dev/accou
 - Captures visits, people served, business metrics, and stories.
 - Uses native text inputs and option sheets, just-in-time location permission, optional photo selection, and consent fields for stories/photos.
 - Saves reports to local SQLite so the queue remains after restarting the app. Existing reports stay on this phone until someone chooses **Queue to send**.
-- Includes Cognito sign-in plumbing and an authenticated sync queue for the AWS field-report API. The AWS user pool, app client, HTTPS API URL, and staff accounts still need to be configured before sign-in and server sync can work.
+- Sign in with a configured Cognito user pool, app client, hosted domain, and staff account. Report sync also needs a configured HTTPS API URL.
 - New entries start with a local `pending` review status; approval and rejection require the staff review workflow.
 - Photo selection stores the selected local URI in the report. Photos are not uploaded with the report; durable managed copies and resumable upload still need to be implemented.
 
@@ -46,8 +46,8 @@ The package id in `app.json` is a placeholder and must be checked for availabili
 
 ## AWS sync configuration
 
-Copy `.env.example` to `.env.local` and fill in the values after the Cognito user pool and HTTPS API are configured. Never put AWS credentials, client secrets, or database credentials in this app. The mobile Cognito app client must be public (no client secret), use the authorization-code flow with PKCE, and register `fieldappexpo://auth` as a callback.
+Copy `.env.example` to `.env.local` and fill in the Cognito values. Leave the API URL empty until the report endpoint is ready. Never put AWS credentials, client secrets, or database credentials in this app. The mobile Cognito app client must be public (no client secret), use the authorization-code flow with PKCE, and register `fieldappexpo://auth` as a callback.
 
-Staff sign-in requires a development or standalone Android build because Expo Go uses a temporary callback URL. The API URL must use HTTPS; the app deliberately disables sign-in/sync configuration for plain HTTP endpoints. Only staff accounts assigned to the `field-staff` or `field-admins` Cognito group can submit reports. Existing local reports are not uploaded automatically; staff must queue each older report explicitly.
+Staff sign-in requires a development or standalone Android build because Expo Go uses a temporary callback URL. Report sync requires an HTTPS API URL. Report submission also requires an approved database role and membership in the `field-staff` or `field-admins` Cognito group. Existing local reports are not uploaded automatically; staff must queue each older report explicitly.
 
 Connectivity research and its current product implications are in [`docs/connectivity-research.md`](docs/connectivity-research.md).

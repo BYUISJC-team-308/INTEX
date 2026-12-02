@@ -425,7 +425,12 @@ export default function FieldReportScreen() {
           <View style={styles.accountRow}>
             <View style={styles.accountCopy}>
               <Text style={styles.accountTitle} selectable>{isAuthLoading ? 'Checking staff sign-in…' : isSignedIn ? 'Staff signed in' : 'Sign in to sync reports'}</Text>
-              <Text style={styles.accountDetail} selectable>{!isConfigured ? 'AWS sign-in setup is not finished yet.' : isSyncing ? 'Syncing saved reports…' : isSignedIn ? `${pendingCount} waiting to sync` : 'Reports stay on this phone until you sign in.'}</Text>
+              <Text style={styles.accountDetail} selectable>
+                {!isConfigured ? 'AWS sign-in setup is not finished yet.'
+                  : !apiUrl ? 'Report sync is not set up yet. Reports stay on this phone.'
+                  : isSyncing ? 'Syncing saved reports…'
+                  : isSignedIn ? `${pendingCount} waiting to sync` : 'Reports stay on this phone until you sign in.'}
+              </Text>
             </View>
             <Pressable style={({ pressed }) => [styles.authButton, pressed && styles.pressedSurface, isAuthLoading && styles.buttonDisabled]} onPress={isSignedIn ? signOut : signIn} disabled={isAuthLoading} accessibilityRole="button">
               <Text style={styles.authButtonText}>{isSignedIn ? 'Sign out' : 'Staff sign-in'}</Text>

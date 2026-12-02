@@ -14,7 +14,7 @@ const accessTokenKey = 'srca.auth.access';
 const accessExpiryKey = 'srca.auth.access-expiry';
 export const authScopes = ['openid', 'email', 'aws.cognito.signin.user.admin'];
 
-export const isAuthConfigured = Boolean(cognitoUserPoolId && cognitoClientId && cognitoDomain && apiUrl);
+export const isAuthConfigured = Boolean(cognitoUserPoolId && cognitoClientId && cognitoDomain);
 export const cognitoIssuer = `https://cognito-idp.${cognitoRegion}.amazonaws.com/${cognitoUserPoolId || `${cognitoRegion}_not_configured`}`;
 
 export const cognitoDiscovery = {
