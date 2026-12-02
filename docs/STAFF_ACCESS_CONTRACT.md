@@ -37,14 +37,14 @@ The field review, CRM and university routes use the server session and existing 
 Website Content uses the verified role for its browser preview workflow. Its drafts and publishing
 still use browser storage. Local MFA follows [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html).
 
-For production, the proposed direction is [Cognito with required TOTP MFA](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa-totp.html).
+For production, Lot chose [Cognito with required email MFA](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa-sms-email-message.html) for invited staff on December 2. This replaces the earlier TOTP rollout plan; the local rehearsal remains TOTP-based.
 The local rehearsal does not configure Cognito, issue invitations or activate production routes.
 Production verification still includes identity-to-staff mapping, role changes and revocation,
 end-to-end HTTPS, secure cookies, invitation/recovery, and Lot's review.
 
 ## December 1 Cognito callback preparation
 
-The optional login router uses one-time PostgreSQL OAuth state, PKCE, a nonce, verified Cognito tokens, and an explicit TOTP enrollment check before calling the existing revocable session issuer. It remains unmounted. The AWS pool/client/domain settings and deployment handoff are in [COGNITO_STAFF_SETUP](COGNITO_STAFF_SETUP.md). No user or access grant was created.
+The optional login router uses one-time PostgreSQL OAuth state, PKCE, a nonce, verified Cognito tokens, and checks for completed password-plus-email MFA before calling the existing revocable session issuer. It remains unmounted. The AWS pool/client/domain settings and deployment handoff are in [COGNITO_STAFF_SETUP](COGNITO_STAFF_SETUP.md). No user or access grant was created.
 
 ## December 1 revocable session slice
 
