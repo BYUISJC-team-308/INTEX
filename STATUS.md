@@ -1,5 +1,17 @@
 # Status
 
+## Business profiles and university intake — December 1, 2026
+
+- M7 adds purpose, employee count, start date and sustainability progress to the existing Our Work pilot profiles.
+  Website Content uses the sample draft and admin preview flow. Unverified figures and dates remain blank in the catalog.
+- S2 adds a staff project board and public team applications. Editors draft problems and read applications. Admins
+  publish and close problems. Applicant contact details and proposals are visible only in the verified staff queue.
+  Live intake awaits Lot's session and MFA adapter, reviewed migration, and deployment abuse controls.
+- S3 scoring awaits SRCA's rubric. C2 milestone and funding-release records depend on S3 team approvals.
+- The 718px browser rehearsal verified a sample profile from staff draft through admin preview publication,
+  and a university problem from draft through publication, application, staff review and closure.
+  Test data stayed local. Both cards await team review and the relevant release checks.
+
 ## Bryce sprint follow-up — December 1, 2026
 
 - M13 and S4 add staff-visible inquiry history, assigned owner, status, notes and additional contacts.

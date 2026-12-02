@@ -8,10 +8,11 @@ import { fieldRouter } from './routes/field.js';
 import { createFieldReviewRouter } from './routes/field-review.js';
 import { readApprovedFieldMap, readApprovedPillarResults, readApprovedVisitMetric } from './lib/public-field-reports.js';
 import { createCrmRouter, createInquiryRouter } from './routes/crm.js';
+import { createPublicUniversityRouter, createStaffUniversityRouter } from './routes/university.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm } = {}) {
+export function createApp({ fieldReview, crm, university } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -31,6 +32,17 @@ export function createApp({ fieldReview, crm } = {}) {
     res.set('Cache-Control', 'no-store').json({ available: false });
   });
   if (crm?.verifyStaff) app.use('/api/admin/crm', createCrmRouter(crm.pool, crm.verifyStaff));
+  // Enable public university intake only with the reviewed staff adapter and deployment abuse controls.
+  if (university?.verifyStaff && university.intakeEnabled) {
+    app.use('/api/public/university', createPublicUniversityRouter(university.pool));
+  } else {
+    app.get('/api/public/university/problems', (_req, res) => {
+      res.set('Cache-Control', 'no-store').json({ available: false, problems: [] });
+    });
+  }
+  if (university?.verifyStaff) {
+    app.use('/api/admin/university', createStaffUniversityRouter(university.pool, university.verifyStaff));
+  }
   // Wire up after the real session/MFA adapter and reviewed migrations are ready.
   if (fieldReview) {
     app.use('/api/admin', createFieldReviewRouter(fieldReview.pool, fieldReview.verifyStaff));

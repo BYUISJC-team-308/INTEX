@@ -1,5 +1,14 @@
 # Decisions
 
+## M7 business profiles and S2 university project board — December 1, 2026
+
+- Chosen M7 so partners can assess sustainable job creation. Add the four profile fields to the existing Our Work pilot
+  cards and use the Website Content draft workflow. Display an explicit pending confirmation state for unverified facts.
+- Chosen S2 so SRCA can connect student teams to concrete needs. Staff draft and review. Admins publish and close
+  problems. Each problem accepts one application per contact email. Keep contact data in the verified reviewer queue
+  and enable public intake only after abuse controls and the staff identity handoff.
+- Deferred S3 pending the client rubric. Deferred C2 until approvals can supply funded-team records.
+
 ## M25 audit record preparation — December 1, 2026
 
 - Use a minimal server-side audit event shape with timestamp, request ID, verified actor ID, admin/field surface, action token, target type/ID and allowed/denied outcome. Omit arbitrary request data and keep anonymous denied attempts without an invented actor.

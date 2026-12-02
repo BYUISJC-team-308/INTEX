@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
 import { CrmContacts } from './CrmContacts.jsx';
 import { FieldReports } from './FieldReports.jsx';
+import { UniversityBoard } from './UniversityBoard.jsx';
 import './admin.css';
 
 const sections = [
@@ -9,6 +10,7 @@ const sections = [
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
   ['crm', 'CRM'],
+  ['university', 'University Projects'],
 ];
 
 const reports = [
@@ -102,5 +104,6 @@ export function AdminApp({ role, refreshAccount, previewControls }) {
     {section === 'field-reports' && <FieldReports samples={reports} />}
     {section === 'website-content' && <WebsiteContent role={role} refreshAccount={refreshAccount} />}
     {section === 'crm' && <CrmContacts />}
+    {section === 'university' && <UniversityBoard />}
   </section>;
 }

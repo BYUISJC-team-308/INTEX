@@ -157,3 +157,6 @@
   .admin-two-column { grid-template-columns: 1fr; }
   .admin-home .admin-nav a { padding-inline: .65rem; }
 }
+.admin-university-projects { display: grid; gap: 1rem; margin-top: 1rem; }
+.admin-university-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-university-projects .admin-detail { flex: 1 0 100%; overflow-wrap: anywhere; }

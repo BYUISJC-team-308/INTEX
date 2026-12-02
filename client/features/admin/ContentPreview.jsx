@@ -14,7 +14,8 @@ const previewSections = {
   'mission-goals': '[aria-labelledby="mission-goals-heading"]', context: '[aria-labelledby="context-heading"]',
   founders: '[aria-labelledby="founders-heading"]', transparency: '[aria-labelledby="transparency-heading"]',
   'about-focus': '[aria-labelledby="about-focus-heading"]', work: '[aria-labelledby="work-heading"]',
-  education: '#education', water: '#water-shelter', jobs: '#jobs', contact: '[aria-labelledby="contact-heading"]',
+  education: '#education', water: '#water-shelter', jobs: '#jobs', 'business-profiles': '#business-profiles',
+  contact: '[aria-labelledby="contact-heading"]',
   intro: '.src-header', header: '.src-header', footer: '.src-footer', identity: '.src-footer',
 };
 

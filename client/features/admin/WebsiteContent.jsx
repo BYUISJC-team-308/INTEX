@@ -14,7 +14,7 @@ const groupNames = {
   about: 'Page introduction', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
   founders: 'How SR&C began', transparency: 'Transparency', 'about-focus': 'Our focus',
   work: 'Page introduction', education: 'Education', water: 'Clean water and shelter',
-  jobs: 'Job creation and pilot businesses', contact: 'Contact and inquiry status',
+  jobs: 'Job creation', 'business-profiles': 'Business profiles', contact: 'Contact and inquiry status',
   intro: 'Navigation accessibility', header: 'Header', footer: 'Footer', identity: 'Mission statement',
   'impact-map': 'Impact map',
 };
@@ -314,9 +314,11 @@ export function WebsiteContent({ role, refreshAccount }) {
                 onWithdraw={canEdit && !editing && value === saved.changes[field.id]
                   ? () => withdrawPhoto(field, saved.changes[field.id]) : undefined} />
             : <label key={field.id}>{field.label}
-                {field.value.length > 90 && field.kind !== 'link'
+                {field.kind === 'multiline' || (field.value.length > 90 && field.kind !== 'link')
                   ? <textarea rows={3} value={value} onChange={(event) => update(event.target.value)} />
-                  : <input value={value} onChange={(event) => update(event.target.value)} />}
+                  : <input type={field.kind === 'count' ? 'number' : field.kind === 'date' ? 'date' : 'text'}
+                      min={field.kind === 'count' ? 0 : undefined} max={field.kind === 'date' ? '9999-12-31' : undefined}
+                      value={value} onChange={(event) => update(event.target.value)} />}
               </label>;
         })}
       </fieldset>

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
-import { isPreviewLink } from './contentPreviewStore.js';
+import { isPreviewLink, pageDraftIssue, publishPageDraft } from './contentPreviewStore.js';
 
 const catalog = Object.values(publicContent).flatMap((page) => Object.values(page).flat());
 const ids = new Set(catalog.map(({ id }) => id));
@@ -12,7 +12,19 @@ test('the editor has one catalog for all public routes and unique field IDs', ()
   assert.deepEqual(Object.values(publicRoutes).map(({ path }) => path), ['/', '/about', '/our-work', '/contact']);
   assert.equal(catalog.length, ids.size);
   for (const page of Object.keys(publicRoutes)) assert.ok(publicContent[page]);
-  assert.ok(publicContent.work.jobs.some(({ value }) => value === 'Our pilot businesses'));
+  assert.ok(publicContent.work['business-profiles'].some(({ value }) => value === 'Our pilot businesses'));
+});
+
+test('business profiles accept zero employees and valid dates and keep the admin publication rule', () => {
+  const employeeField = 'work.business.cafe.employees';
+  const dateField = 'work.business.cafe.start';
+  const draft = { [employeeField]: { value: '0' }, [dateField]: { value: '2026-12-01' } };
+  const preview = { changes: {}, posts: [], pageDraft: draft };
+  assert.equal(pageDraftIssue(draft), '');
+  assert.equal(publishPageDraft(preview, 'editor'), null);
+  assert.equal(publishPageDraft(preview, 'admin').changes[employeeField], '0');
+  for (const value of ['-1', '2.5', '1e3']) assert.match(pageDraftIssue({ [employeeField]: { value } }), /employee count/);
+  assert.match(pageDraftIssue({ [dateField]: { value: '2026-02-29' } }), /start date/);
 });
 
 test('public renderers use existing catalog fields, including the single mission statement', () => {
