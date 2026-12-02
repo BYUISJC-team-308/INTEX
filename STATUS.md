@@ -4,6 +4,12 @@
 
 The configured public overview now calculates visit count, people served, and hours logged from approved, consent-eligible PostgreSQL field entries, with the latest included activity date. Unit tests cover the output and safety filter; the existing PostgreSQL field-review integration test now checks a known metric total and date, but needs a disposable database to run. Public activation still depends on the guarded field-review runtime and live verification; the default route stays empty. Bryce reviews the S12 card.
 
+## S15 backup restore test & R8/R13 production DB install — December 2, 2026
+
+Installed Jacob's R8 bootstrap (`db/bootstrap/create.sql`, `db/bootstrap/reference.sql`) and reviewed migrations `001`–`019` plus `021_website_stories.sql` (holding `022` due to its conflict with `006` and omitting sample `populate.sql`) on `intex-postgres-r12` as `intexadmin` via SSM. Verified **39 tables** in `public`, least-privilege `intex_app` DML grants across all 39 tables, and 3 `pillar` reference rows.
+
+For **S15**, verified `intex-postgres-r12`'s 7-day automated backup schedule (`13:29–13:59` UTC), created snapshot `intex-r12-s15-verify-20261202`, and restored it into isolated private RDS instance `intex-postgres-r12-s15-test` inside `intex-r12-vpc`. Readback via `intex_app` matched primary (`39` tables, `39` granted tables, `3` pillars, `5` support types). Deleted `intex-postgres-r12-s15-test` with `--skip-final-snapshot`.
+
 ## M15 public page publishing activation path — December 2, 2026
 
 Added an opt-in for the existing PostgreSQL page editor and marked the browser-only editing preview clearly. The runtime test verifies signed-out draft protection. A disposable PostgreSQL rehearsal verified that a saved headline stays private until an admin publishes it. Chromium verified that applying a browser draft does not affect the signed-out homepage. R12 activation and signed-in acceptance still depend on the R8 schema, M11 configuration, migration 018, and Lot’s rollout.
