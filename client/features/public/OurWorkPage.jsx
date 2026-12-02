@@ -10,9 +10,30 @@ const SUBNAV_ITEMS = [
   { id: 'jobs', label: 'Job creation' },
 ];
 
+const resultDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+
+function PillarUpdates({ activities }) {
+  if (!activities?.length) return null;
+  return <div className="src-card" style={{ marginTop: 'var(--space-3)' }}>
+    <h3>Recent verified activity</h3>
+    <ul className="src-facts-list">{activities.map(({ summary, date }, index) => <li key={index}>
+      {summary} <time dateTime={date}>{resultDate.format(new Date(date + 'T00:00:00Z'))}</time>
+    </li>)}</ul>
+  </div>;
+}
+
 export function OurWorkPage({ onNavigate }) {
   const content = usePublicContent();
   const [activeSection, setActiveSection] = useState('education');
+  const [pillars, setPillars] = useState({});
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/public/pillars', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (!controller.signal.aborted && result?.pillars) setPillars(result.pillars); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   // Track the currently visible pillar section so the sticky sub-nav highlights accurately.
   useEffect(() => {
@@ -93,6 +114,7 @@ export function OurWorkPage({ onNavigate }) {
             <p className="src-eyebrow">{content("work.education.1")}</p>
             <h2 id="education-heading">{content("work.education.2")}</h2>
             <p className="src-body">{content("work.education.3")}</p>
+            <PillarUpdates activities={pillars.education} />
 
             <div className="src-card" style={{ marginTop: 'var(--space-3)' }}>
               <div className="src-pillar-card__icon">
@@ -148,6 +170,7 @@ export function OurWorkPage({ onNavigate }) {
           <div className="src-measure">
             <p className="src-eyebrow">{content("work.water.1")}</p>
             <h2 id="water-heading">{content("work.water.2")}</h2>
+            <PillarUpdates activities={pillars['water-shelter']} />
             <p className="src-body">{content("work.water.3")}</p>
           </div>
 
@@ -216,6 +239,7 @@ export function OurWorkPage({ onNavigate }) {
             <div>
               <p className="src-eyebrow">{content("work.jobs.1")}</p>
               <h2 id="jobs-heading">{content("work.jobs.2")}</h2>
+              <PillarUpdates activities={pillars.jobs} />
               <p className="src-body">{content("work.jobs.3")}</p>
 
               {/* Honest inline-SVG visual of the ~9,000 vs ~2,100 annual formal jobs gap */}

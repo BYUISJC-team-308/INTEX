@@ -38,16 +38,22 @@ const activityLabels = new Map([
   ['story', 'Community update'],
 ]);
 
+const storyConsent = `AND (e.entry_type <> 'story' OR EXISTS (
+  SELECT 1 FROM entry_person_consent c
+  WHERE c.field_entry_id = e.field_entry_id AND c.photo_id IS NULL
+    AND c.consent_recorded AND c.withdrawn_at IS NULL
+))`;
+const activity = (row) => ({
+  summary: row.public_map_summary || activityLabels.get(row.entry_type) || 'Field activity',
+  date: row.date,
+});
+
 export async function readApprovedFieldMap(pool) {
   const { rows } = await pool.query(`
     SELECT e.city_key, e.entry_type, e.entry_date::text AS date, r.public_map_summary
     ${approvedFieldEntries}
       AND e.city_key IS NOT NULL
-      AND (e.entry_type <> 'story' OR EXISTS (
-        SELECT 1 FROM entry_person_consent c
-        WHERE c.field_entry_id = e.field_entry_id AND c.photo_id IS NULL
-          AND c.consent_recorded AND c.withdrawn_at IS NULL
-      ))
+      ${storyConsent}
     ORDER BY e.entry_date DESC, e.field_entry_id DESC
   `);
   const groups = new Map();
@@ -63,14 +69,34 @@ export async function readApprovedFieldMap(pool) {
         activities: [],
       });
     }
-    groups.get(city.key).activities.push({
-      summary: row.public_map_summary || activityLabels.get(row.entry_type) || 'Field activity',
-      date: row.date,
-    });
+    groups.get(city.key).activities.push(activity(row));
   }
   return {
     status: groups.size ? 'published' : 'awaiting_approved_reports',
     asOf,
     entries: [...groups.values()].sort((a, b) => a.title.localeCompare(b.title)),
   };
+}
+
+const pillarKeys = new Map([['Education', 'education'], ['Basic Human Needs', 'water-shelter'], ['Job Creation', 'jobs']]);
+
+export async function readApprovedPillarResults(pool) {
+  const { rows } = await pool.query(`
+    WITH approved AS (
+      SELECT e.field_entry_id, e.entry_type, e.entry_date::text AS date, r.public_map_summary,
+        coalesce((SELECT array_agg(pillar_id) FROM field_entry_pillar WHERE field_entry_id = e.field_entry_id),
+          ARRAY[(SELECT pillar_id FROM project_or_business WHERE project_id = e.project_id)]) AS categories
+      ${approvedFieldEntries} ${storyConsent}
+    ), ranked AS (
+      SELECT a.*, p.pillar_name,
+        row_number() OVER (PARTITION BY p.pillar_id ORDER BY a.date DESC, a.field_entry_id DESC) AS position
+      FROM approved a JOIN pillar p ON p.pillar_id = ANY(a.categories)
+      WHERE p.pillar_name = ANY($1::text[])
+    )
+    SELECT pillar_name, entry_type, date, public_map_summary FROM ranked
+    WHERE position <= 5 ORDER BY pillar_name, position
+  `, [[...pillarKeys.keys()]]);
+  const pillars = {};
+  for (const row of rows) (pillars[pillarKeys.get(row.pillar_name)] ??= []).push(activity(row));
+  return { pillars };
 }

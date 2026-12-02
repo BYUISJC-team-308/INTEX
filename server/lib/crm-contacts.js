@@ -1,0 +1,83 @@
+export const statuses = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
+export const inquiryTypes = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 'other'];
+
+export const identifier = (value) => {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^[1-9][0-9]*$/.test(value))) return null;
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : null;
+};
+
+export function crmFilters(query) {
+  const { status = '', type = '', pillar = '', owner = '' } = query;
+  if ((status && !statuses.includes(status)) || (type && !inquiryTypes.includes(type))
+    || (pillar && !identifier(pillar)) || (owner && owner !== 'unassigned' && !identifier(owner))) return null;
+  return [status || null, type || null, identifier(pillar), identifier(owner), owner === 'unassigned'];
+}
+
+export async function listContacts(pool, filters, limit) {
+  const { rows } = await pool.query(`
+    SELECT s.supporter_id AS id, s.full_name AS name, s.email, s.crm_status AS status,
+           s.owner_staff_id AS "ownerId", owner.staff_name AS owner, s.crm_revision AS revision,
+           i.submitted_at AS "latestInquiryAt", i.message AS "latestMessage",
+           coalesce(i.inquiry_count, 0) AS "inquiryCount",
+           coalesce(i.overdue_count, 0) AS "overdueCount"
+    FROM supporter s
+    LEFT JOIN staff_user owner ON owner.staff_user_id = s.owner_staff_id
+    LEFT JOIN LATERAL (
+      SELECT submitted_at, message, count(*) OVER ()::integer AS inquiry_count,
+             count(*) FILTER (WHERE first_staff_response_at IS NULL AND
+               statement_timestamp() >= inquiry_due_at(submitted_at)) OVER ()::integer AS overdue_count
+      FROM inquiry WHERE supporter_id = s.supporter_id
+      ORDER BY submitted_at DESC, inquiry_id DESC LIMIT 1
+    ) i ON true
+    WHERE ($1::text IS NULL OR s.crm_status = $1)
+      AND ($4::int IS NULL OR s.owner_staff_id = $4)
+      AND (NOT $5::bool OR s.owner_staff_id IS NULL)
+      AND (($2::text IS NULL AND $3::int IS NULL) OR EXISTS (
+        SELECT 1 FROM inquiry match WHERE match.supporter_id = s.supporter_id
+          AND ($2::text IS NULL OR match.inquiry_type = $2)
+          AND ($3::int IS NULL OR EXISTS (SELECT 1 FROM inquiry_pillar p
+            WHERE p.inquiry_id = match.inquiry_id AND p.pillar_id = $3))
+      ))
+    ORDER BY i.submitted_at DESC NULLS LAST, s.supporter_id DESC LIMIT $6
+  `, [...filters, limit]);
+  return rows;
+}
+
+export async function contactDetails(pool, id) {
+  const { rows } = await pool.query(`
+    SELECT
+      (SELECT coalesce(jsonb_agg(q ORDER BY q."submittedAt" DESC, q.id DESC), '[]') FROM (
+        SELECT i.inquiry_id AS id, i.inquiry_type AS type, i.message, i.submitted_at AS "submittedAt",
+          i.first_staff_response_at AS "respondedAt", inquiry_due_at(i.submitted_at) AS "dueAt",
+          (i.first_staff_response_at IS NULL AND statement_timestamp() >= inquiry_due_at(i.submitted_at)) AS overdue,
+          o.organization_name AS organization, i.role_title AS "roleTitle"
+        FROM inquiry i LEFT JOIN organization o USING (organization_id) WHERE i.supporter_id = $1
+      ) q) AS inquiries,
+      (SELECT coalesce(jsonb_agg(n ORDER BY n."createdAt" DESC, n.id DESC), '[]') FROM (
+        SELECT note_id AS id, note_text AS text, created_at AS "createdAt", staff_name AS author
+        FROM supporter_note LEFT JOIN staff_user ON staff_user_id = author_staff_id WHERE supporter_id = $1
+      ) n) AS notes,
+      (SELECT coalesce(jsonb_agg(c ORDER BY c.id), '[]') FROM (
+        SELECT contact_id AS id, contact_name AS name, contact_email AS email, contact_phone AS phone,
+          contact_role AS role FROM supporter_contact WHERE supporter_id = $1
+      ) c) AS contacts
+    FROM supporter WHERE supporter_id = $1
+  `, [id]);
+  return rows[0];
+}
+
+// Spreadsheet apps may interpret formula-like cells even when the CSV is quoted.
+const csvCell = (value) => {
+  const text = String(value ?? '');
+  const safe = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/u.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+};
+
+export function contactCsv(rows) {
+  const table = [
+    ['Name', 'Email', 'Status', 'Owner', 'Inquiries', 'Overdue inquiries'],
+    ...rows.map((row) => [row.name, row.email, row.status, row.owner, row.inquiryCount, row.overdueCount]),
+  ];
+  return table.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}

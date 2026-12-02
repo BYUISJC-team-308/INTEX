@@ -46,6 +46,66 @@ export function createFieldReviewRouter(pool, verifyStaff) {
 
   router.get('/reports/options', readReports, async (_req, res) => res.json(await reportOptions(pool)));
 
+  router.get('/reports/metrics', readReports, async (_req, res) => {
+    const { rows: [counts] } = await pool.query(`
+      SELECT count(*) FILTER (WHERE review_status = 'pending')::integer AS pending,
+             count(*) FILTER (WHERE review_status = 'approved')::integer AS approved
+      FROM field_entry WHERE deleted_at IS NULL
+    `);
+    res.json(counts);
+  });
+
+  router.post('/reports/:id/consents', addReports, async (req, res) => {
+    const id = Number(req.params.id);
+    const { photoId = null, person, minor, guardian = '', guardianConsent, given, date } = req.body ?? {};
+    const consentedAt = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? new Date(date + 'T00:00:00Z') : null;
+    if (!positiveId(id) || (photoId !== null && !positiveId(photoId))
+      || typeof person !== 'string' || !person.trim() || person.length > 120
+      || typeof guardian !== 'string' || guardian.length > 120 || /\0/u.test(person + guardian)
+      || typeof minor !== 'boolean' || typeof given !== 'boolean' || typeof guardianConsent !== 'boolean'
+      || (minor && given && (!guardian.trim() || !guardianConsent))
+      || !consentedAt || !Number.isFinite(consentedAt.getTime()) || date.startsWith('0000')
+      || consentedAt.toISOString().slice(0, 10) !== date
+      || date > new Intl.DateTimeFormat('sv-SE', { timeZone: 'Pacific/Guadalcanal',
+        year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())) {
+      return res.status(400).json({ error: 'invalid_consent' });
+    }
+    // Lock the report so evidence cannot be added after a concurrent approval.
+    const { rowCount } = await pool.query(`
+      WITH pending AS (
+        SELECT field_entry_id FROM field_entry
+        WHERE field_entry_id = $1 AND deleted_at IS NULL AND review_status = 'pending'
+        FOR UPDATE
+      )
+      INSERT INTO entry_person_consent (field_entry_id, photo_id, person_name, is_minor, guardian_name,
+        guardian_consent_recorded, consent_recorded, consented_at, recorded_by_subject)
+      SELECT f.field_entry_id, $2, $3, $4, $5, $6, $7,
+        $8::timestamp AT TIME ZONE 'Pacific/Guadalcanal', $9
+      FROM pending f WHERE $2::int IS NULL OR EXISTS (
+        SELECT 1 FROM entry_photo WHERE field_entry_id = f.field_entry_id AND photo_id = $2
+      )
+      ON CONFLICT ON CONSTRAINT uq_entry_person_consent DO NOTHING
+    `, [id, photoId, person.trim(), minor, minor ? guardian.trim() || null : null, minor && guardianConsent,
+      given, date, getVerifiedStaff(res).staffId]);
+    return rowCount ? res.status(201).json({ saved: true }) : res.status(409).json({ error: 'consent_unavailable' });
+  });
+
+  router.post('/reports/:id/consents/:consentId/withdraw', addReports, async (req, res) => {
+    const id = Number(req.params.id);
+    const consentId = Number(req.params.consentId);
+    if (!positiveId(id) || !positiveId(consentId)) return res.status(400).json({ error: 'invalid_consent' });
+    const { rowCount } = await pool.query(`
+      UPDATE entry_person_consent c
+      SET withdrawn_at = coalesce(c.withdrawn_at, statement_timestamp()),
+          withdrawn_by_subject = coalesce(c.withdrawn_by_subject, $3)
+      FROM field_entry e
+      WHERE c.field_entry_id = $1 AND c.consent_id = $2 AND c.field_entry_id = e.field_entry_id
+        AND e.deleted_at IS NULL
+    `, [id, consentId, getVerifiedStaff(res).staffId]);
+    return rowCount ? res.status(204).end() : res.status(404).json({ error: 'consent_not_found' });
+  });
+
   async function writeReport(req, res, id) {
     const report = reportInput(req.body, id === undefined);
     if (!report) return res.status(400).json({ error: 'invalid_report' });

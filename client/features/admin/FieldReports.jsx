@@ -7,6 +7,37 @@ const dayInSolomonIslands = () => new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(new Date());
 
+function ConsentForm({ report, busy, onRecord }) {
+  const [minor, setMinor] = useState(false);
+  return <details className="admin-detail">
+    <summary>Record consent</summary>
+    <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      onRecord({
+        photoId: data.get('photo') ? Number(data.get('photo')) : null,
+        person: data.get('person'), date: data.get('date'), minor,
+        guardian: data.get('guardian') ?? '', guardianConsent: data.has('guardianConsent'),
+        given: data.get('permission') === 'given',
+      });
+    }}>
+      <label>Consent applies to<select name="photo">
+        <option value="">Whole report or story</option>
+        {report.photos.map((id) => <option key={id} value={id}>Photo #{id}</option>)}
+      </select></label>
+      <label>Person whose consent was requested<input name="person" required maxLength={120} /></label>
+      <label>Consent date<input type="date" name="date" required defaultValue={dayInSolomonIslands()} max={dayInSolomonIslands()} /></label>
+      <label>Permission<select name="permission"><option value="given">Granted</option><option value="denied">Denied</option></select></label>
+      <label className="editor-check"><input type="checkbox" checked={minor} onChange={(event) => setMinor(event.target.checked)} /> Person is a child</label>
+      {minor && <>
+        <label>Guardian name<input name="guardian" maxLength={120} /></label>
+        <label className="editor-check"><input type="checkbox" name="guardianConsent" /> Guardian gave permission</label>
+      </>}
+      <button type="submit" disabled={busy}>Save consent record</button>
+    </form>
+  </details>;
+}
+
 function ReportForm({ report, options, busy, onSave, onCancel }) {
   const [values, setValues] = useState(() => ({
     clientEntryId: report ? undefined : crypto.randomUUID(), revision: report?.revision,
@@ -147,7 +178,9 @@ export function FieldReports({ samples }) {
         return;
       }
       if (!response.ok) {
-        setMessage(response.status === 400 ? 'Check the report fields and try again.' : 'The change could not be saved.');
+        setMessage(response.status === 400
+          ? (route.includes('/consents') ? 'Check the consent details. A child needs permission from a named guardian.' : 'Check the report fields and try again.')
+          : 'The change could not be saved.');
         return;
       }
       setForm(null);
@@ -200,8 +233,17 @@ export function FieldReports({ samples }) {
             (item.guardianConsent ? ' (consent recorded)' : ' (consent missing)'))}
           {' · '}{item.photoId ? `Photo #${item.photoId}` : 'Whole report'}{' · '}
           {item.withdrawnAt ? 'Withdrawn' : item.given ? 'Consent recorded' : 'Consent missing'}
-          {item.consentedAt && (' · ' + item.consentedAt.slice(0, 10))}
+          {item.consentedAt && (' · ' + new Intl.DateTimeFormat('sv-SE', {
+            timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit',
+          }).format(new Date(item.consentedAt)))}
+          {queue.canAdd && item.given && !item.withdrawnAt && <button type="button" disabled={busy} onClick={() => {
+            if (window.confirm('Withdraw this consent and remove the associated report from public results?')) {
+              send('POST', `/${report.id}/consents/${item.id}/withdraw`, {}, 'Consent withdrawn.');
+            }
+          }}>Withdraw consent</button>}
         </li>)}</ul>}
+        {queue.canAdd && report.status === 'pending' && !form && !approval && <ConsentForm report={report} busy={busy}
+          onRecord={(body) => send('POST', `/${report.id}/consents`, body, 'Consent recorded.')} />}
         {queue.canReview && <div className="admin-actions">
           {report.status === 'pending' && <>
             <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => {

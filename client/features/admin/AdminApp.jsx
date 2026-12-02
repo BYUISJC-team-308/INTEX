@@ -28,6 +28,16 @@ function getSection() {
 }
 
 function Overview() {
+  const [metrics, setMetrics] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    // Read only the counts here so the overview never fetches staff notes or consent records.
+    fetch('/api/admin/reports/metrics', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((counts) => { if (!controller.signal.aborted) setMetrics(counts); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   return <>
     <div className="admin-section-heading">
       <h2>Overview</h2>
@@ -52,13 +62,8 @@ function Overview() {
     <div className="admin-two-column">
       <section className="admin-panel">
         <div className="admin-panel-heading"><h3>Reports awaiting review</h3><a href="#field-reports">View reports <span aria-hidden="true">→</span></a></div>
-        <div className="admin-rows">
-          {reports.filter((report) => report.status === 'Pending').map((report) =>
-            <div className="admin-row" key={report.id}>
-              <div><strong>{report.title}</strong><small>{report.location}</small></div>
-              <span className="admin-date">{report.date}</span>
-            </div>)}
-        </div>
+        {metrics ? <p><strong>{metrics.pending}</strong> pending · <strong>{metrics.approved}</strong> approved</p>
+          : <p>Staff report totals are unavailable until verified access is connected.</p>}
       </section>
       <section className="admin-panel">
         <div className="admin-panel-heading"><h3>New inquiries</h3><span className="admin-pill">{inquiries.length} new</span></div>

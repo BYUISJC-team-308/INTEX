@@ -102,3 +102,17 @@ City centers are approximate. The map reads the city catalog and keeps source GP
   `db/migrations/003_inquiry_retry_key.sql`. Point `INTEX_CRM_TEST_DATABASE_URL` at it and run
   `node --test server/routes/crm.test.js`. `createApp({ crm: { pool, intakeEnabled: true, verifyStaff } })`
   wires the integrated handlers. Normal entry points leave them disabled pending the M11 and S6 handoffs.
+
+## Sprint follow-up integration
+
+- Migration 006 adds CRM relationship revisions, a durable audit table and `inquiry_due_at`. Type and
+  pillar must match the same inquiry when combined. Admin export uses the same filters, caps the file at
+  5,000 contacts and records an audit event before returning the CSV. Staff can mark the first human response.
+- Migration 007 adds actor attribution for field consent. Editors and admins can record consent against a
+  pending report or an attached photo, and can withdraw extant consent. A granted record for a child requires
+  a named guardian and affirmation. The public map, pillar pages and metrics suppress affected reports.
+- `GET /api/admin/reports/metrics` returns pending and approved counts through the verified staff guard.
+  `GET /api/public/pillars` returns up to five recent public activities per pillar from approved revisions,
+  including multi-pillar reports. The default app returns an empty pillar result.
+- Apply migrations 001 through 007 to the disposable IS 402 test database before running the CRM and field
+  integration tests. Production activation stays separate from this sprint review.

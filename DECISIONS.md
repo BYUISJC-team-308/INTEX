@@ -141,3 +141,14 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
   A type label covers approved entries without public copy. Stories require an active report-level consent record.
 - Support hover summaries and a town list for touch and keyboard users. Enable public data through the
   configured database after the migrations and the staff sign-in handoff are reviewed.
+
+## CRM follow-up, consent, and verified results — December 1, 2026
+
+- Store the CRM owner and status on the relationship, with an expected revision on updates. Notes use the
+  verified staff-to-database mapping. Additional contacts and inquiry history remain separate records.
+- Use the same filters for the CRM list and admin CSV. Log completed export attempts before releasing the file,
+  and neutralize spreadsheet formulas. Keep notes and inquiry bodies out of the export.
+- Use the fifth weekday after submission in Solomon Islands time, at the same local clock time, as the
+  rehearsal response deadline. A first human response clears the flag and is preserved on retries.
+- Record field consent only on pending reports. Withdrawal excludes the associated report from public results.
+  Use the same approval and consent rules across the map and pillar pages, and keep staff counts private.

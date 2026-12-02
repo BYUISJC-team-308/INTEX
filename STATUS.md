@@ -1,5 +1,24 @@
 # Status
 
+## Bryce sprint follow-up — December 1, 2026
+
+- M13 and S4 add staff-visible inquiry history, assigned owner, status, notes and additional contacts.
+- S5 adds database-side type, status, pillar and owner filters, with a filtered admin CSV and durable export audit.
+- C3 adds inquiry-level due and overdue states and a first-response action. The rehearsal uses Monday–Friday in
+  Solomon Islands time. SRCA's holiday calendar remains unconfirmed.
+- S8 records or withdraws report and photo permission in the staff workspace and requires a named guardian's
+  permission for child consent. Shared website-editor storage and mobile photo upload are still open.
+- M22 adds the consent-filtered results to the three Our Work pillars. R11 adds verified staff-only report counts.
+  Live staff access and protected writes still need Lot's M11 identity adapter, security review and migration rollout.
+- C2 depends on the approved-team workflow in S2/S3. No approved-team source was available to integrate.
+- R5 snapshot from the live board at the start of this work: 34 Product Backlog, 16 Sprint Backlog, 22 In progress,
+  2 Done and 0 Accepted. This is a current checkpoint. The FigJam connector limit prevented checking timed
+  evidence, and the board exposed no R5 attachment. Product Owner acceptance and course submission remain open.
+
+Local PostgreSQL tests verified all five status values, four CRM filters, admin-only audited export, clearing
+the overdue flag, guardian consent, withdrawal, public pillar exclusions and anonymous metric denial. Browser
+checks verified the CRM workflow, consent capture, both pillar results, staff counts and OpenStreetMap HTTP 200.
+
 ## Website Content and public map polish — December 1, 2026
 
 The editor shows the highlighted public section and updates it as staff type. The page and tool controls
