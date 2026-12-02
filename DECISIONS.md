@@ -1,5 +1,9 @@
 # Decisions
 
+## M25 durable staff audit storage — December 2, 2026
+
+- Added migration `db/migrations/022_staff_audit_events.sql` and `createStaffAuditStore` in `server/lib/audit-store.js`. Every persisted event is validated and stripped through `createAuditEvent` before parameterized insertion into `staff_audit_event`, enforcing `outcome <> 'allowed' OR actor_id IS NOT NULL` at both the application and database layers. Route-level emission from CRM/field-review/mobile routes remains a separate integration step.
+
 ## Story API production gate — December 2, 2026
 
 - Mount the shared story routes only with `INTEX_ENABLE_WEBSITE_STORIES=true` and the verified M11 staff session. Keep the public feed disabled by default. Enable after the R8 base schema, migration 021, staff enrollment, and authenticated publish plus signed-out read checks are complete.
