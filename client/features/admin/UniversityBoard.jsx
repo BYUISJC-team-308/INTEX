@@ -76,6 +76,113 @@ function ApplicationReview({ problemId, item, canApprove, onUpdate, csrfToken })
   </div>;
 }
 
+const APPLICATION_STATUS_OPTIONS = [
+  ['new', 'New'],
+  ['under_review', 'Under review'],
+  ['shortlisted', 'Shortlisted'],
+  ['approved', 'Approved'],
+  ['declined', 'Declined'],
+  ['withdrawn', 'Withdrawn'],
+];
+
+function ApplicationDetails({ problemId, applicationId, canApprove, csrfToken }) {
+  const [detail, setDetail] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  async function loadDetail() {
+    if (busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch(`${endpoint}/${problemId}/applications/${applicationId}`);
+      if (!response.ok) throw new Error();
+      const payload = await response.json();
+      setDetail(payload.application);
+    } catch {
+      setNotice('Extended application details are not available for this database yet.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeStatus(event) {
+    event.preventDefault();
+    if (busy) return;
+    const formData = new FormData(event.currentTarget);
+    const status = String(formData.get('status') || '');
+    const reason = String(formData.get('reason') || '').trim();
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch(`${endpoint}/${problemId}/applications/${applicationId}/status`, {
+        method: 'PATCH',
+        headers: staffJsonHeaders(csrfToken),
+        body: JSON.stringify({ status, reason: reason || undefined }),
+      });
+      if (!response.ok) {
+        setNotice('Could not update application status. Check your access and try again.');
+        return;
+      }
+      const updated = await response.json();
+      setDetail((prev) => (prev ? { ...prev, status: updated.status } : prev));
+      setNotice(`Application status updated to ${updated.status}.`);
+    } catch {
+      setNotice('Could not connect to update status.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!detail) {
+    return (
+      <div className="admin-actions">
+        <button type="button" disabled={busy} onClick={loadDetail}>
+          {busy ? 'Loading details…' : 'View full application details'}
+        </button>
+        {notice && <p role="status">{notice}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="admin-application-review">
+      <p><strong>Status:</strong> {detail.status}</p>
+      {detail.universityProgram && <p><strong>University &amp; program:</strong> {detail.universityProgram}</p>}
+      {detail.advisorCourse && <p><strong>Advisor / course:</strong> {detail.advisorCourse}</p>}
+      {detail.members?.length > 0 && (
+        <p>
+          <strong>Team members:</strong>{' '}
+          {detail.members.map((m) => (m.role ? `${m.name} (${m.role})` : m.name)).join(', ')}
+        </p>
+      )}
+      {detail.timeline && <p><strong>Timeline &amp; milestones:</strong> {detail.timeline}</p>}
+      {detail.fundingRequest && <p><strong>Funding request:</strong> {detail.fundingRequest}</p>}
+      {detail.localFit && <p><strong>Low-cost phone / low-data fit:</strong> {detail.localFit}</p>}
+      {canApprove && (
+        <form className="admin-form" onSubmit={changeStatus}>
+          <label>
+            Update status
+            <select name="status" defaultValue={detail.status} disabled={busy}>
+              {APPLICATION_STATUS_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Reason (optional)
+            <input name="reason" maxLength={500} disabled={busy} />
+          </label>
+          <div className="admin-actions">
+            <button type="submit" disabled={busy}>Save status</button>
+          </div>
+        </form>
+      )}
+      {notice && <p role="status">{notice}</p>}
+    </div>
+  );
+}
+
 function ApplicationQueue({ problemId, canApprove, csrfToken }) {
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -112,6 +219,7 @@ function ApplicationQueue({ problemId, canApprove, csrfToken }) {
       </summary>
       <p>{item.contactName} · {item.email}</p>
       <p className="admin-university-copy">{item.proposal}</p>
+      <ApplicationDetails problemId={problemId} applicationId={item.id} canApprove={canApprove} csrfToken={csrfToken} />
       <ApplicationReview key={item.review?.revision ?? 0} problemId={problemId} item={item} canApprove={canApprove} csrfToken={csrfToken}
         onUpdate={(review) => setState((current) => ({
           ...current, applications: current.applications.map((old) => old.id === item.id ? { ...old, review } : old),

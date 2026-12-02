@@ -1,0 +1,173 @@
+/* ==========================================================================
+   Home Hero Looping Video Backdrop
+   Stacking order:
+     0. Base navy / gradient fallback (on .src-hero--backdrop)
+     1. Poster <picture> and progressive <video> (.src-hero__media)
+     2. Directional navy scrim (.src-hero__scrim)
+     3. Existing hero content & WaveDivider (.src-hero__content, .src-hero__wave)
+     4. Accessible pause/play pill (.src-hero__control)
+   ========================================================================== */
+
+.src-hero--backdrop {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(27rem, 62vh, 42rem);
+  padding-block: clamp(3.25rem, 7vw, 5.5rem) 0;
+  /* Base layer: solid brand navy + gentle navy-to-deep-blue gradient fallback */
+  background-color: var(--color-navy);
+  background-image: linear-gradient(135deg, #12284C 0%, #173461 52%, #1E4668 100%);
+  color: var(--color-surface);
+}
+
+.src-hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: var(--color-navy);
+}
+
+.src-hero__poster,
+.src-hero__poster img,
+.src-hero__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.src-hero__video {
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-standard);
+}
+
+.src-hero__video.is-ready {
+  opacity: 1;
+}
+
+/* Smooth dissolve out during the final second before loop restart */
+.src-hero__video.is-ready.is-loop-fading {
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity 0.9s ease-out;
+}
+
+/* Directional navy scrim: ~78-82% composite opacity behind text (>= 5.9:1 AA
+   even against pure white frames), opening to ~35-40% on the right so footage breathes. */
+.src-hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      105deg,
+      rgba(18, 40, 76, 0.74) 0%,
+      rgba(18, 40, 76, 0.62) 48%,
+      rgba(18, 40, 76, 0.24) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(18, 40, 76, 0.22) 0%,
+      rgba(18, 40, 76, 0.58) 100%
+    );
+}
+
+.src-hero__content {
+  position: relative;
+  z-index: 3;
+  /* Extra bottom clearance keeps text well above the pause/play control on 360px screens */
+  padding-bottom: clamp(2.25rem, 5vw, 3.25rem);
+}
+
+.src-hero__copy {
+  max-width: 40rem;
+}
+
+.src-hero--backdrop .src-eyebrow {
+  color: var(--color-bg);
+  text-shadow: 0 1px 8px rgba(18, 40, 76, 0.45);
+}
+
+.src-hero--backdrop h1 {
+  color: var(--color-surface);
+  text-shadow: 0 2px 14px rgba(18, 40, 76, 0.45);
+}
+
+.src-hero--backdrop .src-lead {
+  color: rgba(245, 241, 230, 0.94);
+  text-shadow: 0 1px 10px rgba(18, 40, 76, 0.45);
+}
+
+.src-hero--backdrop .src-link {
+  color: var(--color-surface);
+  text-decoration-color: var(--color-gold);
+  text-shadow: 0 1px 8px rgba(18, 40, 76, 0.45);
+}
+
+.src-hero--backdrop .src-link:hover {
+  color: var(--color-gold);
+}
+
+.src-hero--backdrop :focus-visible {
+  outline-color: var(--color-gold);
+}
+
+.src-hero__wave {
+  position: relative;
+  z-index: 3;
+  margin-top: 0;
+}
+
+/* Pause / play toggle — visible only once video playback is active */
+.src-hero__control {
+  position: absolute;
+  inset-inline-end: max(1rem, calc((100% - var(--max-width)) / 2 + 1rem));
+  inset-block-end: clamp(2.4rem, 5.5vw, 3.85rem);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 241, 230, 0.36);
+  background-color: rgba(18, 40, 76, 0.84);
+  color: var(--color-surface);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.src-hero__control:hover {
+  background-color: var(--color-navy);
+  border-color: var(--color-gold);
+}
+
+@media (max-width: 640px) {
+  /* Reserve space at bottom-right so mobile hero buttons never collide with the pause control */
+  .src-hero__content {
+    padding-bottom: 4.5rem;
+  }
+}
+
+/* Reduced motion: never show video or fade transitions; poster/gradient only */
+@media (prefers-reduced-motion: reduce) {
+  .src-hero__video {
+    display: none !important;
+    transition: none !important;
+  }
+}

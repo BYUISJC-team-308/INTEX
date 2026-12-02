@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 const NAV_ITEMS = [
   { path: '/', field: 'shared.header.nav-home' },
   { path: '/about', field: 'shared.header.nav-about' },
+  { path: '/businesses', field: 'shared.header.nav-businesses' },
+  { path: '/university-projects', field: 'shared.header.nav-university' },
   { path: '/contact', field: 'shared.header.nav-contact' },
 ];
 
@@ -247,7 +249,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
           >
             <ul className="src-nav__list">
               {NAV_ITEMS.map(({ path, field }) => {
-                const isCurrent = currentPath === path;
+                const isCurrent = currentPath === path || (path !== '/' && currentPath.startsWith(`${path}/`));
                 return (
                   <li key={path}>
                     <a

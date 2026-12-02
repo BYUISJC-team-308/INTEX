@@ -1,8 +1,11 @@
 import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { FEATURES } from './config.js';
+import { FEATURES, HERO_VIDEO } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
-import { PhotoPlaceholder, PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
+import { PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
+import { useHeroVideo } from './useHeroVideo.js';
+import './hero-video.css';
+import './businesses-university.css';
 
 /**
  * Animated metric number that always renders the final baseline value immediately
@@ -61,19 +64,76 @@ function MetricNumber({ metricKey, value, suffix }) {
 export function HomePage({ onNavigate }) {
   const content = usePublicContent();
   const metricsData = useHeadlineMetrics();
+  const [posterFailed, setPosterFailed] = useState(false);
+  const heroRef = useRef(null);
+  const videoRef = useRef(null);
+
+  const adminHeroPhoto = content("home.home-hero.8");
+  const hasPosterConfig = Boolean(adminHeroPhoto || HERO_VIDEO.posterWebp || HERO_VIDEO.posterJpg);
+
+  const heroVideo = useHeroVideo({
+    heroRef,
+    videoRef,
+    config: HERO_VIDEO,
+  });
+
+  useEffect(() => {
+    setPosterFailed(false);
+  }, [adminHeroPhoto]);
+
+  const videoClassName = [
+    'src-hero__video',
+    heroVideo.isReady ? 'is-ready' : '',
+    heroVideo.isLoopFading ? 'is-loop-fading' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <>
-      {/* 1. Hero */}
-      <section className="src-hero src-band--cream" aria-labelledby="home-hero-heading">
-        <div className="src-container src-hero__grid">
-          <div>
+      {/* 1. Full-bleed Hero with progressive video backdrop & poster/navy fallback */}
+      <section ref={heroRef} className="src-hero src-hero--backdrop" aria-labelledby="home-hero-heading">
+        <div className="src-hero__media" aria-hidden="true">
+          {hasPosterConfig && !posterFailed && (
+            <picture className="src-hero__poster">
+              {!adminHeroPhoto && HERO_VIDEO.posterWebp && (
+                <source srcSet={HERO_VIDEO.posterWebp} type="image/webp" />
+              )}
+              <img
+                src={adminHeroPhoto || HERO_VIDEO.posterJpg || HERO_VIDEO.posterWebp}
+                alt=""
+                width="1280"
+                height="720"
+                fetchPriority="high"
+                decoding="async"
+                onError={() => setPosterFailed(true)}
+              />
+            </picture>
+          )}
+          <video
+            ref={videoRef}
+            className={videoClassName}
+            muted
+            playsInline
+            loop
+            preload="none"
+            aria-hidden="true"
+            tabIndex={-1}
+            disablePictureInPicture
+            disableRemotePlayback
+          />
+        </div>
+
+        <div className="src-hero__scrim" aria-hidden="true" />
+
+        <div className="src-container src-hero__content">
+          <div className="src-hero__copy">
             <p className="src-eyebrow">{content("home.home-hero.1")}</p>
             <h1 id="home-hero-heading">{content("home.home-hero.2")}</h1>
             <p className="src-lead">{content("home.home-hero.3")}</p>
             <div className="src-actions">
               <a
-                className="src-btn src-btn--primary"
+                className="src-btn src-btn--light"
                 href={content("home.home-hero.5")}
                 onClick={(e) => onNavigate(e, content("home.home-hero.5"))}
               >{content("home.home-hero.4")}</a>
@@ -84,18 +144,30 @@ export function HomePage({ onNavigate }) {
               >{content("home.home-hero.6")}</a>
             </div>
           </div>
-
-          <PhotoPlaceholder photo={content("home.home-hero.8")}
-            token="[HERO_PHOTO]"
-            title={content("home.home-hero.11")}
-            description={content("home.home-hero.9")}
-            caption={content("home.home-hero.10")}
-            variant="wide"
-            aspect="16:10"
-          />
         </div>
 
-        <WaveDivider fillBottom="#E6DFCC" />
+        {heroVideo.showControl && (
+          <button
+            type="button"
+            className="src-hero__control"
+            onClick={heroVideo.togglePause}
+            aria-label={heroVideo.isPaused ? 'Play background video' : 'Pause background video'}
+            aria-pressed={heroVideo.isPaused}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              {heroVideo.isPaused ? (
+                <path d="M4 2.75v10.5L13 8 4 2.75Z" />
+              ) : (
+                <path d="M3.5 2.75h3v10.5h-3V2.75Zm6 0h3v10.5h-3V2.75Z" />
+              )}
+            </svg>
+            <span>{heroVideo.isPaused ? 'Play' : 'Pause'}</span>
+          </button>
+        )}
+
+        <div className="src-hero__wave">
+          <WaveDivider fillBottom="#E6DFCC" />
+        </div>
       </section>
 
       {/* 2. Heartfelt intro (exact approved copy — narrow ~65ch column, inline emphasis) */}
@@ -240,6 +312,35 @@ export function HomePage({ onNavigate }) {
                 href={content("home.who-we-serve.5")}
                 onClick={(e) => onNavigate(e, content("home.who-we-serve.5"))}
               >{content("home.who-we-serve.4")}</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6b. Two plain-text teasers: Our Businesses and University Project Board (no boxes) */}
+      <section className="src-band src-band--cream src-band--tight" aria-labelledby="home-teasers-heading">
+        <div className="src-container" data-reveal="">
+          <h2 id="home-teasers-heading" className="src-sr-only">
+            Explore our businesses and university project board
+          </h2>
+          <div className="src-teasers-grid">
+            <div className="src-teaser-item">
+              <h3>{content("home.teasers.1")}</h3>
+              <p>{content("home.teasers.2")}</p>
+              <a
+                className="src-link"
+                href={content("home.teasers.4")}
+                onClick={(e) => onNavigate(e, content("home.teasers.4"))}
+              >{content("home.teasers.3")}</a>
+            </div>
+            <div className="src-teaser-item">
+              <h3>{content("home.teasers.5")}</h3>
+              <p>{content("home.teasers.6")}</p>
+              <a
+                className="src-link"
+                href={content("home.teasers.8")}
+                onClick={(e) => onNavigate(e, content("home.teasers.8"))}
+              >{content("home.teasers.7")}</a>
             </div>
           </div>
         </div>

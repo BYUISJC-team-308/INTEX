@@ -9,7 +9,10 @@ const catalog = Object.values(publicContent).flatMap((page) => Object.values(pag
 const ids = new Set(catalog.map(({ id }) => id));
 
 test('the editor has one catalog for all public routes and unique field IDs', () => {
-  assert.deepEqual(Object.values(publicRoutes).map(({ path }) => path), ['/', '/about', '/our-work', '/contact']);
+  assert.deepEqual(
+    Object.values(publicRoutes).map(({ path }) => path),
+    ['/', '/about', '/our-work', '/businesses', '/university-projects', '/contact']
+  );
   assert.equal(catalog.length, ids.size);
   for (const page of Object.keys(publicRoutes)) assert.ok(publicContent[page]);
   assert.ok(publicContent.work['business-profiles'].some(({ value }) => value === 'Our pilot businesses'));
@@ -28,7 +31,15 @@ test('business profiles accept zero employees and valid dates and keep the admin
 });
 
 test('public renderers use existing catalog fields, including the single mission statement', () => {
-  const renderers = ['HomePage', 'CombinedAboutPage', 'ContactPage', 'PublicLayout', 'ImpactMap'];
+  const renderers = [
+    'HomePage',
+    'CombinedAboutPage',
+    'BusinessesPage',
+    'UniversityBoardPages',
+    'ContactPage',
+    'PublicLayout',
+    'ImpactMap',
+  ];
   for (const name of renderers) {
     const jsx = readFileSync(new URL('../public/' + name + '.jsx', import.meta.url), 'utf8');
     for (const [, id] of jsx.matchAll(/content\(['"]([^'"]+)['"]\)/g)) assert.ok(ids.has(id), name + ' is missing ' + id);

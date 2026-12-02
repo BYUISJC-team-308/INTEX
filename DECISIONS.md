@@ -1,5 +1,18 @@
 # Decisions
 
+## Progressive Home hero looping video backdrop — December 2, 2026
+
+- Add a full-bleed progressive video backdrop to the Home hero (`HomePage.jsx`, `useHeroVideo.js`, `hero-video.css`, `HERO_VIDEO` in `client/features/public/config.js`) without committing multi-megabyte video files to Git.
+- Keep first paint free of video bytes: the poster `<picture>` (or navy gradient fallback when files are absent) is the LCP element; video `<source>` elements attach in JS only after `load` + `requestIdleCallback` when `prefers-reduced-motion`, `saveData`, and slow connection (`slow-2g`/`2g`/`3g`) checks pass, selecting `hero-sm.mp4` (480p) at `<= 640px`.
+- Overlay existing `home.home-hero.*` content unchanged over a directional navy scrim (`74% → 62% → 24%` horizontal + `22% → 58%` vertical, `>= 5.9:1` AA even against pure white frames), dissolve opacity softly at loop boundaries, auto-pause offscreen/background tabs, and provide a WCAG 2.2.2 44×44px Pause/Play control whenever playback is active.
+
+## Our Businesses and University Project Board — December 2, 2026
+
+- Add dedicated public routes `/businesses`, `/businesses/:slug`, `/university-projects`, `/university-projects/:slug`, and `/university-projects/apply`, with a five-item top-level nav (`Home`, `About`, `Businesses`, `University projects`, `Contact`) and two plain-text teasers on Home (~37 words, no boxes) so Home stays calm and lean.
+- Define "progress toward self-sustaining" honestly without invented percentages: a four-stage track driven strictly by `business.status_code` (`exploring` → `planning` → `pilot_active` → `operating`, with `paused` shown separately), plus an optional "monthly revenue vs. monthly costs" line shown only when approved field reports supply both numbers with an as-of date and source.
+- Exclude sample university projects (`is_sample = TRUE`) from any production public API response (`NODE_ENV === 'production'`); display them outside production only with explicit `"Sample project"` badges and never allow live applications to sample or unapproved problems.
+- Extend the 3NF PostgreSQL schema additively via migrations `024_businesses.sql` and `025_university_board_extended.sql` (documented in [docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md](docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md)) so existing university migrations `008`–`010`, Bryce's `UniversityBoard.jsx` / `UniversityMilestones.jsx`, and all existing tests remain backward compatible.
+
 ## R12 release serialization — December 2, 2026
 
 - Queue only one GitHub deployment to `intex-r12-production` at a time, without cancelling a running update. Wait for Beanstalk `Ready` before submitting the next version, and skip a queued run when its commit is no longer current `main`. The latest commit includes earlier merges; older reruns must not roll the environment back. Keep the existing CI gate, version check, and HTTPS health checks.
