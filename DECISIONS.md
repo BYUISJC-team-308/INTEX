@@ -1,5 +1,9 @@
 # Decisions
 
+## Story API production gate — December 2, 2026
+
+- Mount the shared story routes only with `INTEX_ENABLE_WEBSITE_STORIES=true` and the verified M11 staff session. Keep the public feed disabled by default. Enable after the R8 base schema, migration 021, staff enrollment, and authenticated publish plus signed-out read checks are complete.
+
 ## M11 opt-in runtime configuration — December 2, 2026
 
 - Added `createRuntimeAppOptions` in `server/lib/runtime-config.js` (composing `createInquiryRuntimeOptions`) and wired it into `server/index.js` startup. All staff auth, field review, CRM, and inquiry intake routes remain disabled unless explicitly opted in via `INTEX_ENABLE_*` environment variables with complete HTTPS origin, 32-byte secret, and Cognito settings; partial configurations fail closed at startup.
