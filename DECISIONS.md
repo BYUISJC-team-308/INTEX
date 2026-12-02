@@ -60,7 +60,7 @@
 
 - Lot chose email codes for individual invited team accounts. Keep Cognito self-registration disabled; invitations and an explicit `staff_user.access_role` grant control CRM access. A new email identity alone grants no staff role.
 - Require verified Cognito ID and access tokens to show `pwd`, `email_otp`, and `mfa` for the current sign-in, plus a matching subject and activated `EMAIL_OTP` user setting, before issuing the revocable application session. This blocks the first-sign-in token that Cognito can issue before MFA enrollment.
-- Use administrator-managed password recovery for this invited pilot because Cognito cannot send recovery codes to the same email used for MFA. Keep production staff routes closed until the SES sender, recipient delivery, Cognito settings, database mappings, HTTPS origin and end-to-end tests are complete.
+- Use administrator-managed password recovery for this invited pilot because Cognito cannot send recovery codes to the same email used for MFA. AWS approved SES production sending access in `us-west-2` on December 2, 2026 (case `179623341800862`). Keep production staff routes closed until recipient delivery, database mappings, HTTPS origin and end-to-end tests are complete.
 
 ## Admin workspace feedback — December 1, 2026
 
