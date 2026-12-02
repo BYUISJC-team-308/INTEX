@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173/ (Home), `/about` (About and Our Work), and `/contact`. Legacy `/our-work` links land at the relevant `/about` section. Express serves `/api/*` on port `3000`, and in production `npm run build && npm start` serves the compiled bundle from `client/dist` with fallback routing to public paths.
+Open http://localhost:5173/ (Home), `/about` (About and Our Work), `/businesses` (plus `/businesses/:slug`), `/university-projects` (plus `/university-projects/:slug` and `/university-projects/apply`), and `/contact`. Legacy `/our-work` links land at the relevant `/about` section. Express serves `/api/*` on port `3000`, and in production `npm run build && npm start` serves the compiled bundle from `client/dist` with fallback routing to public paths.
 
 ## Folder structure
 
@@ -32,6 +32,9 @@ client/
     ├── ImpactMap.jsx                   # Public map shell; empty until approved location projection is integrated
     ├── CombinedAboutPage.jsx           # Story, three pillars, approved results, accountability
     ├── combined-about.css              # Combined About layout
+    ├── BusinessesPage.jsx              # /businesses index and /businesses/:slug profiles
+    ├── UniversityBoardPages.jsx        # /university-projects board, /:slug detail, /apply 14-field form
+    ├── businesses-university.css       # Focused styles for Businesses, University Board, and Home teasers
     ├── ContactPage.jsx                 # Inquiry form foundation; unavailable until persistence is connected
     ├── config.js                       # Public metrics and inquiry endpoints
     ├── metricsData.js                  # Approved-results fetch loader + empty fallback + Intl.NumberFormat

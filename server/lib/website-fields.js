@@ -66,6 +66,16 @@ export const publicContent = {
       { id: "home.who-we-serve.4", label: "Link text", kind: "text", value: "Read more on About →" },
       { id: "home.who-we-serve.5", label: "Link destination", kind: "link", value: "/about" },
     ],
+    "teasers": [
+      { id: "home.teasers.1", label: "Businesses teaser heading", kind: "text", value: "Our businesses" },
+      { id: "home.teasers.2", label: "Businesses teaser copy", kind: "text", value: "We are starting pilot businesses SR&C owns and runs so local people can hold a steady job first, then build a business." },
+      { id: "home.teasers.3", label: "Businesses teaser link text", kind: "text", value: "Explore our businesses →" },
+      { id: "home.teasers.4", label: "Businesses teaser link destination", kind: "link", value: "/businesses" },
+      { id: "home.teasers.5", label: "University teams teaser heading", kind: "text", value: "University teams" },
+      { id: "home.teasers.6", label: "University teams teaser copy", kind: "text", value: "Student teams can take on real local problems with milestone-based funding and check-ins." },
+      { id: "home.teasers.7", label: "University teams teaser link text", kind: "text", value: "See open university projects →" },
+      { id: "home.teasers.8", label: "University teams teaser link destination", kind: "link", value: "/university-projects" },
+    ],
     "closing-callout": [
       { id: "home.closing-callout.1", label: "Callout heading", kind: "text", value: "We’d love to hear from you." },
       { id: "home.closing-callout.2", label: "Callout text", kind: "text", value: "If you have questions about our work in Honiara, want to learn more, or think we could work together on something good, send a note to our team." },
@@ -296,6 +306,22 @@ export const publicContent = {
       { id: "work.closing-callout.4", label: "Callout destination", kind: "link", value: "/contact?from=our-work" },
     ],
   },
+  businesses: {
+    "businesses-intro": [
+      { id: "businesses.businesses-intro.1", label: "Section label", kind: "text", value: "Job creation" },
+      { id: "businesses.businesses-intro.2", label: "Page headline", kind: "text", value: "Our businesses" },
+      { id: "businesses.businesses-intro.3", label: "Lead paragraph", kind: "text", value: "We start with a job first, then a business. SR&C owns and runs pilot workplaces so local people can earn a dependable paycheck and learn daily operations." },
+      { id: "businesses.businesses-intro.4", label: "Supporting note", kind: "text", value: "These profiles show where each pilot stands today. Numbers appear only once our Honiara team confirms them." },
+    ],
+  },
+  university: {
+    "university-intro": [
+      { id: "university.university-intro.1", label: "Section label", kind: "text", value: "University project board" },
+      { id: "university.university-intro.2", label: "Page headline", kind: "text", value: "Open problems for student teams" },
+      { id: "university.university-intro.3", label: "Lead paragraph", kind: "text", value: "We invite university student teams to take on practical problems for families and staff in the Solomon Islands." },
+      { id: "university.university-intro.4", label: "Supporting note", kind: "text", value: "Approved teams receive funding released at agreed milestones, with a short progress report at each step." },
+    ],
+  },
   contact: {
     "contact": [
       { id: "contact.contact.1", label: "Section label", kind: "text", value: "Contact" },
@@ -316,6 +342,8 @@ export const publicContent = {
       { id: "shared.header.nav-home", label: "Home navigation label", kind: "text", value: "Home" },
       { id: "shared.header.nav-about", label: "About navigation label", kind: "text", value: "About" },
       { id: "shared.header.nav-our-work", label: "Our Work navigation label", kind: "text", value: "Our Work" },
+      { id: "shared.header.nav-businesses", label: "Businesses navigation label", kind: "text", value: "Businesses" },
+      { id: "shared.header.nav-university", label: "University projects navigation label", kind: "text", value: "University projects" },
       { id: "shared.header.nav-contact", label: "Contact navigation label", kind: "text", value: "Contact" },
     ],
     "footer": [
