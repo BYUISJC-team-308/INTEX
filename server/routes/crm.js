@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 import { createAuditEvent } from '../lib/audit-event.js';
-import { contactCsv, contactDetails, crmFilters, identifier, inquiryTypes, listContacts, statuses } from '../lib/crm-contacts.js';
+import { contactCsv, contactDetails, crmFilters, identifier, inquiryTypes, listContacts, listInquiryFollowUps, responseChannels, statuses } from '../lib/crm-contacts.js';
 import { parseInquiry, saveInquiry } from '../lib/crm-intake.js';
 import { normalizeInquiryEmail, normalizeInquiryRetryKey } from '../lib/inquiry-protection.js';
 import { createCrmMaintenanceRouter } from './crm-maintenance.js';
@@ -82,11 +82,20 @@ export function createCrmRouter(pool, verifyStaff) {
           i.inquiry_type AS type, i.submitted_at AS "submittedAt",
           count(*) OVER (PARTITION BY s.supporter_id)::integer AS count
         FROM inquiry i JOIN supporter s USING (supporter_id)
-        WHERE i.first_staff_response_at IS NULL AND s.crm_status = 'New'
+        WHERE i.first_staff_response_at IS NULL
         ORDER BY s.supporter_id, i.submitted_at DESC, i.inquiry_id DESC
       ) contacts ORDER BY "submittedAt" DESC, id DESC LIMIT 5
     `);
     return res.json({ inquiries: rows });
+  });
+  router.get('/inquiries/follow-up', read, async (req, res) => {
+    const { view = 'all' } = req.query;
+    const offset = req.query.offset === undefined ? 0 : identifier(req.query.offset);
+    if (!['all', 'mine', 'unassigned', 'overdue'].includes(view) || offset === null) {
+      return res.status(400).json({ error: 'invalid_filters' });
+    }
+    const rows = await listInquiryFollowUps(pool, view, getVerifiedStaff(res).staffId, 26, offset);
+    return res.json({ inquiries: rows.slice(0, 25), next: rows.length > 25 ? offset + 25 : null });
   });
   router.post('/export', requireStaffRoles('admin'), async (req, res) => {
     const filters = crmFilters(req.body ?? {});
@@ -185,11 +194,21 @@ export function createCrmRouter(pool, verifyStaff) {
   router.post('/contacts/:id/inquiries/:inquiryId/responded', edit, async (req, res) => {
     const id = identifier(req.params.id);
     const inquiryId = identifier(req.params.inquiryId);
-    if (!id || !inquiryId) return res.status(400).json({ error: 'invalid_inquiry' });
+    const { channel = 'other' } = req.body ?? {};
+    if (!id || !inquiryId || !responseChannels.includes(channel)) {
+      return res.status(400).json({ error: 'invalid_inquiry' });
+    }
     const { rowCount } = await pool.query(`
-      UPDATE inquiry SET first_staff_response_at = coalesce(first_staff_response_at, statement_timestamp())
-      WHERE supporter_id = $1 AND inquiry_id = $2 AND submitted_at <= statement_timestamp()
-    `, [id, inquiryId]);
+      UPDATE inquiry i SET
+        first_staff_response_at = coalesce(i.first_staff_response_at, statement_timestamp()),
+        first_staff_response_by = CASE WHEN i.first_staff_response_at IS NULL
+          THEN staff.staff_user_id ELSE i.first_staff_response_by END,
+        first_staff_response_channel = CASE WHEN i.first_staff_response_at IS NULL
+          THEN $4 ELSE i.first_staff_response_channel END
+      FROM staff_user staff
+      WHERE i.supporter_id = $1 AND i.inquiry_id = $2 AND staff.auth_subject = $3
+        AND i.submitted_at <= statement_timestamp()
+    `, [id, inquiryId, getVerifiedStaff(res).staffId, channel]);
     return rowCount ? res.status(204).end() : res.status(404).json({ error: 'inquiry_not_found' });
   });
   return router;

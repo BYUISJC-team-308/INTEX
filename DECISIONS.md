@@ -1,5 +1,13 @@
 # Decisions
 
+## CRM inquiry replies — December 2, 2026
+
+- Chosen to make the required inquiry follow-up visible for every donor or partner. The queue uses each
+  inquiry's first human response and the contact's current owner. Relationship status and internal notes
+  do not resolve an inquiry.
+- Staff reply using the mail or phone app they already use. An authorized editor or admin explicitly logs
+  the response channel. The database stores the first recorder and timestamp, including when requests are retried.
+
 ## M15 shared page content — December 2, 2026
 
 - Chosen so admins can maintain public pages without changing code. Use the existing field catalog and

@@ -240,6 +240,14 @@
 .admin-directory > .admin-panel-heading { margin-bottom: 1rem; }
 .admin-directory details:nth-of-type(even) { background: #f4f7f3; }
 .admin-directory .admin-detail { padding-inline: .65rem; }
+.crm-follow-up-rows { list-style: none; padding: 0; }
+.crm-follow-up-rows .admin-inquiry-link { flex-wrap: wrap; align-items: center; }
+.crm-follow-up-rows small { text-transform: none; }
+.crm-follow-up-rows .crm-overdue { background: #f8e3d8; color: #823c21; }
+.crm-inquiry-detail:focus { outline: 2px solid var(--admin-accent, #267653); outline-offset: 2px; }
+.crm-reply { margin-block: .75rem; padding: .75rem; border: 1px solid var(--admin-border); border-radius: .65rem; }
+.crm-reply p { margin: 0; overflow-wrap: anywhere; }
+.crm-reply form { margin-top: .75rem; }
 .admin-pagination { justify-content: flex-end; align-items: center; margin-top: .8rem; }
 .admin-okra { border-top: 3px solid #bc8c34; }
 .admin-okr-group { margin-top: 1.2rem; }

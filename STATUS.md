@@ -1,5 +1,14 @@
 # Status
 
+## CRM follow-up queue — December 2, 2026
+
+The CRM shows all unanswered, assigned-to-me, unassigned and overdue inquiries. Each row opens its inquiry
+with email, copy and callback actions for authorized staff when contact consent was recorded. Saving a
+response removes that inquiry from the queue and retains its response history. Migration 019 adds first
+response attribution and channel. All 63 automated tests passed with disposable PostgreSQL databases.
+The Chromium rehearsal verified that an existing donor's inquiry stayed queued after opening an email draft
+and disappeared after an editor saved the reply. The queue and migration are for review.
+
 ## M15 shared page editing — December 2, 2026
 
 Admins can save website copy, links and business profile changes as shared PostgreSQL drafts, preview

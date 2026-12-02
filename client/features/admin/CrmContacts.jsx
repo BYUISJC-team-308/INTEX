@@ -4,6 +4,45 @@ import { staffJsonHeaders } from './staffRequests.js';
 const endpoint = '/api/admin/crm';
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal' });
 const label = (type) => type[0].toUpperCase() + type.slice(1);
+const responseChannels = { email: 'Email', phone: 'Phone', other: 'Other' };
+
+function InquiryReply({ profile, logged, busy, onLog }) {
+  const [notice, setNotice] = useState('');
+  const [logging, setLogging] = useState(false);
+  const recipient = encodeURIComponent(profile.email).replace('%40', '@');
+  const phone = profile.phone?.replace(/[\s()-]/g, '');
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setNotice('Email address copied.');
+    } catch {
+      setNotice('Select the email address to copy it manually.');
+    }
+  }
+
+  return <div className="crm-reply">
+    <p><strong>Email</strong> {profile.email}</p>
+    <div className="admin-actions">
+      <a className="admin-card-link" href={`mailto:${recipient}?subject=${encodeURIComponent('Re: Your inquiry to Solomon Rise & Care')}`}>Reply by email</a>
+      <button type="button" onClick={copyEmail}>Copy email</button>
+      {phone && /^\+?\d+$/.test(phone) && <a className="admin-card-link" href={`tel:${phone}`}>Call {profile.phone}</a>}
+      {!logged && <button type="button" disabled={busy} aria-expanded={logging} onClick={() => setLogging(!logging)}>Log response</button>}
+    </div>
+    {notice && <p role="status">{notice}</p>}
+    {!logged && logging && <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault();
+      onLog(new FormData(event.currentTarget).get('channel'));
+    }}>
+      <p>Save this after you’ve replied. This removes the inquiry from the follow-up queue.</p>
+      <label>Response channel<select name="channel" required defaultValue="">
+        <option value="" disabled>Select a channel</option>
+        {Object.entries(responseChannels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </select></label>
+      <button className="admin-primary" type="submit" disabled={busy}>Save response</button>
+    </form>}
+  </div>;
+}
 
 function ProfileFields({ profile = {}, create = false }) {
   return <div className="editor-fields">
@@ -22,13 +61,17 @@ const givingRanges = {
   exploring: 'Still exploring',
 };
 
-function ContactWorkspace({ contact, options, onChange, helperMode, csrfToken }) {
+function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, csrfToken }) {
   const [state, setState] = useState({});
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [drafts, setDrafts] = useState([]);
   const directEdit = options.canEdit && (!helperMode || options.canExport);
+  const loaded = Boolean(state.details);
+  useEffect(() => {
+    if (loaded && inquiryId) document.getElementById('crm-inquiry-' + inquiryId)?.focus();
+  }, [loaded, inquiryId]);
   useEffect(() => {
     const controller = new AbortController();
     fetch(endpoint + '/contacts/' + contact.id, { signal: controller.signal })
@@ -105,7 +148,9 @@ function ContactWorkspace({ contact, options, onChange, helperMode, csrfToken })
     <section>
       <h4>Inquiry history</h4>
       {!inquiries.length && <p>No inquiries yet.</p>}
-      {inquiries.map((inquiry) => <article key={inquiry.id} className="admin-detail">
+      {inquiries.map((inquiry) => <article key={inquiry.id} id={'crm-inquiry-' + inquiry.id}
+        tabIndex={inquiry.id === inquiryId ? -1 : undefined} aria-label={label(inquiry.type) + ' inquiry'}
+        className="admin-detail crm-inquiry-detail">
         <strong>{label(inquiry.type)} · {dates.format(new Date(inquiry.submittedAt))}</strong>
         {inquiry.organization && <p>{[inquiry.organization, inquiry.roleTitle].filter(Boolean).join(' · ')}</p>}
         <p>{inquiry.message}</p>
@@ -120,10 +165,12 @@ function ContactWorkspace({ contact, options, onChange, helperMode, csrfToken })
           <dt>Consent to be contacted</dt><dd>{inquiry.contactConsent ? 'Recorded' : 'Not recorded'}</dd>
           <dt>Newsletter opt-in on this inquiry</dt><dd>{inquiry.newsletterRequested ? 'Requested' : 'Not requested'}</dd>
         </dl>
-        {inquiry.respondedAt ? <p>First response {dates.format(new Date(inquiry.respondedAt))}</p>
-          : <><p>{inquiry.overdue ? 'Overdue' : 'Awaiting response'} · Due {dates.format(new Date(inquiry.dueAt))} Solomon Islands time</p>
-            {directEdit && <button type="button" disabled={busy}
-              onClick={() => save('POST', '/inquiries/' + inquiry.id + '/responded', {})}>Mark responded</button>}</>}
+        {inquiry.respondedAt ? <p>First response {dates.format(new Date(inquiry.respondedAt))}
+          {inquiry.respondedBy && ` · ${inquiry.respondedBy}`}
+          {inquiry.responseChannel && ` · ${responseChannels[inquiry.responseChannel]}`}</p>
+          : <p>{inquiry.overdue ? 'Overdue' : 'Awaiting response'} · Due {dates.format(new Date(inquiry.dueAt))} Solomon Islands time</p>}
+        {directEdit && inquiry.contactConsent && <InquiryReply profile={profile} logged={Boolean(inquiry.respondedAt)} busy={busy}
+          onLog={(channel) => save('POST', '/inquiries/' + inquiry.id + '/responded', { channel })} />}
       </article>)}
     </section>
     <section>
@@ -197,13 +244,13 @@ function ContactWorkspace({ contact, options, onChange, helperMode, csrfToken })
 
 const emptyFilters = { type: '', status: '', pillar: '', owner: '' };
 
-export function CrmContacts({ contactId, helperMode, csrfToken }) {
+export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
   const [options, setOptions] = useState(null);
   const [contacts, setContacts] = useState(null);
   const [filters, setFilters] = useState(emptyFilters);
   const [reload, setReload] = useState(0);
   const [openId, setOpenId] = useState(contactId);
-  const [directory, setDirectory] = useState(!contactId);
+  const directory = !contactId;
   const [offset, setOffset] = useState(0);
   const [next, setNext] = useState(null);
   const [message, setMessage] = useState('Loading contacts…');
@@ -277,7 +324,6 @@ export function CrmContacts({ contactId, helperMode, csrfToken }) {
   }
 
   return <>
-    <div className="admin-section-heading"><h2>CRM</h2></div>
     {helperMode && <p className="admin-feedback">Open a contact to prepare a note for admin review.</p>}
     <section className="admin-panel admin-directory" aria-label="CRM contacts">
       <div className="admin-panel-heading"><h3>{directory ? 'Contact directory' : 'Inquiry contact'}</h3>
@@ -286,7 +332,10 @@ export function CrmContacts({ contactId, helperMode, csrfToken }) {
             onClick={() => { setAdding(!adding); setCreateMessage(''); }}>Add CRM contact</button>}
           {!archived && options.canExport && <button type="button" onClick={exportContacts}>Export filtered CSV</button>}
         </div>}
-        {!directory && <button type="button" onClick={() => { setDirectory(true); setOpenId(null); }}>See all contacts</button>}
+        <div className="admin-actions">
+          {!directory && <a className="admin-card-link" href="#crm/contacts">Contact directory</a>}
+          <a className="admin-card-link" href="#crm">Follow-up queue <span aria-hidden="true">→</span></a>
+        </div>
       </div>
       {adding && <form className="admin-form" onSubmit={createContact}>
         <h4>New CRM contact</h4><ProfileFields create />
@@ -320,7 +369,7 @@ export function CrmContacts({ contactId, helperMode, csrfToken }) {
           <span><strong>{contact.name}</strong><small>{contact.email} · {contact.owner ?? 'Unassigned'}</small></span>
           <span className="admin-pill">{contact.archivedAt ? 'Archived' : contact.overdueCount > 0 ? contact.overdueCount + ' overdue' : contact.status}</span>
         </summary>
-        {contact.id === openId && <ContactWorkspace contact={contact} options={options} helperMode={helperMode} csrfToken={csrfToken}
+        {contact.id === openId && <ContactWorkspace contact={contact} inquiryId={inquiryId} options={options} helperMode={helperMode} csrfToken={csrfToken}
           onChange={() => setReload((value) => value + 1)} />}
       </details>)}
       {directory && contacts?.length > 0 && <div className="admin-actions admin-pagination">
