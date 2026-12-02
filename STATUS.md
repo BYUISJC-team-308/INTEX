@@ -1,5 +1,9 @@
 # Status
 
+## R16/R17 evidence preparation — December 2, 2026
+
+Drafted the [R16 infrastructure handoff](docs/R16_INFRASTRUCTURE_HANDOFF_DRAFT.md), [R17 submission and AI-disclosure checklist](docs/R17_SUBMISSION_CHECKLIST_DRAFT.md), and [C11 improvements / proposed Product Goal note](docs/C11_IMPROVEMENTS_AND_PRODUCT_GOAL_DRAFT.md). These are working documents, not submitted evidence or an approved Product Goal. PR #72 records the S15 isolated restore test and R8/R13 database install; the final R16 PDF still needs the complete sanitized CloudShell/console outputs and cost estimate. The R16/R17 live Trello cards and official portal were inaccessible in this drafting session; confirm exact acceptance criteria, upload fields, and deadline before final PDF/export/submission.
+
 ## S15 backup restore test & R8/R13 production DB install — December 2, 2026
 
 Installed Jacob's R8 bootstrap (`db/bootstrap/create.sql`, `db/bootstrap/reference.sql`) and reviewed migrations `001`–`019` plus `021_website_stories.sql` (holding `022` due to its conflict with `006` and omitting sample `populate.sql`) on `intex-postgres-r12` as `intexadmin` via SSM. Verified **39 tables** in `public`, least-privilege `intex_app` DML grants across all 39 tables, and 3 `pillar` reference rows.
