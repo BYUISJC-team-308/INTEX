@@ -85,6 +85,8 @@
 
 ## Existing architecture decisions
 
+M11 session endpoints (December 1, 2026): A future authenticated same-origin staff router returns the current database role and CSRF token and revokes the opaque session on logout. It remains unmounted until Cognito verification, MFA, secure origin HTTPS and deployment configuration are complete.
+
 M11 CSRF preparation (December 1, 2026): Cookie-authenticated staff writes require an exact HTTPS `Origin` and a session-bound HMAC token in `X-CSRF-Token`. Without both server configuration values, writes remain closed. A same-origin session endpoint must deliver the token after real login; no staff route is activated by this change.
 
 M11 session preparation (December 1, 2026): Use random opaque staff session tokens in a `Secure`, `HttpOnly`, `SameSite=Strict`, `__Host-` cookie. Store only token hashes with an eight-hour absolute expiry and explicit revocation in PostgreSQL. Issue only after trusted identity and MFA verification and only for a mapped staff subject with an application role. Deny cookie-authenticated writes until CSRF protection is complete. This is preparation for, not activation of, staff login.

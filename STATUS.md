@@ -1,5 +1,9 @@
 # Status
 
+## M11 session status and logout preparation — December 1, 2026
+
+Prepared guarded session status and logout endpoints using the shared PostgreSQL role adapter and session-bound CSRF check. Tests cover anonymous denial, token delivery, CSRF denial, revocation, and cookie clearing. These endpoints remain unmounted in production. Cognito login/callback, verified MFA enrollment, HTTPS origin, access grants and full staff-route acceptance are still required.
+
 ## M11 cookie write guard — December 1, 2026
 
 Added a session-bound HMAC CSRF token and exact HTTPS-origin validation for future cookie-authenticated writes. The verifier continues to deny writes without complete configuration. The token delivery endpoint, trusted Cognito login/MFA, logout, access grants, origin HTTPS, audit integration, and staff acceptance tests remain open. Production staff routes remain closed.
