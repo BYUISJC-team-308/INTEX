@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   authRedirectUri,
+  authScopes,
   cognitoClientId,
   cognitoDiscovery,
   cognitoIssuer,
@@ -22,7 +23,7 @@ export function useStaffAuth() {
       clientId: cognitoClientId,
       redirectUri,
       responseType: AuthSession.ResponseType.Code,
-      scopes: ['openid', 'email'],
+      scopes: authScopes,
       usePKCE: true,
       prompt: AuthSession.Prompt.Login,
     },

@@ -12,7 +12,7 @@ export const apiUrl = /^https:\/\//i.test(configuredApiUrl) ? configuredApiUrl :
 const refreshTokenKey = 'srca.auth.refresh';
 const accessTokenKey = 'srca.auth.access';
 const accessExpiryKey = 'srca.auth.access-expiry';
-const authScopes = ['openid', 'email'];
+export const authScopes = ['openid', 'email', 'aws.cognito.signin.user.admin'];
 
 export const isAuthConfigured = Boolean(cognitoUserPoolId && cognitoClientId && cognitoDomain && apiUrl);
 export const cognitoIssuer = `https://cognito-idp.${cognitoRegion}.amazonaws.com/${cognitoUserPoolId || `${cognitoRegion}_not_configured`}`;
