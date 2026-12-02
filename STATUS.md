@@ -1,5 +1,13 @@
 # Status
 
+## CRM site preview — December 2, 2026
+
+The existing Admin Preview now includes a read-only CRM with six fictional contacts and seven
+inquiries. It shows the planned filters, contact history, consent details and overdue example.
+The preview renders bundled sample data. The staff APIs still require production authentication
+and are outside this preview. PR #44 contains the reviewed database rehearsal and real inquiry detail
+changes on Bryce’s sprint branch.
+
 ## R12 parallel AWS environment — December 1, 2026
 
 With Lot's billable-setup authorization, created CloudFormation `intex-r12-vpc` (`10.20.0.0/16`) with public and private subnets across two zones. Created `intex-r12-production`, a load-balanced Beanstalk environment with two healthy app targets, an ACM-backed HTTPS listener and a port-80 redirect. Direct-to-ALB probes returned 200 with valid TLS for `/`, `/admin`, `/field` and `/api/health`. Restored `intex-postgres-r12` from snapshot into private subnets; its Multi-AZ conversion and managed-secret configuration are still underway. Public DNS and GitHub deployments still point to the old environment. R12 remains open until database health, cutover, fresh deployment, and evidence checks pass. See [the migration record](docs/R12_DEPLOYMENT.md).
