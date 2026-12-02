@@ -1,8 +1,9 @@
 import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { FEATURES } from './config.js';
+import { FEATURES, HERO_VIDEO } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
-import { PhotoPlaceholder, PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
+import { PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
+import './hero-video.css';
 
 /**
  * Animated metric number that always renders the final baseline value immediately
@@ -61,19 +62,48 @@ function MetricNumber({ metricKey, value, suffix }) {
 export function HomePage({ onNavigate }) {
   const content = usePublicContent();
   const metricsData = useHeadlineMetrics();
+  const [posterFailed, setPosterFailed] = useState(false);
+
+  const adminHeroPhoto = content("home.home-hero.8");
+  const hasPosterConfig = Boolean(adminHeroPhoto || HERO_VIDEO.posterWebp || HERO_VIDEO.posterJpg);
+
+  useEffect(() => {
+    setPosterFailed(false);
+  }, [adminHeroPhoto]);
 
   return (
     <>
-      {/* 1. Hero */}
-      <section className="src-hero src-band--cream" aria-labelledby="home-hero-heading">
-        <div className="src-container src-hero__grid">
-          <div>
+      {/* 1. Full-bleed Hero with progressive video backdrop & poster/navy fallback */}
+      <section className="src-hero src-hero--backdrop" aria-labelledby="home-hero-heading">
+        <div className="src-hero__media" aria-hidden="true">
+          {hasPosterConfig && !posterFailed && (
+            <picture className="src-hero__poster">
+              {!adminHeroPhoto && HERO_VIDEO.posterWebp && (
+                <source srcSet={HERO_VIDEO.posterWebp} type="image/webp" />
+              )}
+              <img
+                src={adminHeroPhoto || HERO_VIDEO.posterJpg || HERO_VIDEO.posterWebp}
+                alt=""
+                width="1280"
+                height="720"
+                fetchPriority="high"
+                decoding="async"
+                onError={() => setPosterFailed(true)}
+              />
+            </picture>
+          )}
+        </div>
+
+        <div className="src-hero__scrim" aria-hidden="true" />
+
+        <div className="src-container src-hero__content">
+          <div className="src-hero__copy">
             <p className="src-eyebrow">{content("home.home-hero.1")}</p>
             <h1 id="home-hero-heading">{content("home.home-hero.2")}</h1>
             <p className="src-lead">{content("home.home-hero.3")}</p>
             <div className="src-actions">
               <a
-                className="src-btn src-btn--primary"
+                className="src-btn src-btn--light"
                 href={content("home.home-hero.5")}
                 onClick={(e) => onNavigate(e, content("home.home-hero.5"))}
               >{content("home.home-hero.4")}</a>
@@ -84,18 +114,11 @@ export function HomePage({ onNavigate }) {
               >{content("home.home-hero.6")}</a>
             </div>
           </div>
-
-          <PhotoPlaceholder photo={content("home.home-hero.8")}
-            token="[HERO_PHOTO]"
-            title={content("home.home-hero.11")}
-            description={content("home.home-hero.9")}
-            caption={content("home.home-hero.10")}
-            variant="wide"
-            aspect="16:10"
-          />
         </div>
 
-        <WaveDivider fillBottom="#E6DFCC" />
+        <div className="src-hero__wave">
+          <WaveDivider fillBottom="#E6DFCC" />
+        </div>
       </section>
 
       {/* 2. Heartfelt intro (exact approved copy — narrow ~65ch column, inline emphasis) */}
