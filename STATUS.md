@@ -1,5 +1,9 @@
 # Status
 
+## C4/C6 AI inquiry proposal preparation — December 2, 2026
+
+Added bounded, private proposal constructors and synthetic tests in `server/lib/ai-inquiry-proposals.js`; no provider, route, storage, send, publication or automatic owner assignment was added. S13's strict category-only input cannot support real content-based triage or personalized replies. C4/C6 remain open for a safe-summary and consent-storage decision, Bryce's CRM override/draft integration, C7 persisted approval, and C9 evaluation. See [the contract](docs/AI_INQUIRY_PROPOSAL_CONTRACT.md).
+
 ## C9 evaluation fixtures — December 2, 2026
 
 Prepared 30 wholly synthetic inquiry examples, proposed C4 labels, C6 reply-review goals, and a scoring module that separates coverage from accuracy and exposes spam errors. No AI model has been run and no accuracy is claimed. Bryce must review labels and rubric; C4/C6 implementations, their predictions, and human draft review remain before C9 can be accepted. The S13 allowlist excludes message text, so content-based evaluation also requires a separately reviewed safe-summary contract. The live C9 description and current review owner were not available in this session.

@@ -1,5 +1,9 @@
 # Decisions
 
+## C4/C6 private AI proposal contract — December 2, 2026
+
+- Add pure constructors for bounded triage labels and private reply drafts from an injected AI response, after S13 consent/allowlist validation. They do not call a provider or send/publish; C7's exact-draft approval remains a separate future integration. The current structured input cannot support content-based triage or personalized replies, so C4/C6 stay open pending a reviewed safe-summary contract, persisted consent, CRM override/audit, provider and C9 evaluation.
+
 ## C9 evaluation preparation — December 2, 2026
 
 - Use synthetic, hand-labeled inquiry examples before testing C4/C6. Keep owner queues as proposals, not staff assignments, and score each field's coverage separately from accuracy. Treat reply drafts as requiring human review; do not infer draft safety from label accuracy. No real inquiry or external AI output enters the repository fixtures. The current S13 allowlist omits message text; content-based model evaluation waits for a separately reviewed safe-summary contract.
