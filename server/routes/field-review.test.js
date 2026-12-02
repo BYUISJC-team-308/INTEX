@@ -86,6 +86,9 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal((await review(revision, 'rejected')).status, 409);
   const approved = await overview();
   assert.equal(approved.metrics[0].value, 1);
+  assert.equal(approved.asOf, feature.date);
+  assert.deepEqual(approved.metrics.find((metric) => metric.key === 'hours-logged'),
+    { key: 'hours-logged', title: 'Hours logged', suffix: ' hours', value: 2.5 });
   assert.doesNotMatch(JSON.stringify(approved), /Private fixture note|fixture-user/);
   // City coordinates come from the catalog even if stored GPS differs.
   await pool.query('UPDATE field_entry SET latitude = -9.44, longitude = 159.97 WHERE field_entry_id = $1', [id]);
@@ -108,6 +111,7 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal((await review(revision)).status, 409);
   assert.equal((await review(next)).status, 200);
   assert.equal((await overview()).metrics[0].value, 1);
+  assert.equal((await overview()).metrics.find((metric) => metric.key === 'hours-logged').value, 2.5);
   const auki = (await map()).entries[0];
   assert.equal(auki.id, 'auki');
   assert.deepEqual(auki.activities, [{ summary: 'Project visit', date: feature.date }]);
@@ -145,8 +149,10 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal((await overview()).metrics[0].value, 1);
   const sameCity = await send('POST', '', { ...feature, clientEntryId: randomUUID() }).then((res) => res.json());
   assert.equal((await approveAnother(sameCity, 'Serviced a water pump.')).status, 200);
+  assert.equal((await overview()).metrics.find((metric) => metric.key === 'hours-logged').value, 5);
   const rejected = await send('POST', '', { ...feature, cityKey: 'gizo', clientEntryId: randomUUID() }).then((res) => res.json());
   assert.equal((await approveAnother(rejected, undefined, 'rejected')).status, 200);
+  assert.equal((await overview()).metrics.find((metric) => metric.key === 'hours-logged').value, 5);
   const story = await send('POST', '', { ...feature, type: 'story', cityKey: 'gizo', metrics: [], clientEntryId: randomUUID() })
     .then((res) => res.json());
   const photo = (await pool.query("INSERT INTO entry_photo (field_entry_id, photo_url) VALUES ($1, 'sample-story.png') RETURNING photo_id", [story.id])).rows[0];
@@ -169,6 +175,7 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.deepEqual(grouped.entries[0].activities.map((item) => item.summary), ['Serviced a water pump.', 'Repaired a well.']);
   assert.equal((await send('DELETE', '/' + another.id, { revision: another.revision })).status, 204);
   assert.deepEqual((await map()).entries[0].activities.map((item) => item.summary), ['Serviced a water pump.']);
+  assert.equal((await overview()).metrics.find((metric) => metric.key === 'hours-logged').value, 2.5);
   assert.equal((await send('DELETE', '/' + sameCity.id, { revision: sameCity.revision })).status, 204);
   assert.deepEqual((await overview()).metrics, []);
   assert.deepEqual((await map()).entries, []);

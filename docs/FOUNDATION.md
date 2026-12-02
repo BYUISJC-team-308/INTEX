@@ -28,7 +28,7 @@ Field draft on device
   -> dated public metrics, pillar pages, and map
 ```
 
-Only approved reports may supply public results. A pending, rejected, or withdrawn report must never appear in the public API. The current `GET /api/public/overview` returns `{ status: "awaiting_approved_reports", asOf: null, metrics: [] }`; it is a real empty state, not seeded impact data. Replace it with a database query only after the schema and approval flow exist.
+Only approved reports may supply public results. A pending, rejected, or withdrawn report must never appear in the public API. The default `GET /api/public/overview` returns `{ status: "awaiting_approved_reports", asOf: null, metrics: [] }`. When field review and its database are configured, it calculates approved, consent-eligible visit count, people served, and hours logged with an `asOf` activity date; it does not use manually entered headline totals.
 
 The M6 map uses `GET /api/public/map`. When field review is configured, the server returns town pins with
 approved, consent-eligible activities. The default entry point returns the empty state. See the
@@ -79,8 +79,10 @@ neither and continues to return the existing closed response for private routes.
   retaining the database record, deletion actor and time. `POST /api/admin/reports/:id/review` requires a current
   revision and an approved or rejected decision. An approval can include a separate 240-character
   `publicMapSummary`. A conflicting or stale action returns 409.
-- The configured `GET /api/public/overview` projects a count of reviewed field visits. It excludes rejected, pending,
-  and consent-ineligible reports. The configured public map groups approved activity by town.
+- The configured `GET /api/public/overview` projects a count of reviewed field visits and sums allowlisted
+  `People Served` and `Hours Logged` values from `field_entry_metric`. It returns the latest included activity
+  date and excludes rejected, pending, deleted, and consent-ineligible reports. Revenue and employee totals are
+  not approved headline metrics. The configured public map groups approved activity by town.
 - For local tests, load the IS 402 reset SQL into a disposable PostgreSQL database, apply field migrations 001,
   002, 004 and 005, and set `INTEX_REVIEW_TEST_DATABASE_URL` before running `node --test server/routes/field-review.test.js`.
 - Jacob's M19–M21 client can use the existing `field_entry`, `field_entry_metric`, `entry_photo`, and
