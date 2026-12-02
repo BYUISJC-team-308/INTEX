@@ -34,7 +34,7 @@ function PermissionFields({ records, onChange, label }) {
   </fieldset>;
 }
 
-export function WebsiteContentForm({ item, value, onChange, onClose, onPublish, onSave }) {
+export function WebsiteContentForm({ item, value, busy, onChange, onClose, onPublish, onSave }) {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const set = (field, next) => onChange({ ...value, [field]: next });
@@ -67,7 +67,7 @@ export function WebsiteContentForm({ item, value, onChange, onClose, onPublish, 
   }}>
     <h3>{item.published || item.draft ? 'Edit post' : 'Write a post'}</h3>
     {error && <p role="alert">{error}</p>}
-    <fieldset className="editor-form-fields" disabled={reading}>
+    <fieldset className="editor-form-fields" disabled={reading || busy}>
       <label>Title<input autoFocus maxLength={120} value={value.title} onChange={(event) => set('title', event.target.value)} /></label>
       <label>Post text
         <textarea rows={5} value={value.body} onChange={(event) => set('body', event.target.value)} />
@@ -105,7 +105,7 @@ export function WebsiteContentForm({ item, value, onChange, onClose, onPublish, 
       </fieldset>
       <div className="admin-actions">
         <button className="admin-primary">Save draft</button>
-        <button type="button" onClick={onPublish}>Publish to homepage preview</button>
+        {onPublish && <button type="button" onClick={onPublish}>Publish to homepage preview</button>}
         <button type="button" onClick={onClose}>Cancel</button>
       </div>
     </fieldset>

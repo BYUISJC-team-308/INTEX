@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
-import { canEditWebsite, consentComplete, readSamplePhoto } from './sampleWebsite.js';
+import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
 import { HomepagePosts } from './HomepagePosts.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
-import { isPreviewLink, loadContentPreview, nextContentVersion, previewKey, restoredContentVersion, saveContentPreview } from './contentPreviewStore.js';
+import { loadContentPreview, nextContentVersion, pageDraftIssue, previewKey, publishPageDraft, restoredContentVersion, saveContentPreview } from './contentPreviewStore.js';
 import './website-content.css';
 
 const groupNames = {
@@ -66,16 +66,20 @@ export function WebsiteContent({ role, refreshAccount }) {
   const [saved, setSaved] = useState(loadContentPreview);
   const [working, setWorking] = useState({});
   const [permissions, setPermissions] = useState({});
-  const [withdrawnPhotos, setWithdrawnPhotos] = useState([]);
   const [postEditing, setPostEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const canEdit = canEditWebsite(role);
+  const canPublish = canPublishWebsite(role);
   const groups = publicContent[page];
   const fields = groups[section];
   const pending = Object.keys(working).length > 0;
   const editing = pending || postEditing;
   const previewUrl = '/admin/content-preview?page=' + (page === 'shared' ? 'home' : page);
+  const draft = saved.pageDraft ?? {};
+  const draftFields = Object.entries(publicContent).flatMap(([pageKey, groups]) =>
+    Object.values(groups).flat().filter(({ id }) => Object.hasOwn(draft, id))
+      .map((field) => ({ ...field, pageLabel: pageChoices[pageKey].label })));
   const pageLabel = pageChoices[page].label;
 
   useEffect(() => {
@@ -89,17 +93,16 @@ export function WebsiteContent({ role, refreshAccount }) {
   function discardChanges() {
     setWorking({});
     setPermissions({});
-    setWithdrawnPhotos([]);
     setSaved(loadContentPreview());
     setNotice('');
   }
 
   async function restore(versionId, expectedCurrentId) {
-    if (!canEdit || saving || editing) return false;
+    if (!canPublish || saving || editing || draftFields.length) return false;
     setSaving(true);
     try {
       const account = await refreshAccount();
-      if (!canEditWebsite(account?.role)) return false;
+      if (!canPublishWebsite(account?.role)) return false;
       const latest = loadContentPreview();
       const restored = restoredContentVersion(latest, versionId, expectedCurrentId, account.role);
       if (!restored) {
@@ -132,57 +135,83 @@ export function WebsiteContent({ role, refreshAccount }) {
     try {
       const verified = await refreshAccount();
       if (!canEditWebsite(verified?.role)) {
-        setNotice('Choose the Admin preview role to save changes.');
+        setNotice('Choose Staff editor or Admin to save drafts.');
         return;
       }
       const latest = loadContentPreview();
-      const changes = { ...latest.changes };
-      const photoPermissions = { ...latest.photoPermissions };
-      const labels = [];
+      const pageDraft = { ...latest.pageDraft };
       for (const field of fields) {
         if (!Object.hasOwn(working, field.id)) continue;
         if (latest.changes[field.id] !== saved.changes[field.id]
+          || JSON.stringify(latest.pageDraft?.[field.id]) !== JSON.stringify(saved.pageDraft?.[field.id])
           || JSON.stringify(latest.photoPermissions?.[field.id]) !== JSON.stringify(saved.photoPermissions?.[field.id])) {
           setNotice('This section changed in another tab. Discard your unsaved changes to reload it.');
           return;
         }
         const value = working[field.id];
-        if (/heading|headline/i.test(field.label) && !value.trim()) {
-          setNotice('Enter a heading so visitors can navigate this section.');
-          return;
-        }
-        if (field.kind === 'link' && !isPreviewLink(value)) {
-          setNotice('Use a site path such as /about or an HTTPS address.');
-          return;
-        }
-        if (field.kind === 'photo') {
-          const permission = permissions[field.id] ?? photoPermissions[field.id];
-          if (value && value !== field.value && !consentComplete(permission ? [permission] : [])) {
-            setNotice('Record photo permission and the date before saving this photo.');
-            return;
-          }
-          if (value === field.value) delete photoPermissions[field.id];
-          else photoPermissions[field.id] = permission;
-        }
-        if (value === field.value) delete changes[field.id];
-        else changes[field.id] = value;
-        if (changes[field.id] !== latest.changes[field.id] ||
-          JSON.stringify(photoPermissions[field.id]) !== JSON.stringify(latest.photoPermissions?.[field.id])) labels.push(field.label);
+        const permission = value !== field.value ? permissions[field.id] : undefined;
+        if (value === (latest.changes[field.id] ?? field.value) &&
+          JSON.stringify(permission) === JSON.stringify(latest.photoPermissions?.[field.id])) delete pageDraft[field.id];
+        else pageDraft[field.id] = { value, permission };
       }
-      const next = { ...latest, changes, photoPermissions };
-      const updated = nextContentVersion(latest, next, {
-        label: withdrawnPhotos.length ? 'Withdrew photo consent' : 'Saved page changes',
-        scope: pageLabel + ' · ' + (groupNames[section] ?? section),
-        detail: [...new Set(labels)].join(', '),
-        role: verified.role,
-      }, { withdrawal: withdrawnPhotos.length ? { photoSources: withdrawnPhotos } : undefined });
-      setSaved(updated === latest ? latest : saveContentPreview(updated));
+      setSaved(saveContentPreview({ ...latest, pageDraft }));
       setWorking({});
       setPermissions({});
-      setWithdrawnPhotos([]);
-      setNotice(updated === latest ? 'No changes to save.' : 'Saved to this browser’s preview.');
+      setNotice('Draft saved. An admin can review it before publishing.');
     } catch {
       setNotice('The preview could not save. Try again or choose a smaller photo.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function reviewDrafts(publish) {
+    if (!canPublish || saving || editing) return;
+    setSaving(true);
+    try {
+      const account = await refreshAccount();
+      if (!canPublishWebsite(account?.role)) return;
+      const latest = loadContentPreview();
+      if (JSON.stringify(latest.pageDraft ?? {}) !== JSON.stringify(draft)) {
+        setSaved(latest);
+        setNotice('Drafts changed in another tab. Review the updated list before continuing.');
+        return;
+      }
+      const issue = publish && pageDraftIssue(draft);
+      if (issue) {
+        setNotice(issue);
+        return;
+      }
+      const next = publish ? publishPageDraft(latest, account.role) : { ...latest, pageDraft: {} };
+      if (!next) return;
+      setSaved(saveContentPreview(next));
+      setNotice(publish ? 'Page drafts published to this browser’s preview.' : 'Page drafts discarded.');
+    } catch {
+      setNotice('The page drafts could not be updated. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function withdrawPhoto(field, source) {
+    if (!canEdit || saving || editing ||
+      !window.confirm('Remove this photo from the published preview, drafts, and version history?')) return;
+    setSaving(true);
+    try {
+      const account = await refreshAccount();
+      if (!canEditWebsite(account?.role)) return;
+      const latest = loadContentPreview();
+      if (latest.changes[field.id] !== source) {
+        setSaved(latest);
+        setNotice('This photo changed in another tab. Review the latest version before withdrawing it.');
+        return;
+      }
+      setSaved(saveContentPreview(nextContentVersion(latest, latest, {
+        label: 'Withdrew photo consent', scope: pageLabel, detail: field.label, role: account.role,
+      }, { withdrawal: { photoSources: [source] } })));
+      setNotice('Photo withdrawn from the preview, drafts, and version history.');
+    } catch {
+      setNotice('The photo could not be withdrawn. Try again.');
     } finally {
       setSaving(false);
     }
@@ -198,10 +227,16 @@ export function WebsiteContent({ role, refreshAccount }) {
         <button type="button" key={key} aria-pressed={page === key} disabled={editing || saving}
           onClick={() => selectPage(key)}>{label}</button>)}
     </nav>
-    {!canEdit && <p className="admin-feedback">Choose <strong>Admin</strong> under Preview role to edit page content.</p>}
+    <p className="admin-feedback">{canPublish ? 'Review saved drafts before publishing to the preview.'
+      : 'You can save drafts. An admin reviews and publishes them.'}</p>
     <div className="content-mode admin-actions">
       <button type="button" aria-pressed={mode === 'edit'} disabled={postEditing || saving} onClick={() => setMode('edit')}>Edit content</button>
       <button type="button" aria-pressed={mode === 'preview'} disabled={editing || saving} onClick={() => setMode('preview')}>View page preview</button>
+      <button type="button" aria-pressed={mode === 'review'} disabled={editing || saving} onClick={() => {
+        setSaved(loadContentPreview());
+        setNotice('');
+        setMode('review');
+      }}>Page drafts{draftFields.length ? ' (' + draftFields.length + ')' : ''}</button>
       {page === 'home' && <button type="button" aria-pressed={mode === 'posts'} disabled={pending || saving} onClick={() => setMode('posts')}>Homepage posts</button>}
       <button type="button" aria-pressed={mode === 'history'} disabled={editing || saving} onClick={() => {
         setSaved(loadContentPreview());
@@ -212,9 +247,25 @@ export function WebsiteContent({ role, refreshAccount }) {
     {pending && <p>Save or discard your changes before switching sections.</p>}
     {notice && <p role="status" className="admin-feedback">{notice}</p>}
     {mode === 'preview' && <iframe key={previewUrl} className="content-page-preview" title={pageChoices[page].label + ' page preview'} src={previewUrl} />}
-    {mode === 'posts' && <HomepagePosts canEdit={canEdit} refreshAccount={refreshAccount} onEditing={setPostEditing} />}
+    {mode === 'review' && <section className="admin-panel">
+      <h3>Page drafts</h3>
+      {draftFields.length === 0 ? <p>No page edits are waiting for review. Post drafts are under Homepage posts.</p> : <>
+        <ul>{draftFields.map((field) => <li key={field.id}>{field.pageLabel} · {field.label}</li>)}</ul>
+        <div className="admin-actions">
+          <a className="content-preview-link" href={previewUrl + '&draft=1'} target="_blank" rel="noreferrer">Open draft preview ↗</a>
+          {canPublish && <>
+            <button type="button" className="admin-primary" disabled={saving} onClick={() => reviewDrafts(true)}>Publish all page drafts</button>
+            <button type="button" disabled={saving} onClick={() => {
+              if (window.confirm('Discard all saved page drafts?')) reviewDrafts(false);
+            }}>Discard all page drafts</button>
+          </>}
+        </div>
+      </>}
+    </section>}
+    {mode === 'posts' && <HomepagePosts role={role} refreshAccount={refreshAccount} onEditing={setPostEditing} />}
     {mode === 'history' && <ContentHistory saved={saved} previewUrl={previewUrl} pageLabel={pageLabel}
-      canEdit={canEdit} busy={saving} onRestore={restore} />}
+      canEdit={canPublish && !draftFields.length} busy={saving} onRestore={restore} />}
+    {mode === 'history' && canPublish && draftFields.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
     {mode === 'edit' && <form className="admin-panel admin-form content-fields" onSubmit={save}>
       <label>Page section
         <select value={section} disabled={pending || saving} onChange={(event) => { setSection(event.target.value); setNotice(''); }}>
@@ -224,17 +275,14 @@ export function WebsiteContent({ role, refreshAccount }) {
       <h3>{groupNames[section] ?? section}</h3>
       <fieldset className="editor-form-fields" disabled={!canEdit || saving}>
         {fields.map((field) => {
-          const value = working[field.id] ?? saved.changes[field.id] ?? field.value;
+          const value = working[field.id] ?? draft[field.id]?.value ?? saved.changes[field.id] ?? field.value;
           const update = (next) => setWorking((changes) => ({ ...changes, [field.id]: next }));
           return field.kind === 'photo'
-            ? <EditPhoto key={field.id} field={field} value={value} permission={permissions[field.id] ?? saved.photoPermissions?.[field.id]}
+            ? <EditPhoto key={field.id} field={field} value={value} permission={Object.hasOwn(permissions, field.id) ? permissions[field.id]
+                : (draft[field.id] ? draft[field.id].permission : saved.photoPermissions?.[field.id])}
                 change={(src, permission) => { update(src); setPermissions((all) => ({ ...all, [field.id]: permission })); }}
-                onWithdraw={value !== field.value && value === saved.changes[field.id] ? () => {
-                  update(field.value);
-                  setPermissions((all) => ({ ...all, [field.id]: null }));
-                  setWithdrawnPhotos((photos) => [...photos, value]);
-                  setNotice('Save changes to remove this photo from the preview and every saved version.');
-                } : undefined} />
+                onWithdraw={canEdit && !editing && value === saved.changes[field.id]
+                  ? () => withdrawPhoto(field, saved.changes[field.id]) : undefined} />
             : <label key={field.id}>{field.label}
                 {field.value.length > 90 && field.kind !== 'link'
                   ? <textarea rows={3} value={value} onChange={(event) => update(event.target.value)} />
@@ -243,7 +291,7 @@ export function WebsiteContent({ role, refreshAccount }) {
         })}
       </fieldset>
       {canEdit && <div className="admin-actions">
-        <button type="submit" className="admin-primary" disabled={!pending || saving}>Save changes</button>
+        <button type="submit" className="admin-primary" disabled={!pending || saving}>Save draft</button>
         {pending && <button type="button" disabled={saving} onClick={discardChanges}>Discard changes</button>}
       </div>}
     </form>}

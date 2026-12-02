@@ -1,5 +1,22 @@
 # Status
 
+## M15/M16/S8 review branch — December 1, 2026
+
+Staff editors can save website page and homepage post drafts in the admin preview. Admins can open a draft preview,
+publish saved drafts, and restore earlier published versions. Publishing validates consent for replacement photos and
+stories. Staff and admins can withdraw consent, which removes retained preview copies. Bryce owns the cards and Lot
+is the reviewer. Try both roles under `/admin` → Website Content, using fictional content only.
+
+The shared staff API remains closed pending Lot's verified session and MFA integration. Shared PostgreSQL drafts,
+audited publication, public reads, and deployed acceptance are open. The separate IS 402 workbook, ERD, and setup SQL
+matched on 20 tables. A temporary PostgreSQL 18 database passed the CRM relationship, deduplication, status, and
+overdue-response checks. The setup script is a classroom reset and is unsuitable as a production migration.
+
+Before signing off R6/R7 or wiring S8 to PostgreSQL, align the workbook, ERD and constraint with the per-photo
+consent requirement. The current unique key on field entry and person name blocks that person from having
+separate consent for two photos in the same entry. The shared model also needs a source for published content
+versions and a verified identity link for staff before M14 can back the editor.
+
 ## M27 runbook refresh — December 1, 2026
 
 Updated the operator guide to distinguish the merged browser-only admin editor and version history from real authenticated staff workflows, and linked the merged M24 inventory instead of calling it an open PR. In a fresh worktree, `npm ci`, the documentation check, 32 tests and a production build passed; the `npm run dev` walkthrough has not yet been performed by an unfamiliar teammate. GitHub deployment run [46752276647](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46752276647) succeeded for M25 PR #33, and the HTTPS `/api/health` endpoint returned 200. M27 remains open for Bryce's admin review and that teammate walkthrough.
