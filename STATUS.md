@@ -10,6 +10,14 @@ The browser test covered staff and admin roles, publication to the preview, a ma
 approved-only automatic progress, atomic bulk approval, private photo handoff, and CRM note approval.
 All 42 automated tests passed with PostgreSQL enabled.
 
+## CRM inquiry details and rehearsal data — December 1, 2026
+
+Extended the guarded inquiry history with intake context and added an opt-in fictional dataset
+for Bryce’s M13/S4/S5 rehearsal. It covers all inquiry types and relationship statuses, repeat
+contact history, assigned and unassigned contacts, and a first-response deadline. Production
+review still needs the shared staff login integration, verified sender delivery, the approved
+business calendar, and any remaining CRM CRUD scope. See the local staff rehearsal guide for setup.
+
 ## M11 local staff rehearsal — December 1, 2026
 
 - Connected the admin workspace to real local server sessions for fictional Staff and Admin accounts.

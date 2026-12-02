@@ -96,6 +96,14 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   const details = async () => (await call('GET', route)).json();
   const first = (await details()).inquiries.find((item) => item.message === person.message);
   assert.equal(first.overdue, true);
+  assert.deepEqual(first.pillars, ['Education']);
+  assert.deepEqual(first.supportTypes, ['funding']);
+  assert.equal(first.givingRange, 'exploring');
+  assert.equal(first.universityProgram, null);
+  assert.equal(first.sourcePage, '/contact');
+  assert.equal(first.contactConsent, true);
+  assert.equal(first.newsletterRequested, false);
+  assert.equal((await details()).inquiries.find((item) => item.id !== first.id).newsletterRequested, true);
   assert.equal(new Date(first.dueAt).toISOString(), '2026-11-27T03:00:00.000Z');
   assert.equal((await call('POST', route + '/notes', { text: 'Sample internal follow-up' })).status, 201);
   assert.equal((await call('POST', route + '/additional-contacts', { name: 'Sample secondary contact', email: 'SECOND@EXAMPLE.ORG' })).status, 201);
