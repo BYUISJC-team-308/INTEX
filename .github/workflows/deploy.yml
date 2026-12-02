@@ -52,9 +52,13 @@ jobs:
           if [ "$existing_version" != "$GITHUB_SHA" ]; then
             aws elasticbeanstalk create-application-version --application-name intex-team-308 --version-label "$GITHUB_SHA" --source-bundle S3Bucket=elasticbeanstalk-us-west-2-272175291884,S3Key="intex/${GITHUB_SHA}.zip"
           fi
-          aws elasticbeanstalk update-environment --environment-name intex-production --version-label "$GITHUB_SHA"
-          aws elasticbeanstalk wait environment-updated --environment-names intex-production
-          deployed_version=$(aws elasticbeanstalk describe-environments --environment-names intex-production --query 'Environments[0].VersionLabel' --output text)
+          aws elasticbeanstalk update-environment --environment-name intex-r12-production --version-label "$GITHUB_SHA"
+          aws elasticbeanstalk wait environment-updated --environment-names intex-r12-production
+          deployed_version=$(aws elasticbeanstalk describe-environments --environment-names intex-r12-production --query 'Environments[0].VersionLabel' --output text)
           test "$deployed_version" = "$GITHUB_SHA"
-          domain=$(aws elasticbeanstalk describe-environments --environment-names intex-production --query 'Environments[0].CNAME' --output text)
-          curl --fail --silent --show-error "http://$domain/api/health"
+          domain=$(aws elasticbeanstalk describe-environments --environment-names intex-r12-production --query 'Environments[0].CNAME' --output text)
+          for path in health db-health; do
+            curl --fail --silent --show-error --noproxy '*' \
+              --connect-to "intex.3-08.is404.net:443:${domain}:443" \
+              "https://intex.3-08.is404.net/api/${path}" | jq -e '.status == "ok"'
+          done

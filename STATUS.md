@@ -1,5 +1,9 @@
 # Status
 
+## R12 parallel AWS environment — December 1, 2026
+
+With Lot's billable-setup authorization, created CloudFormation `intex-r12-vpc` (`10.20.0.0/16`) with public and private subnets across two zones. Created `intex-r12-production`, a load-balanced Beanstalk environment with two healthy app targets, an ACM-backed HTTPS listener and a port-80 redirect. Direct-to-ALB probes returned 200 with valid TLS for `/`, `/admin`, `/field` and `/api/health`. Restored `intex-postgres-r12` from snapshot into private subnets; its Multi-AZ conversion and managed-secret configuration are still underway. Public DNS and GitHub deployments still point to the old environment. R12 remains open until database health, cutover, fresh deployment, and evidence checks pass. See [the migration record](docs/R12_DEPLOYMENT.md).
+
 ## M11 shared login-start limiter — December 1, 2026
 
 Added a PostgreSQL sliding-window limit for public OAuth starts, with concurrent two-instance verification in an isolated database. The login route now requires the limiter and returns 429 with retry guidance or 503 on store failure. The production entry point remains closed. M11 still needs origin HTTPS, production migrations/configuration, deliberate user enrollment/access grants and real end-to-end MFA/role acceptance.
