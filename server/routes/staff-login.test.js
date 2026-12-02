@@ -23,6 +23,7 @@ test('login redirects with state; callback consumes it before issuing a session'
   };
   const provider = {
     authorizeUrl: ({ state: value }) => `https://example.auth.us-west-2.amazoncognito.com/authorize?state=${value}`,
+    logoutUrl: () => 'https://example.auth.us-west-2.amazoncognito.com/logout',
     exchangeAndVerify: async (code, verifier, nonce) => {
       assert.deepEqual([code, verifier, nonce], ['code', 'verifier', 'nonce']);
       if (!verified) throw new Error('MFA missing');
@@ -45,6 +46,9 @@ test('login redirects with state; callback consumes it before issuing a session'
   assert.equal(login.status, 302);
   assert.match(login.headers.get('location'), /state=/u);
   assert.match(login.headers.get('set-cookie'), /SameSite=Lax/u);
+  const logout = await fetch(base + '/logout', { redirect: 'manual' });
+  assert.equal(logout.status, 302);
+  assert.equal(logout.headers.get('location'), provider.logoutUrl());
   limited = true;
   const blocked = await fetch(base + '/login', { redirect: 'manual' });
   assert.equal(blocked.status, 429);
