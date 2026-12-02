@@ -85,6 +85,8 @@
 
 ## Existing architecture decisions
 
+M11 session preparation (December 1, 2026): Use random opaque staff session tokens in a `Secure`, `HttpOnly`, `SameSite=Strict`, `__Host-` cookie. Store only token hashes with an eight-hour absolute expiry and explicit revocation in PostgreSQL. Issue only after trusted identity and MFA verification and only for a mapped staff subject with an application role. Deny cookie-authenticated writes until CSRF protection is complete. This is preparation for, not activation of, staff login.
+
 M11 role mapping preparation (December 1, 2026): The shared IS 402 SQL uses `staff_user.staff_role` for job titles, so a separate nullable `access_role` is required for admin/editor/viewer permissions. Unassigned staff have no application access. A trusted, MFA-complete identity subject must be mapped to that current database role on every request. Cognito user pool with required MFA and a server-managed session is the proposed provider design; no provider resource or production login is activated by this slice.
 
 - Team repository: `BYUISJC-team-308/INTEX`.

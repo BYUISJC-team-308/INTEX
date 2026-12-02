@@ -1,5 +1,9 @@
 # Status
 
+## M11 revocable session preparation — December 1, 2026
+
+Added a PostgreSQL-backed opaque session store with eight-hour expiry, revocation, hashed bearer tokens, and a secure host-only cookie. The identity verifier supplies read-only sessions to the existing staff role adapter; cookie-authenticated writes remain closed pending CSRF protection. A real identity provider, required MFA configuration, login/callback/logout routes, access grants, origin HTTPS, and end-to-end staff acceptance tests remain open. No production staff route is enabled.
+
 ## M11 staff role mapping — December 1, 2026
 
 Prepared a nullable access-role migration and a server-side adapter that maps a trusted, MFA-complete subject to the current database role on every request. The shared SQL's `staff_role` job titles remain separate. This is an integration contract for Bryce and Jacob, not completed M11: no Cognito user pool, login, session, revocation, CSRF, audit events, origin HTTPS or production route activation exists. Next: agree the identity provider and grant procedure, then implement login/session verification against the actual staff schema before opening a route.
