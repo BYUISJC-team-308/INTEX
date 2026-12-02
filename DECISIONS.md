@@ -85,6 +85,8 @@
 
 ## Existing architecture decisions
 
+M11 role mapping preparation (December 1, 2026): The shared IS 402 SQL uses `staff_user.staff_role` for job titles, so a separate nullable `access_role` is required for admin/editor/viewer permissions. Unassigned staff have no application access. A trusted, MFA-complete identity subject must be mapped to that current database role on every request. Cognito user pool with required MFA and a server-managed session is the proposed provider design; no provider resource or production login is activated by this slice.
+
 - Team repository: `BYUISJC-team-308/INTEX`.
 - Team areas: Matthew owns public-facing work, Bryce owns admin, Jacob owns the mobile field app, and Lot owns shared backend and integration. Trello card ownership remains the specific task assignment.
 - JavaScript, React + Vite, Express, PostgreSQL on separate Amazon RDS, one Elastic Beanstalk Node.js environment in us-west-2.

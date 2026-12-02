@@ -1,8 +1,12 @@
 # Status
 
+## M11 staff role mapping — December 1, 2026
+
+Prepared a nullable access-role migration and a server-side adapter that maps a trusted, MFA-complete subject to the current database role on every request. The shared SQL's `staff_role` job titles remain separate. This is an integration contract for Bryce and Jacob, not completed M11: no Cognito user pool, login, session, revocation, CSRF, audit events, origin HTTPS or production route activation exists. Next: agree the identity provider and grant procedure, then implement login/session verification against the actual staff schema before opening a route.
+
 ## S6 shared inquiry limiter — December 1, 2026
 
-Added an opt-in PostgreSQL sliding-window limiter to the public inquiry route. It requires a shared random HMAC key, stores only bucket digests and timestamps, returns 429 with `Retry-After` on a burst, and fails closed with 503 on store errors. A disposable PostgreSQL 18 test verified concurrent decisions shared by two limiter instances; route tests verified the 429/503 responses. The default production entry point still leaves inquiry intake disabled. S6 remains open until the combined inquiry/contact test runs against the agreed schema and reviewed migrations, realistic thresholds are checked, and the deployed route is verified.
+Added an opt-in PostgreSQL sliding-window limiter to the public inquiry route. It requires a shared random HMAC key, stores only bucket digests and timestamps, returns 429 with `Retry-After` on a burst, and fails closed with 503 on store errors. A disposable PostgreSQL 18 test verified concurrent decisions shared by two limiter instances; route tests verified the 429/503 responses. On December 1, the combined inquiry/contact and limiter tests passed against the team’s shared IS 402 setup SQL plus reviewed migrations in an isolated local database. PR #36’s main-branch CI and deploy jobs passed. The default production entry point still leaves inquiry intake disabled. S6 remains open until realistic thresholds and production activation are reviewed and the live route is verified.
 
 ## Website Content and public map polish — December 1, 2026
 
