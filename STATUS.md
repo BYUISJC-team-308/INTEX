@@ -1,8 +1,8 @@
 # Status
 
-## M24 inventory refresh — December 2, 2026
+## M24 & S14 inventory refresh — December 2, 2026
 
-Updated [the M24 service costs and ownership inventory](docs/COSTS_AND_OWNERSHIP.md) to reflect the December 1 R12 parallel environment (`intex-r12-production` two-AZ ALB and two `t3.micro` instances, Multi-AZ `intex-postgres-r12` with log export), Cognito user pool `us-west-2_R3bK8iICf`, rollback-window overlap, and open Expo/EAS confirmation from PR #53. M24 remains open pending live Cost Explorer/pricing readback, SRCA's monthly budget, and account/domain ownership decisions.
+Updated [the M24 service costs and ownership inventory](docs/COSTS_AND_OWNERSHIP.md) to reflect the December 1 R12 parallel environment (`intex-r12-production` two-AZ ALB and two `t3.micro` instances, Multi-AZ `intex-postgres-r12` with log export), Cognito user pool `us-west-2_R3bK8iICf`, rollback-window overlap, and open Expo/EAS confirmation from PR #53. Updated [the S14 build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) to reflect S14's December 2 `In progress` status and Lot's confirmation that SRCA has provided no monthly budget and owns no domain. Both remain open pending Bryce's review, live Cost Explorer/pricing readback, and client budget/domain decisions.
 
 ## Admin workspace release candidate — December 2, 2026
 
