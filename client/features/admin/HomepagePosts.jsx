@@ -3,9 +3,11 @@ import { WebsiteContentForm } from './WebsiteContentForm.jsx';
 import { canEditWebsite, canPublishWebsite, contentIssue, updateSampleEntries, withdrawSampleConsent } from './sampleWebsite.js';
 import { loadContentPreview, nextContentVersion, previewKey, saveContentPreview } from './contentPreviewStore.js';
 
-export function HomepagePosts({ role, refreshAccount, onEditing }) {
+export function HomepagePosts({ role, actor, refreshAccount, onEditing, initialPost, reviewOnly }) {
   const [posts, setPosts] = useState(() => loadContentPreview().posts);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(() => initialPost ? {
+    item: { id: crypto.randomUUID(), kind: 'story', owner: actor }, value: initialPost,
+  } : null);
   const [remove, setRemove] = useState(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,10 +38,12 @@ export function HomepagePosts({ role, refreshAccount, onEditing }) {
     if (!canEdit || busy) return;
     setBusy(true);
     try {
-      const { role } = await refreshAccount() ?? {};
+      const { role, email } = await refreshAccount() ?? {};
       const draftOnly = change?.draft && change.published === item.published;
-      if (draftOnly || withdrawal ? !canEditWebsite(role) : !canPublishWebsite(role)) {
-        setMessage('Choose the appropriate preview role for this action.');
+      const allowed = canPublishWebsite(role) || (role === 'editor' && draftOnly
+        && !item.published && item.owner === (email ?? actor));
+      if (!allowed) {
+        setMessage('This account cannot change that post.');
         return;
       }
       const latest = loadContentPreview();
@@ -92,23 +96,28 @@ export function HomepagePosts({ role, refreshAccount, onEditing }) {
     }
   }
 
+  const visible = posts.filter((item) => canPublish ? (!reviewOnly || item.draft)
+    : item.owner === actor && item.draft && !item.published);
+
   return <section className="admin-panel content-posts">
     <div className="admin-panel-heading">
-      <div><h3>Homepage posts</h3><p>Share sample updates from recent charity work.</p></div>
-      {canEdit && <button type="button" className="admin-primary" disabled={busy}
-        onClick={() => edit({ id: crypto.randomUUID(), kind: 'story' })}>Add post</button>}
+      <div><h3>{reviewOnly ? 'Review post drafts' : canPublish ? 'Homepage posts' : 'My post drafts'}</h3>
+        <p>{reviewOnly ? 'Open a draft to review it before publishing.' : 'Write an update for the homepage.'}</p></div>
+      {canEdit && !reviewOnly && <button type="button" className="admin-primary" disabled={busy}
+        onClick={() => edit({ id: crypto.randomUUID(), kind: 'story', owner: actor })}>Add post</button>}
     </div>
     {message && <p className="admin-feedback" role="status">{message}</p>}
     {selected && canEdit && <WebsiteContentForm item={selected.item} value={selected.value} busy={busy}
       onChange={(value) => setSelected({ ...selected, value })} onClose={() => setSelected(null)}
       onSave={() => save(selected.item, { ...selected.item, draft: { value: selected.value, status: 'Draft' } }, 'Saved a post draft', 'Draft saved.')}
       onPublish={canPublish && selected.value === selected.item.draft?.value ? publish : undefined} />}
-    {!posts.length && !selected && <p>No sample posts yet.</p>}
-    {posts.map((item) => <div className="content-post-row" key={item.id}>
+    {!visible.length && !selected && <p>{reviewOnly ? 'No post drafts are waiting for review.' : 'No posts to show yet.'}</p>}
+    {visible.map((item) => <div className="content-post-row" key={item.id}>
       <p><strong>{item.draft?.value?.title || item.published?.title || 'Untitled draft'}</strong> · {item.draft ? 'Draft awaiting review' : 'Published in preview'}</p>
+      {canPublish && item.draft && item.owner && <p>Drafted by {item.owner}</p>}
       {canEdit && <div className="admin-actions">
         <button type="button" disabled={busy} onClick={() => edit(item)}>{canPublish && item.draft ? 'Review draft' : 'Edit post'}</button>
-        {item.draft && <a className="content-preview-link" href={'/admin/content-preview?page=home&post=' + encodeURIComponent(item.id)}
+        {canPublish && item.draft && <a className="content-preview-link" href={'/admin/content-preview?page=home&post=' + encodeURIComponent(item.id)}
           target="_blank" rel="noreferrer">Open draft preview ↗</a>}
         {canPublish && <button type="button" disabled={busy} onClick={() => { setRemove({ item }); setSelected(null); }}>Remove post</button>}
         {item.published && <button type="button" disabled={busy}

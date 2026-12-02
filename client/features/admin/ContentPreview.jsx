@@ -29,6 +29,40 @@ export default function ContentPreview() {
   const [page, setPage] = useState(Object.hasOwn(publicRoutes, chosen) ? chosen : 'home');
   const [preview, setPreview] = useState(loadContentPreview);
   const [liveEdit, setLiveEdit] = useState(null);
+  const [canView, setCanView] = useState(null);
+  const [reportAccess, setReportAccess] = useState({});
+  const content = versionId ? contentVersions(preview).find(({ id }) => id === versionId)?.snapshot : preview;
+  const posts = (content?.posts ?? []).map((entry) => ({
+    id: entry.id, post: entry.id === postDraftId ? entry.draft?.value : entry.published,
+  })).filter(({ post }) => post);
+  const evidenceIds = [...new Set(posts.map(({ post }) => post.sourceReportId).filter(Number.isSafeInteger))].sort().join(',');
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/staff-auth/session', { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((session) => { if (!controller.signal.aborted) setCanView(session?.available === false || session?.account?.role === 'admin'); })
+      .catch(() => { if (!controller.signal.aborted) setCanView(false); });
+    return () => controller.abort();
+  }, []);
+  useEffect(() => {
+    if (!evidenceIds || !canView) return;
+    const controller = new AbortController();
+    async function verify() {
+      const ids = evidenceIds.split(',');
+      const checked = await Promise.all(ids.map(async (id) => {
+        try {
+          const response = await fetch(`/api/admin/reports/${id}/post-eligibility`, { signal: controller.signal });
+          return [id, response.ok && (await response.json()).eligible === true];
+        } catch {
+          return [id, false];
+        }
+      }));
+      if (!controller.signal.aborted) setReportAccess(Object.fromEntries(checked));
+    }
+    verify();
+    window.addEventListener('focus', verify);
+    return () => { controller.abort(); window.removeEventListener('focus', verify); };
+  }, [evidenceIds, canView]);
   useEffect(() => {
     document.documentElement.classList.add('src-public-active');
     function sync(event) {
@@ -83,7 +117,8 @@ export default function ContentPreview() {
     });
   }
 
-  const content = versionId ? contentVersions(preview).find(({ id }) => id === versionId)?.snapshot : preview;
+  if (canView === null) return <p role="status">Loading page preview…</p>;
+  if (!canView) return <p role="status">An admin account is required to view the website preview.</p>;
   if (!content) return <p role="status">This saved version is no longer available.</p>;
 
   const changes = { ...content.changes };
@@ -95,15 +130,12 @@ export default function ContentPreview() {
       if (live && typeof value === 'string' && (field.kind !== 'link' || isPreviewLink(value))) changes[field.id] = value;
     }
   }
-  const posts = content.posts.map((entry) => ({
-    id: entry.id,
-    post: entry.id === postDraftId ? entry.draft?.value : entry.published,
-  })).filter(({ post }) => post);
-  const updates = posts.length > 0 && <section className="src-band src-band--sand" aria-labelledby="preview-updates">
+  const visiblePosts = posts.filter(({ post }) => !post.sourceReportId || reportAccess[post.sourceReportId]);
+  const updates = visiblePosts.length > 0 && <section className="src-band src-band--sand" aria-labelledby="preview-updates">
     <div className="src-container">
       <h2 id="preview-updates">Recent updates</h2>
       <div className="src-pillars-grid">
-        {posts.map(({ id, post }) => <article className="src-card" key={id}>
+        {visiblePosts.map(({ id, post }) => <article className="src-card" key={id}>
           <h3>{post.title}</h3>
           <p>{post.body}</p>
           {post.images.map(({ id: imageId, src, alt }) =>

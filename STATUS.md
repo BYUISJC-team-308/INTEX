@@ -1,5 +1,15 @@
 # Status
 
+## Admin workspace feedback — December 1, 2026
+
+The local rehearsal includes the updated workspace design, a report inbox and archive, database-backed
+OKRs, linked CRM inquiries and contact pagination, a guided helper, and separate staff post drafting
+and admin page editing. PostgreSQL migration 016 provides the new shared data. Website Content retains the
+browser preview workflow while production publication and identity rollout await review.
+The browser test covered staff and admin roles, publication to the preview, a manual progress edit,
+approved-only automatic progress, atomic bulk approval, private photo handoff, and CRM note approval.
+All 42 automated tests passed with PostgreSQL enabled.
+
 ## M11 local staff rehearsal — December 1, 2026
 
 - Connected the admin workspace to real local server sessions for fictional Staff and Admin accounts.

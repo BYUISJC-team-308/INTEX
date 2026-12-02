@@ -47,8 +47,26 @@ export function createCrmRouter(pool, verifyStaff) {
   });
   router.get('/contacts', read, async (req, res) => {
     const filters = crmFilters(req.query);
-    if (!filters) return res.status(400).json({ error: 'invalid_filters' });
-    return res.json({ contacts: await listContacts(pool, filters, 50) });
+    const offset = req.query.offset === undefined ? 0 : identifier(req.query.offset);
+    const contactId = req.query.contactId === undefined ? null : identifier(req.query.contactId);
+    if (!filters || offset === null || (req.query.contactId !== undefined && !contactId)) {
+      return res.status(400).json({ error: 'invalid_filters' });
+    }
+    const contacts = await listContacts(pool, filters, 51, offset, contactId);
+    return res.json({ contacts: contacts.slice(0, 50), next: contacts.length > 50 ? offset + 50 : null });
+  });
+  router.get('/inquiries/new', read, async (_req, res) => {
+    const { rows } = await pool.query(`
+      SELECT * FROM (
+        SELECT DISTINCT ON (s.supporter_id) i.inquiry_id AS id, s.supporter_id AS "contactId", s.full_name AS name,
+          i.inquiry_type AS type, i.submitted_at AS "submittedAt",
+          count(*) OVER (PARTITION BY s.supporter_id)::integer AS count
+        FROM inquiry i JOIN supporter s USING (supporter_id)
+        WHERE i.first_staff_response_at IS NULL AND s.crm_status = 'New'
+        ORDER BY s.supporter_id, i.submitted_at DESC, i.inquiry_id DESC
+      ) contacts ORDER BY "submittedAt" DESC, id DESC LIMIT 5
+    `);
+    return res.json({ inquiries: rows });
   });
   router.post('/export', requireStaffRoles('admin'), async (req, res) => {
     const filters = crmFilters(req.body ?? {});
@@ -91,6 +109,43 @@ export function createCrmRouter(pool, verifyStaff) {
       WHERE s.supporter_id = $1 AND staff.auth_subject = $2
     `, [id, getVerifiedStaff(res).staffId, text]);
     return rowCount ? res.status(201).json({ saved: true }) : res.status(409).json({ error: 'contact_or_staff_unavailable' });
+  });
+  router.get('/contacts/:id/note-drafts', edit, async (req, res) => {
+    const id = identifier(req.params.id);
+    if (!id) return res.status(400).json({ error: 'invalid_contact' });
+    const { staffId, role } = getVerifiedStaff(res);
+    const { rows } = await pool.query(`
+      SELECT d.draft_id AS id, d.note_text AS text, s.staff_name AS author
+      FROM crm_note_draft d JOIN staff_user s ON s.staff_user_id = d.author_staff_id
+      WHERE d.supporter_id = $1 AND d.applied_at IS NULL AND ($2 OR s.auth_subject = $3)
+      ORDER BY d.draft_id DESC
+    `, [id, role === 'admin', staffId]);
+    return res.json({ drafts: rows });
+  });
+  router.post('/contacts/:id/note-drafts', edit, async (req, res) => {
+    const id = identifier(req.params.id);
+    const text = boundedText(req.body?.text, 4000);
+    if (!id || !text) return res.status(400).json({ error: 'invalid_note' });
+    const { rowCount } = await pool.query(`
+      INSERT INTO crm_note_draft (supporter_id, author_staff_id, note_text)
+      SELECT c.supporter_id, s.staff_user_id, $3 FROM supporter c CROSS JOIN staff_user s
+      WHERE c.supporter_id = $1 AND s.auth_subject = $2
+    `, [id, getVerifiedStaff(res).staffId, text]);
+    return rowCount ? res.status(201).json({ saved: true }) : res.status(409).json({ error: 'contact_or_staff_unavailable' });
+  });
+  router.post('/contacts/:id/note-drafts/:draftId/approve', requireStaffRoles('admin'), async (req, res) => {
+    const id = identifier(req.params.id);
+    const draftId = identifier(req.params.draftId);
+    if (!id || !draftId) return res.status(400).json({ error: 'invalid_note' });
+    const { rowCount } = await pool.query(`
+      WITH applied AS (
+        UPDATE crm_note_draft d SET applied_by_staff_id = s.staff_user_id, applied_at = statement_timestamp()
+        FROM staff_user s WHERE d.supporter_id = $1 AND d.draft_id = $2 AND d.applied_at IS NULL
+          AND s.auth_subject = $3 RETURNING supporter_id, author_staff_id, note_text
+      )
+      INSERT INTO supporter_note (supporter_id, author_staff_id, note_text) SELECT * FROM applied
+    `, [id, draftId, getVerifiedStaff(res).staffId]);
+    return rowCount ? res.status(201).json({ saved: true }) : res.status(409).json({ error: 'note_draft_unavailable' });
   });
   router.post('/contacts/:id/additional-contacts', edit, async (req, res) => {
     const id = identifier(req.params.id);

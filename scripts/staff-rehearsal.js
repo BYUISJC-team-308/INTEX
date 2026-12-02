@@ -25,10 +25,15 @@ const { rows: fixtures } = await pool.query(`
   ) ORDER BY staff_role DESC
 `);
 if (fixtures.length !== 2) throw new Error('Install the two rehearsal staff fixtures before starting.');
+const fixedCode = process.env.INTEX_REHEARSAL_CODE;
+const fixedPassword = process.env.INTEX_REHEARSAL_PASSWORD;
+if (fixedPassword !== undefined && (!fixedCode || !fixedPassword || fixedPassword.length > 256)) {
+  throw new Error('A shared rehearsal password requires fixed-code mode and a nonempty password of up to 256 characters.');
+}
 const accounts = fixtures.map((fixture) => ({
-  ...fixture, password: randomBytes(21).toString('base64url'), secret: randomBytes(20),
+  ...fixture, password: fixedPassword ?? randomBytes(21).toString('base64url'), secret: randomBytes(20),
 }));
-const { router, verifyStaff } = await createStaffRehearsal({ origin, accounts });
+const { router, verifyStaff } = await createStaffRehearsal({ origin, accounts, fixedCode });
 const app = createApp({
   staffRehearsal: router,
   healthPool: pool,
@@ -49,14 +54,17 @@ const instructions = [
   'Local INTEX rehearsal • Fictional accounts',
   origin + '/admin',
   '',
-  'Set up a time-based entry for each account in your authenticator app using the corresponding key below.',
-  'Choose an account on the sign-in page, enter its password, then enter the current six-digit code.',
-  'Use Switch account to sign out and verify the other account. Use the next code if signing in again to the same account.',
+  fixedCode ? 'Fixed verification code for both rehearsal accounts: ' + fixedCode
+    : 'Set up a time-based entry for each account in your authenticator app using the corresponding key below.',
+  'Choose an account on the sign-in page, enter its password, then enter its six-digit code.',
+  'Use Switch account to sign out and verify the other account.',
   'These credentials are for this local server run. Keep this file private.',
   '',
 ];
 for (const { email, password, secret } of accounts) {
-  instructions.push(email, 'Password: ' + password, 'Authenticator setup key: ' + authenticatorSecret(secret), '');
+  instructions.push(email, 'Password: ' + password);
+  if (!fixedCode) instructions.push('Authenticator setup key: ' + authenticatorSecret(secret));
+  instructions.push('');
 }
 await writeFile(accessFile, instructions.join('\r\n'), { flag: 'wx', mode: 0o600 });
 server.listen(port, '127.0.0.1', () => {

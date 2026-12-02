@@ -1,5 +1,14 @@
 # Decisions
 
+## Admin workspace feedback — December 1, 2026
+
+- Chosen to give recently submitted reports and inquiries their own review entry points. Use the existing
+  staff permissions for individual review and require the complete batch to remain current for bulk approval.
+- Store manual key results and date-bounded approved-report rules in PostgreSQL. Keep report photos private
+  and reuse a consent-checked link when an admin turns an approved report into a preview post.
+- Limit staff Website Content access to their own post drafts. Use a guided local helper for report and post
+  drafts and proposed CRM notes, with existing admin approvals. Keep external model access outside this change.
+
 ## M11 local staff rehearsal — December 1, 2026
 
 - Chosen for integration checks so Bryce can exercise staff and admin actions with server-verified roles.

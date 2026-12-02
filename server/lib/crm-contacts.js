@@ -14,7 +14,7 @@ export function crmFilters(query) {
   return [status || null, type || null, identifier(pillar), identifier(owner), owner === 'unassigned'];
 }
 
-export async function listContacts(pool, filters, limit) {
+export async function listContacts(pool, filters, limit, offset = 0, contactId = null) {
   const { rows } = await pool.query(`
     SELECT s.supporter_id AS id, s.full_name AS name, s.email, s.crm_status AS status,
            s.owner_staff_id AS "ownerId", owner.staff_name AS owner, s.crm_revision AS revision,
@@ -31,6 +31,7 @@ export async function listContacts(pool, filters, limit) {
       ORDER BY submitted_at DESC, inquiry_id DESC LIMIT 1
     ) i ON true
     WHERE ($1::text IS NULL OR s.crm_status = $1)
+      AND ($8::int IS NULL OR s.supporter_id = $8)
       AND ($4::int IS NULL OR s.owner_staff_id = $4)
       AND (NOT $5::bool OR s.owner_staff_id IS NULL)
       AND (($2::text IS NULL AND $3::int IS NULL) OR EXISTS (
@@ -39,8 +40,8 @@ export async function listContacts(pool, filters, limit) {
           AND ($3::int IS NULL OR EXISTS (SELECT 1 FROM inquiry_pillar p
             WHERE p.inquiry_id = match.inquiry_id AND p.pillar_id = $3))
       ))
-    ORDER BY i.submitted_at DESC NULLS LAST, s.supporter_id DESC LIMIT $6
-  `, [...filters, limit]);
+    ORDER BY i.submitted_at DESC NULLS LAST, s.supporter_id DESC LIMIT $6 OFFSET $7
+  `, [...filters, limit, offset, contactId]);
   return rows;
 }
 

@@ -27,7 +27,7 @@ export default function StaffSignIn() {
   const [session, setSession] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const { account, available, accounts, mfaRequired } = session ?? {};
+  const { account, available, accounts, mfaRequired, fixedCode } = session ?? {};
 
   async function refreshAccount() {
     try {
@@ -69,7 +69,7 @@ export default function StaffSignIn() {
 
   if (available === false) return <AdminPreview />;
 
-  if (account) return <AdminApp key={account.email} role={account.role} refreshAccount={refreshAccount}
+  if (account) return <AdminApp key={account.email} role={account.role} actor={account.email} refreshAccount={refreshAccount}
     previewControls={<section className="admin-preview-notice" aria-label="Verified rehearsal account">
       <p><strong>Verified {roleName(account.role)}</strong> · {account.email}</p>
       <p>Fictional data. Website Content drafts still stay in this browser.</p>
@@ -91,8 +91,9 @@ export default function StaffSignIn() {
           act(mfaRequired ? 'verify-code' : 'sign-in', Object.fromEntries(new FormData(event.currentTarget)));
         }}>
         {mfaRequired ? <>
-          <p>Enter the six-digit code for this account from your authenticator.</p>
-          <label>Authenticator code<input name="code" autoComplete="one-time-code" inputMode="numeric"
+          <p>{fixedCode ? 'Enter the six-digit test code from the local sign-in instructions.'
+            : 'Enter the six-digit code for this account from your authenticator.'}</p>
+          <label>{fixedCode ? 'Test verification code' : 'Authenticator code'}<input name="code" autoComplete="one-time-code" inputMode="numeric"
             pattern="[0-9]{6}" maxLength={6} required autoFocus /></label>
         </> : <>
           <p>Choose a rehearsal account and enter its password.</p>

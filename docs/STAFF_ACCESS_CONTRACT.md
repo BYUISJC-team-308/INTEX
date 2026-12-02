@@ -11,7 +11,7 @@ limit this HTTP setup to loopback.
 
 1. Create an empty local PostgreSQL database named `intex_staff_rehearsal`. Apply **only the schema
    portion** of the reviewed IS 402 setup (before `-- 5. SEED DATA`, ending with `COMMIT;`) to it.
-2. Apply migrations 001–010 and then `db/fixtures/staff-rehearsal.sql` to that database. This last file
+2. Apply migrations 001–016 and then `db/fixtures/staff-rehearsal.sql` to that database. This last file
    provisions only fictional identities, project data and a sample university milestone.
 3. Run `npm run build`. Point `INTEX_REHEARSAL_DATABASE_URL` at the disposable database on
    `127.0.0.1`. Run `node scripts/staff-rehearsal.js` and open
@@ -20,6 +20,11 @@ limit this HTTP setup to loopback.
    key to an authenticator app for each account. Choose the account, enter its password, then its
    six-digit code. Use **Switch account** to revoke the current session and sign in as the other account.
    A restart generates fresh credentials and a new private file. Remove stale credential files after use.
+
+For a short local demo without an authenticator app, set `INTEX_REHEARSAL_CODE` to a six-digit value
+when launching the rehearsal. Both fictional accounts use that value after password verification.
+In fixed-code mode, `INTEX_REHEARSAL_PASSWORD` can set one temporary password for both accounts.
+Leave both variables unset to use random passwords and time-based codes.
 
 The field review, CRM and university routes use the server session and existing staff role guards.
 Website Content uses the verified role for its browser preview workflow. Its drafts and publishing

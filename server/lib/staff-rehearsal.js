@@ -28,9 +28,12 @@ export function authenticatorCode(secret, step = Math.floor(Date.now() / 30_000)
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
-export async function createStaffRehearsal({ origin, accounts, now = Date.now }) {
+export async function createStaffRehearsal({ origin, accounts, now = Date.now, fixedCode }) {
   if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(origin)) {
     throw new Error('Staff rehearsal requires an explicit IPv4 loopback origin');
+  }
+  if (fixedCode !== undefined && !/^\d{6}$/.test(fixedCode)) {
+    throw new Error('The fixed rehearsal code must contain six digits');
   }
   const host = new URL(origin).host;
   const accountList = await Promise.all(accounts.map(async ({ password, ...account }) => {
@@ -86,6 +89,7 @@ export async function createStaffRehearsal({ origin, accounts, now = Date.now })
       accounts: accountList.map(publicAccount),
       account: session?.mfaComplete ? publicAccount(session.account) : null,
       mfaRequired: Boolean(session && !session.mfaComplete),
+      fixedCode: fixedCode !== undefined,
     });
   });
 
@@ -114,11 +118,13 @@ export async function createStaffRehearsal({ origin, accounts, now = Date.now })
     const code = req.body?.code;
     const step = Math.floor(now() / 30_000);
     const { account } = session;
-    const matchedStep = typeof code === 'string' && /^\d{6}$/.test(code)
+    const isCode = typeof code === 'string' && /^\d{6}$/.test(code);
+    const matchedStep = isCode && fixedCode === undefined
       ? [step, step - 1].find((candidate) => candidate > account.lastStep
         && timingSafeEqual(Buffer.from(code), Buffer.from(authenticatorCode(account.secret, candidate))))
       : undefined;
-    if (matchedStep === undefined) {
+    const matchesFixedCode = fixedCode !== undefined && isCode && timingSafeEqual(Buffer.from(code), Buffer.from(fixedCode));
+    if (matchedStep === undefined && !matchesFixedCode) {
       session.remaining -= 1;
       if (!session.remaining) {
         sessions.delete(sessionId(req));
@@ -128,7 +134,7 @@ export async function createStaffRehearsal({ origin, accounts, now = Date.now })
       return res.status(401).json({ error: 'invalid_code' });
     }
     if (!rotateSession(req, res, account, true)) return res.status(503).json({ error: 'sign_in_unavailable' });
-    account.lastStep = matchedStep;
+    if (matchedStep !== undefined) account.lastStep = matchedStep;
     return res.json({ account: publicAccount(account) });
   });
 

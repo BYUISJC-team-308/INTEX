@@ -148,3 +148,18 @@ City centers are approximate. The map reads the city catalog and keeps source GP
 - For the local PostgreSQL integration test, apply migrations 001 through 010 to a disposable IS 402 database
   and give a fixture staff row the auth subject `test-staff`. Run with `INTEX_UNIVERSITY_TEST_DATABASE_URL`.
   Use a separate test database from the field review suite, which changes its fixture staff subject.
+
+### Admin workspace workflow
+
+- Migration 016 adds private JPEG attachments, persisted key results, and CRM note drafts. Rehearsal and full
+  integration checks should apply it after migrations 001–015. Admins configure manual progress or counts
+  and measurements from approved, undeleted field reports in a date range with an optional project filter.
+- The pending report queue and past reports are separate paginated views. Bulk approval uses a snapshot of
+  report IDs and revisions. It approves the entire selection and writes review records only if all selected
+  reports are still pending. A dashboard inquiry links to its actual CRM contact.
+- The workspace helper answers built-in questions and opens existing forms. Its Staff CRM path can save a
+  proposed note, and only the admin approval endpoint can apply it. It uses no external model provider.
+- Staff Website Content access is limited to their own new homepage post drafts in the browser preview.
+  Admins review them, edit pages, and publish to the preview. An approved-report handoff copies public-facing
+  details and links eligible photos through a private endpoint that rechecks consent. Notes, names, and exact
+  coordinates are excluded. The preview and its drafts remain browser-local.
