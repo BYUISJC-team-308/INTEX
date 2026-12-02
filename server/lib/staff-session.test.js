@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import pg from 'pg';
 import {
   clearStaffSessionCookie, createStaffSessionIdentityVerifier,
-  createStaffSessionStore, readStaffSessionCookie, staffSessionCookie,
+  createStaffSessionStore, readStaffSessionCookie, staffSessionCookie, staffSessionCsrfToken,
 } from './staff-session.js';
 
 test('session cookies require a single opaque token and carry secure attributes', () => {
@@ -17,11 +17,28 @@ test('session cookies require a single opaque token and carry secure attributes'
   assert.throws(() => staffSessionCookie('not-a-token'), TypeError);
 });
 
-test('cookie identity verifier keeps writes closed until CSRF is implemented', async () => {
+test('cookie identity verifier keeps writes closed until CSRF is configured', async () => {
   const token = 'b'.repeat(43);
   const verifier = createStaffSessionIdentityVerifier({ verify: async (value) => ({ subject: value }) });
   assert.deepEqual(await verifier({ method: 'GET', headers: { cookie: `__Host-intex_staff=${token}` } }), { subject: token });
   assert.equal(await verifier({ method: 'POST', headers: { cookie: `__Host-intex_staff=${token}` } }), null);
+});
+
+test('cookie-backed writes require matching HTTPS origin and CSRF token', async () => {
+  const token = 'c'.repeat(43);
+  const csrfSecret = 's'.repeat(32);
+  const origin = 'https://intex.3-08.is404.net';
+  const csrf = staffSessionCsrfToken(token, csrfSecret);
+  const verifier = createStaffSessionIdentityVerifier({ verify: async () => ({ subject: 'staff-1' }) },
+    { origin, csrfSecret });
+  const request = (headers) => ({ method: 'POST', headers: { cookie: `__Host-intex_staff=${token}`, ...headers } });
+  assert.equal(await verifier(request({ origin, 'x-csrf-token': 'x'.repeat(43) })), null);
+  assert.equal(await verifier(request({ origin: 'https://elsewhere.example', 'x-csrf-token': csrf })), null);
+  assert.equal(await verifier(request({ 'x-csrf-token': csrf })), null);
+  assert.equal(await verifier(request({ origin })), null);
+  assert.deepEqual(await verifier(request({ origin, 'x-csrf-token': csrf })), { subject: 'staff-1' });
+  assert.throws(() => createStaffSessionIdentityVerifier({ verify() {} }, { origin, csrfSecret: 'short' }), TypeError);
+  assert.throws(() => staffSessionCsrfToken(token, 'short'), TypeError);
 });
 
 const connectionString = process.env.INTEX_STAFF_TEST_DATABASE_URL;

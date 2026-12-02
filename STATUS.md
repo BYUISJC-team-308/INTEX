@@ -1,5 +1,9 @@
 # Status
 
+## M11 cookie write guard — December 1, 2026
+
+Added a session-bound HMAC CSRF token and exact HTTPS-origin validation for future cookie-authenticated writes. The verifier continues to deny writes without complete configuration. The token delivery endpoint, trusted Cognito login/MFA, logout, access grants, origin HTTPS, audit integration, and staff acceptance tests remain open. Production staff routes remain closed.
+
 ## M11 revocable session preparation — December 1, 2026
 
 Added a PostgreSQL-backed opaque session store with eight-hour expiry, revocation, hashed bearer tokens, and a secure host-only cookie. The identity verifier supplies read-only sessions to the existing staff role adapter; cookie-authenticated writes remain closed pending CSRF protection. A real identity provider, required MFA configuration, login/callback/logout routes, access grants, origin HTTPS, and end-to-end staff acceptance tests remain open. No production staff route is enabled.
