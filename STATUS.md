@@ -1,5 +1,9 @@
 # Status
 
+## S12 dated impact metrics — December 2, 2026
+
+The configured public overview now calculates visit count, people served, and hours logged from approved, consent-eligible PostgreSQL field entries, with the latest included activity date. Unit tests cover the output and safety filter; the existing PostgreSQL field-review integration test now checks a known metric total and date, but needs a disposable database to run. Public activation still depends on the guarded field-review runtime and live verification; the default route stays empty. Bryce reviews the S12 card.
+
 ## M15 public page publishing activation path — December 2, 2026
 
 Added an opt-in for the existing PostgreSQL page editor and marked the browser-only editing preview clearly. The runtime test verifies signed-out draft protection. A disposable PostgreSQL rehearsal verified that a saved headline stays private until an admin publishes it. Chromium verified that applying a browser draft does not affect the signed-out homepage. R12 activation and signed-in acceptance still depend on the R8 schema, M11 configuration, migration 018, and Lot’s rollout.

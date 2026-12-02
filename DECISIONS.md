@@ -1,5 +1,9 @@
 # Decisions
 
+## S12 dated public impact metrics — December 2, 2026
+
+- When field review is configured, calculate field-visit counts and allowlisted `People Served` and `Hours Logged` totals from current, approved, consent-eligible field entries. The displayed `asOf` is the latest included field activity date. Do not publish revenue, employee totals, pending/rejected/deleted entries, entries with withdrawn or incomplete consent, or manually entered headline figures through this API. The default unconfigured route remains empty.
+
 ## Public page publishing gate — December 2, 2026
 
 - Mount the PostgreSQL page editor with `INTEX_ENABLE_WEBSITE_CONTENT=true` and verified M11 staff sessions. Use migration 018 and the existing staff audit table. The page editor stays in browser preview mode when shared storage is unavailable, with separate labels for preview actions.
