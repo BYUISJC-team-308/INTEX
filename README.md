@@ -12,6 +12,8 @@ PostgreSQL, Express, React + Vite, Node.js 22. Production uses a separate Amazon
 
 ## Local development
 
+Jacob owns the [standalone Android field app](field-app-expo/README.md). It has its own Expo dependencies, lockfile, and EAS preview workflow. The shared web field app remains at `/field`.
+
 Install Node.js 22, run `npm ci` then `npm run dev`, and open http://localhost:5173. The three starting routes are `/` (public), `/admin` (staff), and `/field` (phone-first field app). Express runs on port 3000. `/api/health` checks the app; `/api/db-health` runs `SELECT 1` against PostgreSQL. Set `DATABASE_URL` locally from `.env.example` when database work begins; do not commit credentials. Run `npm test` and `npm run build` before a pull request. The production server uses `npm start` and serves `client/dist` on `PORT`.
 
 See [docs/FOUNDATION.md](docs/FOUNDATION.md) for code ownership, API boundaries, data flow, and what each developer can build next.

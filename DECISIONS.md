@@ -1,5 +1,10 @@
 # Decisions
 
+## Android field app source — December 2, 2026
+
+- Keep Jacob’s Expo app in `field-app-expo/` with its own dependencies and EAS configuration. This lets the team review and reproduce Android work in the shared repo while keeping the Expo build separate from the PERN web deployment.
+- Keep the existing EAS project and Android preview channel linked. Coordinate the mobile sign-in and report API contract with Lot before connecting to shared AWS resources.
+
 ## R12 reproducible Beanstalk installs — December 2, 2026
 
 - Ship the root `package-lock.json` with the GitHub Beanstalk application bundle. The runner's `npm ci` is not a substitute for the instance's production dependency install. A fresh R12 release failed on both instances with `npm ETARGET` for `@babel/code-frame@^7.29.17` when the bundle omitted the lockfile. Keep the public DNS on the old target until a new GitHub release succeeds and the R12 HTTPS health probes pass.
