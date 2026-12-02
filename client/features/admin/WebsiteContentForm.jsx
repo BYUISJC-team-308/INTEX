@@ -35,7 +35,7 @@ function PermissionFields({ records, onChange, label }) {
   </fieldset>;
 }
 
-export function WebsiteContentForm({ item, value, busy, shared, onChange, onClose, onPublish, onSave }) {
+export function WebsiteContentForm({ item, value, busy, shared, onChange, onClose, onPublish, onSave, withdrawalControls }) {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const set = (field, next) => onChange({ ...value, [field]: next });
@@ -116,6 +116,7 @@ export function WebsiteContentForm({ item, value, busy, shared, onChange, onClos
           <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => addPhotos(event)} />
         </label>
       </fieldset>
+      {withdrawalControls}
       <div className="admin-actions">
         <button className="admin-primary">Save draft</button>
         {onPublish && <button type="button" onClick={onPublish}>{shared ? 'Publish story' : 'Publish to public preview'}</button>}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
 import { staffJsonHeaders } from './staffRequests.js';
+import { ReviewQueueButton } from './ReviewQueueButton.jsx';
 
 const endpoint = '/api/admin/reports';
 const typeLabels = { visit: 'Project visit', 'people served': 'People served', 'business metrics': 'Business metrics', story: 'Story' };
@@ -273,8 +274,8 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         onClick={() => { setForm({}); setMessage(''); }}>Add report</button>}
     </div>
     <div className="admin-subnav" aria-label="Report queues">
-      <button type="button" aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
-        onClick={() => changeList('pending')}>Reports awaiting review {queue ? `(${queue.pending})` : ''}</button>
+      <ReviewQueueButton count={queue?.pending} aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
+        onClick={() => changeList('pending')}>Reports awaiting review</ReviewQueueButton>
       <button type="button" aria-pressed={view === 'past'} disabled={view === 'past' || Boolean(form || approval)}
         onClick={() => changeList('past')}>Past reports</button>
     </div>

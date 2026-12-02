@@ -52,23 +52,29 @@ function TeamApplication({ problem }) {
 
 export function UniversityProjects() {
   const [board, setBoard] = useState(null);
+  const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     fetch(endpoint, { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
-      .then((result) => { if (!controller.signal.aborted && result?.available) setBoard(result.problems); })
-      .catch(() => {});
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result?.available) setBoard(result.problems);
+        else setUnavailable(true);
+      })
+      .catch(() => { if (!controller.signal.aborted) setUnavailable(true); });
     return () => controller.abort();
   }, []);
 
-  if (!board) return null;
   return <section id="university-projects" className="src-section" aria-labelledby="university-heading">
     <div className="src-wrap">
       <h2 id="university-heading">University projects</h2>
-      <p className="src-body">Student teams can apply to help solve one of these community problems.</p>
-      {!board.length && <p>There are no open projects right now.</p>}
+      {board?.length > 0 && <p className="src-body">Student teams can apply to help solve one of these community problems.</p>}
+      {board?.length === 0 && <p>There are no open projects right now.</p>}
+      {unavailable && <p>Online applications are currently unavailable.</p>}
+      {!board && !unavailable && <p role="status">Loading university projects…</p>}
       <div className="src-university-projects">
-        {board.map((problem) => <article className="src-card" key={problem.id}>
+        {board?.map((problem) => <article className="src-card" key={problem.id}>
           <h3>{problem.title}</h3>
           <p className="src-university-copy">{problem.description}</p>
           <TeamApplication problem={problem} />

@@ -1,5 +1,12 @@
 # Status
 
+## Admin review navigation and queue badges — December 2, 2026
+
+The admin review update keeps University Projects on the public Our Work page and retains the direct
+staff review route. The CRM has separate queue and directory controls, focused reply logging, and the
+total unanswered count across all pages. Field Reports and Website Content use the same capped red
+count badge. Page preview and consent actions sit with the content they affect.
+
 ## Shared public stories — December 2, 2026
 
 Migration 021 adds PostgreSQL drafts and publication with revision checks and audit records. A verified editor

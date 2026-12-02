@@ -146,10 +146,41 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
     }
   }
 
+  function removalPrompt() {
+    const withdrawal = remove.photo || remove.withdrawStory;
+    return <div className="admin-feedback">
+      <p>{shared
+        ? (remove.photo ? 'Withdraw this photo from the published story and its draft?' : 'Remove this story from the public site and discard its draft?')
+        : withdrawal
+          ? 'Withdraw consent? This removes the item from the preview and all saved versions.'
+          : 'Remove this post from the preview and discard its draft? Earlier versions will remain available.'}</p>
+      {remove.photo && selected?.value !== (selected?.item.draft?.value ?? selected?.item.published) &&
+        <p>Save any edits you want to keep before confirming the withdrawal.</p>}
+      <div className="admin-actions">
+        <button type="button" className="admin-danger" disabled={busy} onClick={confirmRemoval}>
+          {withdrawal ? 'Confirm withdrawal' : 'Confirm removal'}
+        </button>
+        <button type="button" disabled={busy} onClick={() => setRemove(null)}>Cancel removal</button>
+      </div>
+    </div>;
+  }
+
   if (!canEdit) return <p>Story drafts are available to editors and admins.</p>;
   if (sharedPosts === undefined) return <p role="status">{storyError || 'Loading stories…'}</p>;
   const visible = (sharedPosts ?? posts).filter((item) => canPublish ? (!reviewOnly || item.draft)
     : (shared || item.owner === actor) && item.draft && !item.published);
+  const hasWithdrawal = remove?.photo || remove?.withdrawStory;
+  const published = selected?.item.published;
+  const withdrawalControls = canPublish && published && <fieldset className="editor-permissions">
+    <legend>Withdraw published consent</legend>
+    <div className="admin-actions">
+      <button type="button" disabled={busy}
+        onClick={() => setRemove({ item: selected.item, withdrawStory: true })}>Withdraw story consent</button>
+      {published.images.map((photo) => <button key={photo.id} type="button" disabled={busy}
+        onClick={() => setRemove({ item: selected.item, photo })}>Withdraw photo: {photo.alt}</button>)}
+    </div>
+    {hasWithdrawal && remove.item.id === selected.item.id && removalPrompt()}
+  </fieldset>;
 
   return <section className="admin-panel content-posts">
     <div className="admin-panel-heading">
@@ -160,7 +191,8 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
     </div>
     {message && <p className="admin-feedback" role="status">{message}</p>}
     {selected && canEdit && <WebsiteContentForm item={selected.item} value={selected.value} busy={busy} shared={shared}
-      onChange={(value) => setSelected({ ...selected, value })} onClose={() => setSelected(null)}
+      onChange={(value) => setSelected({ ...selected, value })} onClose={() => { setSelected(null); setRemove(null); }}
+      withdrawalControls={withdrawalControls}
       onSave={() => save(selected.item, { ...selected.item, draft: { value: selected.value, status: 'Draft' } }, 'Saved a post draft', 'Draft saved.')}
       onPublish={canPublish && selected.value === selected.item.draft?.value ? publish : undefined} />}
     {!visible.length && !selected && <p>{reviewOnly ? 'No post drafts are waiting for review.' : 'No posts to show yet.'}</p>}
@@ -173,24 +205,8 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
           onClick={() => window.open('/admin/content-preview?page=home&post=' + encodeURIComponent(item.id) + (shared ? '&storyShared=1' : ''),
             '_blank', 'noopener,noreferrer')}>Open draft preview <span aria-hidden="true">↗</span></button>}
         {canPublish && <button type="button" disabled={busy} onClick={() => { setRemove({ item }); setSelected(null); }}>Remove post</button>}
-        {item.published && <button type="button" disabled={busy}
-          onClick={() => { setRemove({ item, withdrawStory: true }); setSelected(null); }}>Withdraw story consent</button>}
       </div>}
-      {canEdit && item.published?.images.map((photo) => <button key={photo.id} type="button" disabled={busy}
-        onClick={() => { setRemove({ item, photo }); setSelected(null); }}>
-        Withdraw photo: {photo.alt}
-      </button>)}
-      {remove?.item.id === item.id && (canPublish || (canEdit && (remove.photo || remove.withdrawStory))) && <div className="admin-feedback">
-        <p>{shared
-          ? (remove.photo ? 'Withdraw this photo from the published story and its draft?' : 'Remove this story from the public site and discard its draft?')
-          : remove.photo || remove.withdrawStory
-            ? 'Withdraw consent? This removes the item from the preview and all saved versions.'
-            : 'Remove this post from the preview and discard its draft? Earlier versions will remain available.'}</p>
-        <button type="button" className="admin-danger" disabled={busy} onClick={confirmRemoval}>
-          {remove.photo || remove.withdrawStory ? 'Confirm withdrawal' : 'Confirm removal'}
-        </button>
-        <button type="button" disabled={busy} onClick={() => setRemove(null)}>Cancel</button>
-      </div>}
+      {canPublish && remove?.item.id === item.id && !hasWithdrawal && removalPrompt()}
     </div>)}
   </section>;
 }

@@ -14,7 +14,6 @@ const sections = [
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
   ['crm', 'CRM'],
-  ['university', 'University Projects'],
 ];
 
 const reports = [
@@ -27,7 +26,7 @@ function getRoute() {
   const [section, id, inquiry] = window.location.hash.slice(1).split('/');
   const contactId = section === 'crm' && /^[1-9]\d{0,9}$/.test(id ?? '') ? Number(id) : null;
   return {
-    section: sections.some(([key]) => key === section) ? section : 'overview',
+    section: section === 'university' || sections.some(([key]) => key === section) ? section : 'overview',
     contactId,
     inquiryId: contactId && /^[1-9]\d{0,9}$/.test(inquiry ?? '') ? Number(inquiry) : null,
     crmDirectory: section === 'crm' && id === 'contacts',
@@ -110,6 +109,12 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.section === section ? handoff.data : null} />}
     {section === 'crm' && (preview ? <CrmPreview /> : <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
+      <nav className="crm-views" aria-label="CRM views">
+        <a className="crm-button" href="#crm" aria-current={!crmDirectory && handoff?.section !== 'crm' ? 'page' : undefined}
+          onClick={() => setHandoff(null)}>Follow-up queue</a>
+        <a className="crm-button" href="#crm/contacts" aria-current={crmDirectory || handoff?.section === 'crm' ? 'page' : undefined}
+          onClick={() => setHandoff(null)}>Contact directory</a>
+      </nav>
       {crmDirectory || contactId || handoff?.section === 'crm'
         ? <CrmContacts key={inquiryId ? `${contactId}/${inquiryId}` : contactId ?? handoff?.id ?? 'directory'}
           contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} helperMode={handoff?.section === 'crm'} />

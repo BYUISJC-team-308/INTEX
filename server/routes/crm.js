@@ -94,8 +94,11 @@ export function createCrmRouter(pool, verifyStaff) {
     if (!['all', 'mine', 'unassigned', 'overdue'].includes(view) || offset === null) {
       return res.status(400).json({ error: 'invalid_filters' });
     }
-    const rows = await listInquiryFollowUps(pool, view, getVerifiedStaff(res).staffId, 26, offset);
-    return res.json({ inquiries: rows.slice(0, 25), next: rows.length > 25 ? offset + 25 : null });
+    const [rows, { rows: [totals] }] = await Promise.all([
+      listInquiryFollowUps(pool, view, getVerifiedStaff(res).staffId, 26, offset),
+      pool.query('SELECT count(*)::integer AS awaiting FROM inquiry WHERE first_staff_response_at IS NULL'),
+    ]);
+    return res.json({ inquiries: rows.slice(0, 25), next: rows.length > 25 ? offset + 25 : null, awaiting: totals.awaiting });
   });
   router.post('/export', requireStaffRoles('admin'), async (req, res) => {
     const filters = crmFilters(req.body ?? {});

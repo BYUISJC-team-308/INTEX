@@ -4,6 +4,7 @@ import { publicRoutes } from '../public/publicRoutes.js';
 import { usesLocalStoryPreview } from '../public/demoStories.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
 import { HomepagePosts } from './HomepagePosts.jsx';
+import { ReviewQueueButton } from './ReviewQueueButton.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
 import { loadContentPreview, nextContentVersion, pageDraftIssue, previewKey, publishPageDraft, restoredContentVersion, saveContentPreview } from './contentPreviewStore.js';
 import { staffJsonHeaders } from './staffRequests.js';
@@ -22,7 +23,7 @@ const groupNames = {
 };
 const pageChoices = { ...publicRoutes, shared: { label: 'Header, footer & mission' } };
 
-function LivePagePreview({ url, section, label, working }) {
+function LivePagePreview({ url, section, label, working, openPreview, previewDisabled }) {
   const frame = useRef(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -41,8 +42,8 @@ function LivePagePreview({ url, section, label, working }) {
 
   return <div className="editor-live-preview">
     <div className="editor-preview-title">
-      <strong>Live page preview</strong>
-      <span>{label}</span>
+      <div><strong>Live page preview</strong><span>{label}</span></div>
+      <button type="button" disabled={previewDisabled} onClick={openPreview}>View page preview</button>
     </div>
     <iframe ref={frame} title={label + ' live page preview'} className="content-page-preview"
       src={url + '&live=1'} />
@@ -342,24 +343,19 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     {!canPublish ? <HomepagePosts {...postWorkspace} initialPost={initialPost} /> : <>
     <div className="editor-toolbar content-mode" role="group" aria-label="Content tools">
       <button type="button" aria-pressed={mode === 'edit'} disabled={postEditing || saving || checkingShared} onClick={() => setMode('edit')}>Edit content</button>
-      <button type="button" className="content-review-button" aria-pressed={mode === 'posts-review'} disabled={editing || saving}
-        aria-label={postDraftCount ? `Review post drafts, ${postDraftCount} awaiting review` : undefined}
-        onClick={() => setMode('posts-review')}>
-        Review post drafts
-        {postDraftCount > 0 && <span className="content-draft-badge" aria-hidden="true">{postDraftCount > 9 ? '9+' : postDraftCount}</span>}
-      </button>
-      <button type="button" aria-pressed={mode === 'preview'} disabled={editing || saving} onClick={() => setMode('preview')}>View page preview</button>
       <button type="button" aria-pressed={mode === 'review'} disabled={editing || saving} onClick={() => {
         setSaved(loadContentPreview());
         setNotice('');
         setMode('review');
       }}>Page drafts{draftFields.length ? ' (' + draftFields.length + ')' : ''}</button>
-      <button type="button" aria-pressed={mode === 'posts'} disabled={pending || saving} onClick={() => setMode('posts')}>Homepage posts</button>
       {!shared && <button type="button" aria-pressed={mode === 'history'} disabled={editing || saving} onClick={() => {
         setSaved(loadContentPreview());
         setNotice('');
         setMode('history');
       }}>Version history</button>}
+      <button type="button" aria-pressed={mode === 'posts'} disabled={pending || saving} onClick={() => setMode('posts')}>Homepage posts</button>
+      <ReviewQueueButton count={postDraftCount} aria-pressed={mode === 'posts-review'} disabled={editing || saving}
+        onClick={() => setMode('posts-review')}>Review post drafts</ReviewQueueButton>
     </div>
     <section className="content-edit-board" aria-label="Editor workspace">
     {(mode === 'edit' || mode === 'preview') && <nav className="editor-toolbar content-page-tabs" aria-label="Public pages">
@@ -369,7 +365,13 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     </nav>}
     {pending && <p>Save or discard your changes before switching sections.</p>}
     {notice && <p role="status" className="admin-feedback">{notice}</p>}
-    {mode === 'preview' && <iframe key={previewUrl} className="content-page-preview" title={pageChoices[page].label + ' page preview'} src={previewUrl} />}
+    {mode === 'preview' && <div className="editor-full-preview">
+      <div className="editor-preview-title">
+        <div><strong>Page preview</strong><span>{pageChoices[page].label}</span></div>
+        <button type="button" onClick={() => setMode('edit')}>Back to editing</button>
+      </div>
+      <iframe key={previewUrl} className="content-page-preview" title={pageChoices[page].label + ' page preview'} src={previewUrl} />
+    </div>}
     {mode === 'review' && <section className="admin-panel">
       <h3>Page drafts</h3>
       {draftFields.length === 0 ? <p>No page edits are waiting for review. Post drafts are under Homepage posts.</p> : <>
@@ -393,7 +395,8 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     {mode === 'history' && canPublish && draftFields.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
     {mode === 'edit' && <div className="content-editor-workspace">
       <LivePagePreview key={previewUrl} url={previewUrl} section={section}
-        label={groupNames[section] ?? section} working={working} />
+        label={groupNames[section] ?? section} working={working}
+        previewDisabled={editing || saving || checkingShared} openPreview={() => setMode('preview')} />
       <form className="admin-panel admin-form content-fields" onSubmit={save}>
       <label>Page section
         <select value={section} disabled={pending || saving} onChange={(event) => { setSection(event.target.value); setNotice(''); }}>

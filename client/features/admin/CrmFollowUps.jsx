@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
+import { ReviewQueueButton } from './ReviewQueueButton.jsx';
 
 const views = [
-  ['all', 'All awaiting reply'],
   ['mine', 'My inquiries'],
   ['unassigned', 'Unassigned'],
   ['overdue', 'Overdue'],
@@ -12,6 +12,7 @@ export function CrmFollowUps() {
   const [query, setQuery] = useState({ view: 'all', offset: 0 });
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [awaiting, setAwaiting] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     const { view, offset } = query;
@@ -22,7 +23,10 @@ export function CrmFollowUps() {
         if (response.status === 503) throw new Error('The shared CRM is unavailable.');
         if (!response.ok) throw new Error('The follow-up queue could not load.');
         const data = await response.json();
-        if (!controller.signal.aborted) setResult(data);
+        if (!controller.signal.aborted) {
+          setResult(data);
+          setAwaiting(data.awaiting);
+        }
       })
       .catch((failure) => { if (!controller.signal.aborted) setError(failure.message); });
     return () => controller.abort();
@@ -36,10 +40,10 @@ export function CrmFollowUps() {
   }
 
   return <section className="admin-panel admin-directory" aria-labelledby="crm-follow-up-heading">
-    <div className="admin-panel-heading"><h3 id="crm-follow-up-heading">Follow-up queue</h3>
-      <a className="admin-card-link" href="#crm/contacts">Contact directory <span aria-hidden="true">→</span></a>
-    </div>
+    <h3 id="crm-follow-up-heading">Follow-up queue</h3>
     <div className="admin-subnav" role="group" aria-label="Follow-up queue filters">
+      <ReviewQueueButton count={awaiting} countLabel="unanswered" aria-pressed={view === 'all'}
+        onClick={() => load('all')}>All awaiting reply</ReviewQueueButton>
       {views.map(([id, label]) => <button type="button" key={id} aria-pressed={view === id}
         onClick={() => load(id)}>{label}</button>)}
     </div>
