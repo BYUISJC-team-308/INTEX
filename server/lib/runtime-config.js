@@ -36,9 +36,10 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
   const staffAuthEnabled = isEnabled(env.INTEX_ENABLE_STAFF_AUTH);
   const fieldReviewEnabled = isEnabled(env.INTEX_ENABLE_FIELD_REVIEW);
   const crmEnabled = isEnabled(env.INTEX_ENABLE_CRM);
+  const websiteStoriesEnabled = isEnabled(env.INTEX_ENABLE_WEBSITE_STORIES);
 
-  if (!staffAuthEnabled && (fieldReviewEnabled || crmEnabled)) {
-    throw new TypeError('INTEX_ENABLE_STAFF_AUTH=true is required before enabling fieldReview or CRM');
+  if (!staffAuthEnabled && (fieldReviewEnabled || crmEnabled || websiteStoriesEnabled)) {
+    throw new TypeError('INTEX_ENABLE_STAFF_AUTH=true is required before enabling fieldReview, CRM, or website stories');
   }
 
   const inquiryOptions = createInquiryRuntimeOptions(env, getDatabase);
@@ -75,6 +76,10 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
 
   if (crmEnabled && !options.crm) {
     options.crm = { pool, intakeEnabled: false };
+  }
+
+  if (websiteStoriesEnabled) {
+    options.websiteStories = { pool };
   }
 
   return options;

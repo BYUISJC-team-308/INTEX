@@ -167,6 +167,9 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   `createApp({ websiteStories: { pool }, staffAuth })` with the existing verified staff session adapter.
   The loopback rehearsal can supply its own verifier through `websiteStories.verifyStaff`.
   Verify the signed-out public feed and photo routes separately from the protected admin endpoints.
+- Production uses `INTEX_ENABLE_WEBSITE_STORIES=true` only alongside `INTEX_ENABLE_STAFF_AUTH=true`.
+  The default runtime leaves stories disabled. Verify the R8 base schema, migration 021, a real
+  enrolled staff account, and HTTPS admin publication before enabling this flag on R12.
 - Editors can see their own unpublished stories. Admins review a saved revision before publishing.
   Draft changes leave the existing public story visible until approved. Current publication and approved
   JPEGs are public, while permission records, private drafts and raw storage remain behind staff authorization.
