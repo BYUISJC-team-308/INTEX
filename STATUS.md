@@ -1,5 +1,9 @@
 # Status
 
+## M11 shared login-start limiter — December 1, 2026
+
+Added a PostgreSQL sliding-window limit for public OAuth starts, with concurrent two-instance verification in an isolated database. The login route now requires the limiter and returns 429 with retry guidance or 503 on store failure. The production entry point remains closed. M11 still needs origin HTTPS, production migrations/configuration, deliberate user enrollment/access grants and real end-to-end MFA/role acceptance.
+
 ## M11 opt-in integration — December 1, 2026
 
 Wired the Cognito login router, session status/logout and common role verifier into an explicit `createApp({ staffAuth })` option. An Express integration test covers the full mock-provider round trip, anonymous denial, viewer write denial, role changes from the database and revocation. The production entry point does not supply this option. M11 remains open for origin HTTPS, login-start abuse limits, production migrations/configuration, real staff TOTP enrollment, access grants and end-to-end acceptance evidence.

@@ -36,6 +36,7 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
           return { verifier: 'verifier', nonce: 'nonce' };
         },
       },
+      loginLimiter: { consume: async () => ({ allowed: true, retryAfterMs: 0 }) },
       provider: {
         authorizeUrl: () => 'https://example.auth.us-west-2.amazoncognito.com/login',
         exchangeAndVerify: async () => ({ subject: 'staff-1', sessionActive: true, mfaComplete: true }),
