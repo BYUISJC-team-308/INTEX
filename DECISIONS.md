@@ -364,3 +364,6 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
 # M20 Android report intake
 
 Keep Android bearer authentication separate from the browser cookie flow. Reuse the database staff role adapter and require Cognito's MFA enrollment check before report submission. Store the report and the audit in one transaction, using the device ID to deduplicate retries. Keep received reports in a private inbox until the team agrees on how they enter the shared review catalog.
+# Staff invitation decision — December 2, 2026
+
+Lot requested that only an existing admin may approve a new staff or admin account. Keep Cognito self-registration disabled. Use the existing Cognito pool and server-verified staff session: an admin invitation creates a user, adds the field group, and grants `editor` or `admin` in PostgreSQL. Mount the route only with an explicit runtime flag after the IAM and acceptance gates in [staff invitations](docs/STAFF_INVITATIONS.md). This is implementation planning, not a claim of live activation.

@@ -6,6 +6,7 @@ import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
 import { KeyResults } from './KeyResults.jsx';
+import { StaffInvites } from './StaffInvites.jsx';
 import './admin.css';
 
 const sections = [
@@ -13,6 +14,7 @@ const sections = [
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
   ['crm', 'CRM'],
+  ['staff', 'Staff accounts'],
 ];
 
 const reports = [
@@ -98,7 +100,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">
-      {sections.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setHandoff(null)}
+      {sections.filter(([id]) => id !== 'staff' || (isAdmin && !preview && !rehearsal)).map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setHandoff(null)}
         aria-current={section === id ? 'location' : undefined}>{label}</a>)}
     </nav>
     {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
@@ -120,5 +122,6 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         : <CrmFollowUps />}
     </>)}
     {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
+    {section === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
   </section>;
 }

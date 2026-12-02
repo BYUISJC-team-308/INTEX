@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react';
+import { staffJsonHeaders } from './staffRequests.js';
+
+export function StaffInvites({ csrfToken }) {
+  const [staff, setStaff] = useState([]);
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [available, setAvailable] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/admin/staff', { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        if (response.status === 503) { setAvailable(false); return null; }
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then(data => { if (data) setStaff(data.staff); })
+      .catch(() => { if (!controller.signal.aborted) setNotice('Staff accounts could not be loaded.'); });
+    return () => controller.abort();
+  }, []);
+
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice('');
+    const form = event.currentTarget;
+    try {
+      const response = await fetch('/api/admin/staff', { method: 'POST',
+        headers: staffJsonHeaders(csrfToken), body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      const result = await response.json();
+      if (!response.ok) {
+        setNotice(result.error === 'already_exists' ? 'That email already has a staff account.' :
+          result.error === 'invalid_invitation' ? 'Enter a valid name, email and role.' :
+            'The invitation could not be completed. Ask the administrator to check before retrying.');
+        return;
+      }
+      setStaff(previous => [...previous, { ...result.invitation,
+        role: result.invitation.role === 'staff' ? 'editor' : 'admin' }]);
+      setNotice(`Invitation sent to ${result.invitation.email}.`);
+      form.reset();
+    } catch {
+      setNotice('The invitation could not be completed. Ask the administrator to check before retrying.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <div className="admin-section-heading"><h2>Staff accounts</h2>
+      <p>Only an existing admin can invite someone to staff or admin access.</p></div>
+    {available === null ? <p role="status">Checking staff invitations…</p>
+      : available === false ? <p role="status">Staff invitations are not enabled yet.</p> : <>
+      <section className="admin-panel">
+        <h3>Invite a team member</h3>
+        <form className="admin-form" onSubmit={submit}>
+          <label>Name<input name="name" autoComplete="name" maxLength={120} required /></label>
+          <label>Email<input name="email" type="email" autoComplete="email" maxLength={255} required /></label>
+          <label>Access<select name="role" required>
+            <option value="staff">Staff — field app and staff workspace</option>
+            <option value="admin">Admin — manage staff and workspace</option>
+          </select></label>
+          <div className="admin-actions"><button className="admin-primary" disabled={busy}>Send invitation</button></div>
+        </form>
+      </section>
+      {notice && <p role="status" className="admin-feedback">{notice}</p>}
+      <section className="admin-panel"><h3>Current team</h3>
+        {staff.length === 0 ? <p>No staff accounts were returned.</p> : <ul>
+          {staff.map(person => <li key={person.email}>{person.name} · {person.email} · {person.role}</li>)}
+        </ul>}
+      </section>
+    </>}
+  </>;
+}
