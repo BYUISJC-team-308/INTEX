@@ -1,5 +1,11 @@
 # Decisions
 
+## December 2, 2026 — Keep manual OKR tracking independent of report options
+
+- Preserve the PR #48 creator and its staff API. Report options are a prerequisite for automatic
+  tracking. A temporary lookup failure should leave manual creation and editing available once
+  the shared result list loads. Existing role checks and saved results continue to apply.
+
 ## R12 release serialization — December 2, 2026
 
 - Queue only one GitHub deployment to `intex-r12-production` at a time, without cancelling a running update. Wait for Beanstalk `Ready` before submitting the next version, and skip a queued run when its commit is no longer current `main`. The latest commit includes earlier merges; older reruns must not roll the environment back. Keep the existing CI gate, version check, and HTTPS health checks.

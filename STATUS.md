@@ -1,5 +1,14 @@
 # Status
 
+## Admin Overview Custom OKR creator — December 2, 2026
+
+PR #48 introduced the creator as **Add key result**. Keep shared key results on the existing
+staff API and expose manual create and edit when the OKR data loads, even if field-report options
+are unavailable. Automatic tracking still uses the original approved-report filters. The local
+staff rehearsal verified manual creation and editing during a simulated options outage, automatic
+tracking after recovery, and read-only staff access. PostgreSQL regression, documentation checks,
+and the production build passed. Next: teammate review before any production release.
+
 ## R12 deployment collision fix — December 2, 2026
 
 The #71 release passed after a retry, while #84's release hit `InvalidParameterValue: Must be Ready` because Beanstalk was still updating. [PR #85](https://github.com/BYUISJC-team-308/INTEX/pull/85) merged with Lot's separate workflow approval at `92191e8`; it serializes deploy jobs, waits for Beanstalk `Ready`, and skips commits superseded on `main`. Its [main check and deployment](https://github.com/BYUISJC-team-308/INTEX/actions/runs/46993259594) both passed, including the exact-version assertion and HTTPS health/database-health checks. The live public page-content endpoint returned `200` with empty published overrides, while an anonymous admin page-content request returned `401`. This shows the protected editor route is mounted; a signed-in admin draft, publication, and signed-out readback have not yet been verified. No AWS permissions or environment settings were changed by PR #85.
