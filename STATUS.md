@@ -1,5 +1,12 @@
 # Status
 
+## M14 CRM record maintenance — December 2, 2026
+
+Migration 017 adds contact archive and child-record revisions. The CRM now supports manual contact
+creation, profile updates, note and additional contact editing, and admin archive, restore and removal.
+PostgreSQL verification covered duplicate emails, stale revisions, role denials, retained inquiries,
+child deletion, and durable archive audit records. See [CRM data operations](docs/CRM_DATA_OPERATIONS.md).
+
 ## Admin workspace release candidate — December 2, 2026
 
 The release branch brings the updated review branch onto current main and keeps the fictional hosted

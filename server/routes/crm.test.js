@@ -142,4 +142,40 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.ok(!csv.includes('Sample internal follow-up'));
   const { rows: auditRows } = await pool.query("SELECT event FROM staff_audit_event WHERE event->>'action' = 'crm.export' ORDER BY occurred_at");
   assert.equal(auditRows.at(-1).event.actorId, 'test-staff');
+
+  const manual = { email: 'manual+' + email, name: 'Manually added partner', country: 'Solomon Islands', region: 'Guadalcanal' };
+  testRole = 'viewer';
+  assert.equal((await call('POST', '/contacts', manual)).status, 403);
+  testRole = 'editor';
+  const created = await call('POST', '/contacts', { ...manual, email: manual.email.toUpperCase() });
+  assert.equal(created.status, 201);
+  const added = await created.json();
+  assert.equal((await call('POST', '/contacts', manual)).status, 409);
+  const profile = '/contacts/' + added.id;
+  const editProfile = { ...manual, name: 'Updated partner', phone: '555-0101', revision: added.revision };
+  assert.equal((await call('PATCH', profile + '/profile', editProfile)).status, 200);
+  assert.equal((await call('PATCH', profile + '/profile', editProfile)).status, 409);
+  const saved = await call('GET', profile).then((res) => res.json());
+  assert.deepEqual(saved.profile, { ...manual, name: 'Updated partner', phone: '555-0101' });
+  const note = detailsAfter.notes[0];
+  const additional = detailsAfter.contacts[0];
+  assert.equal((await call('PATCH', route + '/notes/' + note.id, { revision: note.revision, text: 'Corrected notes' })).status, 200);
+  assert.equal((await call('PATCH', route + '/additional-contacts/' + additional.id, {
+    revision: additional.revision, name: 'Updated additional contact',
+  })).status, 200);
+  const archive = { revision, archived: true };
+  assert.equal((await call('PATCH', route + '/archive', archive)).status, 403);
+  assert.equal((await call('DELETE', route + '/notes/' + note.id, { revision: note.revision + 1 })).status, 403);
+  testRole = 'admin';
+  assert.equal((await call('DELETE', route + '/notes/' + note.id, { revision: note.revision + 1 })).status, 200);
+  assert.equal((await call('DELETE', route + '/additional-contacts/' + additional.id, { revision: additional.revision + 1 })).status, 200);
+  const archived = await call('PATCH', route + '/archive', archive);
+  assert.equal(archived.status, 200);
+  assert.ok(!(await staff().then((res) => res.json())).contacts.some((record) => record.id === id));
+  assert.ok((await call('GET', '/contacts?archived=yes').then((res) => res.json())).contacts.some((record) => record.id === id));
+  assert.equal((await details()).inquiries.length, 2);
+  assert.equal((await call('PATCH', route + '/archive', { archived: false, revision: (await archived.json()).revision })).status, 200);
+  assert.ok((await staff().then((res) => res.json())).contacts.some((record) => record.id === id));
+  const logged = await pool.query("SELECT event FROM staff_audit_event WHERE event->>'action' = 'crm.contact_archive'");
+  assert.ok(logged.rows.some(({ event }) => event.targetId === String(id) && event.actorId === 'test-staff'));
 });

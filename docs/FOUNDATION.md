@@ -161,6 +161,8 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 
 ### Admin workspace workflow
 
+- [CRM data operations](CRM_DATA_OPERATIONS.md) maps M14 permissions and operations to the normalized tables.
+
 - Migration 016 adds private JPEG attachments, persisted key results, and CRM note drafts. Rehearsal and full
   integration checks should apply it after migrations 001–015. Admins configure manual progress or counts
   and measurements from approved, undeleted field reports in a date range with an optional project filter.

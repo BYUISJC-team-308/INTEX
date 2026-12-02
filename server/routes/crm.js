@@ -5,6 +5,7 @@ import { createAuditEvent } from '../lib/audit-event.js';
 import { contactCsv, contactDetails, crmFilters, identifier, inquiryTypes, listContacts, statuses } from '../lib/crm-contacts.js';
 import { parseInquiry, saveInquiry } from '../lib/crm-intake.js';
 import { normalizeInquiryEmail, normalizeInquiryRetryKey } from '../lib/inquiry-protection.js';
+import { createCrmMaintenanceRouter } from './crm-maintenance.js';
 
 export function createInquiryRouter(pool, rateLimiter) {
   if (typeof rateLimiter?.consume !== 'function') {
@@ -51,6 +52,7 @@ export function createCrmRouter(pool, verifyStaff) {
   const read = requireStaffRoles('admin', 'editor', 'viewer');
   const edit = requireStaffRoles('admin', 'editor');
   router.use(verifyStaff);
+  router.use(createCrmMaintenanceRouter(pool));
   router.get('/options', read, async (_req, res) => {
     const [owners, pillars] = await Promise.all([
       pool.query('SELECT staff_user_id AS id, staff_name AS name FROM staff_user WHERE auth_subject IS NOT NULL ORDER BY staff_name, staff_user_id'),
@@ -67,7 +69,10 @@ export function createCrmRouter(pool, verifyStaff) {
     if (!filters || offset === null || (req.query.contactId !== undefined && !contactId)) {
       return res.status(400).json({ error: 'invalid_filters' });
     }
-    const contacts = await listContacts(pool, filters, 51, offset, contactId);
+    if (req.query.archived !== undefined && !['yes', 'no'].includes(req.query.archived)) {
+      return res.status(400).json({ error: 'invalid_filters' });
+    }
+    const contacts = await listContacts(pool, filters, 51, offset, contactId, req.query.archived === 'yes');
     return res.json({ contacts: contacts.slice(0, 50), next: contacts.length > 50 ? offset + 50 : null });
   });
   router.get('/inquiries/new', read, async (_req, res) => {
@@ -97,7 +102,7 @@ export function createCrmRouter(pool, verifyStaff) {
   router.get('/contacts/:id', read, async (req, res) => {
     const id = identifier(req.params.id);
     if (!id) return res.status(400).json({ error: 'invalid_contact' });
-    const details = await contactDetails(pool, id);
+    const details = await contactDetails(pool, id, getVerifiedStaff(res).staffId);
     return details ? res.json(details) : res.status(404).json({ error: 'contact_not_found' });
   });
   router.patch('/contacts/:id', edit, async (req, res) => {

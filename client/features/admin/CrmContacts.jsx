@@ -3,6 +3,16 @@ import { useEffect, useState } from 'react';
 const endpoint = '/api/admin/crm';
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal' });
 const label = (type) => type[0].toUpperCase() + type.slice(1);
+
+function ProfileFields({ profile = {}, create = false }) {
+  return <div className="editor-fields">
+    <label>Full name<input name="name" defaultValue={profile.name} maxLength={120} required /></label>
+    {create && <label>Email<input type="email" name="email" maxLength={254} required /></label>}
+    <label>Phone<input name="phone" type="tel" defaultValue={profile.phone ?? ''} maxLength={30} /></label>
+    <label>Country<input name="country" defaultValue={profile.country} maxLength={80} required /></label>
+    <label>State or province<input name="region" defaultValue={profile.region === 'Not specified' ? '' : profile.region} maxLength={80} /></label>
+  </div>;
+}
 const givingRanges = {
   under_1k: 'Under $1,000',
   '1k_5k': '$1,000 to $5,000',
@@ -61,9 +71,23 @@ function ContactWorkspace({ contact, options, onChange, helperMode }) {
   }
 
   if (!state.details) return <p role="status">{state.error ?? 'Loading contact details…'}</p>;
-  const { inquiries, notes, contacts } = state.details;
+  const { inquiries, notes, contacts, profile } = state.details;
   return <div className="admin-form">
     {notice && <p role="status">{notice}</p>}
+    {directEdit && profile && <details className="admin-detail">
+      <summary>Contact details</summary>
+      <form className="admin-form" key={contact.revision} onSubmit={(event) => submit(event, 'PATCH', '/profile',
+        (fields) => ({ ...fields, revision: contact.revision }))}>
+        <ProfileFields profile={profile} />
+        <div className="admin-actions"><button type="submit" disabled={busy}>Save contact details</button></div>
+      </form>
+      {options.canExport && <button type="button" disabled={busy} onClick={() => {
+        const archived = !contact.archivedAt;
+        if (window.confirm(archived ? 'Archive this contact? Its inquiry history will be retained.' : 'Restore this contact to the active directory?')) {
+          save('PATCH', '/archive', { archived, revision: contact.revision });
+        }
+      }}>{contact.archivedAt ? 'Restore contact' : 'Archive contact'}</button>}
+    </details>}
     {directEdit && <form className="admin-form" key={contact.revision} onSubmit={(event) => submit(event, 'PATCH', '',
       ({ status, owner }) => ({ status, ownerId: owner ? Number(owner) : null, revision: contact.revision }))}>
       <label>Relationship status<select name="status" defaultValue={contact.status}>
@@ -103,7 +127,20 @@ function ContactWorkspace({ contact, options, onChange, helperMode }) {
     </section>
     <section>
       <h4>Staff notes</h4>
-      {notes.map((note) => <p key={note.id}><strong>{note.author}</strong> · {note.text}</p>)}
+      {notes.map((note) => <div key={note.id}>
+        <p><strong>{note.author}</strong> · {note.text}</p>
+        {directEdit && (note.authoredByYou || options.canExport) && <details>
+          <summary>Edit note</summary>
+          <form className="admin-form" key={note.revision}
+            onSubmit={(event) => submit(event, 'PATCH', '/notes/' + note.id, (fields) => ({ ...fields, revision: note.revision }))}>
+            <label>Note text<textarea name="text" defaultValue={note.text} required maxLength={4000} rows={2} /></label>
+            <div className="admin-actions"><button type="submit" disabled={busy}>Save note changes</button>
+              {options.canExport && <button type="button" disabled={busy} onClick={() => {
+                if (window.confirm('Delete this note?')) save('DELETE', '/notes/' + note.id, { revision: note.revision });
+              }}>Delete note</button>}</div>
+          </form>
+        </details>}
+      </div>)}
       {directEdit && <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/notes')}>
         <label>New note<textarea name="text" required maxLength={4000} rows={2} /></label>
         <button type="submit" disabled={busy}>Add note</button>
@@ -123,7 +160,27 @@ function ContactWorkspace({ contact, options, onChange, helperMode }) {
     </section>}
     <section>
       <h4>Additional contacts</h4>
-      {contacts.map((person) => <p key={person.id}>{[person.name, person.role, person.email, person.phone].filter(Boolean).join(' · ')}</p>)}
+      {contacts.map((person) => <div key={person.id}>
+        <p>{[person.name, person.role, person.email, person.phone].filter(Boolean).join(' · ')}</p>
+        {directEdit && <details><summary>Edit {person.name}</summary>
+          <form className="admin-form" key={person.revision}
+            onSubmit={(event) => submit(event, 'PATCH', '/additional-contacts/' + person.id,
+              (fields) => ({ ...fields, revision: person.revision }))}>
+            <div className="editor-fields">
+              <label>Contact name<input name="name" defaultValue={person.name} maxLength={120} required /></label>
+              <label>Role<input name="role" defaultValue={person.role ?? ''} maxLength={120} /></label>
+              <label>Email<input name="email" defaultValue={person.email ?? ''} type="email" maxLength={254} /></label>
+              <label>Phone<input name="phone" defaultValue={person.phone ?? ''} maxLength={30} /></label>
+            </div>
+            <div className="admin-actions"><button type="submit" disabled={busy}>Save additional contact</button>
+              {options.canExport && <button type="button" disabled={busy} onClick={() => {
+                if (window.confirm('Remove this additional contact?')) {
+                  save('DELETE', '/additional-contacts/' + person.id, { revision: person.revision });
+                }
+              }}>Remove additional contact</button>}</div>
+          </form>
+        </details>}
+      </div>)}
       {directEdit && <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/additional-contacts')}>
         <div className="editor-fields">
           <label>Contact name<input name="name" required maxLength={120} /></label>
@@ -149,6 +206,10 @@ export function CrmContacts({ contactId, helperMode }) {
   const [offset, setOffset] = useState(0);
   const [next, setNext] = useState(null);
   const [message, setMessage] = useState('Loading contacts…');
+  const [archived, setArchived] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [createMessage, setCreateMessage] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -166,6 +227,7 @@ export function CrmContacts({ contactId, helperMode }) {
     if (!options) return;
     const controller = new AbortController();
     const params = new URLSearchParams(filters);
+    if (archived) params.set('archived', 'yes');
     if (!directory) params.set('contactId', contactId);
     if (offset) params.set('offset', offset);
     fetch(endpoint + '/contacts?' + params, { signal: controller.signal })
@@ -173,7 +235,29 @@ export function CrmContacts({ contactId, helperMode }) {
       .then((data) => { if (!controller.signal.aborted) { setContacts(data.contacts); setNext(data.next); setMessage(''); } })
       .catch(() => { if (!controller.signal.aborted) { setContacts(null); setMessage('Contacts could not load.'); } });
     return () => controller.abort();
-  }, [options, filters, reload, directory, contactId, offset]);
+  }, [options, filters, reload, directory, contactId, offset, archived]);
+
+  async function createContact(event) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setCreateMessage('');
+    try {
+      const response = await fetch(endpoint + '/contacts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))),
+      });
+      if (response.status === 409) throw new Error('A contact already uses this email. Check both active and archived contacts.');
+      if (!response.ok) throw new Error('The contact could not be created. Check the fields and your access.');
+      const { id } = await response.json();
+      setAdding(false);
+      window.location.hash = 'crm/' + id;
+    } catch (error) {
+      setCreateMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function exportContacts() {
     try {
@@ -196,9 +280,22 @@ export function CrmContacts({ contactId, helperMode }) {
     {helperMode && <p className="admin-feedback">Open a contact to prepare a note for admin review.</p>}
     <section className="admin-panel admin-directory" aria-label="CRM contacts">
       <div className="admin-panel-heading"><h3>{directory ? 'Contact directory' : 'Inquiry contact'}</h3>
-        {directory && options?.canExport && <button type="button" onClick={exportContacts}>Export filtered CSV</button>}
+        {directory && options && <div className="admin-actions">
+          {options.canEdit && !helperMode && <button type="button" className="admin-primary" aria-expanded={adding}
+            onClick={() => { setAdding(!adding); setCreateMessage(''); }}>Add CRM contact</button>}
+          {!archived && options.canExport && <button type="button" onClick={exportContacts}>Export filtered CSV</button>}
+        </div>}
         {!directory && <button type="button" onClick={() => { setDirectory(true); setOpenId(null); }}>See all contacts</button>}
       </div>
+      {adding && <form className="admin-form" onSubmit={createContact}>
+        <h4>New CRM contact</h4><ProfileFields create />
+        {createMessage && <p role="alert">{createMessage}</p>}
+        <div className="admin-actions"><button type="submit" disabled={busy}>Create contact</button></div>
+      </form>}
+      {directory && options && <div className="admin-subnav" aria-label="Contact directory view">
+        <button type="button" aria-pressed={!archived} onClick={() => { setArchived(false); setOffset(0); setOpenId(null); }}>Active contacts</button>
+        <button type="button" aria-pressed={archived} onClick={() => { setArchived(true); setOffset(0); setOpenId(null); }}>Archived contacts</button>
+      </div>}
       {directory && options && <div className="admin-form editor-fields admin-filter-bar">
         {[
           ['type', 'Inquiry type', options.types.map((value) => [value, label(value)])],
@@ -220,7 +317,7 @@ export function CrmContacts({ contactId, helperMode }) {
         }}>
         <summary>
           <span><strong>{contact.name}</strong><small>{contact.email} · {contact.owner ?? 'Unassigned'}</small></span>
-          <span className="admin-pill">{contact.overdueCount > 0 ? contact.overdueCount + ' overdue' : contact.status}</span>
+          <span className="admin-pill">{contact.archivedAt ? 'Archived' : contact.overdueCount > 0 ? contact.overdueCount + ' overdue' : contact.status}</span>
         </summary>
         {contact.id === openId && <ContactWorkspace contact={contact} options={options} helperMode={helperMode}
           onChange={() => setReload((value) => value + 1)} />}

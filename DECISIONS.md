@@ -1,5 +1,11 @@
 # Decisions
 
+## M14 CRM record maintenance — December 2, 2026
+
+- Keep the normalized supporter email as the intake key. Allow staff to create and update supporter
+  profiles, notes, and additional contacts. Require an admin for removal and preserve inquiries through
+  reversible supporter archiving. Record maintenance events with the mutation.
+
 ## Admin workspace feedback — December 1, 2026
 
 - Chosen to give recently submitted reports and inquiries their own review entry points. Use the existing
