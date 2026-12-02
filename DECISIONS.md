@@ -1,5 +1,9 @@
 # Decisions
 
+## M11 opt-in runtime configuration — December 2, 2026
+
+- Added `createRuntimeAppOptions` in `server/lib/runtime-config.js` (composing `createInquiryRuntimeOptions`) and wired it into `server/index.js` startup. All staff auth, field review, CRM, and inquiry intake routes remain disabled unless explicitly opted in via `INTEX_ENABLE_*` environment variables with complete HTTPS origin, 32-byte secret, and Cognito settings; partial configurations fail closed at startup.
+
 ## R13 least-privilege PostgreSQL role — December 2, 2026
 
 - Run `intex-r12-production` against a dedicated least-privilege PostgreSQL role (`intex_app`: `NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT`, DML-only table/sequence grants, `CREATE TABLE` denied) via Secrets Manager `intex/r12/app-db-secret-mzpqZb` in Beanstalk `environmentsecrets` (`DB_SECRET`), rather than the RDS master `intexadmin` secret. Keep `intexadmin` for schema/migration administration only.

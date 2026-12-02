@@ -15,7 +15,7 @@ import { createStaffLoginRouter } from './routes/staff-login.js';
 import { createStaffSessionRouter } from './routes/staff-session.js';
 import { createWebsiteContentRouter, readPublishedContent } from './routes/website-content.js';
 import { createPublicStoryRouter, createWebsiteStoryRouter } from './routes/website-stories.js';
-import { createInquiryRuntimeOptions } from './lib/inquiry-runtime.js';
+import { createRuntimeAppOptions } from './lib/runtime-config.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
@@ -113,5 +113,5 @@ export function createApp({ fieldReview, crm, university, staffAuth, staffRehear
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
-  createApp(createInquiryRuntimeOptions()).listen(port, () => console.log('Listening on ' + port));
+  createApp(createRuntimeAppOptions()).listen(port, () => console.log('Listening on ' + port));
 }
