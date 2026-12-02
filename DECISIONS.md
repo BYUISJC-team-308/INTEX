@@ -85,6 +85,8 @@
 
 ## Existing architecture decisions
 
+M11 opt-in app wiring (December 1, 2026): Test the complete login, session, CSRF and role flow through `createApp({ staffAuth })`. When supplied, the common database-backed verifier overrides separate mock verifiers for CRM and field review. The production `createApp()` call remains without `staffAuth`, so no staff route opens as a side effect of merging this integration slice.
+
 M11 Cognito setup (December 1, 2026): Lot approved creating an Essentials user pool in `us-west-2` with invitation-only staff, required TOTP MFA, a public code/PKCE app client, managed login and no users. The server must verify both JWTs and explicit TOTP enrollment before issuing a revocable, database-mapped session. The OAuth callback and staff routes stay unmounted until the full HTTPS origin and end-to-end acceptance are verified. See `docs/COGNITO_STAFF_SETUP.md` for observed IDs and settings.
 
 M11 session endpoints (December 1, 2026): A future authenticated same-origin staff router returns the current database role and CSRF token and revokes the opaque session on logout. It remains unmounted until Cognito verification, MFA, secure origin HTTPS and deployment configuration are complete.
