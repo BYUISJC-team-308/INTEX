@@ -1,5 +1,9 @@
 # Status
 
+## S13 AI privacy safeguard preparation — December 2, 2026
+
+Added a standalone inquiry AI-input projector and tests that require separate AI-use consent and emit only fixed category labels. Tests show nested beneficiary details, private contact data and an unconsented photo cannot appear in the projected request. No provider is called, no AI-use consent is yet stored in the database, and no live inquiry route uses this module. Bryce review and inspection of the eventual provider request remain before S13 acceptance.
+
 ## S12 dated impact metrics — December 2, 2026
 
 The configured public overview now calculates visit count, people served, and hours logged from approved, consent-eligible PostgreSQL field entries, with the latest included activity date. Unit tests cover the output and safety filter; the existing PostgreSQL field-review integration test now checks a known metric total and date, but needs a disposable database to run. Public activation still depends on the guarded field-review runtime and live verification; the default route stays empty. Bryce reviews the S12 card.
