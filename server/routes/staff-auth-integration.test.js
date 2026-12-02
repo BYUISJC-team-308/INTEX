@@ -10,6 +10,7 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
   let sessionActive = false;
   let accessRole = 'viewer';
   let oauthConsumed = false;
+  let invitedBy;
   const pool = { async query(sql, values) {
     if (sql.includes('SELECT access_role FROM staff_user')) {
       assert.deepEqual(values, ['staff-1']);
@@ -44,6 +45,10 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
       },
     },
     fieldReview: { pool },
+    staffInvites: { pool, invite: async input => {
+      invitedBy = input.actorId;
+      return { email: input.email, name: input.name, role: input.role };
+    } },
   });
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -64,10 +69,20 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
   assert.equal(role, 'viewer');
   assert.equal((await fetch(base + '/api/admin/reports', { headers: { cookie } })).status, 200);
   const headers = { cookie, origin, 'x-csrf-token': csrfToken, 'content-type': 'application/json' };
+  const inviteBody = JSON.stringify({ email: 'new@example.org', name: 'New', role: 'admin', actorId: 'forged' });
+  assert.equal((await fetch(base + '/api/admin/staff', { method: 'POST',
+    headers: { origin, 'content-type': 'application/json' }, body: inviteBody })).status, 401);
+  assert.equal((await fetch(base + '/api/admin/staff', { method: 'POST',
+    headers, body: inviteBody })).status, 403);
   assert.equal((await fetch(base + '/api/admin/reports', {
     method: 'POST', headers, body: '{}',
   })).status, 403);
   accessRole = 'admin';
+  assert.equal((await fetch(base + '/api/admin/staff', { method: 'POST',
+    headers: { ...headers, 'x-csrf-token': 'invalid' }, body: inviteBody })).status, 401);
+  assert.equal((await fetch(base + '/api/admin/staff', { method: 'POST',
+    headers, body: inviteBody })).status, 201);
+  assert.equal(invitedBy, 'staff-1');
   assert.equal((await fetch(base + '/api/admin/reports', {
     method: 'POST', headers, body: '{}',
   })).status, 400); // Role passed; report validation still rejects invalid input.

@@ -500,3 +500,6 @@ Built the four-page public website front-end foundation for Solomon Rise & Care 
 # M20 Android report sync
 
 Prepared the shared backend intake, migration, access guard and retry handling. Use migration 020 to avoid conflicts with CRM migrations 017–019. Submission requires email MFA, a field group and an editor or admin database role. Activation in Oregon, staff mapping, live email MFA claim verification and a real Android-to-PostgreSQL test are pending. The current class endpoint stays closed.
+# Staff invitation preparation — December 2, 2026
+
+Created the [Product Backlog card](https://trello.com/c/Dv7XszsC) for admin-approved staff and admin accounts. The new opt-in server route, Cognito invitation service, audit write and hosted admin form are on `feature/admin-approved-staff-invites`. Local tests and build pass. The live feature remains off pending Bryce/Jacob review, Lot's approval of the Beanstalk role's Cognito permissions, and a real email/MFA acceptance test. See [the activation guide](docs/STAFF_INVITATIONS.md).
