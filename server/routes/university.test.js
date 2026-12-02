@@ -17,7 +17,7 @@ test('university intake stays disabled with the default app', async (t) => {
   assert.equal((await fetch(base + '/admin/university/problems')).status, 503);
 });
 
-test('two applications keep their own rubric scores and only an admin can approve a scored team', {
+test('university applicants keep separate scores and only the approved team can track milestones and funding', {
   skip: !connectionString && 'Set INTEX_UNIVERSITY_TEST_DATABASE_URL to a disposable local database with migrations and test-staff.',
 }, async (t) => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
@@ -35,6 +35,14 @@ test('two applications keep their own rubric scores and only an admin can approv
     await new Promise((resolve) => server.close(resolve));
     try {
       if (id) {
+        for (const table of ['university_milestone_report', 'university_funding_release']) {
+          await pool.query(`DELETE FROM ${table} WHERE milestone_id IN (
+            SELECT milestone_id FROM university_milestone JOIN university_application USING (application_id) WHERE problem_id = $1
+          )`, [id]);
+        }
+        await pool.query(`DELETE FROM university_milestone WHERE application_id IN (
+          SELECT application_id FROM university_application WHERE problem_id = $1
+        )`, [id]);
         await pool.query(`
           DELETE FROM university_application_review
           WHERE application_id IN (SELECT application_id FROM university_application WHERE problem_id = $1)
@@ -55,7 +63,7 @@ test('two applications keep their own rubric scores and only an admin can approv
     method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
   });
   const problem = { title: 'Sample clean water project', description: 'Assess local tank maintenance options.' };
-  const application = { teamName: 'Sample University', contactName: 'Test Student', email: 'team@example.test', proposal: 'Survey tank maintenance needs.' };
+  const application = { teamName: 'Demo Pacific University', contactName: 'Test Student', email: 'team@example.test', proposal: 'Survey tank maintenance needs.' };
   const other = { ...application, teamName: 'Example Technical College', email: 'other-team@example.test' };
   role = 'editor';
   const created = await send(staff, 'POST', problem);
@@ -137,4 +145,41 @@ test('two applications keep their own rubric scores and only an admin can approv
   assert.ok(!(await list()).problems.some((problem) => problem.id === id));
   assert.equal((await apply(application)).status, 404);
   assert.equal((await applications()).length, 2);
+
+  const milestoneBase = (teamId) => `${queue}/${teamId}/milestones`;
+  const milestones = milestoneBase(first.id);
+  const plan = { title: 'Pilot tank maintenance checklist', targetDate: '2026-12-03' };
+  assert.equal((await fetch(milestoneBase(second.id))).status, 404);
+  assert.equal((await send(milestoneBase(second.id), 'POST', plan)).status, 404);
+  assert.equal((await fetch(`${staff}/${id + 1}/applications/${first.id}/milestones`)).status, 404);
+  role = undefined;
+  assert.equal((await fetch(milestones)).status, 401);
+  role = 'viewer';
+  assert.equal((await fetch(milestones)).status, 403);
+  role = 'editor';
+  assert.equal((await send(milestones, 'POST', { ...plan, targetDate: '2026-02-30' })).status, 400);
+  const createdMilestone = await send(milestones, 'POST', plan);
+  assert.equal(createdMilestone.status, 201);
+  const { id: milestoneId } = await createdMilestone.json();
+  const detail = `${milestones}/${milestoneId}`;
+  const progress = { reportedOn: '2026-12-02', summary: 'Tested the draft checklist and logged feedback from the pilot.' };
+  const release = { releasedOn: '2026-12-03', amount: '1250.50', reference: 'DEMO-SBD-001' };
+  assert.equal((await send(detail + '/status', 'PATCH', { status: 'in_progress', revision: 1 })).status, 200);
+  assert.equal((await send(detail + '/status', 'PATCH', { status: 'complete', revision: 1 })).status, 409);
+  assert.equal((await send(detail + '/reports', 'POST', progress)).status, 201);
+  assert.equal((await send(detail + '/status', 'PATCH', { status: 'complete', revision: 2 })).status, 200);
+  assert.equal((await send(detail + '/releases', 'POST', release)).status, 403);
+  role = 'admin';
+  assert.equal((await send(detail + '/releases', 'POST', { ...release, amount: '1250.501' })).status, 400);
+  assert.equal((await send(detail + '/releases', 'POST', release)).status, 201);
+  assert.equal((await send(detail + '/releases', 'POST', { ...release, reference: release.reference.toLowerCase() })).status, 409);
+  role = 'editor';
+  const history = (await fetch(milestones).then((response) => response.json())).milestones;
+  assert.equal(history.length, 1);
+  const [milestone] = history;
+  assert.deepEqual({ title: milestone.title, targetDate: milestone.targetDate }, plan);
+  assert.equal(milestone.status, 'complete');
+  assert.deepEqual(milestone.reports.map(({ reportedOn, summary }) => ({ reportedOn, summary })), [progress]);
+  assert.deepEqual(milestone.releases.map(({ releasedOn, amount, reference }) => ({ releasedOn, amount, reference })), [release]);
+  assert.equal((await fetch(`${publicBoard}/${id}/applications/${first.id}/milestones`)).status, 404);
 });

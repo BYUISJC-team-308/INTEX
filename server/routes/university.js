@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 import { normalizeInquiryEmail } from '../lib/inquiry-protection.js';
 import { identifier } from '../lib/crm-contacts.js';
+import { createUniversityMilestonesRouter } from './university-milestones.js';
 
 const reviewResult = `jsonb_build_object(
   'rubricVersion', r.rubric_version,
@@ -174,6 +175,7 @@ export function createStaffUniversityRouter(pool, verifyStaff) {
     if (!rows.length) return res.status(409).json({ error: 'application_review_changed' });
     return res.json(rows[0]);
   });
+  router.use('/problems/:id/applications/:applicationId/milestones', createUniversityMilestonesRouter(pool));
   router.use(unavailable);
   return router;
 }

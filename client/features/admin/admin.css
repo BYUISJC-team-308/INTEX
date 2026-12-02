@@ -172,3 +172,9 @@
 }
 .admin-application-scores dt { font-weight: 650; }
 .admin-application-scores dd { margin: 0; }
+.admin-team-milestones { border-top: 1px solid var(--admin-border); margin-top: 0.6rem; padding-top: 0.9rem; }
+.admin-team-milestones h4 { margin: 1rem 0 0.5rem; }
+.admin-team-milestone > section { border-top: 1px solid var(--admin-border); margin-top: 1rem; }
+.admin-team-milestone section summary { cursor: pointer; font-weight: 700; }
+.admin-milestone-history { padding-inline-start: 1.4rem; }
+.admin-milestone-history p { margin: 0 0 0.65rem; }

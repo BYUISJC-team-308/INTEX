@@ -1,5 +1,12 @@
 # Decisions
 
+## C2 milestone tracking — December 1, 2026
+
+- Chosen to give SRCA an accounting trail for funded student projects. Use the S3 approval as the team link.
+  Each milestone has a target date, status and separate dated progress reports and release entries.
+- Editors and admins can update progress. Admins record funding releases in SBD with a reference unique within
+  a milestone. Store exact amounts and recorder attribution in PostgreSQL. Keep payment processing outside C2.
+
 ## S3 university application review — December 1, 2026
 
 - Chosen for the demo so SRCA can compare teams consistently. Project fit, feasibility, team readiness and community

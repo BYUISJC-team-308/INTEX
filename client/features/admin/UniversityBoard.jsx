@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { UniversityMilestones } from './UniversityMilestones.jsx';
 
 const endpoint = '/api/admin/university/problems';
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'Pacific/Guadalcanal' });
@@ -114,6 +115,9 @@ function ApplicationQueue({ problemId, canApprove }) {
         onUpdate={(review) => setState((current) => ({
           ...current, applications: current.applications.map((old) => old.id === item.id ? { ...old, review } : old),
         }))} />
+      {item.review?.approvedAt && <UniversityMilestones
+        endpoint={`${endpoint}/${problemId}/applications/${item.id}/milestones`} teamName={item.teamName}
+        canRecordFunding={canApprove} />}
     </details>)}
   </>;
 }

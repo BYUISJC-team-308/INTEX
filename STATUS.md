@@ -1,5 +1,17 @@
 # Status
 
+## C2 university milestone tracking — December 1, 2026
+
+The staff University Projects queue now links to milestones for approved teams. Editors and admins can create
+milestones, update their status, and record dated progress. Admins can record an SBD funding release with an
+accounting reference. These entries track released funds. They do not initiate payment.
+
+Disposable PostgreSQL and a 718px browser rehearsal verified Demo Pacific University after S3 approval.
+The checklist milestone reached Complete, its report persisted, and a sample SBD 1,250.50 release with
+reference DEMO-SBD-001 was visible after reload. The API denied access for unapproved teams and denied
+editor funding writes, duplicate funding references and stale status updates. All 40 automated tests passed.
+Live release awaits Lot's migration and staff access review.
+
 ## S3 university application scoring — December 1, 2026
 
 Bryce chose a demo rubric for project fit, feasibility, team readiness and community benefit. Verified admins
@@ -18,7 +30,6 @@ Lot reviews S3 and the migration before live activation with M11. SRCA still nee
 - S2 adds a staff project board and public team applications. Editors draft problems and read applications. Admins
   publish and close problems. Applicant contact details and proposals are visible only in the verified staff queue.
   Live intake awaits Lot's session and MFA adapter, reviewed migration, and deployment abuse controls.
-- C2 milestone and funding-release records depend on S3 team approvals.
 - The 718px browser rehearsal verified a sample profile from staff draft through admin preview publication,
   and a university problem from draft through publication, application, staff review and closure.
   Test data stayed local. Both cards await team review and the relevant release checks.

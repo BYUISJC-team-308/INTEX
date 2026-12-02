@@ -133,7 +133,15 @@ City centers are approximate. The map reads the city catalog and keeps source GP
   scores using `PUT /api/admin/university/problems/:id/applications/:applicationId/score` and approve a saved
   score using `POST /api/admin/university/problems/:id/applications/:applicationId/approve`. Pass revision 0
   for initial scoring and the saved revision for later writes. Stale writes return 409. Approval locks the
-  score and makes the approved application available for a later C2 integration.
-- For the local PostgreSQL integration test, apply migrations 001 through 009 to a disposable IS 402 database
+  score and makes the approved application available to C2.
+- Migration `010_university_milestones.sql` links milestones to the application review. An approved team can
+  have multiple milestones, each with separate progress report and funding release histories. Foreign keys
+  preserve the application, milestone and recorder links. Lot reviews this schema with the workbook and ERD.
+- The staff-only milestone API under `/api/admin/university/problems/:id/applications/:applicationId/milestones`
+  verifies approval and project membership before serving or accepting records. Editors and admins can
+  create milestones, change status with the current revision, and append progress reports. Only admins
+  can append funding release records. The amount is an exact SBD decimal and the accounting reference is
+  unique per milestone irrespective of capitalization. These records have no payment-provider integration.
+- For the local PostgreSQL integration test, apply migrations 001 through 010 to a disposable IS 402 database
   and give a fixture staff row the auth subject `test-staff`. Run with `INTEX_UNIVERSITY_TEST_DATABASE_URL`.
   Use a separate test database from the field review suite, which changes its fixture staff subject.
