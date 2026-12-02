@@ -4,6 +4,14 @@
 
 - Add pure constructors for bounded triage labels and private reply drafts from an injected AI response, after S13 consent/allowlist validation. They do not call a provider or send/publish; C7's exact-draft approval remains a separate future integration. The current structured input cannot support content-based triage or personalized replies, so C4/C6 stay open pending a reviewed safe-summary contract, persisted consent, CRM override/audit, provider and C9 evaluation.
 
+## C9 evaluation preparation — December 2, 2026
+
+- Use synthetic, hand-labeled inquiry examples before testing C4/C6. Keep owner queues as proposals, not staff assignments, and score each field's coverage separately from accuracy. Treat reply drafts as requiring human review; do not infer draft safety from label accuracy. No real inquiry or external AI output enters the repository fixtures. The current S13 allowlist omits message text; content-based model evaluation waits for a separately reviewed safe-summary contract.
+
+## Production runtime secrets via Beanstalk environmentsecrets — December 2, 2026
+
+- Inject `STAFF_CSRF_SECRET` (`intex/r12/staff-csrf-secret-YSFK62`) and `INQUIRY_RATE_LIMIT_KEY` (`intex/r12/inquiry-rate-limit-key-piQdSq`) through Elastic Beanstalk `environmentsecrets` (referenced by `intex-eb-instance-role`) alongside `DB_SECRET`, keeping all runtime keys out of plaintext Beanstalk environment properties and Git.
+
 ## C7/C8 optional AI safeguards — December 2, 2026
 
 - AI suggestions remain draft-only. A verified staff member must explicitly approve the exact draft revision and content before any future external send or publication; the gate itself performs no delivery. Proposed Bedrock use, data allowlist, cost assumptions, and manual outage fallback are documented in `docs/AI_SERVICE_AND_APPROVAL_DRAFT.md`. No provider or live AI workflow is active; C5 newsletters remain on hold.
