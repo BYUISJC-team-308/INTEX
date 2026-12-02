@@ -232,6 +232,11 @@
   max-width: 52ch;
 }
 
+.src-error-summary,
+[id^="apply-"] {
+  scroll-margin-top: 6rem;
+}
+
 @media (min-width: 768px) {
   .src-catalog-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
