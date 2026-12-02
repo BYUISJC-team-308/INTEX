@@ -11,7 +11,7 @@ November 30, 2026. S7 is Lot's live Sprint Backlog card, with Bryce as reviewer.
 
 ## External gate
 
-Lot owns the AWS account. The class website hostname `intex.3-08.is404.net` is live, but SRCA has **no domain it owns for email**. C10's sender domain, DNS control and SPF/DKIM/DMARC verification are not complete. Choose a mail provider and test only with controlled recipients after the domain and sender are verified. Production/provider/billable changes require explicit approval under [team instructions](../AGENTS.md).
+Lot owns the AWS account. The class website hostname `intex.3-08.is404.net` is live, but SRCA has **no domain it owns for email**. C10's sender domain, DNS control and SPF/DKIM/DMARC verification are not complete. Choose a mail provider and test only with controlled recipients after the domain and sender are verified. Record expected costs and use authorized account access under [team instructions](../AGENTS.md).
 
 ## Evidence needed before S7 acceptance
 
