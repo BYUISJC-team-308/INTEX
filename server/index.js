@@ -57,7 +57,7 @@ export function createApp({ fieldReview, crm, university, staffAuth, staffRehear
       res.set('Cache-Control', 'no-store').json(await readPublishedContent(websiteContent.pool));
     });
   } else {
-    app.get('/api/public/site-content', (_req, res) => res.json({ changes: {} }));
+    app.get('/api/public/site-content', (_req, res) => res.set('Cache-Control', 'no-store').json({ changes: {} }));
   }
   const verifyStories = websiteStories && (verifyStaff || websiteStories.verifyStaff);
   if (verifyStories) {

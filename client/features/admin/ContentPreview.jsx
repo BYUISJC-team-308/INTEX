@@ -57,7 +57,7 @@ export default function ContentPreview() {
   useEffect(() => {
     if (!canView || !sharedMode) return;
     const controller = new AbortController();
-    fetch('/api/admin/site-content', { signal: controller.signal })
+    fetch('/api/admin/site-content', { signal: controller.signal, cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((result) => { if (!controller.signal.aborted) setShared(result ?? false); })
       .catch(() => { if (!controller.signal.aborted) setShared(false); });

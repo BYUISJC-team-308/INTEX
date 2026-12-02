@@ -110,7 +110,7 @@ export function PublicApp() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/public/site-content', { signal: controller.signal })
+    fetch('/api/public/site-content', { signal: controller.signal, cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((result) => { if (!controller.signal.aborted && result) setPublished(result.changes); })
       .catch(() => {});

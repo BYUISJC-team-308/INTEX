@@ -76,7 +76,7 @@ function Overview({ isAdmin, csrfToken }) {
   </>;
 }
 
-export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, csrfToken, preview = false }) {
+export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, csrfToken, preview = false, rehearsal = false }) {
   const [{ section, contactId, inquiryId, crmDirectory }, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState(null);
   const isAdmin = role === 'admin';
@@ -104,6 +104,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
     {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
     {section === 'field-reports' && <FieldReports samples={reports} csrfToken={csrfToken} onPost={preparePost} />}
     {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
+      allowLocalPagePreview={preview || rehearsal}
       refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.data} />}
     {section === 'crm' && (preview ? <CrmPreview /> : <>
       <div className="admin-section-heading"><h2>CRM</h2></div>

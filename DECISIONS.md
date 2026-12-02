@@ -39,7 +39,8 @@
 
 ## Public page publishing gate — December 2, 2026
 
-- Mount the PostgreSQL page editor with `INTEX_ENABLE_WEBSITE_CONTENT=true` and verified M11 staff sessions. Use migration 018 and the existing staff audit table. The page editor stays in browser preview mode when shared storage is unavailable, with separate labels for preview actions.
+- Mount the PostgreSQL page editor with `INTEX_ENABLE_WEBSITE_CONTENT=true` and verified M11 staff sessions. Use migration 018 and the existing staff audit table. Keep the explicitly labeled browser preview in the demo and rehearsal workspaces. Signed-in production admins see a storage error if shared page editing is unavailable.
+- M15/M16 remain chosen client Must Haves because staff need to update the public site without developer help and review drafts privately. Edit only fields used by the current public layouts and preserve retired field rows. Shared page photos and version restoration remain separate scope.
 
 ## S7 durable inquiry notification outbox — December 2, 2026
 
