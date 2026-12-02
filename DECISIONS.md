@@ -4,6 +4,14 @@
 
 - Add migration `db/migrations/023_inquiry_notification_outbox.sql` and `createInquiryNotificationOutbox` in `server/lib/inquiry-outbox.js`. Enqueueing uses `planInquiryNotifications` with `ON CONFLICT (notification_key) DO NOTHING` so inquiry retries do not duplicate messages. A worker claims pending rows atomically before delivery, and failed sends stay retryable. Real outbound delivery remains gated on an authenticated SRCA sender domain (C10) and SES configuration.
 
+## Shared website publishing runtime — December 2, 2026
+
+M15/M16 remain selected client Must Haves. Staff need to update the public site without developer help
+and review drafts privately before publication. Wire the existing PostgreSQL page routes into the
+staff-authenticated runtime with an explicit opt-in. Preserve the existing tables, revisions, roles and
+audit contract. Keep retired field rows for data preservation and keep browser-rehearsal content separate
+from shared publication. Shared page photos and version restoration remain separate scope.
+
 ## Android field app source — December 2, 2026
 
 - Keep Jacob’s Expo app in `field-app-expo/` with its own dependencies and EAS configuration. This lets the team review and reproduce Android work in the shared repo while keeping the Expo build separate from the PERN web deployment.

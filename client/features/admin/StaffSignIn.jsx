@@ -88,6 +88,7 @@ export default function StaffSignIn() {
   }
 
   if (account) return <AdminApp key={account.email ?? account.staffId} role={account.role}
+    rehearsal={!hosted}
     actor={account.email ?? account.staffId} refreshAccount={refreshAccount} csrfToken={account.csrfToken}
     previewControls={<section className="admin-preview-notice" aria-label="Verified staff account">
       <p><strong>Verified {roleName(account.role)}</strong>{account.email ? ' · ' + account.email : ''}</p>

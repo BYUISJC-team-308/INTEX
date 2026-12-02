@@ -38,6 +38,10 @@ test('refuses staff routes without staff auth enabled', () => {
     () => createRuntimeAppOptions({ INTEX_ENABLE_WEBSITE_STORIES: 'true' }, { getDatabase: () => mockPool }),
     /INTEX_ENABLE_STAFF_AUTH=true is required/,
   );
+  assert.throws(
+    () => createRuntimeAppOptions({ INTEX_ENABLE_WEBSITE_CONTENT: 'true' }, { getDatabase: () => mockPool }),
+    /INTEX_ENABLE_STAFF_AUTH=true is required/,
+  );
 });
 
 test('rejects partial or non-HTTPS staff auth configuration', () => {
@@ -66,12 +70,13 @@ test('requires rate-limit secret when public inquiry intake is enabled', () => {
   );
 });
 
-test('builds complete opt-in staff, fieldReview, and CRM options and mounts createApp cleanly', () => {
+test('builds complete opt-in staff and application options and mounts createApp cleanly', () => {
   const options = createRuntimeAppOptions(
     {
       ...validStaffEnv,
       INTEX_ENABLE_FIELD_REVIEW: 'true',
       INTEX_ENABLE_CRM: 'true',
+      INTEX_ENABLE_WEBSITE_CONTENT: 'true',
       INTEX_ENABLE_WEBSITE_STORIES: 'true',
       INTEX_ENABLE_CRM_INTAKE: 'true',
       INQUIRY_RATE_LIMIT_KEY: 'r'.repeat(32),
@@ -90,6 +95,7 @@ test('builds complete opt-in staff, fieldReview, and CRM options and mounts crea
   assert.equal(options.crm.intakeEnabled, true);
   assert.equal(typeof options.crm.rateLimiter.consume, 'function');
   assert.deepEqual(options.websiteStories, { pool: mockPool });
+  assert.deepEqual(options.websiteContent, { pool: mockPool });
 
   const app = createApp(options);
   assert.equal(typeof app, 'function');

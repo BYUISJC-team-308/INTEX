@@ -1,57 +1,150 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import pg from 'pg';
 import { createApp } from '../index.js';
-import { setVerifiedStaff } from '../lib/staff-access.js';
+import { createRuntimeAppOptions } from '../lib/runtime-config.js';
+import { staffSessionCookie, staffSessionCsrfToken } from '../lib/staff-session.js';
+import { editablePublicContent } from '../lib/website-fields.js';
 
 const connectionString = process.env.INTEX_SITE_CONTENT_TEST_DATABASE_URL;
-test('website drafts stay private and only a current admin revision reaches the public site', {
-  skip: !connectionString && 'Set INTEX_SITE_CONTENT_TEST_DATABASE_URL to a migrated disposable database with test-staff.',
+const route = '/api/admin/site-content';
+const publicRoute = '/api/public/site-content';
+const headline = 'home.home-hero.2';
+const retired = 'about.mission-goals.2';
+
+async function listen(options) {
+  const server = createApp(options).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return {
+    fetch: (path, init) => fetch('http://127.0.0.1:' + server.address().port + path, init),
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
+test('disabled page content returns uncached defaults and keeps admin routes closed', async (t) => {
+  const app = await listen(createRuntimeAppOptions({}));
+  t.after(app.close);
+  const response = await app.fetch(publicRoute);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await response.json(), { changes: {} });
+  assert.equal((await app.fetch(route)).status, 503);
+});
+
+test('configured runtime saves all editable fields privately and serves only durable publications', {
+  skip: !connectionString && 'Set INTEX_SITE_CONTENT_TEST_DATABASE_URL to a fresh, migrated disposable database.',
 }, async (t) => {
   const url = new URL(connectionString);
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname));
-  const pool = new pg.Pool({ connectionString });
-  let role;
-  const server = createApp({ websiteContent: { pool, verifyStaff(_req, res, next) {
-    if (role) setVerifiedStaff(res, { staffId: 'test-staff', role, sessionActive: true, mfaComplete: true });
-    next();
-  } } }).listen(0, '127.0.0.1');
-  t.after(async () => {
-    await new Promise((resolve) => server.close(resolve));
+  const env = {
+    INTEX_ENABLE_STAFF_AUTH: 'true',
+    INTEX_ENABLE_WEBSITE_CONTENT: 'true',
+    STAFF_SESSION_ORIGIN: 'https://intex.test',
+    STAFF_CSRF_SECRET: 'test-only-secret'.repeat(3),
+    COGNITO_USER_POOL_ID: 'us-west-2_TestPool',
+    COGNITO_CLIENT_ID: 'rehearsalclient',
+    COGNITO_DOMAIN: 'rehearsal.auth.us-west-2.amazoncognito.com',
+    COGNITO_REDIRECT_URI: 'https://intex.test/api/auth/callback',
+  };
+  let pool;
+  let options;
+  let app;
+  async function start() {
+    pool = new pg.Pool({ connectionString });
+    options = createRuntimeAppOptions(env, { getDatabase: () => pool });
+    app = await listen(options);
+  }
+  async function stop() {
+    await app.close();
     await pool.end();
+  }
+  await start();
+  t.after(stop);
+
+  const { rows: [admin] } = await pool.query(`
+    INSERT INTO staff_user (staff_email, staff_name, staff_role, auth_subject, access_role)
+    VALUES ('pages-admin@example.test', 'Page Admin', 'Fixture', 'pages-admin', 'admin'),
+           ('pages-editor@example.test', 'Page Editor', 'Fixture', 'pages-editor', 'editor')
+    RETURNING staff_user_id
+  `);
+  const existing = { 'home.home-hero.1': 'Existing publication', [retired]: 'Retired publication' };
+  await pool.query(`
+    INSERT INTO website_page_publication (field_id, field_value, published_by_staff_id)
+    SELECT key, value, $2 FROM jsonb_each_text($1)
+  `, [existing, admin.staff_user_id]);
+  await pool.query('INSERT INTO website_page_draft (field_id, field_value, edited_by_staff_id) VALUES ($1,$2,$3)',
+    [retired, 'Retired draft', admin.staff_user_id]);
+  async function session(subject) {
+    const token = await options.staffAuth.sessionStore.issue({ subject, sessionActive: true, mfaComplete: true });
+    return {
+      Cookie: staffSessionCookie(token).split(';')[0],
+      Origin: env.STAFF_SESSION_ORIGIN,
+      'X-CSRF-Token': staffSessionCsrfToken(token, env.STAFF_CSRF_SECRET),
+    };
+  }
+  const adminSession = await session('pages-admin');
+  const editorSession = await session('pages-editor');
+  const send = (method, path, data, sessionHeaders = adminSession) => app.fetch(route + path, {
+    method, headers: { ...sessionHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   });
-  await once(server, 'listening');
-  const base = 'http://127.0.0.1:' + server.address().port + '/api';
-  const route = base + '/admin/site-content';
-  const publicView = () => fetch(base + '/public/site-content').then((response) => response.json());
-  const write = (method, path, data) => fetch(route + path, {
-    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-  });
-  const field = 'home.home-hero.2';
-  const content = { [field]: 'Publication rehearsal ' + randomUUID(), 'work.business.cafe.employees': '4' };
-  assert.equal((await fetch(route)).status, 401);
-  role = 'editor';
-  assert.equal((await write('PUT', '/drafts', { revision: 1, changes: content })).status, 403);
-  role = 'admin';
-  const before = await fetch(route).then((res) => res.json());
-  assert.equal((await write('PUT', '/drafts', { revision: before.revision, changes: {
-    'home.home-hero.5': '//example.test',
-  } })).status, 400);
-  assert.equal((await write('PUT', '/drafts', { revision: before.revision, changes: { 'unknown.field': 'text' } })).status, 400);
-  const draft = await write('PUT', '/drafts', { revision: before.revision, changes: content });
+  const read = async () => {
+    const response = await send('GET', '');
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    return response.json();
+  };
+  const publicView = async () => {
+    const response = await app.fetch(publicRoute);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    return (await response.json()).changes;
+  };
+  const fields = Object.values(editablePublicContent).flatMap((groups) => Object.values(groups).flat());
+  const content = Object.fromEntries(fields.filter(({ kind }) => kind !== 'photo').map(({ id, kind }) => [
+    id, { link: '/contact?rehearsal=1', date: '2026-11-30', count: '4' }[kind] ?? 'Local rehearsal ' + id,
+  ]));
+  assert.deepEqual(new Set(fields.map(({ kind }) => kind)), new Set(['text', 'multiline', 'link', 'date', 'count', 'photo']));
+  assert.equal((await send('GET', '', undefined, {})).status, 401);
+  const before = await read();
+  assert.deepEqual(before.drafts, {});
+  assert.equal((await send('PUT', '/drafts', { revision: before.revision, changes: content }, editorSession)).status, 403);
+  assert.equal((await send('PUT', '/drafts', { revision: before.revision, changes: content }, { Cookie: adminSession.Cookie })).status, 401);
+  for (const changes of [
+    { 'home.home-hero.5': '//example.test' }, { [retired]: 'Hidden field' }, { 'home.home-hero.8': '/photo.png' },
+  ]) {
+    assert.equal((await send('PUT', '/drafts', { revision: before.revision, changes })).status, 400);
+  }
+
+  const draft = await send('PUT', '/drafts', { revision: before.revision, changes: content });
   assert.equal(draft.status, 200);
   const { revision } = await draft.json();
-  assert.notEqual((await publicView()).changes[field], content[field]);
-  assert.deepEqual((await fetch(route).then((res) => res.json())).drafts, content);
-  assert.equal((await write('POST', '/publish', { revision: before.revision })).status, 409);
-  role = 'editor';
-  assert.equal((await write('POST', '/publish', { revision })).status, 403);
-  role = 'admin';
-  assert.equal((await write('POST', '/publish', { revision })).status, 200);
-  assert.deepEqual((await publicView()).changes, content);
-  assert.deepEqual((await fetch(route).then((res) => res.json())).drafts, {});
+  assert.deepEqual((await read()).drafts, content);
+  assert.deepEqual(await publicView(), { 'home.home-hero.1': 'Existing publication' });
+  await stop();
+  await start();
+  assert.deepEqual((await read()).drafts, content);
+  assert.equal((await publicView())[headline], undefined);
+  assert.equal((await send('POST', '/publish', { revision: before.revision })).status, 409);
+  assert.equal((await send('POST', '/publish', { revision }, editorSession)).status, 403);
+  assert.equal((await send('POST', '/publish', { revision })).status, 200);
+  assert.deepEqual((await read()).drafts, {});
+  assert.deepEqual(await publicView(), content);
+
+  const next = await read();
+  const changed = { 'work.business.cafe.progress': '' };
+  assert.equal((await send('PUT', '/drafts', { revision: next.revision, changes: changed })).status, 200);
+  assert.equal((await send('POST', '/publish', { revision: next.revision + 1 })).status, 200);
+  const published = { ...content, ...changed };
+  assert.deepEqual(await publicView(), published);
+  assert.equal((await send('PUT', '/drafts', { revision: next.revision + 2, changes: { [headline]: 'Next draft' } })).status, 200);
+  assert.deepEqual(await publicView(), published);
+  assert.equal((await send('DELETE', '/drafts', { revision: next.revision + 3 })).status, 200);
+  await stop();
+  await start();
+  assert.deepEqual(await publicView(), published);
+  assert.deepEqual((await read()).drafts, {});
+  assert.equal((await pool.query('SELECT field_value FROM website_page_draft WHERE field_id=$1', [retired])).rows[0].field_value, 'Retired draft');
+  assert.equal((await pool.query('SELECT field_value FROM website_page_publication WHERE field_id=$1', [retired])).rows[0].field_value, existing[retired]);
   const result = await pool.query("SELECT event->>'actorId' AS actor FROM staff_audit_event WHERE event->>'action' = 'website.pages_published'");
-  assert.ok(result.rows.some((row) => row.actor === 'test-staff'));
+  assert.deepEqual(result.rows, [{ actor: 'pages-admin' }, { actor: 'pages-admin' }]);
 });

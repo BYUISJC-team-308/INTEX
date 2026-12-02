@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import { publicContent } from '../lib/website-fields.js';
+import { editablePublicContent } from '../lib/website-fields.js';
 import { websiteValueIssue } from '../lib/website-value.js';
 import { createAuditEvent } from '../lib/audit-event.js';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 
-const fields = new Map(Object.values(publicContent).flatMap((page) => Object.values(page).flat())
+const fields = new Map(Object.values(editablePublicContent).flatMap((page) => Object.values(page).flat())
   .filter(({ kind }) => kind !== 'photo').map((field) => [field.id, field]));
+const fieldIds = [...fields.keys()];
 
 function editorialChanges(changes) {
   if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return null;
@@ -57,7 +58,8 @@ export function createWebsiteContentRouter(pool, verifyStaff) {
         actorId: staffId, requestId: randomUUID(), surface: 'admin', action,
         targetType: 'website_content', targetId: String(revision + 1), outcome: 'allowed',
       });
-      await client.query('INSERT INTO staff_audit_event VALUES ($1,$2,$3)', [event.requestId, event.occurredAt, event]);
+      await client.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1,$2,$3)',
+        [event.requestId, event.occurredAt, event]);
       await client.query('COMMIT');
       return res.json({ revision: revision + 1 });
     } catch (error) {
@@ -83,20 +85,21 @@ export function createWebsiteContentRouter(pool, verifyStaff) {
   });
 
   router.post('/publish', (req, res) => transact(req, res, 'website.pages_published', async (client, staffId) => {
-    const { rows } = await client.query('SELECT field_id,field_value FROM website_page_draft');
+    const { rows } = await client.query(
+      'SELECT field_id,field_value FROM website_page_draft WHERE field_id = ANY($1::text[])', [fieldIds]);
     if (!editorialChanges(Object.fromEntries(rows.map((field) => [field.field_id, field.field_value])))) return false;
     await client.query(`
       INSERT INTO website_page_publication (field_id,field_value,published_by_staff_id)
-      SELECT field_id,field_value,$1 FROM website_page_draft
+      SELECT field_id,field_value,$1 FROM website_page_draft WHERE field_id = ANY($2::text[])
       ON CONFLICT (field_id) DO UPDATE SET field_value=EXCLUDED.field_value,
         published_by_staff_id=EXCLUDED.published_by_staff_id, published_at=statement_timestamp()
-    `, [staffId]);
-    await client.query('DELETE FROM website_page_draft');
+    `, [staffId, fieldIds]);
+    await client.query('DELETE FROM website_page_draft WHERE field_id = ANY($1::text[])', [fieldIds]);
     return true;
   }));
 
   router.delete('/drafts', (req, res) => transact(req, res, 'website.page_drafts_discarded', async (client) => {
-    const { rowCount } = await client.query('DELETE FROM website_page_draft');
+    const { rowCount } = await client.query('DELETE FROM website_page_draft WHERE field_id = ANY($1::text[])', [fieldIds]);
     return rowCount > 0;
   }));
   return router;

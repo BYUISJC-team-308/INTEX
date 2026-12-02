@@ -8,6 +8,22 @@ Added `db/migrations/023_inquiry_notification_outbox.sql`, `server/lib/inquiry-o
 
 Updated [the operator runbook](docs/RUNBOOK.md) to reflect the verified R12/R14 live cutover (`intex-r12-production`, `intex.3-08.is404.net` direct ALB HTTPS), `R13` least-privilege `intex_app` role (`intex/r12/app-db-secret-mzpqZb`), and `S15` 7-day automated backup schedule on `intex-postgres-r12` (`13:29–13:59` UTC, automated snapshots `available`) with isolated restore-test steps. S15 restore verification remains open pending `R8` schema installation and approval for the temporary recovery instance.
 
+## M15/M16 shared page publishing — December 2, 2026
+
+The live public content API returned empty overrides and the admin API returned 503. The normal
+server entry point omitted the shared page-content configuration, leaving edits in the browser
+preview. The review branch wires the existing PostgreSQL routes to the verified staff runtime,
+reports shared storage failures, and exposes only fields rendered by the current public layouts.
+The public endpoint reads committed overrides, and migration 018 and existing stored content are preserved.
+
+Bryce owns [M15](https://trello.com/c/9TOqC1iV) and [M16](https://trello.com/c/LU4ja0Jt) with Lot reviewing.
+Local PostgreSQL tests cover all shared editable fields, draft privacy, stale revisions, admin and
+CSRF requirements, publication, discard, audit attribution and persistence across app restarts.
+The full suite passed 79 tests. The browser rehearsal saved and rendered 131 shared fields and
+verified signed-out draft privacy, page refresh and two server-process restarts with fictional data.
+Production activation and real staff acceptance remain pending the R8 install, reviewed migrations and
+staff auth setup. Migration 022's conflict with migration 006 remains tracked under R8/M25.
+
 ## Android field app preview — December 2, 2026
 
 Jacob built and installed the internal Android APK and confirmed that EAS Update delivered Preview 01 on his phone. The Expo source lives in `field-app-expo/`. Cognito sign-in and report persistence in the shared database still need end-to-end verification, and photo upload remains separate. [Trello evidence](https://trello.com/c/kMTaK6vH).

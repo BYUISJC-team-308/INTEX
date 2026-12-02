@@ -195,12 +195,17 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 ### Shared website page content
 
 - Migration 018 adds field-keyed draft and publication tables, staff attribution, and one revision counter
-  to serialize edits. `createApp({ websiteContent: { pool, verifyStaff } })` opts into shared page editing.
-  When `staffAuth` is configured its verified session adapter takes precedence. The default startup
-  leaves the write routes closed and the public site uses its existing defaults.
+  to serialize edits. After the reviewed database bootstrap and staff-auth configuration, start the
+  application with `INTEX_ENABLE_STAFF_AUTH=true` and `INTEX_ENABLE_WEBSITE_CONTENT=true` to enable
+  shared page editing. The runtime supplies the PostgreSQL pool and the verified staff/MFA session
+  adapter. Writes require an admin and the session's same-origin CSRF token. With page content disabled,
+  the admin write routes stay closed and the public site renders its bundled defaults.
 - Admins can save and preview shared text, approved links and business profile fields. Publishing commits
-  the current draft set and audit event together. Public clients read only committed field values from
-  `GET /api/public/site-content`. The shared catalog ships in the server and also feeds the public
-  client validation. Photos, story publishing and rollback still use the separate browser preview.
-- Set `INTEX_SITE_CONTENT_TEST_DATABASE_URL` to a disposable local database with migrations through
-  018 applied and a fixture staff subject of `test-staff` to run the publication integration test.
+  the active draft set and audit event together using the existing migration 006 audit layout.
+  The private editor and public read bypass caching. `GET /api/public/site-content` returns committed
+  overrides for current fields. Retired fields from the old About and Our Work layouts remain stored.
+  Shared story publishing is configured separately. Sample photo editing and page version restoration
+  are browser-preview capabilities. If shared storage is unavailable, signed-in admins see an error.
+- Set `INTEX_SITE_CONTENT_TEST_DATABASE_URL` to a fresh disposable local database with the base schema
+  and migrations through 018 applied to run the publication integration test. The test creates fictional
+  roles and sessions, saves all shared fields and restarts the app against the same database.

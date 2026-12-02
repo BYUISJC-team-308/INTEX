@@ -329,3 +329,30 @@ export const publicContent = {
     ],
   },
 };
+
+// The combined About page uses a subset of the original About and Our Work fields.
+// Keep retired field definitions for existing preview history.
+const combinedAboutFields = new Set([
+  'about.about.2', 'about.about.3',
+  'about.context.2', 'about.context.3', 'about.context.context_stats-1-value',
+  'about.founders.2', 'about.founders.9',
+  'about.transparency.2', 'about.transparency.3', 'about.transparency.6',
+  'about.transparency.8', 'about.transparency.10',
+  'about.closing-callout.1', 'about.closing-callout.2', 'about.closing-callout.3', 'about.closing-callout.4',
+  'work.work.2', 'work.work.3',
+  'work.education.2', 'work.education.3', 'work.education.14',
+  'work.water.2', 'work.water.3', 'work.water.22',
+  'work.jobs.2', 'work.jobs.3', 'work.jobs.28', 'work.jobs.29', 'work.jobs.30', 'work.jobs.31',
+  'work.jobs.32', 'work.jobs.33', 'work.jobs.34', 'work.jobs.35', 'work.jobs.36', 'work.jobs.37', 'work.jobs.39',
+  'work.business.cafe.employees', 'work.business.cafe.start', 'work.business.cafe.progress',
+  'work.business.farm.employees', 'work.business.farm.start', 'work.business.farm.progress',
+  'work.business.her.employees', 'work.business.her.start', 'work.business.her.progress',
+]);
+
+export const editablePublicContent = Object.fromEntries(Object.entries(publicContent).map(([page, groups]) => [
+  page,
+  Object.fromEntries(Object.entries(groups).map(([section, fields]) => [
+    section, fields.filter(({ id }) => page === 'about' || page === 'work'
+      ? combinedAboutFields.has(id) : id !== 'shared.header.nav-our-work'),
+  ]).filter(([, fields]) => fields.length)),
+]));
