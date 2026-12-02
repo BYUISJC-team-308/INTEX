@@ -15,22 +15,12 @@ export function createStaffAuditStore(pool) {
     async record(input) {
       const event = createAuditEvent(input);
       const { rows: [row] } = await pool.query(
-        `INSERT INTO staff_audit_event (
-          occurred_at, request_id, actor_id, surface, action, target_type, target_id, outcome
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `INSERT INTO staff_audit_event (request_id, occurred_at, event)
+        VALUES ($1, $2, $3)
         RETURNING audit_event_id AS "auditEventId", occurred_at AS "occurredAt",
           request_id AS "requestId", actor_id AS "actorId", surface, action,
           target_type AS "targetType", target_id AS "targetId", outcome`,
-        [
-          event.occurredAt,
-          event.requestId,
-          event.actorId,
-          event.surface,
-          event.action,
-          event.targetType,
-          event.targetId,
-          event.outcome,
-        ],
+        [event.requestId, event.occurredAt, event],
       );
       return row;
     },

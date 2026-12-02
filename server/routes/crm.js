@@ -108,7 +108,8 @@ export function createCrmRouter(pool, verifyStaff) {
     const event = createAuditEvent({ requestId: randomUUID(), actorId: getVerifiedStaff(res).staffId,
       surface: 'admin', action: 'crm.export', targetType: 'supporter', outcome: 'allowed' });
     // A download is issued only after the audit record is durable.
-    await pool.query('INSERT INTO staff_audit_event VALUES ($1, $2, $3)', [event.requestId, event.occurredAt, event]);
+    await pool.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
+      [event.requestId, event.occurredAt, event]);
     return res.attachment('crm-contacts.csv').type('text/csv').send(contactCsv(rows));
   });
   router.get('/contacts/:id', read, async (req, res) => {

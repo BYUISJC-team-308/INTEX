@@ -57,7 +57,8 @@ export function createWebsiteContentRouter(pool, verifyStaff) {
         actorId: staffId, requestId: randomUUID(), surface: 'admin', action,
         targetType: 'website_content', targetId: String(revision + 1), outcome: 'allowed',
       });
-      await client.query('INSERT INTO staff_audit_event VALUES ($1,$2,$3)', [event.requestId, event.occurredAt, event]);
+      await client.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1,$2,$3)',
+        [event.requestId, event.occurredAt, event]);
       await client.query('COMMIT');
       return res.json({ revision: revision + 1 });
     } catch (error) {

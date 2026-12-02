@@ -125,6 +125,10 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 - Migration 006 adds CRM relationship revisions, a durable audit table and `inquiry_due_at`. Type and
   pillar must match the same inquiry when combined. Admin export uses the same filters, caps the file at
   5,000 contacts and records an audit event before returning the CSV. Staff can mark the first human response.
+- Migration 022 extends migration 006's audit table in place: it preserves JSON events and adds an identity
+  key plus generated, indexed event fields. The audit store records only the sanitized event contract. CRM,
+  site-content, story and field-review writers name their insert columns; field-report edits and review
+  actions commit with audit records. Apply 022 after 006 before enabling protected production writes.
 - Migration 007 adds actor attribution for field consent. Editors and admins can record consent against a
   pending report or an attached photo, and can withdraw extant consent. A granted record for a child requires
   a named guardian and affirmation. The public map, pillar pages and metrics suppress affected reports.

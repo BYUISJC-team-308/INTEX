@@ -31,7 +31,8 @@ async function audited(pool, res, action, targetType, operation, status = 200) {
       actorId: getVerifiedStaff(res).staffId, requestId: randomUUID(), surface: 'admin',
       action, targetType, targetId: String(row.id), outcome: 'allowed',
     });
-    await client.query('INSERT INTO staff_audit_event VALUES ($1,$2,$3)', [event.requestId, event.occurredAt, event]);
+    await client.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1,$2,$3)',
+      [event.requestId, event.occurredAt, event]);
     await client.query('COMMIT');
     return res.status(status).json(row);
   } catch (error) {
