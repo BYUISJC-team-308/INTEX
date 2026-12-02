@@ -4,6 +4,10 @@
 
 Attached `AmazonSSMManagedInstanceCore` to `intex-eb-instance-role` with Lot's approval to inspect private `intex-postgres-r12` (`MultiAZ: true`, `PubliclyAccessible: false`, `StorageEncrypted: true`, PostgreSQL `18.3`). Created least-privilege role `intex_app` (`LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT`) with `CONNECT`, schema `USAGE`, table `SELECT/INSERT/UPDATE/DELETE`, and sequence `USAGE/SELECT` grants (plus `ALTER DEFAULT PRIVILEGES` for `intexadmin`), and verified `CREATE TABLE` is denied (`permission denied for schema public`). Stored `intex_app` credentials in Secrets Manager (`intex/r12/app-db-secret-mzpqZb`), granted `intex-eb-instance-role` `secretsmanager:GetSecretValue`, and updated `intex-r12-production` `environmentsecrets` `DB_SECRET` from the master secret to `intex_app`. Verified `https://intex.3-08.is404.net/api/db-health` returns `HTTP/2 200 {"status":"ok"}`. Application tables (`R8` create/populate scripts and migrations) have not yet been applied to `intex-postgres-r12`.
 
+## R9 deployed Contact form demonstration — December 2, 2026
+
+Prepared an explicit production opt-in for the existing PostgreSQL-backed inquiry route and shared rate limiter. The default deployment remains closed. R9 is not yet accepted: the R12 migration state, protected limiter key, live form submission, matching database row, reload/read evidence, and screenshots still need verification. Lot owns the card and Bryce reviews it.
+
 ## Admin review navigation and queue badges — December 2, 2026
 
 The admin review update keeps University Projects on the public Our Work page and retains the direct

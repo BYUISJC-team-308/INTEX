@@ -93,6 +93,8 @@ City centers are approximate. The map reads the city catalog and keeps source GP
 
 ## Inquiry intake and CRM lookup
 
+The production entry point may mount the public inquiry router only when `INTEX_ENABLE_CRM_INTAKE=true` and `INQUIRY_RATE_LIMIT_KEY` is a protected, shared value of at least 32 bytes. Without both, the form stays closed. Before enabling this on R12, verify migrations 003 and 011 on the target database and use a clearly labeled test inquiry for R9 evidence. This flag does not open private CRM routes or staff sessions.
+
 The authenticated CRM inquiry detail includes the recorded source page, contact consent, newsletter
 request, pillars, types of support, and conditional giving range or university program. These are
 per-inquiry fields. A newsletter request here is distinct from the contact’s saved preference.
