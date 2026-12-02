@@ -3,6 +3,7 @@ import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 import { positiveId, reportInput, reportOptions, saveReport } from '../lib/field-reports.js';
 import { randomUUID } from 'node:crypto';
 import { createAdminOkrRouter } from './admin-okrs.js';
+import { createStaffAuditStore } from '../lib/audit-store.js';
 
 const reportOrders = {
   recent: 'e.recorded_at DESC, e.field_entry_id DESC',
@@ -17,6 +18,28 @@ export function createFieldReviewRouter(pool, verifyStaff) {
   const readReports = requireStaffRoles('admin', 'editor', 'viewer');
   const addReports = requireStaffRoles('admin', 'editor');
   const manageReports = requireStaffRoles('admin');
+
+  async function auditedQuery(res, action, targetId, sql, values) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query(sql, values);
+      if (result.rowCount) {
+        await createStaffAuditStore(client).record({
+          requestId: randomUUID(), actorId: getVerifiedStaff(res).staffId,
+          surface: 'field', action, targetType: 'field_entry',
+          targetId: targetId == null ? null : String(targetId), outcome: 'allowed',
+        });
+      }
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
 
   router.use(verifyStaff);
   router.use('/okrs', createAdminOkrRouter(pool));
@@ -120,7 +143,7 @@ export function createFieldReviewRouter(pool, verifyStaff) {
     const bytes = Buffer.from(image.slice(23), 'base64');
     if (bytes.length < 10 || bytes.length > 400000 || bytes.readUInt16BE(0) !== 0xffd8
       || bytes.readUInt16BE(bytes.length - 2) !== 0xffd9) return res.status(400).json({ error: 'invalid_report_photo' });
-    const { rows } = await pool.query(`
+    const { rows } = await auditedQuery(res, 'report.photo_add', id, `
       WITH pending AS (
         UPDATE field_entry SET revision = revision + 1
         WHERE field_entry_id = $1 AND deleted_at IS NULL AND review_status = 'pending' RETURNING field_entry_id
@@ -159,7 +182,7 @@ export function createFieldReviewRouter(pool, verifyStaff) {
       return res.status(400).json({ error: 'invalid_consent' });
     }
     // Lock the report so evidence cannot be added after a concurrent approval.
-    const { rowCount } = await pool.query(`
+    const { rowCount } = await auditedQuery(res, 'report.consent_add', id, `
       WITH pending AS (
         SELECT field_entry_id FROM field_entry
         WHERE field_entry_id = $1 AND deleted_at IS NULL AND review_status = 'pending'
@@ -182,7 +205,7 @@ export function createFieldReviewRouter(pool, verifyStaff) {
     const id = Number(req.params.id);
     const consentId = Number(req.params.consentId);
     if (!positiveId(id) || !positiveId(consentId)) return res.status(400).json({ error: 'invalid_consent' });
-    const { rowCount } = await pool.query(`
+    const { rowCount } = await auditedQuery(res, 'report.consent_withdraw', id, `
       UPDATE entry_person_consent c
       SET withdrawn_at = coalesce(c.withdrawn_at, statement_timestamp()),
           withdrawn_by_subject = coalesce(c.withdrawn_by_subject, $3)
@@ -196,7 +219,13 @@ export function createFieldReviewRouter(pool, verifyStaff) {
   async function writeReport(req, res, id) {
     const report = reportInput(req.body, id === undefined);
     if (!report) return res.status(400).json({ error: 'invalid_report' });
-    const result = await saveReport(pool, report, getVerifiedStaff(res).staffId, id);
+    const staffId = getVerifiedStaff(res).staffId;
+    const result = await saveReport(pool, report, staffId, id, (client, row) =>
+      createStaffAuditStore(client).record({
+        requestId: randomUUID(), actorId: staffId, surface: 'field',
+        action: id === undefined ? 'report.create' : 'report.update',
+        targetType: 'field_entry', targetId: String(row.id), outcome: 'allowed',
+      }));
     return res.status(result.status).json(result.error ? { error: result.error } : result.row);
   }
   router.post('/reports', addReports, (req, res) => writeReport(req, res));
@@ -208,7 +237,7 @@ export function createFieldReviewRouter(pool, verifyStaff) {
   router.delete('/reports/:id', manageReports, async (req, res) => {
     const id = Number(req.params.id);
     if (!positiveId(id) || !positiveId(req.body?.revision)) return res.status(400).json({ error: 'invalid_report' });
-    const { rowCount } = await pool.query(`
+    const { rowCount } = await auditedQuery(res, 'report.delete', id, `
       UPDATE field_entry SET deleted_at = clock_timestamp(), deleted_by_subject = $3, revision = revision + 1
       WHERE field_entry_id = $1 AND revision = $2 AND deleted_at IS NULL
     `, [id, req.body.revision, getVerifiedStaff(res).staffId]);
@@ -223,7 +252,7 @@ export function createFieldReviewRouter(pool, verifyStaff) {
       || new Set(items.map(({ id }) => id)).size !== items.length) {
       return res.status(400).json({ error: 'invalid_review_batch' });
     }
-    const { rowCount } = await pool.query(`
+    const { rowCount } = await auditedQuery(res, 'report.review_batch', null, `
       WITH requested AS (SELECT * FROM jsonb_to_recordset($1) AS x(id int, revision int)),
       eligible AS MATERIALIZED (
         SELECT e.field_entry_id, e.revision FROM field_entry e JOIN requested r
@@ -254,7 +283,7 @@ export function createFieldReviewRouter(pool, verifyStaff) {
     }
     const { staffId } = getVerifiedStaff(res);
     // The pending-only update and reviewer record succeed together. A second reviewer cannot overwrite the first.
-    const result = await pool.query(`
+    const result = await auditedQuery(res, 'report.review', id, `
       WITH changed AS (
         UPDATE field_entry SET review_status = $2
         WHERE field_entry_id = $1 AND review_status = 'pending' AND revision = $4 AND deleted_at IS NULL

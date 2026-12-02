@@ -47,14 +47,14 @@ test('persists sanitized allowed and denied audit events with parameterized SQL'
       return {
         rows: [{
           auditEventId: '1',
-          occurredAt: values[0],
-          requestId: values[1],
-          actorId: values[2],
-          surface: values[3],
-          action: values[4],
-          targetType: values[5],
-          targetId: values[6],
-          outcome: values[7],
+          occurredAt: values[1],
+          requestId: values[0],
+          actorId: values[2].actorId,
+          surface: values[2].surface,
+          action: values[2].action,
+          targetType: values[2].targetType,
+          targetId: values[2].targetId,
+          outcome: values[2].outcome,
         }],
       };
     },
@@ -72,8 +72,9 @@ test('persists sanitized allowed and denied audit events with parameterized SQL'
     secretToken: 'should-not-pass',
   });
   assert.equal(allowed.actorId, 'sub_123');
-  assert.equal(calls[0].values.length, 8);
+  assert.equal(calls[0].values.length, 3);
   assert.match(calls[0].sql, /INSERT INTO staff_audit_event/);
+  assert.equal(calls[0].values[2].secretToken, undefined);
 
   const denied = await store.record({
     requestId: 'req_denied_1',
@@ -108,7 +109,7 @@ test('listRecent validates filters and bounds limit', async () => {
 
 const auditDbUrl = process.env.INTEX_AUDIT_TEST_DATABASE_URL;
 test('PostgreSQL persists and filters staff audit events', {
-  skip: !auditDbUrl && 'Set INTEX_AUDIT_TEST_DATABASE_URL to a disposable local database with migration 022.',
+  skip: !auditDbUrl && 'Set INTEX_AUDIT_TEST_DATABASE_URL to a disposable local database with migrations 006 and 022.',
 }, async (t) => {
   const pool = new pg.Pool({ connectionString: auditDbUrl });
   t.after(() => pool.end());

@@ -22,7 +22,7 @@ Jacob prepared the base schema, lookup values, fictional samples, and verificati
 
 ## M25 durable staff audit storage — December 2, 2026
 
-Added `db/migrations/022_staff_audit_events.sql`, `server/lib/audit-store.js`, and `server/lib/audit-store.test.js` to persist and query sanitized allowed/denied staff and field audit events in PostgreSQL. Unit tests verified input validation, actor/email rejection, parameterized SQL, and bounded filtering; an isolated PostgreSQL test (`INTEX_AUDIT_TEST_DATABASE_URL`) is included. M25 remains open for applying migration `022` in production, wiring `createStaffAuditStore` into active admin/field routes, and end-to-end HTTPS acceptance.
+Reconciled migration `022` with migration `006`'s existing JSON audit table so older CRM events remain readable. Updated CRM, site-content and story inserts to name columns, and field-review mutations now commit their audit events in the same transaction. Local unit and route checks cover sanitized records and guarded writes. M25 remains open for applying `022` in the R12 database, verifying denied-access/MFA and audit evidence over HTTPS, and Bryce's review. The draft mobile report route is still separate.
 
 ## Shared story production activation — December 2, 2026
 

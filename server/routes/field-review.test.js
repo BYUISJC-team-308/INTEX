@@ -9,7 +9,7 @@ import { setVerifiedStaff } from '../lib/staff-access.js';
 const connectionString = process.env.INTEX_REVIEW_TEST_DATABASE_URL;
 
 test('field reports persist through creation, review, edits and deletion with role checks', {
-  skip: !connectionString && 'Use a disposable local PostgreSQL database with the IS 402 setup and field migrations.',
+  skip: !connectionString && 'Use a disposable local PostgreSQL database with the IS 402 setup and field migrations through 022.',
 }, async (t) => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
   const pool = new pg.Pool({ connectionString });
@@ -50,6 +50,11 @@ test('field reports persist through creation, review, edits and deletion with ro
   const created = await send('POST', '', { ...feature, latitude: 0, longitude: 0 });
   assert.equal(created.status, 201);
   const { id, revision } = await created.json();
+  const createdAudit = await pool.query(
+    "SELECT actor_id, action, target_id FROM staff_audit_event WHERE action = 'report.create' AND target_id = $1 ORDER BY audit_event_id DESC LIMIT 1",
+    [String(id)],
+  );
+  assert.deepEqual(createdAudit.rows[0], { actor_id: 'fixture-user', action: 'report.create', target_id: String(id) });
   assert.equal((await send('POST', '', feature)).status, 409);
   const read = await send('GET', '');
   assert.equal(read.headers.get('cache-control'), 'no-store');
@@ -73,6 +78,11 @@ test('field reports persist through creation, review, edits and deletion with ro
 
   role = 'admin';
   assert.equal((await review(revision, 'approved', 'Installed a public rainwater tank.')).status, 200);
+  const reviewAudit = await pool.query(
+    "SELECT actor_id, outcome FROM staff_audit_event WHERE action = 'report.review' AND target_id = $1 ORDER BY audit_event_id DESC LIMIT 1",
+    [String(id)],
+  );
+  assert.deepEqual(reviewAudit.rows[0], { actor_id: 'fixture-user', outcome: 'allowed' });
   assert.equal((await review(revision, 'rejected')).status, 409);
   const approved = await overview();
   assert.equal(approved.metrics[0].value, 1);

@@ -19,7 +19,7 @@
 
 ## M25 durable staff audit storage — December 2, 2026
 
-- Added migration `db/migrations/022_staff_audit_events.sql` and `createStaffAuditStore` in `server/lib/audit-store.js`. Every persisted event is validated and stripped through `createAuditEvent` before parameterized insertion into `staff_audit_event`, enforcing `outcome <> 'allowed' OR actor_id IS NOT NULL` at both the application and database layers. Route-level emission from CRM/field-review/mobile routes remains a separate integration step.
+- Migration `022` extends the existing `staff_audit_event` table from migration `006`. Its sanitized JSON event remains the source of truth, and generated columns support indexed queries without losing older CRM events. The new audit store and the CRM, site-content, story and field-review writers use explicit columns. Field-review mutations and their audit records commit in the same transaction. Apply `022` only after `006`; production migration and HTTPS acceptance remain with the AWS operator.
 
 ## Story API production gate — December 2, 2026
 

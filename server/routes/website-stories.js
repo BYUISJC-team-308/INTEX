@@ -54,7 +54,8 @@ export function createWebsiteStoryRouter(pool, verifyStaff) {
       }
       const event = createAuditEvent({ requestId: randomUUID(), actorId: staffId, surface: 'admin',
         action, targetType: 'website_story', targetId: id, outcome: 'allowed' });
-      await client.query('INSERT INTO staff_audit_event VALUES ($1,$2,$3)', [event.requestId, event.occurredAt, event]);
+      await client.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1,$2,$3)',
+        [event.requestId, event.occurredAt, event]);
       await client.query('COMMIT');
       return res.status(result.status).json({ saved: true });
     } catch (error) {
