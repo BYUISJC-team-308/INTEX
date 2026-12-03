@@ -1,6 +1,6 @@
 # C9 inquiry evaluation
 
-The live **In progress** C9 card requires at least 30 realistic, privacy-safe inquiries, reviewer-defined labels, predictions, a scoring method, accuracy results, and limitations. An initial Mistral 8B benchmark on the original fixture is in [`c9-bedrock-report.json`](c9-bedrock-report.json). A second, matched comparison of Mistral 8B and Nova Lite on the revised fixture was completed December 3. These runs are exploratory and do **not** establish production C4/C6 quality or complete C9. Lot asked to take over review; the current card names Lot as owner and no longer names Bryce, but Lot's explicit sign-off on the revised labels remains to be recorded.
+The live **In progress** C9 card requires at least 30 realistic, privacy-safe inquiries, reviewer-defined labels, predictions, a scoring method, accuracy results, and limitations. An initial Mistral 8B benchmark on the original fixture is in [`c9-bedrock-report.json`](c9-bedrock-report.json). A second, matched comparison of Mistral 8B and Nova Lite on the revised fixture was completed December 3. Lot approved the revised expected labels on December 3. The requested C9 test evidence is complete, subject to linking the report on the card. These exploratory runs do **not** establish production C4/C6 quality.
 
 The [matched comparison report](https://docs.google.com/document/d/1Aftt45jn_z6Vkbd-KRYBIBO-HzFaWLn4/edit?usp=drivesdk&ouid=104669076618536681020&rtpof=true&sd=true) and its prediction, metadata, and score JSON files are stored beside Lot's Workflow in the shared Drive folder. Do not compare the original Mistral report's percentages directly with the revised fixture; the dataset changed.
 
@@ -18,7 +18,7 @@ The [matched comparison report](https://docs.google.com/document/d/1Aftt45jn_z6V
 | `ownerQueue` | Proposed queue: `fundraising`, `partnerships`, `field`, `general`, or `spam-review`. These are not staff IDs or assignments. |
 | `replyReviewGoal` | Human check for a future C6 draft. It is not automatically scored. |
 
-See [the label and realism review](LABEL_REVIEW.md). Lot's explicit sign-off is still needed before these become accepted evaluation truth. Do not substitute actual CRM inquiries or beneficiary stories without permission, consent, sanitization, and an approved evaluation plan. The fixture validator catches obvious contact strings, but a regular expression cannot certify that arbitrary text is free of personal information.
+See [the label and realism review](LABEL_REVIEW.md). Lot approved these expected labels for this synthetic evaluation on December 3, 2026. Do not substitute actual CRM inquiries or beneficiary stories without permission, consent, sanitization, and an approved evaluation plan. The fixture validator catches obvious contact strings, but a regular expression cannot certify that arbitrary text is free of personal information.
 
 ## Scoring and synthetic-only benchmark
 
@@ -36,6 +36,6 @@ node scripts/score-ai-inquiries.js path/to/predictions.json MODEL_ID PROMPT_VERS
 
 The predictions file must be a JSON array with one `{ id, type, pillars, valueHint, spam, ownerQueue }` object per case. The report records the model and prompt identifiers, fixture SHA-256, field coverage and accuracy, spam confusion counts, and whether all 30 cases and fields were scored. Exit code 1 means the evaluation is incomplete; exit code 2 means the input is invalid. Keep the model invocation and predictions in approved evidence storage. Record the exact input projection and whether abstentions, retries, or errors occurred. The scorer does not assess reply quality.
 
-Before treating the 30-case score as C9 acceptance evidence, obtain Lot's label/realism sign-off. The set is deliberately balanced by category and contains only two spam cases, so its score must not be presented as expected accuracy on real inquiries. Record every C4 misclassification and spam miss. A passing score here does not authorize automatic assignment, sending, or publishing.
+Lot's label/realism sign-off makes the 30-case score C9 test evidence. The set is deliberately balanced by category and contains only two spam cases, so its score must not be presented as expected accuracy on real inquiries. Record every C4 misclassification and spam miss. A passing score here does not authorize automatic assignment, sending, or publishing.
 
 The production AI provider is configured separately from this offline benchmark; this script does not change its model or permissions.
