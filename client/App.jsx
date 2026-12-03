@@ -40,7 +40,7 @@ export function App() {
         <img className="src-brand__logo" src="/assets/brand/logo.svg" alt="Solomon Rise &amp; Care Association" width="216" height="46" />
       </a>
       {staffHeader === 'welcome' && <nav aria-label="Field app download">
-        <a className="staff-download-link" href="https://github.com/BYUISJC-team-308/INTEX/releases/download/field-notes-android-preview/field-notes-android.apk">
+        <a className="staff-download-link" href="/field/#android-install">
           Download the field app
         </a>
       </nav>}
