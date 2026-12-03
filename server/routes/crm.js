@@ -99,7 +99,7 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
   });
   router.get('/inquiries/new', read, async (_req, res) => {
     const { rows } = await pool.query(`
-      SELECT * FROM (
+      SELECT contacts.*, sum(count) OVER ()::integer AS awaiting FROM (
         SELECT DISTINCT ON (s.supporter_id) i.inquiry_id AS id, s.supporter_id AS "contactId", s.full_name AS name,
           i.inquiry_type AS type, i.submitted_at AS "submittedAt",
           count(*) OVER (PARTITION BY s.supporter_id)::integer AS count
@@ -108,7 +108,8 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
         ORDER BY s.supporter_id, i.submitted_at DESC, i.inquiry_id DESC
       ) contacts ORDER BY "submittedAt" DESC, id DESC LIMIT 5
     `);
-    return res.json({ inquiries: rows });
+    // Count every unanswered inquiry before limiting the preview to five contacts.
+    return res.json({ awaiting: rows[0]?.awaiting ?? 0, inquiries: rows.map(({ awaiting, ...inquiry }) => inquiry) });
   });
   router.get('/inquiries/follow-up', read, async (req, res) => {
     const { view = 'all' } = req.query;

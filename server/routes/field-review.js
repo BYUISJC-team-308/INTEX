@@ -264,6 +264,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
   });
 
   router.get('/reports/metrics', readReports, async (_req, res) => {
+    // Return staff-only aggregates without report details. Matched Android reports are counted in field_entry.
     const { rows: [counts] } = await pool.query(`
       SELECT count(*) FILTER (WHERE review_status = 'pending')::integer AS pending,
              count(*) FILTER (WHERE review_status = 'approved')::integer AS approved

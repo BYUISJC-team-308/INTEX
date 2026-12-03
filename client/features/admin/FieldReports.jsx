@@ -369,7 +369,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   return <>
     <div className="admin-section-heading admin-heading-with-action">
       <div><h2>Field Reports</h2>
-        {!loading && !data && !message && <p>Shared field review is unavailable. These are sample reports.</p>}
+        {!loading && !data && !message && <p>Shared field review is unavailable.{samples && ' These are sample reports.'}</p>}
       </div>
       {queue?.canAdd && !form && <button type="button" className="admin-primary" disabled={loading || busy || Boolean(approval)}
         onClick={() => { setForm({}); setMessage(''); }}>Add report</button>}
@@ -506,7 +506,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         <button type="button" disabled={!offset || Boolean(form || approval)} onClick={() => changeList(view, sort, offset - 50)}>Previous</button>
         <button type="button" disabled={queue.next === null || Boolean(form || approval)} onClick={() => changeList(view, sort, queue.next)}>Next</button>
       </div>}
-    </section> : !message && <section className="admin-panel" aria-label="Sample field reports">
+    </section> : !message && samples && <section className="admin-panel" aria-label="Sample field reports">
       {samples.map((report) => <details className="admin-detail" key={report.id}>
         <summary><span><strong>{report.title}</strong><small>{report.location} · {report.date}</small></span>
           <span className="admin-pill">{report.status}</span></summary>

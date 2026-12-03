@@ -81,6 +81,7 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
     assert.equal(row.giving_range, 'exploring');
   }
   assert.equal((await staff()).status, 401);
+  assert.equal((await call('GET', '/inquiries/new')).status, 401);
   assert.equal((await call('GET', '/inquiries/follow-up')).status, 401);
   assert.equal((await fetch(base + '/api/inquiries')).status, 404);
   testRole = 'editor';
@@ -92,6 +93,15 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.equal(contact.inquiryCount, 2);
   assert.equal(contact.latestMessage, rows[1].message);
   const id = contact.id;
+  const dashboard = async () => (await call('GET', '/inquiries/new')).json();
+  const before = await dashboard();
+  for (let index = 0; index < 6; index += 1) {
+    assert.equal((await submit({ ...person, email: `${index}+${email}` })).status, 201);
+  }
+  const after = await dashboard();
+  assert.equal(after.awaiting, before.awaiting + 6);
+  assert.equal(after.inquiries.length, 5);
+
   await pool.query("UPDATE staff_user SET auth_subject = 'test-staff' WHERE staff_user_id = 1");
   await pool.query(`
     UPDATE inquiry SET submitted_at = '2026-11-20 03:00:00+00'
