@@ -176,4 +176,40 @@ test('configured runtime saves all editable fields privately and serves only dur
   assert.equal((await pool.query('SELECT field_value FROM website_page_publication WHERE field_id=$1', [retired])).rows[0].field_value, existing[retired]);
   const result = await pool.query("SELECT event->>'actorId' AS actor FROM staff_audit_event WHERE event->>'action' = 'website.pages_published'");
   assert.deepEqual(result.rows, [{ actor: 'pages-admin' }, { actor: 'pages-admin' }]);
+
+  await pool.query(readFileSync(new URL('../../db/migrations/033_named_website_page_drafts.sql', import.meta.url), 'utf8'));
+  const photoId = 'work.water.13';
+  const photoValue = 'data:image/jpeg;base64,/9j/2Q==';
+  const photo = { name: 'Water photo', page: 'work', section: 'water', changes: { [photoId]: { value: photoValue } } };
+  const queue = async (submission) => {
+    const current = await read();
+    return send('POST', '/drafts', { ...submission, revision: current.revision });
+  };
+  assert.equal((await queue({ ...photo, name: ' ' })).status, 400);
+  assert.equal((await queue(photo)).status, 400);
+  const photoWithPermission = { ...photo, changes: { [photoId]: {
+    value: photoValue, permission: { person: 'Fixture asset', giver: 'Fixture author', date: '2026-01-01', isMinor: false, guardianConfirmed: false },
+  } } };
+  assert.equal((await queue(photoWithPermission)).status, 200);
+  const homeDraft = { name: 'Home refresh', page: 'home', section: 'home-hero', changes: { [headline]: { value: 'Named homepage headline' } } };
+  assert.equal((await queue(homeDraft)).status, 200);
+  assert.equal((await queue({ ...homeDraft, name: 'Alternative headline', changes: { [headline]: { value: 'Another headline' } } })).status, 200);
+  const queued = await read();
+  assert.deepEqual(queued.namedDrafts.map(({ name }) => name), ['Water photo', 'Home refresh', 'Alternative headline']);
+  assert.equal((await publicView())[photoId], undefined);
+  const [imageDraft, headlineDraft, alternative] = queued.namedDrafts;
+  const selected = { ids: [imageDraft.id, headlineDraft.id], approve: true, revision: queued.revision };
+  assert.equal((await send('POST', '/review-drafts', selected, editorSession)).status, 403);
+  assert.equal((await send('POST', '/review-drafts', { ...selected, ids: [] })).status, 400);
+  assert.equal((await send('POST', '/review-drafts', { ...selected, ids: [headlineDraft.id, alternative.id] })).status, 409);
+  assert.equal((await send('POST', '/review-drafts', selected)).status, 200);
+  assert.deepEqual((await read()).namedDrafts.map(({ name }) => name), ['Alternative headline']);
+  assert.equal((await publicView())[photoId], photoValue);
+  assert.equal((await publicView())[headline], 'Named homepage headline');
+  const afterApproval = await read();
+  assert.equal((await send('POST', '/photos/withdraw', { revision: afterApproval.revision, fieldId: photoId, value: photoValue })).status, 200);
+  assert.equal((await publicView())[photoId], undefined);
+  assert.ok((await pool.query('SELECT revoked_at FROM website_page_image_permission')).rows[0].revoked_at);
+  const oldVersion = await (await send('GET', `/versions/${afterApproval.revision}`)).json();
+  assert.equal(oldVersion.changes[photoId], undefined);
 });

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PageCopy, usePublicContent } from './PublicContent.jsx';
+import { aboutPhotoFields, publicContent } from './publicContent.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
 import './combined-about.css';
 
@@ -13,14 +14,17 @@ function VerifiedActivity({ activities }) {
 }
 
 function PagePhoto({ name, alt, className = '' }) {
+  const content = usePublicContent();
+  const field = aboutPhotoFields[name];
   return (
     <img
       className={className}
-      src={photo(name)}
+      src={field && content(field) || photo(name)}
       alt={alt}
       loading="lazy"
       decoding="async"
       data-consent-id="srca-client-approved"
+      data-preview-field={field}
     />
   );
 }
@@ -39,6 +43,8 @@ export function CombinedAboutPage({ onNavigate, stories }) {
   }, []);
   const link = (event, href) => onNavigate(event, href);
   const titleCardLink = content('about.title-card.link-destination');
+  const defaultTitlePhoto = publicContent.about['about-title-card'].find(({ id }) => id === 'about.title-card.photo').value;
+  const titlePhoto = content('about.title-card.photo');
   const universityLink = content('about.university-projects.link');
   const context = [
     { value: content('about.context.context_stats-1-value'), label: 'people across the Solomon Islands' },
@@ -47,8 +53,9 @@ export function CombinedAboutPage({ onNavigate, stories }) {
   ];
   return <div className="srca-about">
     <section className="srca-about__hero" aria-labelledby="about-heading">
-      <img data-preview-field="about.title-card.approved-photo"
-        src={content('about.title-card.approved-photo') || content('about.title-card.photo')} alt={content('about.title-card.photo-description')}
+      <img data-preview-field="about.title-card.photo"
+        src={titlePhoto !== defaultTitlePhoto ? titlePhoto : content('about.title-card.approved-photo') || defaultTitlePhoto}
+        alt={content('about.title-card.photo-description')}
         loading="eager" decoding="async" />
       <div className="srca-about__hero-content">
         <p className="srca-about__eyebrow"><PageCopy fieldId="about.title-card.label" /></p>

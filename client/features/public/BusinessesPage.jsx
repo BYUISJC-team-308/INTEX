@@ -227,7 +227,11 @@ export function BusinessDetailPage({ slug, onNavigate }) {
   const formattedEmpAsOf = formatDate(business.employeesAsOf);
   const currentStageIndex = PROGRESS_STAGES.findIndex((item) => item.code === progress.stageCode);
 
+  const profilePhotoField = `businesses.profile.${business.slug}.photo`;
+  const profilePhoto = content(profilePhotoField);
+  const profilePhotoAlt = content(profilePhotoField + '-alt')?.trim() || business.photos[0]?.alt || business.name;
   const banner = resolveBannerProps(content, 'businesses', {
+    uploadField: `businesses.profile.${business.slug}.banner-upload`,
     image: '/assets/banners/businesses-cafe-844.webp',
     focal: 'center 60%',
     scrim: 'strong',
@@ -374,26 +378,33 @@ export function BusinessDetailPage({ slug, onNavigate }) {
             </div>
 
             <div>
-              {business.photos.length > 0 ? (
-                business.photos.map((photo) => (
+              {profilePhoto || business.photos.length > 0 ? (
+                <>
+                {profilePhoto && <figure className="src-figure">
+                  <img className="src-photo-slot src-photo-replacement" src={profilePhoto} alt={profilePhotoAlt}
+                    data-preview-field={profilePhotoField} loading="lazy" />
+                </figure>}
+                {(profilePhoto ? business.photos.slice(1) : business.photos).map((photo, index) => (
                   <figure className="src-figure" key={photo.url} data-consent-id={photo.consentId}>
                     <img
                       className="src-photo-slot src-photo-replacement"
+                      data-preview-field={!profilePhoto && index === 0 ? profilePhotoField : undefined}
                       src={photo.url}
                       alt={photo.alt}
                       loading="lazy"
                     />
                     {photo.caption && <figcaption className="src-figcaption">{photo.caption}</figcaption>}
                   </figure>
-                ))
+                ))}
+                </>
               ) : (
-                <PhotoPlaceholder
+                <div data-preview-field={profilePhotoField}><PhotoPlaceholder
                   token={`[BUSINESS_PHOTO_${business.slug.toUpperCase().replace(/-/g, '_')}]`}
                   title={business.name}
                   description={`Approved workplace photo for ${business.name} once the pilot is active (consent record required)`}
                   caption="Photo pending confirmed pilot launch and recorded consent ID."
                   aspect="4:3"
-                />
+                /></div>
               )}
             </div>
           </div>

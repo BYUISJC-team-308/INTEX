@@ -208,6 +208,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
               <img
                 className="src-brand__logo"
                 src={content("shared.header.logo")}
+                data-preview-field="shared.header.logo"
                 alt="Solomon Rise & Care Association"
                 width="216"
                 height="46"

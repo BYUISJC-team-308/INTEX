@@ -153,7 +153,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
     <>
       {/* 1. Full-bleed Hero with progressive video backdrop & Solomon Islands poster/navy fallback */}
       <section ref={heroRef} className="src-hero src-hero--backdrop" aria-labelledby="home-hero-heading">
-        <div className="src-hero__media" aria-hidden="true">
+        <div className="src-hero__media" aria-hidden="true" data-preview-field="home.home-hero.8">
           {hasPosterConfig && !posterFailed && (
             <picture className="src-hero__poster">
               <img
@@ -168,7 +168,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
               />
             </picture>
           )}
-          <video
+          {!adminHeroPhoto && <video
             ref={videoRef}
             className={videoClassName}
             muted
@@ -179,10 +179,10 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
             tabIndex={-1}
             disablePictureInPicture
             disableRemotePlayback
-          />
+          />}
         </div>
 
-        <div className="src-hero__scrim" aria-hidden="true" />
+        <div className="src-hero__scrim" aria-hidden="true" data-preview-field="home.home-hero.8" />
 
         <div className="src-container src-hero__content">
           <div className="src-hero__copy">
@@ -206,7 +206,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
           </div>
         </div>
 
-        {heroVideo.showControl && (
+        {!adminHeroPhoto && heroVideo.showControl && (
           <button
             type="button"
             className="src-hero__control"

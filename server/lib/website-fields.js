@@ -45,7 +45,7 @@ export const publicContent = {
       { id: "home.home-hero.5", label: "Primary button destination", kind: "link", value: "/about" },
       { id: "home.home-hero.6", label: "Secondary link text", kind: "text", value: "Send us a note →" },
       { id: "home.home-hero.7", label: "Secondary link destination", kind: "link", value: "/contact?from=home" },
-      { id: "home.home-hero.8", label: "Photo", kind: "photo", value: "" },
+      { id: "home.home-hero.8", label: "Homepage background photo", kind: "photo", value: "" },
       { id: "home.home-hero.backdrop", label: "Hero backdrop image", kind: "text", options: APPROVED_BANNER_OPTIONS, hint: "Shown immediately and used as fallback when video is unavailable.", value: "/assets/about/islands.webp" },
       { id: "home.home-hero.9", label: "Backdrop photo description (alt text)", kind: "text", hint: "Leave empty if decorative.", value: "" },
       { id: "home.home-hero.10", label: "Photo caption", kind: "text", hint: "Optional caption (hidden when empty).", value: "" },
@@ -595,6 +595,40 @@ const retiredSharedOrHomeIds = new Set([
 ]);
 
 export const homeIntroBodyId = 'home.home-intro.body';
+
+export const aboutPhotoFields = {
+  founders: 'about.founders.3',
+  islands: 'about.context.photo',
+  education: 'work.education.15',
+  water: 'work.water.13',
+  'home-before': 'work.water.before-photo',
+  'home-after': 'work.water.after-photo',
+  jobs: 'work.jobs.9',
+};
+
+for (const [page, section, id, label] of [
+  ['about', 'context', aboutPhotoFields.islands, 'Solomon Islands shoreline photo'],
+  ['work', 'water', aboutPhotoFields['home-before'], 'Home before repairs photo'],
+  ['work', 'water', aboutPhotoFields['home-after'], 'Home after repairs photo'],
+]) {
+  publicContent[page][section].push({ id, label, kind: 'photo', value: '' });
+}
+for (const [name, id] of Object.entries(aboutPhotoFields)) {
+  const field = Object.values(publicContent[id.split('.')[0]]).flat().find((entry) => entry.id === id);
+  field.value = '/assets/about/' + name + '.webp';
+  combinedAboutFields.add(id);
+}
+for (const page of ['businesses', 'university', 'contact', 'accountability', 'privacy', 'credits']) {
+  publicContent[page].banner.push({ id: page + '.banner.upload', label: 'Upload a banner image', kind: 'photo', value: '' });
+}
+for (const slug of Object.keys(businessProfileNames)) {
+  publicContent.businesses[slug].push(
+    { id: 'businesses.profile.' + slug + '.banner-upload', label: 'Business profile banner', kind: 'photo', value: '' },
+    { id: 'businesses.profile.' + slug + '.photo', label: 'Featured business photo', kind: 'photo', value: '' },
+    { id: 'businesses.profile.' + slug + '.photo-alt', label: 'Featured photo description', kind: 'text', value: '' },
+  );
+}
+
 export const legacyHomeIntroFields = publicContent.home['home-intro'].filter(({ id }) =>
   /\.home-intro\.[3-7]$/.test(id));
 const legacyHomeIntroIds = new Set(legacyHomeIntroFields.map(({ id }) => id));

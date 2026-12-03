@@ -1,5 +1,11 @@
 # Decisions
 
+## Named page drafts and editorial image uploads
+
+Website Content saves each submitted edit as a named draft. Admins preview drafts individually and review selected IDs in one revision-checked transaction. Overlapping drafts with different values need separate approval. Migration 033 adds the queue and photo permission records. Existing drafts remain available for review as a single earlier submission.
+
+Editorial image uploads use bounded JPEGs with recorded permission and retain the existing asset as a default. Only approved uploads reach the public content feed. Withdrawal clears the image from current content, queued changes and history.
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 - Added admin-only staff removal (`DELETE /api/admin/staff/:id` via `createStaffRemover` in `server/lib/staff-invites.js` and `StaffInvites.jsx`) to revoke active `staff_session` rows, clear `auth_subject` and `access_role` on `staff_user` (preserving historical attribution/audit foreign keys), write a `staff.remove` `staff_audit_event`, and disable/sign out the Cognito user.

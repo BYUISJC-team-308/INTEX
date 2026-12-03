@@ -70,6 +70,8 @@ const FOCAL_PATTERN = /^[a-z0-9%\s.-]{3,32}$/i;
  * Resolve admin-editable banner fields safely against the approved media catalog.
  */
 export function resolveBannerProps(content, pageKey, defaults = {}) {
+  const uploadField = defaults.uploadField || pageKey + '.banner.upload';
+  const uploadedImage = content(uploadField) || content(pageKey + '.banner.upload');
   const rawChoice = (content(`${pageKey}.banner.image`) || defaults.image || 'graphic:brand-watermark').trim();
   const rawAlt = (content(`${pageKey}.banner.alt`) || '').trim();
   const rawFocal = (content(`${pageKey}.banner.focal`) || defaults.focal || 'center 50%').trim();
@@ -77,6 +79,7 @@ export function resolveBannerProps(content, pageKey, defaults = {}) {
 
   const objectPosition = FOCAL_PATTERN.test(rawFocal) ? rawFocal : (defaults.focal || 'center 50%');
   const scrim = VALID_SCRIMS.has(rawScrim) ? rawScrim : (defaults.scrim || 'standard');
+  if (uploadedImage) return { image: { src: uploadedImage, alt: rawAlt }, objectPosition, scrim, uploadField };
 
   if (rawChoice === 'graphic:solomon-archipelago' || rawChoice === 'graphic:brand-watermark') {
     return {
@@ -85,6 +88,7 @@ export function resolveBannerProps(content, pageKey, defaults = {}) {
       objectPosition,
       scrim,
       capNativeWidth: false,
+      uploadField,
     };
   }
 
@@ -96,6 +100,7 @@ export function resolveBannerProps(content, pageKey, defaults = {}) {
       objectPosition,
       scrim,
       capNativeWidth: Boolean(entry.capNativeWidth),
+      uploadField,
     };
   }
 
@@ -104,6 +109,7 @@ export function resolveBannerProps(content, pageKey, defaults = {}) {
     graphic: 'brand-watermark',
     objectPosition,
     scrim,
+    uploadField,
     capNativeWidth: false,
   };
 }
@@ -239,6 +245,7 @@ function BrandWatermarkGraphic() {
  */
 export function PageBanner({
   headingId,
+  uploadField,
   copyFields,
   eyebrow = '',
   title,
@@ -271,7 +278,7 @@ export function PageBanner({
 
   return (
     <section className={bannerClasses} aria-labelledby={headingId}>
-      <div className="src-banner__backdrop" aria-hidden="true">
+      <div className="src-banner__backdrop" aria-hidden="true" data-preview-field={uploadField}>
         {showImage ? (
           <picture className="src-banner__picture">
             {image.webpSrcSet && (
@@ -302,7 +309,7 @@ export function PageBanner({
         )}
       </div>
 
-      <div className="src-banner__scrim" aria-hidden="true" />
+      <div className="src-banner__scrim" aria-hidden="true" data-preview-field={uploadField} />
 
       <div className="src-container src-banner__content">
         <div className="src-banner__copy">

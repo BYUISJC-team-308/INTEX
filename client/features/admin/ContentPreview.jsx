@@ -6,7 +6,7 @@ import { StoryArticle } from '../public/Stories.jsx';
 import { businessProfileNames, editablePublicContent, publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { readStaffSession } from './staffRequests.js';
-import { contentVersions, isPreviewLink, loadContentPreview, previewKey } from './contentPreviewStore.js';
+import { contentVersions, isPreviewLink, listPageDrafts, loadContentPreview, previewKey } from './contentPreviewStore.js';
 import './website-content.css';
 
 const previewSections = {
@@ -133,7 +133,8 @@ export default function ContentPreview() {
   const profile = params.get('profile');
   const versionId = params.get('version');
   const live = params.get('live') === '1' && window.parent !== window;
-  const showPageDrafts = !versionId && (live || params.get('draft') === '1');
+  const pageDraftId = !versionId && params.get('pageDraft');
+  const showPageDrafts = !versionId && (live || pageDraftId || params.get('draft') === '1');
   const sharedMode = params.get('shared') === '1';
   const postDraftId = !versionId && params.get('post');
   const publishedPostId = !versionId && params.get('publishedPost');
@@ -150,6 +151,11 @@ export default function ContentPreview() {
   const [databaseDraft, setDatabaseDraft] = useState(null);
   const previewRoot = useRef(null);
   const content = versionId && !sharedMode ? contentVersions(preview).find(({ id }) => id === versionId)?.snapshot : preview;
+  const olderChanges = sharedMode
+    ? Object.fromEntries(Object.entries(shared?.drafts ?? {}).map(([id, value]) => [id, { value }]))
+    : preview.pageDraft;
+  const selectedPageDraft = pageDraftId && listPageDrafts(sharedMode ? shared?.namedDrafts : preview.pageDrafts, olderChanges)
+    .find(({ id }) => id === pageDraftId);
   const posts = (content?.posts ?? []).map((entry) => ({
     id: entry.id, post: entry.id === postDraftId ? entry.draft?.value : entry.published,
   })).filter(({ post }) => post);
@@ -225,7 +231,7 @@ export default function ContentPreview() {
     return () => window.removeEventListener('message', receive);
   }, [live]);
 
-  const activeSection = liveEdit?.section;
+  const activeSection = liveEdit?.section ?? selectedPageDraft?.section;
   useEffect(() => {
     if (!activeSection || (activeSection !== 'intro' && !Object.hasOwn(previewSections, activeSection))) return;
     const selector = previewSectionSelector(chosen === 'shared' ? 'shared' : page, activeSection);
@@ -265,12 +271,12 @@ export default function ContentPreview() {
   if (!canView) return <p role="status">An admin account is required to view the website preview.</p>;
   if (sharedMode && !shared) return <p role="status">{shared === null ? 'Loading shared page preview…' : 'The shared page preview is unavailable.'}</p>;
   if (!content) return <p role="status">This saved version is no longer available.</p>;
+  if (pageDraftId && !selectedPageDraft) return <p role="status">This page draft is no longer available.</p>;
 
   const changes = { ...(shared?.changes ?? content.changes) };
   if (showPageDrafts) {
     for (const field of Object.values(publicContent).flatMap((groups) => Object.values(groups).flat())) {
-      const entry = shared ? (Object.hasOwn(shared.drafts, field.id) ? { value: shared.drafts[field.id] } : undefined)
-        : preview.pageDraft?.[field.id];
+      const entry = selectedPageDraft ? selectedPageDraft.changes[field.id] : !live && olderChanges?.[field.id];
       if (entry && (field.kind !== 'link' || isPreviewLink(entry.value))) changes[field.id] = entry.value;
       const value = liveEdit?.working[field.id];
       if (live && typeof value === 'string' && (field.kind !== 'link' || isPreviewLink(value))) changes[field.id] = value;
@@ -280,7 +286,7 @@ export default function ContentPreview() {
   const article = sharedStory ? databaseDraft : visiblePosts.find(({ id }) => id === articleId)?.post;
 
   return <div ref={previewRoot} className={live ? 'content-render-preview content-render-preview--live' : 'content-render-preview'}>
-    {!live && (showPageDrafts || postDraftId) && <p role="status">Draft preview · Sample changes awaiting publication</p>}
+    {!live && (showPageDrafts || postDraftId) && <p role="status">Draft preview{selectedPageDraft ? ' · ' + selectedPageDraft.name : ''}</p>}
     {publishedPostId && !postDraftId && <p role="status">Published in this browser’s preview</p>}
     <PublicContentProvider changes={changes}>
       {articleId ? <PublicLayout currentPath="/" onNavigate={() => {}}>

@@ -1,5 +1,9 @@
 # Status
 
+## Website editor draft review and photo uploads — December 3, 2026
+
+The Website Content preview has a right-click formatting menu, replacement image controls, and named drafts with independent previews, change comparisons, and selection-based approval. The four fictional drafts are in a separate loopback preview. Shared use requires migration 033 and an authorized hosted verification.
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 Added `DELETE /api/admin/staff/:id` (`createStaffRemover`) and the **Remove access** button in `StaffInvites.jsx` (`Admin -> Staff accounts`). Removing a member revokes all active PostgreSQL `staff_session` records, clears `auth_subject` and `access_role` while preserving historical `staff_user_id` attribution, logs a `staff.remove` audit event, blocks self-removal and last-admin removal, and calls Cognito `AdminDisableUser` + `AdminUserGlobalSignOut`. Unit and route tests pass.
