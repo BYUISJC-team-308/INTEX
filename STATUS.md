@@ -1,5 +1,9 @@
 # Status
 
+## M25 live audit verification and CRM coverage — December 2, 2026
+
+Read-only Oregon PostgreSQL inspection confirmed migration `022`'s generated audit columns and found two earlier `staff.invite` events. A fictional production CRM contact (`supporter_id=4`) was created and edited, and an admin CSV export was requested. PostgreSQL readback found `crm.contact_create`, `crm.contact_update`, and `crm.export` events and the edited contact row. Signed-out GET contacts, POST export, and forged-role PATCH contact returned 401. The older CRM assignment/status, note, draft, additional-contact, and response mutations still lacked audit records on `main`; this branch adds transaction-bound audit writes and a rollback/role test. M25 stays In progress pending deployment verification of those routes, live expired-session and role checks, and Bryce's threat-model review.
+
 ## Android submissions in admin field review — December 2, 2026
 
 Prepared an admin inbox for pending Android submissions under Reports awaiting review (M20/M22).
