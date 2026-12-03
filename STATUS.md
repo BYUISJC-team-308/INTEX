@@ -6,7 +6,7 @@ On `feature/home-hero-video-asset`, starting from `main` at `071e79a`, added the
 
 - **Verified:** `npm run docs:check`, `npm test` (99 passed; 10 optional PostgreSQL tests skipped), and `npm run build` passed. Browser checks on `/` at 1280x800 and 360x800 confirmed muted looping playback, expected desktop/mobile sources, and no console errors. The loop transition was checked at its boundary. With video and still-image requests intentionally blocked, the navy gradient appeared.
 - **Scope/coordination:** Matthew reports that the clip is approved for public use and Lot approved muted autoplay. The live C1 card still says user-initiated playback and cites a FigJam "Won't Have" conflict; reconcile the card/design record before claiming C1 acceptance. Open draft [PR #55](https://github.com/BYUISJC-team-308/INTEX/pull/55) is a competing 1.08-GB Git LFS implementation with unresolved workflow/deployment concerns. It remains untouched; coordinate with its owner/team on superseding or closing it before merge.
-- **Handoff:** No commit or PR has been created for this branch yet. After resolving the C1 wording and PR #55 overlap, review the final diff, open a PR against `main`, and enable squash auto-merge only after the required `check` succeeds. This work is not merged or deployed.
+- **Handoff:** Commit `cf81411` is pushed to `feature/home-hero-video-asset`; a draft PR is not yet open because GitHub browser authentication is required. After signing in, open a draft PR against `main`, reference #55 as the superseded approach, and leave #55 untouched. Resolve the C1 wording before claiming card acceptance. This work is not merged or deployed.
 
 ## Home hero looping video backdrop — December 2, 2026
 
