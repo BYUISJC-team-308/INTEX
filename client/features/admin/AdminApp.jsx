@@ -96,6 +96,11 @@ function Overview({ isAdmin, csrfToken }) {
         </div>
       </section>
     </div>
+    <section className="admin-panel admin-field-install" aria-labelledby="admin-field-install-heading">
+      <h3 id="admin-field-install-heading">Android field app</h3>
+      <p>On an Android phone, open the current approved APK install link from your team administrator. Install the app, then sign in with your invited staff email and verification code.</p>
+      <p>Team members with Expo access can find the latest approved APK on the <a href="https://expo.dev/accounts/remmyflaps/projects/field-app-expo/builds">Android build page</a>. Otherwise, ask your team administrator for its install link. The browser field preview is separate from the Android app.</p>
+    </section>
     <KeyResults canManage={isAdmin} csrfToken={csrfToken} />
   </>;
 }

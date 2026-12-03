@@ -1,5 +1,10 @@
 # Status
 
+## Public and staff navigation — December 3, 2026
+
+The staff shell now keeps its brand link in the workspace, labels the public destination clearly, and omits the browser Field App link. The staff sign-in identifies its audience and provides a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. An approved APK URL is still needed before a direct download or QR code can be offered.
+
+
 ## Field Notes requirements and form parity — December 3, 2026
 
 
