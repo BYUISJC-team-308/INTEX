@@ -1,0 +1,211 @@
+/* ==========================================================================
+   Shared Page Banner (.src-banner)
+   - Deep navy base layer prevents white flashes during page transitions.
+   - Desktop: ~38-44vh (min 280px); Mobile: ~30-34vh (min 220px).
+   - Directional navy scrim ensures WCAG 2.2 AA contrast on every image.
+   ========================================================================== */
+
+.src-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(13.75rem, 32vh, 18rem);
+  padding-block: clamp(2rem, 5vw, 3.25rem) clamp(2rem, 4.5vw, 3rem);
+  background-color: var(--color-navy);
+  background-image: linear-gradient(135deg, #12284C 0%, #173461 52%, #1E4668 100%);
+  color: var(--color-bg);
+}
+
+.src-banner--compact {
+  min-height: clamp(12.5rem, 26vh, 16rem);
+  padding-block: clamp(1.75rem, 4vw, 2.5rem) clamp(1.75rem, 3.5vw, 2.25rem);
+}
+
+@media (min-width: 768px) {
+  .src-banner {
+    min-height: clamp(17.5rem, 40vh, 24.5rem);
+  }
+
+  .src-banner--compact {
+    min-height: clamp(14.5rem, 30vh, 19rem);
+  }
+}
+
+.src-banner__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.src-banner__picture,
+.src-banner__picture img,
+.src-banner__graphic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.src-banner__picture img {
+  object-fit: cover;
+}
+
+/* Keep native ~844px SR&C slide photos crisp without upscaling on wide screens */
+@media (min-width: 845px) {
+  .src-banner--capped-photo .src-banner__picture {
+    left: auto;
+    right: 0;
+    width: min(844px, 64vw);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 18%, #000 38%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 18%, #000 38%);
+  }
+}
+
+/* Directional navy scrims tuned for WCAG AA contrast on cream/white typography */
+.src-banner__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      105deg,
+      rgba(18, 40, 76, 0.76) 0%,
+      rgba(18, 40, 76, 0.58) 52%,
+      rgba(18, 40, 76, 0.22) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(18, 40, 76, 0.2) 0%,
+      rgba(18, 40, 76, 0.62) 100%
+    );
+}
+
+.src-banner--scrim-strong .src-banner__scrim {
+  background:
+    linear-gradient(
+      105deg,
+      rgba(18, 40, 76, 0.84) 0%,
+      rgba(18, 40, 76, 0.66) 54%,
+      rgba(18, 40, 76, 0.28) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(18, 40, 76, 0.24) 0%,
+      rgba(18, 40, 76, 0.68) 100%
+    );
+}
+
+.src-banner--scrim-soft .src-banner__scrim {
+  background:
+    linear-gradient(
+      105deg,
+      rgba(18, 40, 76, 0.64) 0%,
+      rgba(18, 40, 76, 0.42) 56%,
+      rgba(18, 40, 76, 0.16) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(18, 40, 76, 0.14) 0%,
+      rgba(18, 40, 76, 0.52) 100%
+    );
+}
+
+.src-banner__content {
+  position: relative;
+  z-index: 3;
+}
+
+.src-banner__copy {
+  max-width: 42rem;
+}
+
+.src-banner__back {
+  margin-bottom: var(--space-2);
+}
+
+.src-banner__back .src-link {
+  color: var(--color-bg);
+  text-decoration-color: rgba(226, 168, 46, 0.65);
+  min-height: 36px;
+}
+
+.src-banner__back .src-link:hover {
+  color: var(--color-gold);
+}
+
+.src-banner .src-eyebrow {
+  color: var(--color-gold);
+  text-shadow: 0 1px 8px rgba(18, 40, 76, 0.45);
+}
+
+.src-banner h1 {
+  color: var(--color-surface);
+  text-shadow: 0 2px 12px rgba(18, 40, 76, 0.42);
+  margin-bottom: var(--space-2);
+}
+
+.src-banner .src-lead {
+  color: rgba(245, 241, 230, 0.94);
+  text-shadow: 0 1px 8px rgba(18, 40, 76, 0.45);
+  margin-bottom: 0;
+  max-width: 58ch;
+}
+
+.src-banner__meta {
+  margin-top: var(--space-2);
+  font-size: 0.9rem;
+  color: rgba(245, 241, 230, 0.86);
+}
+
+.src-banner__meta strong {
+  color: var(--color-surface);
+}
+
+/* Photo credits page list */
+.src-credits-list {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.src-credits-item {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.src-credits-item h2 {
+  font-size: clamp(1.2rem, 2vw, 1.45rem);
+  margin-bottom: var(--space-2);
+}
+
+.src-credits-dl {
+  margin: 0;
+  display: grid;
+  gap: 0.75rem var(--space-4);
+}
+
+.src-credits-dl dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-green-700);
+  margin-bottom: 0.15rem;
+}
+
+.src-credits-dl dd {
+  margin: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .src-credits-dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

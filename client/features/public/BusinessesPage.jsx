@@ -1,7 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { usePublicContent } from './PublicContent.jsx';
+import { PageBanner } from './PageBanner.jsx';
 import { PhotoPlaceholder, SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
+
+const BUSINESSES_BANNER_IMAGE = {
+  src: '/assets/banners/businesses-cafe-844.jpg',
+  srcSet: '/assets/banners/businesses-cafe-800.jpg 800w, /assets/banners/businesses-cafe-844.jpg 844w',
+  webpSrcSet: '/assets/banners/businesses-cafe-800.webp 800w, /assets/banners/businesses-cafe-844.webp 844w',
+  sizes: '(min-width: 845px) 844px, 100vw',
+  width: 844,
+  height: 1245,
+  alt: '',
+  consentId: 'srca-client-approved',
+};
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 const MONEY_FORMAT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -56,14 +68,20 @@ export function BusinessesPage({ onNavigate }) {
 
   return (
     <>
-      <section className="src-band src-band--cream" aria-labelledby="businesses-heading">
+      <PageBanner
+        headingId="businesses-heading"
+        eyebrow={content('businesses.businesses-intro.1')}
+        title={content('businesses.businesses-intro.2')}
+        subtitle={content('businesses.businesses-intro.3')}
+        image={BUSINESSES_BANNER_IMAGE}
+        objectPosition="center 60%"
+        scrim="standard"
+        capNativeWidth
+      />
+
+      <section className="src-band src-band--cream" aria-label="Business profiles">
         <div className="src-container">
-          <div className="src-measure">
-            <p className="src-eyebrow">{content('businesses.businesses-intro.1')}</p>
-            <h1 id="businesses-heading">{content('businesses.businesses-intro.2')}</h1>
-            <p className="src-lead">{content('businesses.businesses-intro.3')}</p>
-            <p className="src-muted">{content('businesses.businesses-intro.4')}</p>
-          </div>
+          <p className="src-muted src-measure">{content('businesses.businesses-intro.4')}</p>
 
           {state.loading && (
             <p role="status" className="src-muted">
@@ -217,27 +235,35 @@ export function BusinessDetailPage({ slug, onNavigate }) {
 
   return (
     <>
-      <section className="src-band src-band--cream" aria-labelledby="business-detail-heading">
-        <div className="src-container">
-          <div className="src-subpage-back">
-            <a
-              className="src-link"
-              href="/businesses"
-              onClick={(e) => onNavigate(e, '/businesses')}
-            >
-              ← Back to Our Businesses
-            </a>
-          </div>
+      <PageBanner
+        headingId="business-detail-heading"
+        eyebrow={business.pillar}
+        title={business.name}
+        subtitle={business.summary}
+        backLink={
+          <a
+            className="src-link"
+            href="/businesses"
+            onClick={(e) => onNavigate(e, '/businesses')}
+          >
+            ← Back to Our Businesses
+          </a>
+        }
+        image={BUSINESSES_BANNER_IMAGE}
+        objectPosition="center 60%"
+        scrim="strong"
+        capNativeWidth
+        compact
+      />
 
+      <section className="src-band src-band--cream" aria-label={`${business.name} profile details`}>
+        <div className="src-container">
           <div className="src-pillar-split">
             <div>
               <div className="src-meta-row">
                 <span className={statusBadgeClass(business.status)}>{business.statusLabel}</span>
                 <span className="src-small src-muted">{business.pillar}</span>
               </div>
-
-              <h1 id="business-detail-heading">{business.name}</h1>
-              <p className="src-lead">{business.summary}</p>
 
               {business.pendingClientConfirmation && (
                 <p className="src-small src-muted">

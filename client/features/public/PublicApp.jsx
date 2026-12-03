@@ -11,6 +11,7 @@ import {
   UniversityBoardPage,
   UniversityProjectDetailPage,
 } from './UniversityBoardPages.jsx';
+import { CreditsPage } from './CreditsPage.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
 import { PublicContentProvider } from './PublicContent.jsx';
@@ -54,10 +55,16 @@ const ROUTE_META = {
     description:
       'Start a conversation with the Solomon Rise & Care Association team in Honiara.',
   },
+  '/credits': {
+    title: 'Photo Credits — Solomon Rise & Care Association',
+    description:
+      'Sources, permissions, and licensing credits for photographs and graphics used on the Solomon Rise & Care Association website.',
+  },
 };
 
 function normalizePublicPath(pathname) {
   const path = pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
+  if (path === '/credits') return '/credits';
   if (path === '/university-projects/apply') return '/university-projects/apply';
   if (/^\/businesses\/[a-z0-9-]+$/i.test(path)) return path.toLowerCase();
   if (/^\/university-projects\/[a-z0-9-]+$/i.test(path)) return path.toLowerCase();
@@ -79,10 +86,22 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], s
   const universitySlug = !isUniversityApply && currentPath.startsWith('/university-projects/')
     ? currentPath.slice('/university-projects/'.length)
     : null;
+  const impactMapSection = (
+    <div className="src-band src-band--cream src-band--ruled">
+      <div className="src-container">
+        <ImpactMap />
+      </div>
+    </div>
+  );
   return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
-    {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/' && storySection}
-    {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
+    {currentPath === '/' && (
+      <HomePage
+        key={locationKey}
+        onNavigate={navigate}
+        stories={storySection}
+        impactMap={impactMapSection}
+      />
+    )}
     {(currentPath === '/about' || currentPath === '/our-work') &&
       <CombinedAboutPage key={locationKey} onNavigate={navigate} stories={storySection} />}
     {currentPath === '/businesses' && <BusinessesPage key={locationKey} onNavigate={navigate} />}
@@ -91,6 +110,7 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], s
     {isUniversityApply && <UniversityApplyPage key={locationKey} onNavigate={navigate} />}
     {universitySlug && <UniversityProjectDetailPage key={locationKey} slug={universitySlug} onNavigate={navigate} />}
     {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
+    {currentPath === '/credits' && <CreditsPage key={locationKey} onNavigate={navigate} />}
   </PublicLayout>;
 }
 

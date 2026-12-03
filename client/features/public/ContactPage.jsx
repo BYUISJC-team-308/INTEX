@@ -1,6 +1,7 @@
 import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { API_ENDPOINT } from './config.js';
+import { PageBanner } from './PageBanner.jsx';
 
 const INQUIRY_TYPES = [
   { value: 'donor', label: 'Individual supporter' },
@@ -304,17 +305,20 @@ export function ContactPage({ onNavigate }) {
 
   return (
     <>
-      <section className="src-band src-band--cream" aria-labelledby="contact-heading">
-        <div className="src-container src-contact-grid">
-          {/* Left column: warm intro & named contact placeholder */}
-          <div>
-            <p className="src-eyebrow">{content("contact.contact.1")}</p>
-            <h1 id="contact-heading">{content("contact.contact.2")}</h1>
-            <p className="src-lead">{content("contact.contact.3")}</p>
-            <div className="src-prose">
-              <p>{content("contact.contact.4")}</p>
-            </div>
+      <PageBanner
+        headingId="contact-heading"
+        eyebrow={content("contact.contact.1")}
+        title={content("contact.contact.2")}
+        subtitle={content("contact.contact.3")}
+        graphic="brand-watermark"
+        scrim="soft"
+      />
 
+      <section className="src-band src-band--cream" aria-label="Contact form">
+        <div className="src-container src-contact-grid">
+          {/* Left column: warm intro & context */}
+          <div className="src-prose">
+            <p>{content("contact.contact.4")}</p>
           </div>
 
           {/* Right column: inquiry form or confirmation state */}

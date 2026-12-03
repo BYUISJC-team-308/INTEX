@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { usePublicContent } from './PublicContent.jsx';
+import { PageBanner } from './PageBanner.jsx';
 import { SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
 
@@ -84,42 +85,50 @@ export function UniversityBoardPage({ onNavigate }) {
 
   return (
     <>
-      <section className="src-band src-band--cream" aria-labelledby="university-board-heading">
+      <PageBanner
+        headingId="university-board-heading"
+        eyebrow={content('university.university-intro.1')}
+        title={content('university.university-intro.2')}
+        subtitle={content('university.university-intro.3')}
+        meta={
+          <>
+            Funding range: <strong>[FUNDING_RANGE]</strong> · Current application deadline:{' '}
+            <strong>[APPLICATION_DEADLINE]</strong>
+          </>
+        }
+        graphic="solomon-archipelago"
+        scrim="soft"
+      />
+
+      <section className="src-band src-band--cream" aria-label="How university projects work">
         <div className="src-container">
-          <div className="src-measure">
-            <p className="src-eyebrow">{content('university.university-intro.1')}</p>
-            <h1 id="university-board-heading">{content('university.university-intro.2')}</h1>
-            <p className="src-lead">{content('university.university-intro.3')}</p>
-            <p className="src-muted">{content('university.university-intro.4')}</p>
-            <p className="src-small src-muted">
-              Funding range: <strong>[FUNDING_RANGE]</strong> · Current application deadline:{' '}
-              <strong>[APPLICATION_DEADLINE]</strong>
-            </p>
-          </div>
+          <p className="src-muted src-measure">{content('university.university-intro.4')}</p>
 
-          <div className="src-detail-section src-measure">
-            <h2>How it works</h2>
-            <ol className="src-steps-plain">
-              <li>
-                <strong>Choose a problem</strong> — Read the open problems below and pick one that fits your team’s skills.
-              </li>
-              <li>
-                <strong>Apply</strong> — Share your approach, proposed milestones, funding request, and how your work fits local phone and data limits.
-              </li>
-              <li>
-                <strong>Get reviewed</strong> — Our reviewers score each application against a clear rubric before selecting teams.
-              </li>
-              <li>
-                <strong>Build with milestone check-ins</strong> — Approved teams receive funding at agreed milestones after submitting a short progress report at each step.
-              </li>
-            </ol>
-          </div>
+          <div className="src-detail-section src-board-overview">
+            <div>
+              <h2>How it works</h2>
+              <ol className="src-steps-plain">
+                <li>
+                  <strong>Choose a problem</strong> — Read the open problems below and pick one that fits your team’s skills.
+                </li>
+                <li>
+                  <strong>Apply</strong> — Share your approach, proposed milestones, funding request, and how your work fits local phone and data limits.
+                </li>
+                <li>
+                  <strong>Get reviewed</strong> — Our reviewers score each application against a clear rubric before selecting teams.
+                </li>
+                <li>
+                  <strong>Build with milestone check-ins</strong> — Approved teams receive funding at agreed milestones after submitting a short progress report at each step.
+                </li>
+              </ol>
+            </div>
 
-          <div className="src-detail-section src-measure">
-            <h2>Local operating constraints</h2>
-            <p className="src-muted">
-              Every project must work in the real conditions our Honiara team faces every day: low-cost Android phones, slow or expensive mobile data, spotty power, and no dependence on video or large downloads.
-            </p>
+            <div>
+              <h2>Local operating constraints</h2>
+              <p className="src-muted">
+                Every project must work in the real conditions our Honiara team faces every day: low-cost Android phones, slow or expensive mobile data, spotty power, and no dependence on video or large downloads.
+              </p>
+            </div>
           </div>
 
           <div className="src-detail-section" aria-labelledby="open-problems-heading">
@@ -335,9 +344,14 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
   const deadlineText = formatDate(project.deadline) || '[APPLICATION_DEADLINE]';
 
   return (
-    <section className="src-band src-band--cream" aria-labelledby="project-detail-heading">
-      <div className="src-container src-measure">
-        <div className="src-subpage-back">
+    <>
+      <PageBanner
+        headingId="project-detail-heading"
+        eyebrow={project.pillar}
+        title={project.title}
+        subtitle={project.summary}
+        meta={`Deadline: ${deadlineText}`}
+        backLink={
           <a
             className="src-link"
             href="/university-projects"
@@ -345,22 +359,25 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
           >
             ← Back to University Project Board
           </a>
-        </div>
+        }
+        graphic="solomon-archipelago"
+        scrim="soft"
+        compact
+      />
 
-        <div className="src-meta-row">
-          <span className={badge.className}>{badge.label}</span>
+      <section className="src-band src-band--cream" aria-label={`${project.title} details`}>
+        <div className="src-container src-measure">
+          <div className="src-meta-row">
+            <span className={badge.className}>{badge.label}</span>
+            {project.isSample && (
+              <span className="src-badge src-badge--sample">Sample project</span>
+            )}
+            <span className="src-small src-muted">
+              {project.pillar} · Deadline: {deadlineText}
+            </span>
+          </div>
+
           {project.isSample && (
-            <span className="src-badge src-badge--sample">Sample project</span>
-          )}
-          <span className="src-small src-muted">
-            {project.pillar} · Deadline: {deadlineText}
-          </span>
-        </div>
-
-        <h1 id="project-detail-heading">{project.title}</h1>
-        <p className="src-lead">{project.summary}</p>
-
-        {project.isSample && (
           <div className="src-sample-banner" role="note">
             <strong>Sample project:</strong> This is a placeholder problem grounded in SR&amp;C’s documented context. Real SR&amp;C-approved problems will replace sample records before launch.
           </div>
@@ -439,7 +456,8 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
           </a>
         </div>
       </div>
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -633,27 +651,41 @@ export function UniversityApplyPage({ onNavigate }) {
   const errorEntries = Object.entries(errors).filter(([, msg]) => Boolean(msg));
 
   return (
-    <section className="src-band src-band--cream" aria-labelledby="university-apply-heading">
-      <div className="src-container src-contact-grid">
-        <div>
-          <div className="src-subpage-back">
-            <a
-              className="src-link"
-              href="/university-projects"
-              onClick={(e) => onNavigate(e, '/university-projects')}
-            >
-              ← Back to University Project Board
-            </a>
-          </div>
-          <p className="src-eyebrow">University project board</p>
-          <h1 id="university-apply-heading">Apply as a student team</h1>
-          <p className="src-lead">
-            Tell us which problem your team wants to work on, who is on the team, and how your solution will hold up on a low-cost phone with little data.
-          </p>
-          <p className="src-small src-muted">
+    <>
+      <PageBanner
+        headingId="university-apply-heading"
+        eyebrow="University project board"
+        title="Apply as a student team"
+        subtitle="Tell us which problem your team wants to work on, who is on the team, and how your solution will hold up on a low-cost phone with little data."
+        meta={
+          <>
             Funding range: <strong>[FUNDING_RANGE]</strong> · Deadline: <strong>[APPLICATION_DEADLINE]</strong>
-          </p>
-        </div>
+          </>
+        }
+        backLink={
+          <a
+            className="src-link"
+            href="/university-projects"
+            onClick={(e) => onNavigate(e, '/university-projects')}
+          >
+            ← Back to University Project Board
+          </a>
+        }
+        graphic="solomon-archipelago"
+        scrim="soft"
+        compact
+      />
+
+      <section className="src-band src-band--cream" aria-label="Student team application form">
+        <div className="src-container src-contact-grid">
+          <div className="src-prose">
+            <p className="src-muted">
+              Applications are reviewed by our Honiara and partner review team using a shared rubric before funding milestones are agreed.
+            </p>
+            <p className="src-small src-muted">
+              Funding range: <strong>[FUNDING_RANGE]</strong> · Deadline: <strong>[APPLICATION_DEADLINE]</strong>
+            </p>
+          </div>
 
         <div>
           {submitState === 'success' ? (
@@ -1091,6 +1123,7 @@ export function UniversityApplyPage({ onNavigate }) {
           )}
         </div>
       </div>
-    </section>
+      </section>
+    </>
   );
 }
