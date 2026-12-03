@@ -1,5 +1,9 @@
 # Decisions
 
+## CRM note drafts and secondary email — December 3, 2026
+
+Staff editors may edit or discard their own unapplied note drafts. Admins may edit, discard or approve any unapplied draft. A row version and pending-state check guard each action against concurrent edits and approvals, and mutations commit with sanitized audit events. The CRM keeps secondary email separate from the primary inquiry-matching address. Migration 030 adds the optional field. CRM profile reads and edits work before the migration and the secondary field appears when storage is ready.
+
 ## M22 field report review — December 3, 2026
 
 Use the existing Past reports list with separate Approved and Rejected filters. Confirm rejection before changing the report status. Display visit date and submission time separately in staff details. Apply the existing whole-report consent rule for story entries to headline totals as well as the map and pillar activity. Keep report-to-story handoffs in the private draft workflow.

@@ -71,10 +71,18 @@ export async function listContacts(pool, filters, limit, offset = 0, contactId =
   return rows;
 }
 
+export async function secondaryEmailAvailable(db) {
+  const { rows: [row] } = await db.query(
+    "SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'supporter'::regclass AND attname = 'secondary_email' AND NOT attisdropped) AS available",
+  );
+  return row.available;
+}
+
 export async function contactDetails(pool, id, actor = null) {
   const { rows } = await pool.query(`
     SELECT jsonb_build_object('name', s.full_name, 'email', s.email, 'phone', s.phone,
-      'country', location.country, 'region', location.state_province) AS profile,
+      'country', location.country, 'region', location.state_province,
+      'revision', s.crm_revision, 'secondaryEmail', to_jsonb(s)->>'secondary_email') AS profile,
       (SELECT coalesce(jsonb_agg(q ORDER BY q."submittedAt" DESC, q.id DESC), '[]') FROM (
         SELECT i.inquiry_id AS id, i.inquiry_type AS type, i.message, i.submitted_at AS "submittedAt",
           i.first_staff_response_at AS "respondedAt", i.first_staff_response_channel AS "responseChannel",

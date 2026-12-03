@@ -1,5 +1,9 @@
 # Status
 
+## M14 CRM note drafts and profiles — December 3, 2026
+
+The CRM adds edit and discard for pending note drafts, uses the loaded profile revision for contact edits, and formats and validates staff-entered phone numbers. Optional secondary email becomes available after migration 030. Apply and verify it with the authorized release owner before hosted secondary-email acceptance. Local tests cover draft roles, stale versions, profile updates, secondary email and donor inquiry intake.
+
 ## Admin release integration — December 3, 2026
 
 This branch integrates the Overview, Website Content, CRM, Stories, and Field Reports fixes previously staged in PRs #115–#119. It adds explicit Overview loading and failure states, consistent staff timestamps, keyboard access to the scrollable CRM table, and request feedback for donor update drafts. The runbook now reflects the publishing and restore flow, CRM search and related contacts, and past report filters. Shared page history requires migration 029. Hosted story storage still depends on the existing runtime configuration. Independent staff acceptance is tracked separately under M28.

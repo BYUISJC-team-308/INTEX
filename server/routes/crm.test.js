@@ -11,17 +11,24 @@ import { setVerifiedStaff } from '../lib/staff-access.js';
 const connectionString = process.env.INTEX_CRM_TEST_DATABASE_URL;
 
 test('PostgreSQL links normalized repeat emails and keeps inquiry records private', {
-  skip: !connectionString && 'Set INTEX_CRM_TEST_DATABASE_URL to a disposable local database with CRM fixtures and migrations.',
+  skip: !connectionString && 'Set INTEX_CRM_TEST_DATABASE_URL to a disposable local database with CRM fixtures and migrations through 030.',
 }, async (t) => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
   const pool = new pg.Pool({ connectionString });
   await pool.query(readFileSync(new URL('../../db/migrations/011_inquiry_rate_attempts.sql', import.meta.url), 'utf8'));
   let testRole;
+  let testActor = 'test-staff';
+  const peer = 'crm-peer-' + randomUUID();
+  const reviewer = 'crm-admin-' + randomUUID();
+  for (const actor of [peer, reviewer]) {
+    await pool.query('INSERT INTO staff_user (staff_email, staff_name, staff_role, auth_subject) VALUES ($1,$2,$3,$2)',
+      [actor + '@example.test', actor, 'Field Officer']);
+  }
   const app = createApp({ crm: {
     pool, intakeEnabled: true,
     rateLimiter: createPostgresInquiryRateLimiter(pool, { secret: randomBytes(32), maxGlobal: 1_000, maxContact: 1_000 }),
     verifyStaff(_req, res, next) {
-      if (testRole) setVerifiedStaff(res, { staffId: 'test-staff', role: testRole, sessionActive: true, mfaComplete: true });
+      if (testRole) setVerifiedStaff(res, { staffId: testActor, role: testRole, sessionActive: true, mfaComplete: true });
       next();
     },
   } });
@@ -219,19 +226,90 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.equal(auditRows.at(-1).event.actorId, 'test-staff');
 
   const manual = { email: 'manual+' + email, name: 'Manually added partner', country: 'Solomon Islands', region: 'Guadalcanal' };
+  assert.equal((await call('GET', '/options').then((res) => res.json())).supportsSecondaryEmail, true);
   testRole = 'viewer';
   assert.equal((await call('POST', '/contacts', manual)).status, 403);
   testRole = 'editor';
-  const created = await call('POST', '/contacts', { ...manual, email: manual.email.toUpperCase() });
+  assert.equal((await call('POST', '/contacts', { ...manual, phone: '123' })).status, 400);
+  assert.equal((await call('POST', '/contacts', { ...manual, secondaryEmail: 'missing-at.example.org' })).status, 400);
+  const created = await call('POST', '/contacts', {
+    ...manual, email: manual.email.toUpperCase(), secondaryEmail: 'Alternate+' + email.toUpperCase(),
+  });
   assert.equal(created.status, 201);
   const added = await created.json();
   assert.equal((await call('POST', '/contacts', manual)).status, 409);
   const profile = '/contacts/' + added.id;
-  const editProfile = { ...manual, name: 'Updated partner', phone: '555-0101', revision: added.revision };
+  const editProfile = { ...manual, name: 'Updated partner', phone: '8015550123', revision: added.revision };
+  assert.equal((await call('PATCH', profile + '/profile', { ...editProfile, phone: 'Call 8015550123' })).status, 400);
+  assert.equal((await call('PATCH', profile + '/profile', { ...editProfile, secondaryEmail: 'missing@domain' })).status, 400);
   assert.equal((await call('PATCH', profile + '/profile', editProfile)).status, 200);
   assert.equal((await call('PATCH', profile + '/profile', editProfile)).status, 409);
   const saved = await call('GET', profile).then((res) => res.json());
-  assert.deepEqual(saved.profile, { ...manual, name: 'Updated partner', phone: '555-0101' });
+  assert.deepEqual(saved.profile, { ...manual, name: 'Updated partner', phone: '(801)-555-0123',
+    secondaryEmail: 'alternate+' + email, revision: added.revision + 1 });
+  assert.equal((await call('PATCH', profile + '/profile', {
+    ...manual, phone: '+6777412345', secondaryEmail: '', revision: saved.profile.revision,
+  })).status, 200);
+  const international = await call('GET', profile).then((res) => res.json());
+  assert.equal(international.profile.phone, '+677 74 12345');
+  assert.equal(international.profile.secondaryEmail, null);
+
+  const draftsPath = profile + '/note-drafts';
+  const listDrafts = () => call('GET', draftsPath).then((res) => res.json()).then(({ drafts }) => drafts);
+  assert.equal((await call('POST', draftsPath, { text: 'Original draft' })).status, 201);
+  const [draft] = await listDrafts();
+  const draftPath = draftsPath + '/' + draft.id;
+  const changed = { version: draft.version, text: 'Edited by its author' };
+  testActor = peer;
+  assert.deepEqual(await listDrafts(), []);
+  assert.equal((await call('PATCH', draftPath, changed)).status, 409);
+  assert.equal((await call('DELETE', draftPath, { version: draft.version })).status, 409);
+  testActor = 'test-staff';
+  testRole = 'viewer';
+  assert.equal((await call('GET', draftsPath)).status, 403);
+  assert.equal((await call('PATCH', draftPath, changed)).status, 403);
+  assert.equal((await call('DELETE', draftPath, { version: draft.version })).status, 403);
+  testRole = null;
+  assert.equal((await call('PATCH', draftPath, changed)).status, 401);
+  testRole = 'editor';
+  assert.equal((await call('PATCH', draftPath, changed)).status, 200);
+  assert.equal((await call('PATCH', draftPath, changed)).status, 409);
+  assert.equal((await call('DELETE', draftPath, { version: draft.version })).status, 409);
+  const [edited] = await listDrafts();
+  assert.equal(edited.text, changed.text);
+  assert.notEqual(edited.version, draft.version);
+  assert.equal((await call('POST', draftPath + '/approve', { version: edited.version })).status, 403);
+  testRole = 'admin';
+  testActor = reviewer;
+  assert.equal((await call('POST', draftPath + '/approve', { version: draft.version })).status, 409);
+  assert.equal((await call('PATCH', draftPath, { version: edited.version, text: 'Edited by admin' })).status, 200);
+  const [reviewed] = await listDrafts();
+  assert.equal((await call('POST', draftPath + '/approve', { version: reviewed.version })).status, 201);
+  assert.equal((await call('DELETE', draftPath, { version: reviewed.version })).status, 409);
+  assert.equal((await call('PATCH', draftPath, { version: reviewed.version, text: 'Too late' })).status, 409);
+  assert.deepEqual(await listDrafts(), []);
+  const withNote = await call('GET', profile).then((res) => res.json());
+  assert.equal(withNote.notes[0].text, 'Edited by admin');
+
+  for (const discardAsAdmin of [false, true]) {
+    testActor = 'test-staff';
+    testRole = 'editor';
+    assert.equal((await call('POST', draftsPath, { text: 'Discard this fictional draft' })).status, 201);
+    const [discard] = await listDrafts();
+    if (discardAsAdmin) {
+      testActor = reviewer;
+      testRole = 'admin';
+    }
+    assert.equal((await call('DELETE', draftsPath + '/' + discard.id, { version: discard.version })).status, 204);
+    assert.deepEqual(await listDrafts(), []);
+    const events = await pool.query(
+      "SELECT actor_id FROM staff_audit_event WHERE action='crm.note_draft_discard' AND target_id=$1",
+      [String(discard.id)],
+    );
+    assert.deepEqual(events.rows, [{ actor_id: testActor }]);
+  }
+  testActor = 'test-staff';
+  testRole = 'editor';
   const note = detailsAfter.notes[0];
   const additional = detailsAfter.contacts[0];
   assert.equal((await call('PATCH', route + '/notes/' + note.id, { revision: note.revision, text: 'Corrected notes' })).status, 200);

@@ -31,3 +31,9 @@ the same staff role and confirmation requirements described above.
 Opening a mail or phone app and copying the address are local actions. A verified editor or admin must
 save a response to record it. Existing first-response timestamps remain valid where the staff member and
 channel were previously unrecorded.
+
+## Contact details and note drafts
+
+Use **Edit contact details** to save a profile. CRM formats US and Canadian phone numbers as `(801)-555-0123`. For other countries, enter the number with its country code, such as `+677`. An unchanged legacy number remains on the record until staff replace it. The **Secondary email** field appears after migration 030. Incoming inquiries continue to match the primary address.
+
+Under **Staff notes**, use **Save note draft** to create a draft. Editors can edit or discard their own pending drafts. Admins can edit, discard or approve any pending draft. Approval adds the current draft to the contact's notes. If a draft has changed since the page loaded, refresh before taking another action.
