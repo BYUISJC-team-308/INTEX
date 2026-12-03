@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
 
 const ROLE_PRIVILEGES = [
@@ -7,14 +7,14 @@ const ROLE_PRIVILEGES = [
     label: 'Super Admin',
     dotClass: 'staff-role-dot--super',
     pillClass: 'staff-role-pill--super',
-    summary: 'Full organization governance. Can promote, demote, or remove any Admin or Staff account (protected from regular Admin demotion/removal).',
+    summary: 'Full organization governance. Can edit, promote, demote, or remove any Admin or Staff account (protected from regular Admin demotion/removal).',
   },
   {
     key: 'admin',
     label: 'Admin',
     dotClass: 'staff-role-dot--admin',
     pillClass: 'staff-role-pill--admin',
-    summary: 'All Staff privileges plus publishing website content & stories, exporting CRM CSV, drafting donor updates, and inviting/updating/removing other Admins & Staff.',
+    summary: 'All Staff privileges plus publishing website content & stories, exporting CRM CSV, drafting donor updates, and inviting/editing/removing other Admins & Staff.',
   },
   {
     key: 'editor',
@@ -55,9 +55,13 @@ export function StaffInvites({ csrfToken }) {
   const [actorIsSuperAdmin, setActorIsSuperAdmin] = useState(false);
   const [roleFilter, setRoleFilter] = useState('all');
   const [showPrivileges, setShowPrivileges] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [editError, setEditError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [available, setAvailable] = useState(null);
+  const dialogRef = useRef(null);
+  const dialogTitleId = useId();
 
   async function loadTeam(signal) {
     const response = await fetch('/api/admin/staff', { signal, cache: 'no-store' });
@@ -76,6 +80,24 @@ export function StaffInvites({ csrfToken }) {
     });
     return () => controller.abort();
   }, []);
+
+  function openEdit(person) {
+    setEditError('');
+    setEditing({
+      id: person.id,
+      name: person.name,
+      email: person.email,
+      role: person.role === 'admin' ? 'admin' : 'editor',
+    });
+    dialogRef.current?.showModal();
+  }
+
+  function closeEdit() {
+    if (busy) return;
+    dialogRef.current?.close();
+    setEditing(null);
+    setEditError('');
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -105,60 +127,71 @@ export function StaffInvites({ csrfToken }) {
     }
   }
 
-  async function toggleRole(person) {
-    if (!person?.id || person.isYou) return;
-    const nextRole = person.role === 'admin' ? 'editor' : 'admin';
+  async function saveEdit(event) {
+    event.preventDefault();
+    if (!editing) return;
     setBusy(true);
+    setEditError('');
     setNotice('');
     try {
-      const response = await fetch(`/api/admin/staff/${person.id}/role`, {
+      const response = await fetch(`/api/admin/staff/${editing.id}`, {
         method: 'PATCH',
         headers: staffJsonHeaders(csrfToken),
-        body: JSON.stringify({ role: nextRole }),
+        body: JSON.stringify({ name: editing.name, email: editing.email, role: editing.role }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setNotice(result.error === 'cannot_change_own_role' ? 'You cannot change your own active admin role.'
-          : result.error === 'super_admin_protected' ? 'Only a Super Admin can modify another Super Admin account.'
-            : result.error === 'last_admin' ? 'At least one active admin must remain.'
-              : 'That staff role could not be updated.');
+        setEditError(
+          result.error === 'already_exists' ? 'Another staff account already uses that email.'
+            : result.error === 'cannot_edit_self' ? 'You cannot edit your own active admin account here.'
+              : result.error === 'super_admin_protected' ? 'Only a Super Admin can modify another Super Admin account.'
+                : result.error === 'last_admin' ? 'At least one active admin must remain.'
+                  : 'Enter a valid name, email, and role.',
+        );
         return;
       }
       setStaff((previous) => previous.map((item) => (
-        item.id === person.id ? { ...item, role: result.member.role } : item
+        item.id === editing.id ? { ...item, ...result.member } : item
       )));
-      setNotice(`Updated ${person.email} to ${result.member.role === 'admin' ? 'Admin' : 'Staff'}.`);
+      setNotice(`Updated ${result.member.name} (${result.member.email}).`);
+      dialogRef.current?.close();
+      setEditing(null);
     } catch {
-      setNotice('That staff role could not be updated.');
+      setEditError('Changes could not be saved. Try again.');
     } finally {
       setBusy(false);
     }
   }
 
-  async function removeMember(person) {
-    if (!person?.id || person.isYou) return;
-    if (!window.confirm(`Remove ${person.name} (${person.email})? Their active sessions and access will be revoked immediately.`)) {
+  async function removeFromModal() {
+    if (!editing) return;
+    if (!window.confirm(`Remove ${editing.name} (${editing.email})? Their active sessions and access will be revoked immediately.`)) {
       return;
     }
     setBusy(true);
+    setEditError('');
     setNotice('');
     try {
-      const response = await fetch(`/api/admin/staff/${person.id}`, {
+      const response = await fetch(`/api/admin/staff/${editing.id}`, {
         method: 'DELETE',
         headers: staffJsonHeaders(csrfToken),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setNotice(result.error === 'cannot_remove_self' ? 'You cannot remove your own active admin account.'
-          : result.error === 'super_admin_protected' ? 'Only a Super Admin can remove another Super Admin account.'
-            : result.error === 'last_admin' ? 'At least one active admin must remain.'
-              : 'That staff account could not be removed.');
+        setEditError(
+          result.error === 'cannot_remove_self' ? 'You cannot remove your own active admin account.'
+            : result.error === 'super_admin_protected' ? 'Only a Super Admin can remove another Super Admin account.'
+              : result.error === 'last_admin' ? 'At least one active admin must remain.'
+                : 'That staff account could not be removed.',
+        );
         return;
       }
-      setStaff((previous) => previous.filter((item) => item.id !== person.id));
-      setNotice(`Removed access for ${person.email}.`);
+      setStaff((previous) => previous.filter((item) => item.id !== editing.id));
+      setNotice(`Removed access for ${editing.email}.`);
+      dialogRef.current?.close();
+      setEditing(null);
     } catch {
-      setNotice('That staff account could not be removed.');
+      setEditError('That staff account could not be removed.');
     } finally {
       setBusy(false);
     }
@@ -174,7 +207,7 @@ export function StaffInvites({ csrfToken }) {
 
   return <>
     <div className="admin-section-heading"><h2>Staff accounts</h2>
-      <p>Only an Admin or Super Admin can invite, promote, demote, or remove team members.</p></div>
+      <p>Only an Admin or Super Admin can invite, edit, promote, or remove team members.</p></div>
     {available === null ? <p role="status">Checking staff invitations…</p>
       : available === false ? <p role="status">Staff invitations are not enabled yet.</p> : <>
       <section className="admin-panel">
@@ -210,7 +243,7 @@ export function StaffInvites({ csrfToken }) {
               </button>
               <button
                 type="button"
-                className={roleFilter === 'admin' ? 'admin-primary' : ''}
+                className={`staff-filter-admin${roleFilter === 'admin' ? ' is-active' : ''}`}
                 aria-pressed={roleFilter === 'admin'}
                 onClick={() => setRoleFilter('admin')}
               >
@@ -218,7 +251,7 @@ export function StaffInvites({ csrfToken }) {
               </button>
               <button
                 type="button"
-                className={roleFilter === 'staff' ? 'admin-primary' : ''}
+                className={`staff-filter-staff${roleFilter === 'staff' ? ' is-active' : ''}`}
                 aria-pressed={roleFilter === 'staff'}
                 onClick={() => setRoleFilter('staff')}
               >
@@ -289,24 +322,14 @@ export function StaffInvites({ csrfToken }) {
                         ) : protectedSuper ? (
                           <span className="staff-muted-note">Super Admin protected</span>
                         ) : person.id ? (
-                          <div className="staff-row-actions">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => toggleRole(person)}
-                              aria-label={person.role === 'admin' ? `Change ${person.name} to Staff` : `Promote ${person.name} to Admin`}
-                            >
-                              {person.role === 'admin' ? 'Change to Staff' : 'Make Admin'}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => removeMember(person)}
-                              aria-label={`Remove access for ${person.name}`}
-                            >
-                              Remove
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => openEdit(person)}
+                            aria-label={`Edit ${person.name}`}
+                          >
+                            Edit
+                          </button>
                         ) : null}
                       </td>
                     </tr>
@@ -317,6 +340,64 @@ export function StaffInvites({ csrfToken }) {
           </div>
         )}
       </section>
+
+      <dialog
+        ref={dialogRef}
+        className="crm-response-dialog"
+        aria-labelledby={dialogTitleId}
+        onCancel={(event) => {
+          if (busy) event.preventDefault();
+          else closeEdit();
+        }}
+      >
+        <h4 id={dialogTitleId}>Edit team member</h4>
+        {editing && (
+          <form className="admin-form" onSubmit={saveEdit}>
+            <label>
+              Name
+              <input
+                value={editing.name}
+                maxLength={120}
+                required
+                disabled={busy}
+                onChange={(e) => setEditing((prev) => ({ ...prev, name: e.target.value }))}
+              />
+            </label>
+            <label>
+              Email
+              <input
+                type="email"
+                value={editing.email}
+                maxLength={255}
+                required
+                disabled={busy}
+                onChange={(e) => setEditing((prev) => ({ ...prev, email: e.target.value }))}
+              />
+            </label>
+            <label>
+              Role
+              <select
+                value={editing.role}
+                disabled={busy}
+                onChange={(e) => setEditing((prev) => ({ ...prev, role: e.target.value }))}
+              >
+                <option value="editor">Staff</option>
+                <option value="admin">Admin</option>
+              </select>
+            </label>
+            {editError && <p role="alert">{editError}</p>}
+            <div className="admin-actions" style={{ justifyContent: 'space-between' }}>
+              <span className="admin-actions" style={{ marginTop: 0 }}>
+                <button type="submit" className="admin-primary" disabled={busy}>Save changes</button>
+                <button type="button" disabled={busy} onClick={closeEdit}>Cancel</button>
+              </span>
+              <button type="button" disabled={busy} onClick={removeFromModal}>
+                Remove access
+              </button>
+            </div>
+          </form>
+        )}
+      </dialog>
     </>}
   </>;
 }
