@@ -436,16 +436,34 @@ export async function releaseNewsletterDraft(pool, res, draftId) {
 
 export async function listApprovedNewsletterSources(pool) {
   const { rows } = await pool.query(`
-    SELECT 'story-' || story_id::text AS id,
-      headline AS title,
-      pillar_name AS pillar,
-      summary AS summary,
+    SELECT 'entry-' || e.field_entry_id::text AS id,
+      coalesce(nullif(r.public_map_summary, ''), e.activity_summary, 'Approved field update') AS title,
+      coalesce(p.pillar_name, 'General') AS pillar,
+      coalesce(r.public_map_summary, e.activity_summary, '') AS summary,
       'approved' AS status,
-      CASE WHEN photo_consent_withdrawn_at IS NOT NULL THEN 'withdrawn' ELSE 'granted' END AS "photoConsent",
-      '/stories/' || story_id::text AS "sourceUrl"
-    FROM website_story
-    WHERE status = 'approved' AND photo_consent_withdrawn_at IS NULL
-    ORDER BY approved_at DESC NULLS LAST, story_id DESC
+      'granted' AS "photoConsent",
+      '/work' AS "sourceUrl"
+    FROM field_entry e
+    JOIN field_entry_review r USING (field_entry_id, revision)
+    LEFT JOIN pillar p USING (pillar_id)
+    WHERE e.deleted_at IS NULL
+      AND e.review_status = 'approved'
+      AND r.decision = 'approved'
+      AND r.public_map_summary IS DISTINCT FROM 'Fictional test report'
+      AND NOT EXISTS (
+        SELECT 1 FROM entry_person_consent c WHERE c.field_entry_id = e.field_entry_id
+          AND (NOT c.consent_recorded OR c.withdrawn_at IS NOT NULL)
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM entry_photo ph
+        WHERE ph.field_entry_id = e.field_entry_id
+          AND NOT EXISTS (
+            SELECT 1 FROM entry_person_consent c
+            WHERE c.field_entry_id = e.field_entry_id AND c.photo_id = ph.photo_id
+              AND c.consent_recorded AND c.withdrawn_at IS NULL
+          )
+      )
+    ORDER BY e.entry_date DESC, e.field_entry_id DESC
     LIMIT 10
   `);
   return rows;

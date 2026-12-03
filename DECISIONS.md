@@ -6,6 +6,7 @@
 - **S13 Privacy Boundary:** `ai_use_consent` is stored separately from `contact_consent` on `inquiry` (`028_ai_assistance.sql`). Only fixed category labels (`sanitizeInquiryForAi`) or approved, consented field/story summaries (`sanitizeNewsletterSources`) may be sent to Amazon Bedrock; pending/withdrawn items and PII are blocked.
 - **C7 Human Approval Gate:** All AI drafts (`inquiry_reply` and `public_content`) are stored as `pending_review`. Editing a draft increments its `revision` and revokes any prior `ai_approval`. Outbound SES reply sending and newsletter publication both require `authorizeAiRelease` against trusted PostgreSQL rows.
 - **C8 Outage Fallback:** Bedrock timeouts, 429s, and 503s return `503 { error, manualFallback: true }` without mutating inquiries or drafts, preserving the manual CRM workflow.
+- **C5 Sources & Prompt Alignment:** `listApprovedNewsletterSources` reads approved, consented `field_entry` + `field_entry_review` rows (excluding `Fictional test report`); post-provider schema failures classify as `ai_invalid_response` (`503 manualFallback`).
 
 ## C10 SES DNS & MAIL FROM verified — December 2, 2026
 

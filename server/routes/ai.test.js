@@ -178,7 +178,7 @@ function createMockAiPool() {
           }],
         };
       }
-      if (sql.includes('FROM website_story')) {
+      if (sql.includes('FROM field_entry e')) {
         return {
           rowCount: 1,
           rows: [{
@@ -215,10 +215,10 @@ test('AI routes enforce S13 consent, C4 triage override, C6/C7 approval bypass c
     provider: {
       modelId: 'mock-bedrock',
       async complete({ system }) {
-        if (system.includes('classify')) {
+        if (/classify/i.test(system)) {
           return { type: 'donor', pillars: ['Education'], valueHint: 'interest', spam: false, ownerQueue: 'fundraising' };
         }
-        if (system.includes('donor update')) {
+        if (/donor update/i.test(system)) {
           return { text: 'Approved update: 120 textbooks delivered.', sourceIds: ['story-1'] };
         }
         return { text: 'Thank you for supporting SRCA Education work.' };
