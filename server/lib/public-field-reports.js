@@ -20,6 +20,11 @@ const approvedFieldEntries = `
             AND c.consent_recorded AND c.withdrawn_at IS NULL
         )
     )
+    AND (e.entry_type <> 'story' OR EXISTS (
+      SELECT 1 FROM entry_person_consent c
+      WHERE c.field_entry_id = e.field_entry_id AND c.photo_id IS NULL
+        AND c.consent_recorded AND c.withdrawn_at IS NULL
+    ))
 `;
 
 export async function readApprovedVisitMetric(pool) {
@@ -74,11 +79,6 @@ const activityLabels = new Map([
   ['story', 'Community update'],
 ]);
 
-const storyConsent = `AND (e.entry_type <> 'story' OR EXISTS (
-  SELECT 1 FROM entry_person_consent c
-  WHERE c.field_entry_id = e.field_entry_id AND c.photo_id IS NULL
-    AND c.consent_recorded AND c.withdrawn_at IS NULL
-))`;
 const activity = (row) => ({
   summary: row.public_map_summary || activityLabels.get(row.entry_type) || 'Field activity',
   date: row.date,
@@ -89,7 +89,6 @@ export async function readApprovedFieldMap(pool) {
     SELECT e.city_key, e.entry_type, e.entry_date::text AS date, r.public_map_summary
     ${approvedFieldEntries}
       AND e.city_key IS NOT NULL
-      ${storyConsent}
     ORDER BY e.entry_date DESC, e.field_entry_id DESC
   `);
   const groups = new Map();
@@ -122,7 +121,7 @@ export async function readApprovedPillarResults(pool) {
       SELECT e.field_entry_id, e.entry_type, e.entry_date::text AS date, r.public_map_summary,
         coalesce((SELECT array_agg(pillar_id) FROM field_entry_pillar WHERE field_entry_id = e.field_entry_id),
           ARRAY[(SELECT pillar_id FROM project_or_business WHERE project_id = e.project_id)]) AS categories
-      ${approvedFieldEntries} ${storyConsent}
+      ${approvedFieldEntries}
     ), ranked AS (
       SELECT a.*, p.pillar_name,
         row_number() OVER (PARTITION BY p.pillar_id ORDER BY a.date DESC, a.field_entry_id DESC) AS position

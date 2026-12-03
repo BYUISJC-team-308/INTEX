@@ -59,7 +59,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
   router.get('/reports', readReports, async (req, res) => {
     const { view = 'all', sort = 'recent' } = req.query;
     const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
-    if (!['all', 'pending', 'past'].includes(view) || typeof sort !== 'string' || !Object.hasOwn(reportOrders, sort)
+    if (!['all', 'pending', 'past', 'approved', 'rejected'].includes(view) || typeof sort !== 'string' || !Object.hasOwn(reportOrders, sort)
       || !Number.isSafeInteger(offset) || offset < 0 || offset > 2147483647 || Array.isArray(req.query.offset)) {
       return res.status(400).json({ error: 'invalid_report_filters' });
     }
@@ -90,7 +90,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
       JOIN project_or_business p USING (project_id)
       JOIN staff_user s ON s.staff_user_id = e.recorded_by_staff_id
       LEFT JOIN mobile_field_reports m ON m.id = e.mobile_report_id
-      WHERE e.deleted_at IS NULL AND ($1 = 'all' OR ($1 = 'pending' AND e.review_status = 'pending')
+      WHERE e.deleted_at IS NULL AND ($1 = 'all' OR e.review_status = $1
         OR ($1 = 'past' AND e.review_status IN ('approved', 'rejected')))
       ORDER BY (e.review_status = 'pending') DESC, ${reportOrders[sort]}
       LIMIT 51 OFFSET $2

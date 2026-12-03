@@ -1,5 +1,9 @@
 # Status
 
+## Priority 5 Field Reports — December 3, 2026
+
+On `fix/field-reports-priority-five`, rejection asks for confirmation, Past reports can show approved or rejected records separately, and headline results require the same story consent as the map and pillar activity. A disposable PostgreSQL rehearsal verified creation, edits, an attached image, separate consent records, approval, rejection, bulk approval, removal, public projections and a private report-linked story draft. Hosted read-only checks found one pending staff report, two unmatched Android submissions and three approved reports. Hosted write acceptance remains pending. Bryce owns M22 and Lot reviews it.
+
 ## Final public site audit (requirements, image truth & copy polish) — December 3, 2026
 
 Completed the final pre-presentation audit on `feature/final-public-audit` (from `main` `ede65f9`, verified live on `https://intex.3-08.is404.net` with HTTP→HTTPS redirect and active security headers):

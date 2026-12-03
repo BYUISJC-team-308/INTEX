@@ -85,6 +85,7 @@ neither and continues to return the existing closed response for private routes.
 
 - `GET /api/admin/reports` returns up to 50 reports, with pending first, plus a full pending count, server-calculated
   permissions, metrics, photo IDs, and consent records. The staff API can show source GPS for mobile records.
+  The approved and rejected views use the same pagination and sorting as the combined Past reports list.
   `GET /api/admin/reports/options` supplies the catalog of projects, categories, report types, metrics, and cities.
 - Editors and admins can `POST /api/admin/reports` with an ID for deduplication, project, type, date, activity,
   city, one or more categories, metrics, and notes. The server assigns coordinates from the city catalog, resolves
@@ -98,7 +99,8 @@ neither and continues to return the existing closed response for private routes.
   `publicMapSummary`. A conflicting or stale action returns 409.
 - The configured `GET /api/public/overview` projects a count of reviewed field visits and sums allowlisted
   `People Served` and `Hours Logged` values from `field_entry_metric`. It returns the latest included activity
-  date and excludes rejected, pending, deleted, and consent-ineligible reports. Revenue and employee totals are
+  date and excludes rejected, pending, deleted, and consent-ineligible reports. Story entries require current
+  whole-report consent across headline totals, map pins and pillar activity. Revenue and employee totals are
   not approved headline metrics. The configured public map groups approved activity by town.
 - For local tests, load the IS 402 reset SQL into a disposable PostgreSQL database, apply field migrations 001,
   002, 004 and 005, and set `INTEX_REVIEW_TEST_DATABASE_URL` before running `node --test server/routes/field-review.test.js`.

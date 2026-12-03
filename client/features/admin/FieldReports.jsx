@@ -317,10 +317,12 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
 
   const queue = data?.queue;
   const options = data?.options;
+  const isPending = view === 'pending';
   const location = (report) => options.cities.find(({ key }) => key === report.cityKey)?.name;
   const selectedCount = wholeQueue?.length ?? selected.length;
-  const showMobileQueue = view === 'pending' && Boolean(queue || mobileQueue?.pending);
-  const emptyMessage = view === 'past' ? 'No past reports yet.' : 'No web reports are waiting for review.';
+  const showMobileQueue = isPending && Boolean(queue || mobileQueue?.pending);
+  const emptyMessage = isPending ? 'No web reports are waiting for review.'
+    : view === 'past' ? 'No past reports yet.' : `No ${view} reports yet.`;
 
   async function selectQueue() {
     setBusy(true);
@@ -377,7 +379,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
     <div className="admin-subnav" aria-label="Report queues">
       <ReviewQueueButton count={queue || mobileQueue ? (queue?.pending ?? 0) + (mobileQueue?.pending ?? 0) : undefined} aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
         onClick={() => changeList('pending')}>Reports awaiting review</ReviewQueueButton>
-      <button type="button" aria-pressed={view === 'past'} disabled={view === 'past' || Boolean(form || approval)}
+      <button type="button" aria-pressed={!isPending} disabled={!isPending || Boolean(form || approval)}
         onClick={() => changeList('past')}>Past reports</button>
       {showMobileQueue && <button type="button" disabled={busy || loading || mobileLoading || Boolean(form || approval)}
         onClick={() => {
@@ -401,11 +403,19 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         body, 'Android report matched. Check the details, then approve or reject it.', true)} />}
     {loading ? <p role="status">Loading field reports…</p> : queue ? <section className="admin-panel" aria-label="Staff field reports">
       <div className="admin-panel-heading">
-        <h3>{view === 'pending' ? 'Reports awaiting review' : 'Past reports'}</h3>
-        {view === 'past' && <label>Sort by <select value={sort} onChange={(event) => changeList('past', event.target.value)}>
-          <option value="recent">Most recent</option><option value="name">Name</option><option value="location">Location</option>
-          <option value="date">Report date</option><option value="creator">Creator</option>
-        </select></label>}
+        <h3>{isPending ? 'Reports awaiting review' : 'Past reports'}</h3>
+        {!isPending && <div className="admin-actions">
+          <label>Review status <select value={view} disabled={busy || Boolean(form)}
+            onChange={(event) => changeList(event.target.value, sort)}>
+            <option value="past">All past reports</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select></label>
+          <label>Sort by <select value={sort} disabled={busy || Boolean(form)} onChange={(event) => changeList(view, event.target.value)}>
+            <option value="recent">Most recent</option><option value="name">Name</option><option value="location">Location</option>
+            <option value="date">Report date</option><option value="creator">Creator</option>
+          </select></label>
+        </div>}
       </div>
       {view === 'pending' && queue.canReview && queue.reports.length > 0 && <div className="admin-actions admin-bulk">
         <label><input type="checkbox" checked={queue.reports.every(({ id }) => selected.includes(id))} disabled={busy || Boolean(form || approval)}
@@ -474,8 +484,11 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
               setApproval({ id: report.id, summary: '' });
               setMessage('');
             }}>Approve report</button>
-            <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => send('POST', `/${report.id}/review`,
-              { decision: 'rejected', revision: report.revision }, 'Report rejected.')}>Reject report</button>
+            <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => {
+              if (window.confirm('Reject this report? It will move to Past reports and stay out of public results.')) {
+                send('POST', `/${report.id}/review`, { decision: 'rejected', revision: report.revision }, 'Report rejected.');
+              }
+            }}>Reject report</button>
           </>}
           <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => { setForm({ report }); setMessage(''); }}>Edit report</button>
           <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} className="admin-danger" onClick={() => {
