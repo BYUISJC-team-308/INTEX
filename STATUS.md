@@ -1,5 +1,12 @@
 # Status
 
+## Admin demo fallback removal — December 3, 2026
+
+PR #88 is being refreshed against current `main`. The hosted `/admin` entry no longer opens the fictional role
+selector when staff sign-in is unavailable, and `/admin/content-preview` requires a verified admin session.
+The opt-in loopback rehearsal remains available with verified local accounts. This draft has not been merged
+or deployed; current-head checks and release review are still required.
+
 ## Admin release integration — December 3, 2026
 
 This branch integrates the Overview, Website Content, CRM, Stories, and Field Reports fixes previously staged in PRs #115–#119. It adds explicit Overview loading and failure states, consistent staff timestamps, keyboard access to the scrollable CRM table, and request feedback for donor update drafts. The runbook now reflects the publishing and restore flow, CRM search and related contacts, and past report filters. Shared page history requires migration 029. Hosted story storage still depends on the existing runtime configuration. Independent staff acceptance is tracked separately under M28.

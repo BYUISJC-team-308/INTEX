@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { AdminApp } from './AdminApp.jsx';
-import AdminPreview from './AdminPreview.jsx';
 import { readStaffSession, staffJsonHeaders } from './staffRequests.js';
 
 const errorMessages = {
@@ -68,8 +67,6 @@ export default function StaffSignIn() {
     }
   }
 
-  if (available === false) return <AdminPreview />;
-
   async function logout() {
     if (!hosted) return act('sign-out', {});
     setBusy(true);
@@ -101,9 +98,10 @@ export default function StaffSignIn() {
 
   return <div className="admin-home">
     <section className="admin-panel admin-sign-in" aria-labelledby="staff-sign-in-heading">
-      <p className="admin-kicker">{hosted ? 'SRCA staff' : 'SRCA staff rehearsal'}</p>
+      <p className="admin-kicker">{available ? 'SRCA staff rehearsal' : 'SRCA staff'}</p>
       <h1 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Staff sign-in'}</h1>
       {notice && <p role="alert">{notice}</p>}
+      {available === false && <p role="status">Staff sign-in is unavailable. Contact your site administrator.</p>}
       {!session && !notice && <p role="status">Checking staff access…</p>}
       {hosted && <a href="/api/auth/login">Continue to staff sign-in</a>}
       {available && <form key={mfaRequired ? 'code' : 'password'} className="admin-form"

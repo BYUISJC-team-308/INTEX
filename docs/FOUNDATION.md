@@ -42,10 +42,11 @@ approved, consent-eligible activities. The default entry point returns the empty
 
 - Website Content and the public components share editorial defaults under `client/features/public/publicContent.js`. The editor's browser-local changes are read on `/admin/content-preview` only. Public visitors see the defaults and approved report data.
 
-- The admin preview at `/admin` uses fictional data and a demonstration role selector. Drafts, consent actions and publishing affect only the browser sample. Public and field routes use their own existing data boundaries.
-- The optional [local M11 rehearsal](STAFF_ACCESS_CONTRACT.md#local-staff-rehearsal) replaces that selector with
-  server-verified Staff and Admin sign-in. It wires field review, CRM and university routes to an isolated
-  PostgreSQL instance. Website Content remains browser-local. The default server keeps staff APIs closed.
+- The hosted `/admin` workspace requires a verified staff session. `/admin/content-preview` requires an admin
+  session. If staff sign-in is unavailable, the workspace stays closed.
+- The optional [local M11 rehearsal](STAFF_ACCESS_CONTRACT.md#local-staff-rehearsal) uses server-verified Staff
+  and Admin sign-in on loopback. It wires field review, CRM and university routes to an isolated PostgreSQL
+  instance. Website Content remains browser-local in that rehearsal. The default server keeps staff APIs closed.
 
 - `/api/admin/*` and `/api/field/*` stay closed without verified staff identity. M11's nullable `staff_user.access_role` is separate from the job-title `staff_role`; the role adapter, revocable PostgreSQL session store, Cognito callback router and shared login-start limiter can be injected through `createApp({ staffAuth })` or enabled via `createRuntimeAppOptions()` when `INTEX_ENABLE_STAFF_AUTH=true` and all required HTTPS/CSRF/Cognito settings are present. By default, `createRuntimeAppOptions()` returns `{}`. Cookie-backed writes require an exact HTTPS origin and session-bound CSRF token. Hosted Sign Out revokes the app session, then navigates through Cognito `/logout` to clear its browser session. See [the Cognito setup](COGNITO_STAFF_SETUP.md).
 - Design the database in the IS 402 3NF workbook and ERD before committing migrations. Use PostgreSQL and parameterized SQL. Keep credentials in environment settings and AWS Secrets Manager, never in source control.
@@ -134,8 +135,7 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   returns the original acknowledgment. Reusing it with changed details returns 409. The public response
   contains no contact record or information about whether a contact already existed.
 - `GET /api/admin/crm/contacts` returns a recent list of at most 50 contact records and their latest inquiry.
-  The existing server role guard requires a verified admin, editor, or viewer session. The preview role
-  selector does not grant API access.
+  The existing server role guard requires a verified admin, editor, or viewer session.
 - `POST /api/admin/crm/contacts/search` accepts the same directory filters and a literal, case-insensitive
   `search` term for the contact's name or primary email. The browser sends the search term in JSON to
   keep it out of request URLs. The active directory export applies the same search and filters.

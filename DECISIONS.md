@@ -1,5 +1,11 @@
 # Decisions
 
+## Require staff sign-in for the admin workspace — December 3, 2026
+
+Remove the fictional role selector and CRM preview from `/admin`. The hosted workspace uses only the verified
+staff session, and the Website Content preview requires an admin. If staff sign-in is unavailable, keep the
+workspace closed. Preserve the opt-in loopback rehearsal with its server-verified accounts and disposable data.
+
 ## M22 field report review — December 3, 2026
 
 Use the existing Past reports list with separate Approved and Rejected filters. Confirm rejection before changing the report status. Display visit date and submission time separately in staff details. Apply the existing whole-report consent rule for story entries to headline totals as well as the map and pillar activity. Keep report-to-story handoffs in the private draft workflow.

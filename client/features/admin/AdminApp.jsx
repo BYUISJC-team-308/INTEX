@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
 import { CrmContacts } from './CrmContacts.jsx';
 import { CrmFollowUps } from './CrmFollowUps.jsx';
-import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
 import { KeyResults } from './KeyResults.jsx';
@@ -18,12 +17,6 @@ const sections = [
   ['website-content', 'Website Content'],
   ['crm', 'CRM'],
   ['staff', 'Staff accounts'],
-];
-
-const reports = [
-  { id: 'FR-103', title: 'Water tank installation', location: 'Guadalcanal', date: 'Dec 2', status: 'Pending', notes: 'The field team checked the tank installation with the community committee.' },
-  { id: 'FR-102', title: 'School supply distribution', location: 'Malaita', date: 'Dec 1', status: 'Pending', notes: 'The team recorded the delivery and its follow-up visit.' },
-  { id: 'FR-101', title: 'Workshop attendance', location: 'Honiara', date: 'Nov 30', status: 'Approved', notes: 'The attendance summary was reviewed and approved.' },
 ];
 
 function getRoute() {
@@ -100,7 +93,7 @@ function Overview({ isAdmin, csrfToken }) {
   </>;
 }
 
-export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, csrfToken, preview = false, rehearsal = false }) {
+export function AdminApp({ role, actor, refreshAccount, previewControls, csrfToken, rehearsal = false }) {
   const [{ section, contactId, inquiryId, crmDirectory }, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState(null);
   const isAdmin = role === 'admin';
@@ -122,15 +115,15 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">
-      {sections.filter(([id]) => id !== 'staff' || (isAdmin && !preview && !rehearsal)).map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setHandoff(null)}
+      {sections.filter(([id]) => id !== 'staff' || (isAdmin && !rehearsal)).map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setHandoff(null)}
         aria-current={section === id ? 'location' : undefined}>{label}</a>)}
     </nav>
     {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
-    {section === 'field-reports' && <FieldReports samples={preview ? reports : undefined} csrfToken={csrfToken} onPost={preparePost} />}
+    {section === 'field-reports' && <FieldReports csrfToken={csrfToken} onPost={preparePost} />}
     {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
-      allowLocalPagePreview={preview || rehearsal}
+      allowLocalPagePreview={rehearsal}
       refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.data} />}
-    {section === 'crm' && (preview ? <CrmPreview /> : <>
+    {section === 'crm' && <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
       <nav className="crm-views" aria-label="CRM views">
         <a className="crm-button" href="#crm" aria-current={!crmDirectory && !contactId ? 'page' : undefined}
@@ -142,8 +135,8 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
       {isAdmin && <AiNewsletterPanel csrfToken={csrfToken} />}
-    </>)}
+    </>}
     {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
-    {section === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
+    {section === 'staff' && isAdmin && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
   </section>;
 }
