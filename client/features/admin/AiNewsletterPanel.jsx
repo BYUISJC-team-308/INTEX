@@ -37,9 +37,13 @@ export function AiNewsletterPanel({ csrfToken }) {
   return (
     <section className="admin-panel" style={{ marginTop: '1rem' }}>
       <div className="admin-panel-heading">
-        <h3>AI Donor Update Draft (C5 / C7)</h3>
+        <h3>Donor Update &amp; Newsletter Drafter</h3>
       </div>
-      <p>Generates a private draft from approved, consented field entries only. Requires explicit admin approval before publishing.</p>
+      <p>
+        Admin-only AI assistant powered by Amazon Bedrock. Drafts supporter updates strictly from
+        approved, consented field entries with linked sources, and blocks publication until an admin
+        approves the exact revision.
+      </p>
       {(busy || notice) && <p role="status">{busy ? 'Working on the donor update…' : notice}</p>}
       <div className="admin-form">
         <label>
@@ -107,7 +111,7 @@ export function AiNewsletterPanel({ csrfToken }) {
                     if (res?.draft) setDraft(res.draft);
                   }}
                 >
-                  Approve exact update (Admin C7)
+                  Approve exact update
                 </button>
               )}
               {draft.status === 'approved' && (
