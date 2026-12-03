@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { publicRoutes } from './publicRoutes.js';
+import { postDestinations } from '../../../server/lib/website-post-destinations.js';
 import './stories.css';
 
 export function StoryImage({ image: photo, cover = false }) {
@@ -28,35 +29,38 @@ export function StoryArticle({ post, navigate, back, focus = false }) {
     <StoryImage image={post.images?.[0]} />
     {post.body.split(/\r?\n/).filter((paragraph) => paragraph.trim()).map((paragraph, index) =>
       <p key={index}>{paragraph}</p>)}
+    {post.destination === 'university' && post.rubric && <section aria-label="Evaluation rubric">
+      <h3>Evaluation rubric</h3>
+      <ul>{post.rubric.split(/\r?\n/).filter((criterion) => criterion.trim()).map((criterion, index) =>
+        <li key={index}>{criterion}</li>)}</ul>
+    </section>}
     {post.images?.slice(1).map((image) => <StoryImage image={image} key={image.id} />)}
     {post.linkLabel && destination && <a className="src-link" href={destination}
       onClick={(event) => navigate?.(event, destination)}>{post.linkLabel}</a>}
   </article>;
 }
 
-export function StorySection({ posts, selectedId, navigate, archive = false }) {
-  const base = archive ? '/about' : '/';
-  const indexUrl = base + '#stories';
+export function StorySection({ posts, selectedId, navigate, destination }) {
+  const { path, anchor, heading } = postDestinations[destination];
+  const indexUrl = path + '#' + anchor;
   if (!posts.length && !selectedId) return null;
   const selected = selectedId && posts.find(({ id }) => id === selectedId);
-  return <section id="stories" className="src-band src-band--sand story-section" aria-label={archive ? 'Project stories' : 'Recent stories'}>
+  return <section id={anchor} className="src-band src-band--sand story-section" aria-label={heading}>
     <div className="src-container">
       {selected ? <StoryArticle post={selected.post} navigate={navigate} focus
-        back={<a className="src-link" href={indexUrl} onClick={(event) => navigate(event, indexUrl)}>Back to {archive ? 'all stories' : 'recent stories'}</a>} />
+        back={<a className="src-link" href={indexUrl} onClick={(event) => navigate(event, indexUrl)}>Back to {heading.toLowerCase()}</a>} />
         : <>
-          <h2>{archive ? 'Project stories' : 'Recent stories'}</h2>
-          {selectedId && <p>This story is no longer available.</p>}
+          <h2>{heading}</h2>
+          {selectedId && <p>This post is no longer available.</p>}
           <div className="story-grid">
-            {(archive ? posts : posts.slice(0, 4)).map(({ id, post }) => {
-              const href = base + '?story=' + encodeURIComponent(id) + '#stories';
+            {posts.map(({ id, post }) => {
+              const href = path + '?story=' + encodeURIComponent(id) + '#' + anchor;
               return <a className="story-card" key={id} href={href} onClick={(event) => navigate(event, href)}>
                 <StoryImage image={post.images?.[0]} cover />
                 <h3>{post.title}</h3>
               </a>;
             })}
           </div>
-          {!archive && posts.length > 0 && <a className="src-link story-archive-link" href="/about#stories"
-            onClick={(event) => navigate(event, '/about#stories')}>See all project stories <span aria-hidden="true">→</span></a>}
         </>}
     </div>
   </section>;

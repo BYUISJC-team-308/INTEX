@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createAuditEvent } from '../lib/audit-event.js';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 import { isStoryId, normalizeStory, storyPhotoBytes, storyPublicationIssue } from '../lib/website-story.js';
+import { postDestination } from '../lib/website-post-destinations.js';
 
 export function createWebsiteStoryRouter(pool, verifyStaff) {
   const router = Router();
@@ -71,6 +72,9 @@ export function createWebsiteStoryRouter(pool, verifyStaff) {
     const story = normalizeStory(req.body?.story);
     if (!story) return res.status(400).json({ error: 'invalid_story', message: 'Check the story fields and use up to three smaller JPEG photos.' });
     return mutate(req, res, 'website.story_draft_saved', async (client, id, owner, entry) => {
+      if (entry && postDestination(entry.published ?? entry.draft) !== story.destination) {
+        return { status: 400, error: 'invalid_story_destination', message: 'Create a new draft to publish to a different page.' };
+      }
       if (entry) {
         await client.query('UPDATE website_story SET draft = $2, revision = revision + 1 WHERE story_id = $1', [id, story]);
       } else {
@@ -121,7 +125,8 @@ export function createPublicStoryRouter(pool) {
       SELECT s.story_id AS id, jsonb_build_object(
         'title', published->'title', 'body', published->'body', 'location', published->'location',
         'beneficiaries', published->'beneficiaries', 'linkPage', published->'linkPage',
-        'linkLabel', published->'linkLabel', 'demo', published->'demo', 'images',
+        'linkLabel', published->'linkLabel', 'demo', published->'demo',
+        'destination', coalesce(published->>'destination', 'blog'), 'rubric', published->'rubric', 'images',
         (SELECT coalesce(jsonb_agg(
           jsonb_strip_nulls(jsonb_build_object('id', image->>'id', 'alt', image->>'alt', 'crop', image->>'crop',
           'src', CASE WHEN image ? 'crop' THEN image->>'src'

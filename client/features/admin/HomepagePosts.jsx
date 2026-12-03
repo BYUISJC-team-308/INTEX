@@ -3,9 +3,10 @@ import { WebsiteContentForm } from './WebsiteContentForm.jsx';
 import { canEditWebsite, canPublishWebsite, contentIssue, updateSampleEntries, withdrawSampleConsent } from './sampleWebsite.js';
 import { loadContentPreview, nextContentVersion, previewKey, saveContentPreview } from './contentPreviewStore.js';
 import { staffJsonHeaders } from './staffRequests.js';
+import { postDestination, postDestinations } from '../../../server/lib/website-post-destinations.js';
 
 export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved, initialPost, reviewOnly,
-  sharedPosts, storyError, refreshStories, csrfToken }) {
+  sharedPosts, storyError, refreshStories, csrfToken, destination = 'blog' }) {
   const [posts, setPosts] = useState(() => loadContentPreview().posts);
   const [selected, setSelected] = useState(() => initialPost ? {
     item: { id: crypto.randomUUID(), kind: 'story', owner: actor }, value: initialPost,
@@ -17,6 +18,7 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
   const canEdit = canEditWebsite(role);
   const canPublish = canPublishWebsite(role);
   const shared = Array.isArray(sharedPosts);
+  const destinationDetails = postDestinations[destination];
 
   useEffect(() => {
     onEditing(editing);
@@ -32,7 +34,7 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
   }, [editing, remove]);
 
   function edit(item) {
-    setSelected({ item, value: item.draft?.value ?? item.published ?? { title: '', body: '', images: [], consent: [] } });
+    setSelected({ item, value: item.draft?.value ?? item.published ?? { destination, title: '', body: '', images: [], consent: [] } });
     setMessage('');
     setRemove(null);
   }
@@ -104,7 +106,7 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
       }
       const next = nextContentVersion(latest, { ...latest, posts }, {
         label,
-        scope: 'Home · Homepage posts',
+        scope: postDestinations[postDestination(change?.draft?.value ?? change?.published ?? item.draft?.value ?? item.published)].tab,
         detail: withdrawal?.postId ? 'Story consent withdrawn'
           : change?.draft?.value?.title || change?.published?.title || item.draft?.value?.title || item.published?.title || 'Untitled post',
         postId: item.id,
@@ -129,7 +131,7 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
     const issue = contentIssue(value);
     if (issue) setMessage(issue);
     else save(item, { ...item, published: value, draft: null, publishedAt: item.publishedAt ?? new Date().toISOString() },
-      'Published a post', shared ? 'Story published to the public site.' : 'Post published to the browser preview.');
+      'Published a post', shared ? 'Post published to the public site.' : 'Post published to the browser preview.');
   }
 
   function confirmRemoval() {
@@ -167,8 +169,10 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
 
   if (!canEdit) return <p>Story drafts are available to editors and admins.</p>;
   if (sharedPosts === undefined) return <p role="status">{storyError || 'Loading stories…'}</p>;
-  const visible = (sharedPosts ?? posts).filter((item) => canPublish ? (!reviewOnly || item.draft)
-    : (shared || item.owner === actor) && item.draft && !item.published);
+  const visible = (sharedPosts ?? posts).filter((item) => {
+    if (reviewOnly ? !item.draft : postDestination(item.draft?.value ?? item.published) !== destination) return false;
+    return canPublish || ((shared || item.owner === actor) && item.draft && !item.published);
+  });
   const hasWithdrawal = remove?.photo || remove?.withdrawStory;
   const published = selected?.item.published;
   const withdrawalControls = canPublish && published && <fieldset className="editor-permissions">
@@ -184,10 +188,9 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
 
   return <section className="admin-panel content-posts">
     <div className="admin-panel-heading">
-      <div><h3>{reviewOnly ? 'Review post drafts' : canPublish ? 'Homepage posts' : 'My post drafts'}</h3>
-        <p>{reviewOnly ? 'Open a draft to review it before publishing.' : 'Write an update for the homepage.'}</p></div>
+      <div><h3>{reviewOnly ? 'Review post drafts' : destinationDetails.tab}</h3></div>
       {canEdit && !reviewOnly && <button type="button" className="admin-primary" disabled={busy}
-        onClick={() => edit({ id: crypto.randomUUID(), kind: 'story', owner: actor })}>Add post</button>}
+        onClick={() => edit({ id: crypto.randomUUID(), kind: 'story', owner: actor })}>{destinationDetails.add}</button>}
     </div>
     {!shared && <p className="admin-feedback">Live publishing is unavailable. This browser preview keeps its own drafts and posts.</p>}
     {message && !selected && <p className="admin-feedback" role="status">{message}</p>}
@@ -197,20 +200,24 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
       onSave={() => save(selected.item, { ...selected.item, draft: { value: selected.value, status: 'Draft' } }, 'Saved a post draft', 'Draft saved.')}
       onPublish={canPublish && selected.value === selected.item.draft?.value ? publish : undefined} />}
     {!visible.length && !selected && <p>{reviewOnly ? 'No post drafts are waiting for review.' : 'No posts to show yet.'}</p>}
-    {visible.map((item) => <div className="content-post-row" key={item.id}>
-      <p><strong>{item.draft?.value?.title || item.published?.title || 'Untitled draft'}</strong> · {item.draft ? 'Draft awaiting review' : shared ? 'Published' : 'Published in preview'}</p>
+    {visible.map((item) => {
+      const target = postDestinations[postDestination(item.draft?.value ?? item.published)];
+      return <div className="content-post-row" key={item.id}>
+      <p><strong>{item.draft?.value?.title || item.published?.title || 'Untitled draft'}</strong> <span className="admin-pill">{target.label}</span>
+        {' · '}{item.draft ? 'Draft awaiting review' : shared ? 'Published' : 'Published in preview'}</p>
       {canPublish && item.draft && item.owner && <p>Drafted by {item.owner}</p>}
       {canEdit && <div className="admin-actions">
         <button type="button" disabled={busy} onClick={() => edit(item)}>{canPublish && item.draft ? 'Review draft' : 'Edit post'}</button>
         {canPublish && item.draft && <a className="content-preview-link" target="_blank" rel="noreferrer"
-          href={'/admin/content-preview?page=home&post=' + encodeURIComponent(item.id) + (shared ? '&storyShared=1' : '')}>
+          href={'/admin/content-preview?page=' + target.page + '&post=' + encodeURIComponent(item.id) + (shared ? '&storyShared=1' : '')}>
           Open draft preview <span aria-hidden="true">↗</span></a>}
         {!shared && item.published && <button type="button"
-          onClick={() => window.open('/admin/content-preview?page=home&publishedPost=' + encodeURIComponent(item.id),
+          onClick={() => window.open('/admin/content-preview?page=' + target.page + '&publishedPost=' + encodeURIComponent(item.id),
             '_blank', 'noopener,noreferrer')}>Open published preview <span aria-hidden="true">↗</span></button>}
         {canPublish && <button type="button" disabled={busy} onClick={() => { setRemove({ item }); setSelected(null); }}>Remove post</button>}
       </div>}
       {canPublish && remove?.item.id === item.id && !hasWithdrawal && removalPrompt()}
-    </div>)}
+    </div>;
+    })}
   </section>;
 }

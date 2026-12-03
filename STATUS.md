@@ -4,6 +4,8 @@
 
 The Website Content preview has a right-click formatting menu, replacement image controls, and named drafts with independent previews, change comparisons, and selection-based approval. The four fictional drafts are in a separate loopback preview. Shared use requires migration 033 and an authorized hosted verification.
 
+Page draft comparisons now expand in place. The local review queue contains two drafts each for About, Businesses, and University Projects. A disposable PostgreSQL test verified private drafts, administrator-only publication, and rubric validation.
+
 ## Staff header Field app link — December 3, 2026
 
 Restored a top-level Field app link on `/admin`, pointing to the existing `/field/` Field Notes app. The staff header retains its Staff admin tab and does not add a public-site link. Verify the link on the deployed HTTPS page after the PR check and deployment pass.

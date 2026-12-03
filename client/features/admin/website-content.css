@@ -104,9 +104,13 @@
 .editor-draft-list { list-style: none; padding: 0; margin: 1rem 0; }
 .editor-draft-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .7rem; padding: .85rem 0; border-top: 1px solid var(--editor-line); }
 .editor-draft-list input { margin: .35rem .25rem .25rem; }
-.editor-draft-list p, .editor-draft-detail > p { margin: .3rem 0 0; color: var(--editor-muted); }
-.editor-draft-link { color: #244d7a; font-weight: 700; }
-.editor-draft-detail .content-page-preview { margin-block: 1rem; }
+.editor-draft-list p { margin: .3rem 0 0; color: var(--editor-muted); }
+.editor-draft-row-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; }
+.editor-draft-row-heading h4 { margin: 0; }
+.editor-draft-details { margin-block: .5rem; }
+.editor-draft-details summary { width: fit-content; color: #244d7a; cursor: pointer; font-weight: 650; }
+.editor-draft-details h5 { margin: .7rem 0 .25rem; font-size: 1rem; }
+.editor-draft-row-content .content-page-preview { margin-block: 1rem; }
 .editor-draft-changes > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; padding: .7rem 0; border-top: 1px solid var(--editor-line); }
 .editor-draft-changes dt { grid-column: 1 / -1; font-weight: 700; }
 .editor-draft-changes dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -34,6 +34,7 @@ export function withdrawSampleConsent(item, photo) {
 export function contentIssue(value) {
   if (!value) return '';
   if (!value.title.trim() || !value.body.trim()) return 'Enter a title and some text.';
+  if (value.destination === 'university' && !value.rubric?.trim()) return 'Add an evaluation rubric before publishing this problem.';
   if (value.linkLabel?.trim() && !Object.hasOwn(publicRoutes, value.linkPage)) return 'Choose a page for the button to open.';
   if (!consentComplete(value.consent)) return 'Complete the story permission and date before publishing.';
   const incompletePhoto = value.images.findIndex((photo) => !photo.alt.trim() || !consentComplete(photo.consent));

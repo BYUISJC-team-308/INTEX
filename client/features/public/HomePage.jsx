@@ -61,7 +61,7 @@ function MetricNumber({ metricKey, value, suffix }) {
   );
 }
 
-export function HomePage({ onNavigate, stories = null, impactMap = null }) {
+export function HomePage({ onNavigate, impactMap = null }) {
   const content = usePublicContent();
   const metricsData = useHeadlineMetrics();
   const [posterFailed, setPosterFailed] = useState(false);
@@ -310,9 +310,6 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
 
       {/* 5. Impact map (existing behavior intact, aligned to cleaned-up layout) */}
       {impactMap}
-
-      {/* 5b. Published stories when available (renders null when empty) */}
-      {stories}
 
       {/* 6. Quiet single-line row linking to Our businesses and University projects */}
       <section className="src-band src-band--cream src-band--tight" aria-labelledby="home-teasers-heading">

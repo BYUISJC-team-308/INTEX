@@ -5,6 +5,7 @@ import { publicRoutes } from '../public/publicRoutes.js';
 import { usesLocalStoryPreview } from '../public/demoStories.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
 import { HomepagePosts } from './HomepagePosts.jsx';
+import { postDestinations } from '../../../server/lib/website-post-destinations.js';
 import { QueueNotification } from './QueueNotification.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
 import { PageDraftQueue } from './PageDraftQueue.jsx';
@@ -226,7 +227,7 @@ function FormattedCopyField({ field, value, onChange }) {
 export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfToken, allowLocalPagePreview = false }) {
   const [page, setPage] = useState('home');
   const [section, setSection] = useState('home-hero');
-  const [mode, setMode] = useState(initialPost ? 'posts' : 'edit');
+  const [mode, setMode] = useState(initialPost || !canPublishWebsite(role) ? 'blog' : 'edit');
   const [saved, setSaved] = useState(loadContentPreview);
   const [working, setWorking] = useState({});
   const [permissions, setPermissions] = useState({});
@@ -244,6 +245,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const editorHeading = useRef(null);
   const editorForm = useRef(null);
   const canPublish = canPublishWebsite(role);
+  const postMode = Object.hasOwn(postDestinations, mode) ? mode : !canPublish ? 'blog' : null;
   const canEdit = canPublish && (Boolean(shared) || localPagePreview);
   const groups = editablePublicContent[page];
   const fields = groups[section];
@@ -541,11 +543,11 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   return <div className="site-editor">
     <div className="admin-section-heading admin-heading-with-action">
       <div><h2>Website Content</h2><p>{canPublish
-        ? 'Edit website pages and review stories before publishing.'
-        : 'Draft stories for an admin to review.'}</p></div>
+        ? 'Edit website pages and review posts before publishing.'
+        : 'Draft posts for an admin to review.'}</p></div>
     </div>
-    {!canPublish ? <HomepagePosts {...postWorkspace} initialPost={initialPost} /> : <>
     <div className="editor-toolbar content-mode" role="group" aria-label="Content tools">
+      {canPublish && <>
       <button type="button" aria-pressed={mode === 'edit'} disabled={postEditing || saving} onClick={() => setMode('edit')}>Edit content</button>
       <QueueNotification count={drafts.length} countLabel="saved drafts" aria-pressed={mode === 'review'}
         disabled={!canEdit || editing || saving} onClick={() => {
@@ -558,12 +560,15 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         setNotice('');
         setMode('history');
       }}>Version history</button>}
-      <button type="button" aria-pressed={mode === 'posts'} disabled={pending || saving} onClick={() => setMode('posts')}>Homepage posts</button>
+      </>}
+      {canEditWebsite(role) && Object.entries(postDestinations).map(([key, { tab }]) => <button type="button" key={key}
+        aria-pressed={postMode === key} disabled={editing || saving} onClick={() => setMode(key)}>{tab}</button>)}
+      {canPublish &&
       <QueueNotification count={postDraftCount} aria-pressed={mode === 'posts-review'} disabled={editing || saving}
-        onClick={() => setMode('posts-review')}>Review post drafts</QueueNotification>
+        onClick={() => setMode('posts-review')}>Review post drafts</QueueNotification>}
     </div>
     <section className="content-edit-board" aria-label="Editor workspace">
-    {mode === 'edit' && !canEdit && <p role="status">{checkingShared
+    {canPublish && mode === 'edit' && !canEdit && <p role="status">{checkingShared
       ? 'Checking page content storage…'
       : 'Shared page editing is unavailable. Refresh to try again.'}</p>}
     {canEdit && (mode === 'edit' || mode === 'preview') && <nav className="editor-toolbar content-page-tabs" aria-label="Public pages">
@@ -584,9 +589,9 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     </div>}
     {canEdit && mode === 'review' && <PageDraftQueue drafts={drafts} currentChanges={currentChanges}
       pageChoices={pageChoices} groupNames={groupNames} busy={saving} shared={Boolean(shared)} onReview={reviewDrafts} />}
-    {(mode === 'posts' || mode === 'posts-review') && <HomepagePosts key={mode} {...postWorkspace}
-      initialPost={mode === 'posts' ? initialPost : null}
-      reviewOnly={mode === 'posts-review'} />}
+    {(postMode || (canPublish && mode === 'posts-review')) && <HomepagePosts key={postMode ?? mode} {...postWorkspace}
+      initialPost={postMode === 'blog' ? initialPost : null} destination={postMode ?? 'blog'}
+      reviewOnly={canPublish && mode === 'posts-review'} />}
     {(localPagePreview || sharedVersions) && mode === 'history' && <ContentHistory saved={saved} versions={sharedVersions} previewUrl={previewUrl} pageLabel={pageLabel}
       canEdit={canPublish && !drafts.length} busy={saving} onRestore={restore} />}
     {mode === 'history' && canPublish && drafts.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
@@ -651,6 +656,5 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       </form>
     </div>}
     </section>
-    </>}
   </div>;
 }

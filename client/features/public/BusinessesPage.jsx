@@ -27,7 +27,7 @@ function statusBadgeClass(status) {
   return 'src-badge';
 }
 
-export function BusinessesPage({ onNavigate }) {
+export function BusinessesPage({ onNavigate, businessPosts }) {
   const content = usePublicContent();
   const [state, setState] = useState({ loading: true, error: false, businesses: [] });
 
@@ -136,6 +136,7 @@ export function BusinessesPage({ onNavigate }) {
         </div>
       </section>
 
+      {businessPosts}
       <SoftCtaBand
         eyebrow="Work with our team"
         heading="Connect with our Honiara team."

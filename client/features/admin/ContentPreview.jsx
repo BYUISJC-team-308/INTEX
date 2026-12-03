@@ -289,7 +289,7 @@ export default function ContentPreview() {
     {!live && (showPageDrafts || postDraftId) && <p role="status">Draft preview{selectedPageDraft ? ' · ' + selectedPageDraft.name : ''}</p>}
     {publishedPostId && !postDraftId && <p role="status">Published in this browser’s preview</p>}
     <PublicContentProvider changes={changes}>
-      {articleId ? <PublicLayout currentPath="/" onNavigate={() => {}}>
+      {articleId ? <PublicLayout currentPath={publicRoutes[page].path} onNavigate={() => {}}>
         <section className="src-band src-band--sand"><div className="src-container">
           {article ? <StoryArticle post={article}
             back={<a className="src-link" href="/admin#website-content">Back to Website Content</a>} />

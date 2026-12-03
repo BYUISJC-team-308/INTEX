@@ -6,6 +6,10 @@ Website Content saves each submitted edit as a named draft. Admins preview draft
 
 Editorial image uploads use bounded JPEGs with recorded permission and retain the existing asset as a default. Only approved uploads reach the public content feed. Withdrawal clears the image from current content, queued changes and history.
 
+## Website post destinations
+
+Use the existing staff story workflow for blog posts, business posts, and university problem briefs. The saved destination determines which page receives the publication, and older stories default to About. University briefs carry a public evaluation rubric and use the existing post review permissions. The separate university application workflow continues to manage project applications and reviewer scores.
+
 ## Staff header Field app link — December 3, 2026
 
 - Keep the public website separate from staff navigation. Restore a Field app tab beside Staff admin in the `/admin` header, linking to the dedicated `/field/` Field Notes web app. The Overview installation guidance remains available for Android users.

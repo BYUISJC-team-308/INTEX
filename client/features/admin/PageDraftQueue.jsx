@@ -14,11 +14,10 @@ function DraftValue({ field, value }) {
 
 export function PageDraftQueue({ drafts, currentChanges, pageChoices, groupNames, busy, shared, onReview }) {
   const [selection, setSelection] = useState([]);
-  const [opened, setOpened] = useState(null);
-  const [previewing, setPreviewing] = useState(false);
+  const [previewId, setPreviewId] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const selected = drafts.filter(({ id }) => selection.includes(id));
-  const draft = drafts.find(({ id }) => id === opened);
+  const draft = drafts.find(({ id }) => id === previewId);
 
   function changeSelection(ids) {
     setSelection(ids);
@@ -31,32 +30,9 @@ export function PageDraftQueue({ drafts, currentChanges, pageChoices, groupNames
     else setConfirmation(null);
   }
 
-  if (draft) {
-    const url = '/admin/content-preview?page=' + draft.page
-      + (draft.page === 'businesses' && Object.hasOwn(businessProfileNames, draft.section) ? '&profile=' + draft.section : '')
-      + (shared ? '&shared=1' : '') + '&pageDraft=' + encodeURIComponent(draft.id);
-    return <section className="admin-panel editor-draft-detail" aria-label="Page draft details">
-      <button type="button" onClick={() => { setOpened(null); setPreviewing(false); }}>Back to page drafts</button>
-      <h3>{draft.name}</h3>
-      <p>{pageChoices[draft.page]?.label}{draft.id !== legacyPageDraftId && ' · ' + (groupNames[draft.section] ?? draft.section)}</p>
-      <button type="button" aria-expanded={previewing} onClick={() => setPreviewing(!previewing)}>
-        {previewing ? 'Hide preview' : 'Preview draft'}
-      </button>
-      {previewing && <iframe className="content-page-preview" title={draft.name + ' preview'} src={url} />}
-      <h4>Changes</h4>
-      <dl className="editor-draft-changes">
-        {Object.entries(draft.changes).map(([id, { value }]) => {
-          const field = fields.get(id);
-          const previous = id === homeIntroBodyId ? homeIntroBody(currentChanges) : currentChanges[id] ?? field?.value;
-          return <div key={id}>
-            <dt>{field?.label ?? id}</dt>
-            <dd><strong>Published</strong><DraftValue field={field} value={previous} /></dd>
-            <dd><strong>Draft</strong><DraftValue field={field} value={value} /></dd>
-          </div>;
-        })}
-      </dl>
-    </section>;
-  }
+  const previewUrl = draft && '/admin/content-preview?page=' + draft.page
+    + (draft.page === 'businesses' && Object.hasOwn(businessProfileNames, draft.section) ? '&profile=' + draft.section : '')
+    + (shared ? '&shared=1' : '') + '&pageDraft=' + encodeURIComponent(draft.id);
 
   return <section className="admin-panel" aria-label="Page drafts">
     <h3>Page drafts</h3>
@@ -73,9 +49,29 @@ export function PageDraftQueue({ drafts, currentChanges, pageChoices, groupNames
         {drafts.map(({ id, name, page, section, changes }) => <li key={id}>
           <input type="checkbox" checked={selection.includes(id)} aria-label={'Select ' + name} disabled={busy}
             onChange={(event) => changeSelection(event.target.checked ? [...selection, id] : selection.filter((item) => item !== id))} />
-          <div>
-            <button type="button" className="editor-draft-link" onClick={() => { setOpened(id); setConfirmation(null); }}>{name}</button>
+          <div className="editor-draft-row-content">
+            <div className="editor-draft-row-heading">
+              <button type="button" aria-label={'Preview page for ' + name} aria-expanded={previewId === id}
+                onClick={() => setPreviewId(previewId === id ? null : id)}>{previewId === id ? 'Hide preview' : 'Preview page'}</button>
+              <h4>{name}</h4>
+            </div>
             <p>{id === legacyPageDraftId ? 'Existing edits' : pageChoices[page]?.label + ' · ' + (groupNames[section] ?? section)} · {Object.keys(changes).length} {Object.keys(changes).length === 1 ? 'change' : 'changes'}</p>
+            <details className="editor-draft-details">
+              <summary>Details</summary>
+              <h5>Changes</h5>
+              <dl className="editor-draft-changes">
+                {Object.entries(changes).map(([fieldId, { value }]) => {
+                  const field = fields.get(fieldId);
+                  const previous = fieldId === homeIntroBodyId ? homeIntroBody(currentChanges) : currentChanges[fieldId] ?? field?.value;
+                  return <div key={fieldId}>
+                    <dt>{field?.label ?? fieldId}</dt>
+                    <dd><strong>Published</strong><DraftValue field={field} value={previous} /></dd>
+                    <dd><strong>Draft</strong><DraftValue field={field} value={value} /></dd>
+                  </div>;
+                })}
+              </dl>
+            </details>
+            {previewId === id && <iframe className="content-page-preview" title={name + ' preview'} src={previewUrl} />}
           </div>
         </li>)}
       </ul>
