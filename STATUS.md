@@ -1,5 +1,9 @@
 # Status
 
+## M15 and M16 page editor — December 3, 2026
+
+On `fix/website-content-priority-two`, the editor adds a shared About image picker, business profile copy, a University Projects section on About, a publication confirmation, and shared page history and restore. A disposable PostgreSQL rehearsal verified private drafts across sign-in and reload, signed-out publication, historical preview, rollback, and the stale-save error. Hosted checks used transient edits in the preview and discarded them. Hosted publishing and shared history still need release acceptance. Lot reviews the PR and coordinates migration 029.
+
 ## R11 and M14 dashboard — December 3, 2026
 
 On `fix/admin-priority-one`, Overview shows the database-backed unanswered inquiry total. The signed-in workspace shows an availability message when shared field review fails. In the local PostgreSQL browser rehearsal, one approval changed the report counts from 1 pending and 0 approved to 0 pending and 1 approved. The Contact form raised the inquiry count from 3 to 4. The hosted reports metric returned 401 while signed out, and the hosted map loaded OpenStreetMap tiles. Hosted signed-in acceptance requires an enrolled staff session. Bryce owns the R11 evidence and Lot reviews it.

@@ -1,5 +1,9 @@
 # Decisions
 
+## M15 and M16 page editor — December 3, 2026
+
+Publish confirmation precedes the shared page write. Store page snapshots and restores alongside the existing revision and audit transaction, starting with the publication present when migration 029 is installed. The About image picker uses the reviewed asset library. The three current business profiles accept editorial summary and narrative overrides through shared drafts. Approved business measurements and report-derived results continue to come from their respective data sources.
+
 ## R11 and M14 dashboard — December 3, 2026
 
 Calculate the inquiry total across the entire unanswered queue before limiting the Overview preview to five contacts. Use the existing authenticated CRM request so the total and the preview come from one database snapshot. Limit sample field reports to the labeled demo preview. Keep OpenStreetMap for public base tiles and the staff report metric behind verified access.

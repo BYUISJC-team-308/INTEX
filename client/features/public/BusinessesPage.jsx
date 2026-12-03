@@ -114,7 +114,7 @@ export function BusinessesPage({ onNavigate }) {
                       <span className={statusBadgeClass(business.status)}>{business.statusLabel}</span>
                     </div>
                     <h2>{business.name}</h2>
-                    <p className="src-muted">{business.summary}</p>
+                    <p className="src-muted">{content(`businesses.profile.${business.slug}.summary`) || business.summary}</p>
                     <p className="src-small src-muted">
                       {startLabel} · {employeeLabel}
                     </p>
@@ -238,7 +238,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
         headingId="business-detail-heading"
         eyebrow={business.pillar}
         title={business.name}
-        subtitle={business.summary}
+        subtitle={content(`businesses.profile.${business.slug}.summary`) || business.summary}
         backLink={
           <a
             className="src-link"
@@ -344,7 +344,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
 
               <div className="src-detail-section src-prose">
                 <h2>How it fits “a job first, then a business”</h2>
-                <p>{business.howItWorks}</p>
+                <p>{content(`businesses.profile.${business.slug}.how-it-works`) || business.howItWorks}</p>
               </div>
 
               {business.updates.length > 0 && (

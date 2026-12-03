@@ -12,6 +12,12 @@ export const APPROVED_BANNER_OPTIONS = [
   { value: 'graphic:brand-watermark', label: 'Navy gradient with island blossom watermark (graphic)' },
 ];
 
+export const businessProfileNames = {
+  'cafe-shave-ice': 'Café and shave ice shop',
+  'farming-and-gardens': 'Farming and gardens',
+  'her-project': 'HER Project',
+};
+
 export const FOCAL_POINT_OPTIONS = [
   { value: 'center 30%', label: 'Upper center (good for portraits)' },
   { value: 'center 50%', label: 'Center' },
@@ -140,8 +146,16 @@ export const publicContent = {
       { id: "about.title-card.intro", label: "Intro paragraph", kind: "multiline", value: "We help families cover school fees, build clean water at home, repair houses, and earn a steady paycheck." },
       { id: "about.title-card.link-text", label: "Button text", kind: "text", value: "See what we do" },
       { id: "about.title-card.link-destination", label: "Link destination", kind: "link", value: "/about#sr-work" },
+      { id: "about.title-card.approved-photo", label: "Background image", kind: "text", value: "", restrictToOptions: true,
+        options: [{ value: "", label: "Original team photo" }, ...APPROVED_BANNER_OPTIONS.filter(({ value }) => value.startsWith('/assets/'))] },
       { id: "about.title-card.photo", label: "Background photo", kind: "photo", value: "/assets/about/team.webp" },
       { id: "about.title-card.photo-description", label: "Background photo description", kind: "text", value: "Solomon Rise and Care office team together in Honiara" },
+    ],
+    "university-projects": [
+      { id: "about.university-projects.heading", label: "Section heading", kind: "text", value: "University projects" },
+      { id: "about.university-projects.intro", label: "Intro paragraph", kind: "multiline", value: "University teams can explore projects that respond to priorities identified by our Honiara team." },
+      { id: "about.university-projects.link-text", label: "Button text", kind: "text", value: "Explore university projects" },
+      { id: "about.university-projects.link", label: "Button destination", kind: "link", value: "/university-projects" },
     ],
     "about": [
       { id: "about.about.1", label: "Section label", kind: "text", value: "About SR&C" },
@@ -370,6 +384,10 @@ export const publicContent = {
       { id: "businesses.businesses-intro.3", label: "Lead paragraph", kind: "multiline", value: "SR&C owns and runs early pilot workplaces in Honiara so local people can hold a steady paycheck and learn daily operations." },
       { id: "businesses.businesses-intro.4", label: "Supporting note", kind: "multiline", value: "Each profile shows where the pilot stands today. Headcounts and start dates appear once our Honiara team confirms them." },
     ],
+    ...Object.fromEntries(Object.keys(businessProfileNames).map((slug) => [slug, [
+      { id: `businesses.profile.${slug}.summary`, label: 'Profile summary', kind: 'multiline', value: '', hint: 'Leave blank to use the business record’s summary.' },
+      { id: `businesses.profile.${slug}.how-it-works`, label: 'How the business works', kind: 'multiline', value: '', hint: 'Leave blank to use the business record’s description.' },
+    ]])),
   },
   university: {
     "meta": [
@@ -539,7 +557,8 @@ const combinedAboutFields = new Set([
   'about.meta.title', 'about.meta.description',
   'about.title-card.label', 'about.title-card.heading', 'about.title-card.intro',
   'about.title-card.link-text', 'about.title-card.link-destination',
-  'about.title-card.photo', 'about.title-card.photo-description',
+  'about.title-card.photo', 'about.title-card.approved-photo', 'about.title-card.photo-description',
+  'about.university-projects.heading', 'about.university-projects.intro', 'about.university-projects.link-text', 'about.university-projects.link',
   'about.about.2', 'about.about.3',
   'about.context.2', 'about.context.3', 'about.context.context_stats-1-value',
   'about.founders.2', 'about.founders.4', 'about.founders.5', 'about.founders.8', 'about.founders.9', 'about.founders.10', 'about.founders.board',
@@ -551,9 +570,6 @@ const combinedAboutFields = new Set([
   'work.water.2', 'work.water.3', 'work.water.14', 'work.water.15', 'work.water.17', 'work.water.18', 'work.water.22',
   'work.jobs.2', 'work.jobs.3', 'work.jobs.10', 'work.jobs.11', 'work.jobs.13', 'work.jobs.14', 'work.jobs.28', 'work.jobs.29', 'work.jobs.30', 'work.jobs.31',
   'work.jobs.32', 'work.jobs.33', 'work.jobs.34', 'work.jobs.35', 'work.jobs.36', 'work.jobs.37', 'work.jobs.39',
-  'work.business.cafe.employees', 'work.business.cafe.start', 'work.business.cafe.progress',
-  'work.business.farm.employees', 'work.business.farm.start', 'work.business.farm.progress',
-  'work.business.her.employees', 'work.business.her.start', 'work.business.her.progress',
 ]);
 
 const retiredSharedOrHomeIds = new Set([
