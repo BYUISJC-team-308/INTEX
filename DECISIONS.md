@@ -8,7 +8,7 @@
 
 - Added `db/migrations/031_staff_super_admin.sql` (`staff_user.is_super_admin`) with backward-compatible `42703` fallbacks in `staff-identity.js` and `staff-invites.js` so login and team listing stay available during rollout.
 - Regular Admins can promote/demote or remove other Admins and Staff, while Super Admins are protected from regular Admin demotion/removal (`403 super_admin_protected`). Staff (`editor`/`viewer`) remain denied (`403`) from all `/api/admin/staff` controls.
-- Upgraded `StaffInvites.jsx` ("Current team") to a structured table with `All`/`Admins`/`Staff` role filter buttons, color-coded role circle pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** panel.
+- Upgraded `StaffInvites.jsx` ("Current team") to a structured table with `All`/`Admins` (blue)/`Staff` (green) role filter buttons, color-coded role circle pills, a collapsed-by-default **Show all privileges** panel, and a single **Edit** modal per row (`PATCH /api/admin/staff/:id` for name, email, role, and access removal).
 ## Field Notes review and Android distribution — December 3, 2026
 
 - Review submitted reports in Field Reports. Use the checkbox as confirmation of capture consent. Admins can approve with the required project, city and pillar match while photos remain on the phone. Keep story and photo publication subject to the existing separately recorded consent rules.

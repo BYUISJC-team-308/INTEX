@@ -66,6 +66,7 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
     app.use('/api/admin/staff', createStaffInviteRouter(staffInvites.pool, verifyStaff, staffInvites.invite, {
       remove: staffInvites.remove,
       updateRole: staffInvites.updateRole,
+      updateMember: staffInvites.updateMember,
     }));
   } else app.use('/api/admin/staff', (_req, res) => res.set('Cache-Control', 'no-store')
     .status(503).json({ error: 'staff_invites_not_configured' }));

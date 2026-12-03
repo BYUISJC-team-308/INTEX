@@ -421,6 +421,28 @@
   align-items: center;
   gap: .4rem;
 }
+.staff-filter-admin {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+.staff-filter-admin.is-active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #1d4ed8;
+}
+.staff-filter-admin.is-active .staff-role-dot--admin { background: #ffffff; }
+.staff-filter-staff {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #86efac;
+}
+.staff-filter-staff.is-active {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #15803d;
+}
+.staff-filter-staff.is-active .staff-role-dot--staff { background: #ffffff; }
 .staff-role-pill {
   display: inline-flex;
   align-items: center;
