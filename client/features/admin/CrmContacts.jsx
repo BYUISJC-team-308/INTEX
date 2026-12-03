@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
 import { CrmAiPanel } from './CrmAiPanel.jsx';
 import { staffDateTime as dates } from './staffDates.js';
+import { QueueNotification } from './QueueNotification.jsx';
 
 const endpoint = '/api/admin/crm';
 const label = (type) => type[0].toUpperCase() + type.slice(1);
@@ -481,9 +482,11 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
             <th scope="row"><a href={'#crm/' + item.id}>{item.name}</a><small>{item.email}</small></th>
             <td>{item.status}{item.archivedAt && <small>Archived</small>}</td>
             <td>{item.owner ?? 'Unassigned'}</td>
-            <td>{item.unansweredCount > 0 ? <span className={`admin-pill${item.overdueCount ? ' crm-overdue' : ''}`}>
-              {item.overdueCount ? `${item.overdueCount} overdue` : `${item.unansweredCount} awaiting reply`}
-            </span> : item.inquiryCount > 0 ? 'All answered' : 'No inquiries'}</td>
+            <td>{item.unansweredCount > 0 ? <QueueNotification as="span"
+              className={`admin-pill${item.overdueCount ? ' crm-overdue' : ''}`}
+              count={item.overdueCount || item.unansweredCount} countLabel={item.overdueCount ? 'overdue' : 'unanswered'}>
+              {item.overdueCount ? 'Overdue' : 'Awaiting reply'}
+            </QueueNotification> : item.inquiryCount > 0 ? 'All answered' : 'No inquiries'}</td>
           </tr>)}</tbody>
         </table>
       </div>}

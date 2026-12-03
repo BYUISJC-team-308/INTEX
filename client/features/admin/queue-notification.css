@@ -1,0 +1,38 @@
+.queue-notification {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.queue-notification[data-has-count] { margin-inline-end: .35rem; }
+
+.queue-notification__badge {
+  position: absolute;
+  inset-block-start: -.4rem;
+  inset-inline-end: -.35rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  box-sizing: border-box;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: #b12b3c;
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.queue-notification__description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
