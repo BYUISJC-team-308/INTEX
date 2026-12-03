@@ -53,17 +53,14 @@ test('shouldLoadHeroVideo blocks video for reduced motion, Save-Data, slow conne
   );
 });
 
-test('selectHeroVideoSources picks 480p on <=640px screens and WebM-then-MP4 on larger screens', () => {
+test('selectHeroVideoSources picks exactly one format: 480p on <=640px, WebM when supported, else MP4', () => {
   assert.deepEqual(
     selectHeroVideoSources({ config: SAMPLE_CONFIG, viewportWidth: 360, canPlayWebm: true }),
     [{ src: '/media/hero-sm.mp4', type: 'video/mp4' }]
   );
   assert.deepEqual(
     selectHeroVideoSources({ config: SAMPLE_CONFIG, viewportWidth: 1280, canPlayWebm: true }),
-    [
-      { src: '/media/hero.webm', type: 'video/webm; codecs="vp9"' },
-      { src: '/media/hero.mp4', type: 'video/mp4' },
-    ]
+    [{ src: '/media/hero.webm', type: 'video/webm; codecs="vp9"' }]
   );
   assert.deepEqual(
     selectHeroVideoSources({ config: SAMPLE_CONFIG, viewportWidth: 1280, canPlayWebm: false }),

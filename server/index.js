@@ -25,12 +25,15 @@ import { createPublicStoryRouter, createWebsiteStoryRouter } from './routes/webs
 import { createAiRouter } from './routes/ai.js';
 import { createRuntimeAppOptions } from './lib/runtime-config.js';
 import { startInquiryNotificationWorker } from './lib/inquiry-worker.js';
+import { createSecurityHeadersMiddleware } from './lib/security-headers.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
 export function createApp({ fieldReview, crm, businesses, university, staffAuth, staffInvites, staffRehearsal, healthPool, websiteContent, websiteStories, mobileReports, aiAssistant } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(createSecurityHeadersMiddleware({ enforceCsp: false }));
   app.use(express.json({ limit: '1mb' }));
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   if (staffRehearsal) app.use('/api/staff-auth', staffRehearsal);
