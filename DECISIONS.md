@@ -1,5 +1,14 @@
 # Decisions
 
+## December 2, 2026 — Review matched Android reports in the admin queue
+
+- Match Android free text to a canonical project, city or town and impact pillar through an admin
+  action. Retain the submitted labels and recorder. Copy the existing report measurements only
+  when the field schema supports them. The public location comes from the selected city reference.
+- Uniquely link each mobile source record to one field entry and synchronize review status in the
+  same transaction as the existing single or batch review. Keep Android stories and reports with
+  photos in the mobile inbox until the evidence can be reviewed.
+
 ## M25 CRM audit coverage — December 2, 2026
 
 - Audit every successful older CRM mutation using the same sanitized event contract as CRM maintenance. Commit the mutation and audit insert in one PostgreSQL transaction; if audit insertion fails, roll back the mutation. Do not create a successful edit event for a rejected or no-op write. Keep anonymous denial at the authorization boundary without a database audit write per hostile request until retention and abuse policy are agreed.

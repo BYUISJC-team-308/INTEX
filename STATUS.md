@@ -1,5 +1,12 @@
 # Status
 
+## Android report approval — December 2, 2026
+
+Admins can match eligible Android submissions to existing field records and approve or reject
+them through the Field Reports review queue. The Android report ID stays visible after matching
+and in Past reports. A disposable PostgreSQL test covers concurrent matching, decisions and
+Android retries. Production requires migration 026 before deployment.
+
 ## M25 live audit verification and CRM coverage — December 2, 2026
 
 Read-only Oregon PostgreSQL inspection confirmed migration `022`'s generated audit columns and found two earlier `staff.invite` events. A fictional production CRM contact (`supporter_id=4`) was created and edited, and an admin CSV export was requested. PostgreSQL readback found `crm.contact_create`, `crm.contact_update`, and `crm.export` events and the edited contact row. Signed-out GET contacts, POST export, and forged-role PATCH contact returned 401. The older CRM assignment/status, note, draft, additional-contact, and response mutations still lacked audit records on `main`; this branch adds transaction-bound audit writes and a rollback/role test. M25 stays In progress pending deployment verification of those routes, live expired-session and role checks, and Bryce's threat-model review.

@@ -222,8 +222,17 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   under Reports awaiting review, with a separate page list and the original Android report ID.
 - Migration 020 provides the sync table. The existing Android submit contract is unchanged. Uploaded
   metadata can show the number of photos recorded on the phone. Photo files, consent details and
-  exact coordinates are excluded from the inbox response. Project/location matching is still
-  required before mobile submissions can use the existing approval and publication workflow.
+  exact coordinates are excluded from the inbox response.
+- Admins can match a submission to a project, city or town, and impact pillar. The matched report
+  opens in Reports awaiting review with the original Android ID and labels. Approve or reject it
+  there and find the decision under Past reports. The city match supplies the location for the
+  standard public map rules. Stories and submissions with photos stay in the inbox until the
+  required files and consent records are available. Unsupported measurements stay with their
+  original report and are surfaced when staff try to match it.
+- Apply migration 026 after 020 before deploying the admin matching workflow. It adds the unique
+  source link and reflects field review decisions in subsequent Android sync responses. Rehearse
+  against a migrated disposable local database by setting `INTEX_ANDROID_REVIEW_TEST_DATABASE_URL`
+  and running `node --test server/routes/android-report-review.test.js`.
 
 ### Shared website page content
 
