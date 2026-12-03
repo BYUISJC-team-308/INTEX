@@ -1,5 +1,9 @@
 # Status
 
+## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
+
+Redesigned `StaffInvites.jsx` ("Current team") into a structured table with `All` / `Admins` / `Staff` filter toggles, color-coded circle role pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** toggle. Added `db/migrations/031_staff_super_admin.sql` and Super Admin protection in `staff-identity.js`, `staff-invites.js`, and `routes/staff-invites.js` (regular Admins can manage other Admins/Staff but cannot demote/remove a Super Admin). Unit/route tests and `vite build` pass.
+
 ## Staff Role Toggle & Re-Invite Support — December 3, 2026
 
 Added `PATCH /api/admin/staff/:id/role` (`createStaffRoleUpdater`) and **Make admin** / **Set as staff** buttons in `StaffInvites.jsx` (`Admin -> Staff accounts`), plus re-invite support in `createStaffInviter` when a previously removed `staff_user` row has `auth_subject IS NULL`. Unit and route tests pass.

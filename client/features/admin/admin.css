@@ -395,3 +395,91 @@
   .admin-crm-inquiry dl { grid-template-columns: 1fr; }
   .admin-crm-inquiry dd { margin-bottom: .3rem; }
 }
+
+.staff-team-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: .75rem 1rem;
+  margin-bottom: 1rem;
+}
+.staff-team-header h3 { margin: 0; }
+.staff-team-subtitle { margin: .2rem 0 0; font-size: .9rem; color: var(--admin-muted, #55625b); }
+.staff-team-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.staff-filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.staff-filter-group button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+.staff-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  font-size: .85rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.staff-role-pill--admin { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.staff-role-pill--staff { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+.staff-role-pill--super { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+.staff-role-dot {
+  width: .58rem;
+  height: .58rem;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.staff-role-dot--admin { background: #2563eb; }
+.staff-role-dot--staff { background: #16a34a; }
+.staff-role-dot--super { background: #7c3aed; }
+.staff-table-wrap { overflow-x: auto; }
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .95rem;
+}
+.staff-table th,
+.staff-table td {
+  text-align: left;
+  padding: .65rem .75rem;
+  border-bottom: 1px solid var(--admin-border);
+  vertical-align: middle;
+}
+.staff-table thead th {
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--admin-muted, #55625b);
+  background: var(--admin-surface-alt, #f8faf9);
+}
+.staff-table tbody tr:hover { background: var(--admin-surface-alt, #f8faf9); }
+.staff-privileges-box {
+  margin-bottom: 1rem;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.staff-row-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.staff-you-tag {
+  margin-left: .45rem;
+  font-size: .78rem;
+  padding: .1rem .4rem;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #334155;
+  font-weight: 600;
+}
+.staff-muted-note { font-size: .85rem; color: var(--admin-muted, #64748b); }
