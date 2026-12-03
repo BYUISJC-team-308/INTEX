@@ -498,7 +498,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           <img key={id} src={`${endpoint}/${report.id}/photos/${id}`} loading="lazy" alt={`Attachment ${id}`} />)}</div>}
         {queue.canAdd && report.status === 'pending' && <label className="admin-photo-upload">Attach a photo
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => attach(event, report)} /></label>}
-        <p><strong>Publication consent</strong> {report.consents.length ? '' : 'No consent records'}</p>
+        <p><strong>{report.mobileSource ? 'Publication consent' : 'Consent'}</strong> {report.consents.length ? '' : 'No consent records'}</p>
         {report.consents.length > 0 && <ul>{report.consents.map((item) => <li key={item.id}>
           {item.person}{item.minor && (' · Guardian ' + (item.guardian ?? 'unrecorded') +
             (item.guardianConsent ? ' (consent recorded)' : ' (consent missing)'))}

@@ -25,7 +25,7 @@ Open `field-app-expo/` as its own folder and run `npm ci` there. The app uses Ex
 npx --yes eas-cli@latest build --platform android --profile preview
 ```
 
-When the build finishes, use the artifact/install link in the EAS build page to download the APK on the Android phone. This internal test build is separate from a Google Play release and from adding a download link to the website.
+When the build finishes, use the artifact/install link in the EAS build page to download the APK on the Android phone. The website’s `/field` page uses the [Field Notes Android preview prerelease](https://github.com/BYUISJC-team-308/INTEX/releases/tag/field-notes-android-preview). Keep the published asset name `field-notes-android.apk` when replacing the approved download so the link stays stable.
 
 The existing preview APK received the [Preview 01 update](https://expo.dev/accounts/remmyflaps/projects/field-app-expo/updates/e441bd3c-1c55-493e-a601-5954ec829bf2) on Jacob’s phone. Publishing needs access to the linked EAS project. The team website deployment does not build or publish the APK.
 

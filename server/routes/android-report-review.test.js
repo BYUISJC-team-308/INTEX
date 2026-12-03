@@ -9,7 +9,7 @@ import { setVerifiedStaff } from '../lib/staff-access.js';
 const connectionString = process.env.INTEX_ANDROID_REVIEW_TEST_DATABASE_URL;
 
 test('an Android report enters staff review once and its decision is returned on phone retry', {
-  skip: !connectionString && 'Use a disposable local PostgreSQL database with reference data and migrations through 026.',
+  skip: !connectionString && 'Use a disposable local PostgreSQL database with reference data and migrations through 032.',
 }, async (t) => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
   const pool = new pg.Pool({ connectionString });

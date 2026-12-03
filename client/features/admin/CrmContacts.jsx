@@ -163,16 +163,16 @@ function InquiryCard({ inquiry, profile, directEdit, busy, onLog }) {
       {inquiry.responseChannel && ` · ${responseChannels[inquiry.responseChannel]}`}</p>
       : <p className="crm-inquiry-timing">Due {dates.format(new Date(inquiry.dueAt))} Solomon Islands time</p>}
     <div>
-        {inquiry.organization && <p>{[inquiry.organization, inquiry.roleTitle].filter(Boolean).join(' · ')}</p>}
-        <dl className="crm-inquiry-facts">
-          {inquiry.pillars.length > 0 && <div><dt>Pillars of interest</dt><dd>{inquiry.pillars.join(', ')}</dd></div>}
-          {inquiry.supportTypes.length > 0 && <div><dt>Support offered</dt><dd>{inquiry.supportTypes.join(', ')}</dd></div>}
-          {inquiry.givingRange && <div><dt>Giving range</dt><dd>{givingRanges[inquiry.givingRange] ?? inquiry.givingRange}</dd></div>}
-          {inquiry.universityProgram && <div><dt>University program</dt><dd>{inquiry.universityProgram}</dd></div>}
-          <div><dt>Contact consent</dt><dd>{inquiry.contactConsent ? 'Recorded' : 'Missing'}</dd></div>
-          {inquiry.sourcePage && <div><dt>Source page</dt><dd>{inquiry.sourcePage}</dd></div>}
-          {inquiry.newsletterRequested && <div><dt>Newsletter</dt><dd>Opted in</dd></div>}
-        </dl>
+      {inquiry.organization && <p>{[inquiry.organization, inquiry.roleTitle].filter(Boolean).join(' · ')}</p>}
+      <dl className="crm-inquiry-facts">
+        {inquiry.pillars.length > 0 && <div><dt>Pillars of interest</dt><dd>{inquiry.pillars.join(', ')}</dd></div>}
+        {inquiry.supportTypes.length > 0 && <div><dt>Support offered</dt><dd>{inquiry.supportTypes.join(', ')}</dd></div>}
+        {inquiry.givingRange && <div><dt>Giving range</dt><dd>{givingRanges[inquiry.givingRange] ?? inquiry.givingRange}</dd></div>}
+        {inquiry.universityProgram && <div><dt>University program</dt><dd>{inquiry.universityProgram}</dd></div>}
+        <div><dt>Contact consent</dt><dd>{inquiry.contactConsent ? 'Recorded' : 'Missing'}</dd></div>
+        {inquiry.sourcePage && <div><dt>Source page</dt><dd>{inquiry.sourcePage}</dd></div>}
+        {inquiry.newsletterRequested && <div><dt>Newsletter</dt><dd>Opted in</dd></div>}
+      </dl>
     </div>
   </article>;
 }
@@ -261,13 +261,12 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
       <button type="button" aria-expanded={editing} aria-controls={editId}
         onClick={() => setEditing((previous) => !previous)}>Edit contact</button>
     </div>}
-    <section className="crm-disclosure-body" id={editId} aria-label="Edit contact" hidden={!directEdit || !editing}>
-        {profile && directEdit && <form className="admin-form" key={profile.revision} onSubmit={(event) => submit(event, 'PATCH', '/profile',
+    {directEdit && <section className="crm-disclosure-body" id={editId} aria-label="Edit contact" hidden={!editing}>
+        {profile && <form className="admin-form" key={profile.revision} onSubmit={(event) => submit(event, 'PATCH', '/profile',
           (fields) => ({ ...fields, revision: profile.revision }))}>
           <ProfileFields profile={profile} supportsSecondaryEmail={options.supportsSecondaryEmail} />
           <div className="admin-actions"><button type="submit" disabled={busy}>Save profile</button></div>
         </form>}
-        {directEdit && <>
         <form className="admin-form crm-assignment" key={'relationship-' + contact.revision} onSubmit={(event) => submit(event, 'PATCH', '',
           ({ status, owner }) => ({ status, ownerId: owner ? Number(owner) : null, revision: contact.revision }))}>
           <fieldset><legend>Relationship and assignment</legend>
@@ -295,7 +294,7 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
         {relatedContacts.length === 0 && <p>No related contacts yet.</p>}
         {relatedContacts.map((related) => <div key={related.id}>
           <p><strong>{related.name}</strong>{[related.role, related.email, related.phone].filter(Boolean).map((value) => ` · ${value}`)}</p>
-          {directEdit && <details>
+          <details>
             <summary>Edit related contact</summary>
             <form className="admin-form" key={related.revision} onSubmit={(event) => submit(event, 'PATCH',
               '/additional-contacts/' + related.id, (fields) => ({ ...fields, revision: related.revision }))}>
@@ -309,14 +308,13 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
                 }}>Remove related contact</button>}
               </div>
             </form>
-          </details>}
+          </details>
         </div>)}
-        {directEdit && <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/additional-contacts')}>
+        <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/additional-contacts')}>
           <RelatedContactFields />
           <button type="submit" disabled={busy}>Add related contact</button>
-        </form>}
-        </>}
-    </section>
+        </form>
+    </section>}
     {!directEdit && relatedContacts.length > 0 && <section aria-label="Related contacts">
       <h4>Related contacts</h4>
       {relatedContacts.map((related) => <p key={related.id}>
