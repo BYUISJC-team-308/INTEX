@@ -5,9 +5,10 @@ import { createAuditEvent } from '../lib/audit-event.js';
 import { contactCsv, contactDetails, crmFilters, identifier, inquiryTypes, listContacts, listInquiryFollowUps, responseChannels, statuses } from '../lib/crm-contacts.js';
 import { parseInquiry, saveInquiry } from '../lib/crm-intake.js';
 import { normalizeInquiryEmail, normalizeInquiryRetryKey } from '../lib/inquiry-protection.js';
+import { createInquiryNotificationOutbox } from '../lib/inquiry-outbox.js';
 import { createCrmMaintenanceRouter } from './crm-maintenance.js';
 
-export function createInquiryRouter(pool, rateLimiter) {
+export function createInquiryRouter(pool, rateLimiter, { notificationsEnabled = false } = {}) {
   if (typeof rateLimiter?.consume !== 'function') {
     throw new TypeError('Public inquiry intake requires a shared rate limiter');
   }
@@ -36,7 +37,7 @@ export function createInquiryRouter(pool, rateLimiter) {
       return res.status(400).json({ error: 'invalid_inquiry' });
     }
     try {
-      const saved = await saveInquiry(pool, inquiry, key);
+      const saved = await saveInquiry(pool, inquiry, key, { notificationsEnabled });
       if (!saved) return res.status(409).json({ error: 'inquiry_retry_conflict' });
       return res.status(saved.replay ? 200 : 201).json({ received: true });
     } catch {
@@ -47,16 +48,17 @@ export function createInquiryRouter(pool, rateLimiter) {
   return router;
 }
 
-export function createCrmRouter(pool, verifyStaff) {
+export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = false } = {}) {
   const router = Router();
   const read = requireStaffRoles('admin', 'editor', 'viewer');
   const edit = requireStaffRoles('admin', 'editor');
-  async function auditedWrite(res, action, targetType, targetId, sql, values) {
+  async function auditedWrite(res, action, targetType, targetId, sql, values, afterWrite) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       const result = await client.query(sql, values);
       if (result.rowCount) {
+        if (afterWrite) await afterWrite(client, result);
         const event = createAuditEvent({ requestId: randomUUID(), actorId: getVerifiedStaff(res).staffId,
           surface: 'admin', action, targetType, targetId: String(targetId), outcome: 'allowed' });
         await client.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
@@ -149,7 +151,23 @@ export function createCrmRouter(pool, verifyStaff) {
       WHERE supporter_id = $1 AND crm_revision = $2 AND ($3::int IS NULL OR owner_staff_id = $3 OR EXISTS (
         SELECT 1 FROM staff_user WHERE staff_user_id = $3 AND auth_subject IS NOT NULL
       )) RETURNING crm_revision AS revision
-    `, [id, revision, ownerId, status]);
+    `, [id, revision, ownerId, status], notificationsEnabled && ownerId ? async (client) => {
+      const { rows: [owner] } = await client.query(`
+        SELECT staff_user_id AS id, staff_email AS email FROM staff_user
+        WHERE staff_user_id = $1 AND auth_subject IS NOT NULL AND access_role IS NOT NULL
+      `, [ownerId]);
+      if (!owner) return;
+      const { rows: inquiries } = await client.query(`
+        SELECT i.inquiry_id AS id FROM inquiry i
+        JOIN inquiry_notification_outbox ack ON ack.inquiry_id = i.inquiry_id::text
+          AND ack.kind = 'acknowledgment'
+        WHERE i.supporter_id = $1 AND i.first_staff_response_at IS NULL
+      `, [id]);
+      const outbox = createInquiryNotificationOutbox(client);
+      for (const inquiry of inquiries) await outbox.enqueueStaffAlert({
+        inquiryId: String(inquiry.id), assignedStaffId: String(owner.id), assignedStaffEmail: owner.email,
+      });
+    } : null);
     return result.rowCount ? res.json(result.rows[0]) : res.status(409).json({ error: 'contact_changed' });
   });
   router.post('/contacts/:id/notes', edit, async (req, res) => {

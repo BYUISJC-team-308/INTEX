@@ -4,6 +4,10 @@
 
 Updated [the operator runbook](docs/RUNBOOK.md) to reflect live `M11` Cognito Email-OTP login (`401` when signed out), live `M6`/`S12` public metrics and map, `M25` `staff_audit_event` (`022`), verified `S15` restore/cleanup, R12 ALB troubleshooting, and remaining limitations (`/api/field/*` `503`, `C10`/`S7` email domain, and SRCA budget/domain). Ready for Bryce's admin review and unfamiliar-teammate walkthrough to close out M27.
 
+## S7 inquiry notification integration — December 2, 2026
+
+S7 is Lot's live In progress card with Bryce as reviewer. This branch wires transactional acknowledgment enqueueing into saved Contact inquiries and staff-alert enqueueing into existing or later owner assignments. It adds an opt-in SES v2 sender, a polling worker, backoff, and migration `027` for next-attempt time and provider message IDs. A disposable PostgreSQL 16 end-to-end test passed: retrying an inquiry created one inquiry and one acknowledgment; assigning its owner created one staff alert; separately failed staff and submitter sends retained the inquiry and succeeded on retry. Unit tests also passed. No real email has been sent by this branch and the production flag remains off. Lot approved `intex.lotholmstead.com` as the sender domain. Public DNS currently exposes its three Easy DKIM CNAMEs, but no subdomain SPF or DMARC TXT; SES verification, instance-role permission, production migrations `023`/`027`, and controlled-recipient delivery still need AWS/DNS checks. AWS Core currently requires reauthentication. Keep S7 In progress until those checks and Bryce's review pass.
+
 ## Fictional Android approval evidence — December 2, 2026
 
 Keep reports approved with the exact summary `Fictional test report` in staff history and exclude
