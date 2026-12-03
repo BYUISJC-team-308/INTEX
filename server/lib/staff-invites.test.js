@@ -25,7 +25,7 @@ function fixture({ existing = false, failGroup = false, failMfa = false } = {}) 
 test('admin invitation activates email MFA and field group before database access grant and audit', async () => {
   const { commands, queries, invite } = fixture();
   const result = await invite({ email: ' NEW@Example.org ', name: ' New  Person ', role: 'admin', actorId: 'admin-1' });
-  assert.deepEqual(result, { email: 'new@example.org', name: 'New Person', role: 'admin' });
+  assert.deepEqual(result, { email: 'new@example.org', name: 'New Person', role: 'admin', isSuperAdmin: false });
   assert.equal(commands[0].constructor.name, 'AdminCreateUserCommand');
   assert.equal(commands[0].input.Username, 'new@example.org');
   assert.deepEqual(commands[0].input.DesiredDeliveryMediums, ['EMAIL']);
@@ -34,7 +34,7 @@ test('admin invitation activates email MFA and field group before database acces
   assert.equal(commands[2].constructor.name, 'AdminAddUserToGroupCommand');
   assert.equal(commands[2].input.GroupName, 'field-staff');
   assert.deepEqual(queries.map(({ sql }) => sql.trim().split(/\s+/u)[0]), ['BEGIN', 'INSERT', 'INSERT', 'COMMIT']);
-  assert.deepEqual(queries[1].values.slice(-2), ['subject-1', 'admin']);
+  assert.deepEqual(queries[1].values.slice(-3), ['subject-1', 'admin', false]);
   assert.equal(queries[2].values[2].actorId, 'admin-1');
   assert.equal(queries[2].values[2].role, 'admin');
 });

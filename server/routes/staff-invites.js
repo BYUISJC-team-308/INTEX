@@ -30,7 +30,13 @@ export function createStaffInviteRouter(pool, verifyStaff, invite, { remove, upd
   });
   router.post('/', async (req, res) => {
     try {
-      const result = await invite({ ...req.body, actorId: getVerifiedStaff(res).staffId });
+      const actor = getVerifiedStaff(res);
+      const result = await invite({
+        ...req.body,
+        actorId: actor.staffId,
+        actorIsSuperAdmin: actor.isSuperAdmin === true,
+      });
+      if (result.error === 'super_admin_protected') return res.status(403).json(result);
       if (result.error) return res.status(result.error === 'already_exists' ? 409 : 400).json(result);
       return res.status(201).json({ invitation: result });
     } catch (error) {

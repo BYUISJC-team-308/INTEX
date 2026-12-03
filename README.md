@@ -12,7 +12,7 @@ PostgreSQL, Express, React + Vite, Node.js 22. Production uses a separate Amazon
 
 ## Local development
 
-Jacob owns the [standalone Android field app](field-app-expo/README.md). It has its own Expo dependencies, lockfile, and EAS preview workflow. The shared web field app remains at `/field`.
+Jacob owns the [standalone Android field app](field-app-expo/README.md). It has its own Expo dependencies, lockfile, and EAS preview workflow. The website's `/field/` route is its download and installation page.
 
 Install Node.js 22, run `npm ci` then `npm run dev`, and open http://localhost:5173. The public pages are `/`, `/about` (including Our Work), and `/contact`; old `/our-work` links land on the combined About page. Staff and field apps are at `/admin` and `/field`. Express runs on port 3000. `/api/health` checks the app; `/api/db-health` runs `SELECT 1` against PostgreSQL. Set `DATABASE_URL` locally from `.env.example` when database work begins; do not commit credentials. Run `npm test` and `npm run build` before a pull request. The production server uses `npm start` and serves `client/dist` on `PORT`.
 
@@ -26,7 +26,7 @@ The [S7 notification handoff](docs/INQUIRY_NOTIFICATIONS.md) describes the trans
 
 The [S6 inquiry protection contract](docs/INQUIRY_PROTECTION_CONTRACT.md) defines the proposed contact email key, separate inquiry retry key, and remaining form/database/rate-limit integration checks.
 
-The three app areas were created in PR #4 and are on `main`. Matthew can build public pages in `client/features/public/`, Bryce can build staff screens in `client/features/admin/`, and Jacob can build the field app in `client/features/field/`. Lot coordinates shared APIs and database integration. Run `npm run dev` to open all three routes locally; a PR that passes CI and merges deploys through GitHub Actions to the shared AWS environment. Team members do not need individual AWS credentials to deploy.
+The three app areas were created in PR #4 and are on `main`. Matthew can build public pages in `client/features/public/`, Bryce can build staff screens in `client/features/admin/`, and Jacob can build the Android app in `field-app-expo/`. Lot coordinates shared APIs and database integration. Run `npm run dev` to open the public, admin, and download routes locally; a PR that passes CI and merges deploys through GitHub Actions to the shared AWS environment. Team members do not need individual AWS credentials to deploy.
 
 For structural changes, run `npm run docs:sync` and commit [the generated project map](docs/PROJECT_MAP.md). Update [DECISIONS.md](DECISIONS.md) and [STATUS.md](STATUS.md) when architecture or deployment changes. The pull request check enforces both. See [AGENTS.md](AGENTS.md) for the full team rule.
 

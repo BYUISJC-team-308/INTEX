@@ -6,10 +6,10 @@ The released INTEX brief calls for a public site, a staff admin site, and a mobi
 | --- | --- | --- | --- | --- |
 | Public | `/` | `client/features/public/` | `/api/public/` | Matthew |
 | Staff admin | `/admin` | `client/features/admin/` | `/api/admin/` | Bryce |
-| Mobile field | `/field` | `client/features/field/` | `/api/field/` | Jacob |
+| Mobile field | `/field/` download page; Android app for reporting | `client/field/`, `field-app-expo/` | `/api/field/` | Jacob |
 | Shared backend | — | `client/App.jsx`, `client/style.css` | `server/lib/`, `server/index.js` | Lot |
 
-The app areas are currently routes within one React app, not separate deployments or databases. Navigation uses ordinary links so direct URLs and refreshes work through the Express fallback. Keep shared edits small and coordinate them in a PR.
+The public and admin areas use the React app; `/field/` is a static download page for the separate Android app. They share one deployment and database. Navigation uses ordinary links so direct URLs and refreshes work. Keep shared edits small and coordinate them in a PR.
 
 PR #4 created these three starting spots on `main`. A teammate can clone the repository, run `npm ci` and `npm run dev`, then open each browser path above. All production deployments run from merges to `main` through the one GitHub Actions workflow and OIDC role. Teammates need GitHub write access, not personal AWS deploy keys.
 
@@ -60,7 +60,7 @@ Ownership note (November 30, 2026): live Trello card assignments take precedence
 
 1. **Matthew:** build public page components and accessible brand system in `client/features/public/`; keep impact figures sourced from the approved-results API.
 2. **Bryce:** build staff/admin review components in `client/features/admin/` and `server/routes/admin.js`, integrating Lot's shared sign-in/MFA/role boundary. Keep the closed response until the full guard is ready.
-3. **Jacob:** build the installable PWA, device-local drafts, and sync state machine in `client/features/field/` and `server/routes/field.js`. Use stable client-generated IDs and an idempotency key for retries.
+3. **Jacob:** build the Android app's device-local drafts and sync state machine in `field-app-expo/` and `server/routes/mobile-reports.js`. Use stable client-generated IDs and an idempotency key for retries. The `/field/` browser route only provides installation guidance.
 4. **Lot:** coordinate the 3NF schema, migrations, API contracts, and public approved-results query. Review cross-area changes and protect the deployment path.
 
 For each feature, open a branch, add only the relevant files, run `npm test` and `npm run build`, and open a PR for CI; see [the PR workflow](PR_WORKFLOW.md). Do not modify the same shared file in parallel without coordinating.

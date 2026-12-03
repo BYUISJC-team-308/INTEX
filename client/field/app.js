@@ -57,7 +57,6 @@ function updateOfflineAccount(value) {
 
 function showAccount() {
   const canRecord = Boolean(account && mutableRoles.includes(account.role));
-  byId('connection').textContent = navigator.onLine ? 'Online' : 'Offline';
   byId('workspace').hidden = !canRecord;
   byId('signOut').hidden = !canRecord;
   byId('accountStatus').textContent = canRecord
