@@ -437,15 +437,19 @@ export async function releaseNewsletterDraft(pool, res, draftId) {
 export async function listApprovedNewsletterSources(pool) {
   const { rows } = await pool.query(`
     SELECT 'entry-' || e.field_entry_id::text AS id,
-      coalesce(nullif(r.public_map_summary, ''), e.activity_summary, 'Approved field update') AS title,
-      coalesce(p.pillar_name, 'General') AS pillar,
-      coalesce(r.public_map_summary, e.activity_summary, '') AS summary,
+      coalesce(nullif(r.public_map_summary, ''), nullif(e.activity, ''), 'Approved field update') AS title,
+      coalesce((
+        SELECT string_agg(p.pillar_name, ', ' ORDER BY p.pillar_name)
+        FROM field_entry_pillar fep
+        JOIN pillar p USING (pillar_id)
+        WHERE fep.field_entry_id = e.field_entry_id
+      ), 'General') AS pillar,
+      coalesce(nullif(r.public_map_summary, ''), nullif(e.activity, ''), '') AS summary,
       'approved' AS status,
       'granted' AS "photoConsent",
       '/work' AS "sourceUrl"
     FROM field_entry e
     JOIN field_entry_review r USING (field_entry_id, revision)
-    LEFT JOIN pillar p USING (pillar_id)
     WHERE e.deleted_at IS NULL
       AND e.review_status = 'approved'
       AND r.decision = 'approved'
