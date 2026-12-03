@@ -50,12 +50,64 @@ function RoleBadge({ person }) {
   );
 }
 
+function RoleSelector({ value, onChange, disabled, allowSuperAdmin, staffValue = 'editor', label }) {
+  const options = [
+    {
+      value: staffValue,
+      label: 'Staff',
+      description: 'Field app and staff workspace',
+      tone: 'staff',
+    },
+    {
+      value: 'admin',
+      label: 'Admin',
+      description: 'Manage staff, content, and CRM',
+      tone: 'admin',
+    },
+    ...(allowSuperAdmin
+      ? [{
+        value: 'super_admin',
+        label: 'Super Admin',
+        description: 'Full organization governance',
+        tone: 'super',
+      }]
+      : []),
+  ];
+
+  return (
+    <div className="staff-role-picker" role="radiogroup" aria-label={label}>
+      {options.map((option) => {
+        const selected = value === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            disabled={disabled}
+            className={`staff-role-option staff-role-option--${option.tone}${selected ? ' is-selected' : ''}`}
+            onClick={() => onChange(option.value)}
+          >
+            <span className={`staff-role-dot staff-role-dot--${option.tone}`} aria-hidden="true" />
+            <span className="staff-role-option-text">
+              <strong>{option.label}</strong>
+              <small>{option.description}</small>
+            </span>
+            {selected && <span className="staff-role-check" aria-hidden="true">✓</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function StaffInvites({ csrfToken }) {
   const [staff, setStaff] = useState([]);
   const [actorIsSuperAdmin, setActorIsSuperAdmin] = useState(false);
   const [roleFilter, setRoleFilter] = useState('all');
   const [showPrivileges, setShowPrivileges] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [inviteRole, setInviteRole] = useState('staff');
   const [editError, setEditError] = useState('');
   const [inviteError, setInviteError] = useState('');
   const [toast, setToast] = useState(null);
@@ -121,7 +173,7 @@ export function StaffInvites({ csrfToken }) {
       id: person.id,
       name: person.name,
       email: person.email,
-      role: person.role === 'admin' ? 'admin' : 'editor',
+      role: person.isSuperAdmin ? 'super_admin' : person.role === 'admin' ? 'admin' : 'editor',
     });
     editDialogRef.current?.showModal();
   }
@@ -135,6 +187,7 @@ export function StaffInvites({ csrfToken }) {
 
   function openInvite() {
     setInviteError('');
+    setInviteRole('staff');
     inviteDialogRef.current?.showModal();
   }
 
@@ -150,25 +203,29 @@ export function StaffInvites({ csrfToken }) {
     setInviteError('');
     const form = event.currentTarget;
     try {
+      const payload = { ...Object.fromEntries(new FormData(form)), role: inviteRole };
       const response = await fetch('/api/admin/staff', {
         method: 'POST',
         headers: staffJsonHeaders(csrfToken),
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        body: JSON.stringify(payload),
       });
       const result = await response.json();
       if (!response.ok) {
         setInviteError(result.error === 'already_exists' ? 'That email already has a staff account.'
-          : result.error === 'invalid_invitation' ? 'Enter a valid name, email and role.'
-            : 'The invitation could not be completed. Ask the administrator to check before retrying.');
+          : result.error === 'super_admin_protected' ? 'Only a Super Admin can invite another Super Admin.'
+            : result.error === 'invalid_invitation' ? 'Enter a valid name, email and role.'
+              : 'The invitation could not be completed. Ask the administrator to check before retrying.');
         return;
       }
       await loadTeam().catch(() => {
         setStaff(previous => [...previous, {
           ...result.invitation,
           role: result.invitation.role === 'staff' ? 'editor' : 'admin',
+          isSuperAdmin: result.invitation.isSuperAdmin === true,
         }]);
       });
       form.reset();
+      setInviteRole('staff');
       inviteDialogRef.current?.close();
       showToast({ message: `Change successful — Invitation sent to ${result.invitation.email}.` });
     } catch {
@@ -242,6 +299,7 @@ export function StaffInvites({ csrfToken }) {
       showToast({
         message: `You've successfully removed ${removedPerson.name}.`,
         undoId: removedPerson.id,
+        variant: 'danger',
       });
     } catch {
       setEditError('That staff account could not be removed.');
@@ -288,7 +346,7 @@ export function StaffInvites({ csrfToken }) {
   return <>
     {toast && (
       <div
-        className="staff-toast"
+        className={`staff-toast${toast.variant === 'danger' ? ' staff-toast--danger' : ''}`}
         role="status"
         aria-live="polite"
         onMouseEnter={pauseToastTimer}
@@ -448,12 +506,17 @@ export function StaffInvites({ csrfToken }) {
         <form className="admin-form" onSubmit={submitInvite}>
           <label>Name<input name="name" autoComplete="name" maxLength={120} required disabled={busy} /></label>
           <label>Email<input name="email" type="email" autoComplete="email" maxLength={255} required disabled={busy} /></label>
-          <label>Access
-            <select name="role" required disabled={busy}>
-              <option value="staff">Staff — field app and staff workspace</option>
-              <option value="admin">Admin — manage staff and workspace</option>
-            </select>
-          </label>
+          <div className="staff-role-field">
+            <span className="staff-role-field-label">Access</span>
+            <RoleSelector
+              value={inviteRole}
+              onChange={setInviteRole}
+              disabled={busy}
+              allowSuperAdmin={actorIsSuperAdmin}
+              staffValue="staff"
+              label="Access"
+            />
+          </div>
           {inviteError && <p role="alert">{inviteError}</p>}
           <div className="admin-actions">
             <button type="submit" className="admin-primary" disabled={busy}>Send invitation</button>
@@ -495,17 +558,17 @@ export function StaffInvites({ csrfToken }) {
                 onChange={(e) => setEditing((prev) => ({ ...prev, email: e.target.value }))}
               />
             </label>
-            <label>
-              Role
-              <select
+            <div className="staff-role-field">
+              <span className="staff-role-field-label">Role</span>
+              <RoleSelector
                 value={editing.role}
+                onChange={(nextRole) => setEditing((prev) => ({ ...prev, role: nextRole }))}
                 disabled={busy}
-                onChange={(e) => setEditing((prev) => ({ ...prev, role: e.target.value }))}
-              >
-                <option value="editor">Staff</option>
-                <option value="admin">Admin</option>
-              </select>
-            </label>
+                allowSuperAdmin={actorIsSuperAdmin}
+                staffValue="editor"
+                label="Role"
+              />
+            </div>
             {editError && <p role="alert">{editError}</p>}
             <div className="admin-actions" style={{ justifyContent: 'space-between' }}>
               <span className="admin-actions" style={{ marginTop: 0 }}>

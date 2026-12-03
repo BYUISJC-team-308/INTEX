@@ -13,14 +13,20 @@ export function createStaffInviter({ pool, userPoolId, cognito } = {}) {
   const client = cognito ?? new CognitoIdentityProviderClient({ region: userPoolId.split('_')[0] });
   if (typeof client.send !== 'function') throw new TypeError('A Cognito client is required');
 
-  return async ({ email, name, role, actorId }) => {
+  return async ({ email, name, role, actorId, actorIsSuperAdmin = false }) => {
     const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
     const normalizedName = typeof name === 'string' ? name.trim().replace(/\s+/gu, ' ') : '';
     if (!emailPattern.test(normalizedEmail) || normalizedEmail.length > 255
       || !normalizedName || normalizedName.length > 120
-      || !['staff', 'admin'].includes(role)) {
+      || !['staff', 'admin', 'super_admin'].includes(role)) {
       return { error: 'invalid_invitation' };
     }
+    if (role === 'super_admin' && !actorIsSuperAdmin) {
+      return { error: 'super_admin_protected' };
+    }
+    const isSuperAdmin = role === 'super_admin';
+    const accessRole = (role === 'admin' || isSuperAdmin) ? 'admin' : 'editor';
+    const staffRole = isSuperAdmin ? 'Super Admin' : accessRole === 'admin' ? 'Administrator' : 'Field staff';
     const existing = await pool.query('SELECT staff_user_id, auth_subject FROM staff_user WHERE lower(staff_email) = $1', [normalizedEmail]);
     if (existing.rows.some((row) => row.auth_subject !== null)) return { error: 'already_exists' };
     const inactiveId = existing.rows[0]?.staff_user_id ?? null;
@@ -48,22 +54,34 @@ export function createStaffInviter({ pool, userPoolId, cognito } = {}) {
     try {
       await db.query('BEGIN');
       if (inactiveId) {
-        await db.query(`UPDATE staff_user SET staff_name = $2, staff_role = $3, auth_subject = $4, access_role = $5
-          WHERE staff_user_id = $1`,
-        [inactiveId, normalizedName, role === 'admin' ? 'Administrator' : 'Field staff',
-          subject, role === 'admin' ? 'admin' : 'editor']);
+        try {
+          await db.query(`UPDATE staff_user SET staff_name = $2, staff_role = $3, auth_subject = $4, access_role = $5, is_super_admin = $6
+            WHERE staff_user_id = $1`,
+          [inactiveId, normalizedName, staffRole, subject, accessRole, isSuperAdmin]);
+        } catch (error) {
+          if (error?.code !== '42703') throw error;
+          await db.query(`UPDATE staff_user SET staff_name = $2, staff_role = $3, auth_subject = $4, access_role = $5
+            WHERE staff_user_id = $1`,
+          [inactiveId, normalizedName, staffRole, subject, accessRole]);
+        }
       } else {
-        await db.query(`INSERT INTO staff_user (staff_email, staff_name, staff_role, auth_subject, access_role)
-          VALUES ($1, $2, $3, $4, $5)`,
-        [normalizedEmail, normalizedName, role === 'admin' ? 'Administrator' : 'Field staff',
-          subject, role === 'admin' ? 'admin' : 'editor']);
+        try {
+          await db.query(`INSERT INTO staff_user (staff_email, staff_name, staff_role, auth_subject, access_role, is_super_admin)
+            VALUES ($1, $2, $3, $4, $5, $6)`,
+          [normalizedEmail, normalizedName, staffRole, subject, accessRole, isSuperAdmin]);
+        } catch (error) {
+          if (error?.code !== '42703') throw error;
+          await db.query(`INSERT INTO staff_user (staff_email, staff_name, staff_role, auth_subject, access_role)
+            VALUES ($1, $2, $3, $4, $5)`,
+          [normalizedEmail, normalizedName, staffRole, subject, accessRole]);
+        }
       }
       const event = createAuditEvent({ requestId: randomUUID(), actorId, surface: 'admin',
         action: 'staff.invite', targetType: 'staff_user', targetId: subject, outcome: 'allowed' });
       await db.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
-        [event.requestId, event.occurredAt, { ...event, role }]);
+        [event.requestId, event.occurredAt, { ...event, role: accessRole, isSuperAdmin }]);
       await db.query('COMMIT');
-      return { email: normalizedEmail, name: normalizedName, role };
+      return { email: normalizedEmail, name: normalizedName, role, isSuperAdmin };
     } catch (error) {
       await db.query('ROLLBACK').catch(() => {});
       throw error;
@@ -286,12 +304,13 @@ export function createStaffMemberUpdater({ pool, userPoolId, cognito } = {}) {
     if (!Number.isInteger(id) || id < 1 || id > 2147483647
       || !emailPattern.test(normalizedEmail) || normalizedEmail.length > 255
       || !normalizedName || normalizedName.length > 120
-      || !['staff', 'editor', 'admin'].includes(role)
+      || !['staff', 'editor', 'admin', 'super_admin'].includes(role)
       || typeof actorId !== 'string' || !actorId.trim()) {
       return { error: 'invalid_member' };
     }
-    const accessRole = role === 'admin' ? 'admin' : 'editor';
-    const staffRole = accessRole === 'admin' ? 'Administrator' : 'Field staff';
+    const nextIsSuperAdmin = role === 'super_admin';
+    const accessRole = (role === 'admin' || nextIsSuperAdmin) ? 'admin' : 'editor';
+    const staffRole = nextIsSuperAdmin ? 'Super Admin' : accessRole === 'admin' ? 'Administrator' : 'Field staff';
     const db = await pool.connect();
     let target;
     try {
@@ -324,7 +343,7 @@ export function createStaffMemberUpdater({ pool, userPoolId, cognito } = {}) {
         await db.query('ROLLBACK');
         return { error: 'cannot_edit_self' };
       }
-      if (target.isSuperAdmin && !actorIsSuperAdmin) {
+      if ((target.isSuperAdmin || nextIsSuperAdmin !== Boolean(target.isSuperAdmin)) && !actorIsSuperAdmin) {
         await db.query('ROLLBACK');
         return { error: 'super_admin_protected' };
       }
@@ -347,10 +366,18 @@ export function createStaffMemberUpdater({ pool, userPoolId, cognito } = {}) {
         await db.query('ROLLBACK');
         return { error: 'already_exists' };
       }
-      await db.query(
-        'UPDATE staff_user SET staff_name = $2, staff_email = $3, access_role = $4, staff_role = $5 WHERE staff_user_id = $1',
-        [id, normalizedName, normalizedEmail, accessRole, staffRole],
-      );
+      try {
+        await db.query(
+          'UPDATE staff_user SET staff_name = $2, staff_email = $3, access_role = $4, staff_role = $5, is_super_admin = $6 WHERE staff_user_id = $1',
+          [id, normalizedName, normalizedEmail, accessRole, staffRole, nextIsSuperAdmin],
+        );
+      } catch (error) {
+        if (error?.code !== '42703') throw error;
+        await db.query(
+          'UPDATE staff_user SET staff_name = $2, staff_email = $3, access_role = $4, staff_role = $5 WHERE staff_user_id = $1',
+          [id, normalizedName, normalizedEmail, accessRole, staffRole],
+        );
+      }
       const event = createAuditEvent({
         requestId: randomUUID(),
         actorId,
@@ -362,7 +389,7 @@ export function createStaffMemberUpdater({ pool, userPoolId, cognito } = {}) {
       });
       await db.query(
         'INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
-        [event.requestId, event.occurredAt, { ...event, previousRole: target.role, role: accessRole }],
+        [event.requestId, event.occurredAt, { ...event, previousRole: target.role, role: accessRole, isSuperAdmin: nextIsSuperAdmin }],
       );
       await db.query('COMMIT');
     } catch (error) {
@@ -390,7 +417,7 @@ export function createStaffMemberUpdater({ pool, userPoolId, cognito } = {}) {
       email: normalizedEmail,
       name: normalizedName,
       role: accessRole,
-      isSuperAdmin: target.isSuperAdmin === true,
+      isSuperAdmin: nextIsSuperAdmin,
     };
   };
 }
