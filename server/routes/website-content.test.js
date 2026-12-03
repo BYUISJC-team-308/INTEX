@@ -177,7 +177,7 @@ test('configured runtime saves all editable fields privately and serves only dur
   const result = await pool.query("SELECT event->>'actorId' AS actor FROM staff_audit_event WHERE event->>'action' = 'website.pages_published'");
   assert.deepEqual(result.rows, [{ actor: 'pages-admin' }, { actor: 'pages-admin' }]);
 
-  await pool.query(readFileSync(new URL('../../db/migrations/033_named_website_page_drafts.sql', import.meta.url), 'utf8'));
+  await pool.query(readFileSync(new URL('../../db/migrations/035_named_website_page_drafts.sql', import.meta.url), 'utf8'));
   const photoId = 'work.water.13';
   const photoValue = 'data:image/jpeg;base64,/9j/2Q==';
   const photo = { name: 'Water photo', page: 'work', section: 'water', changes: { [photoId]: { value: photoValue } } };
