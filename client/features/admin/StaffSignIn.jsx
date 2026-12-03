@@ -24,11 +24,15 @@ async function request(path, fields) {
   return response.json();
 }
 
-export default function StaffSignIn() {
+export default function StaffSignIn({ onHeaderChange }) {
   const [session, setSession] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const { account, available, accounts, mfaRequired, fixedCode, hosted } = session ?? {};
+
+  useEffect(() => {
+    onHeaderChange?.(session ? (account || available === false ? 'signed-in' : mfaRequired ? null : 'welcome') : null);
+  }, [account, available, mfaRequired, onHeaderChange, session]);
 
   async function refreshAccount() {
     try {
