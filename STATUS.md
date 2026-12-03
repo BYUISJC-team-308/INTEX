@@ -5,7 +5,11 @@
 Admins can match eligible Android submissions to existing field records and approve or reject
 them through the Field Reports review queue. The Android report ID stays visible after matching
 and in Past reports. A disposable PostgreSQL test covers concurrent matching, decisions and
-Android retries. Production requires migration 026 before deployment.
+Android retries. Migration 026 is installed on production; deployment follows merge.
+
+## M6 & S12 live representative reports & public site — December 2, 2026
+
+Seeded 3 representative `project_or_business` rows (`Education Support (Representative)`, `Clean Water & Housing Repair (Representative)`, `Small Business Training (Representative)`) in `intex-postgres-r12` and submitted 3 representative field reports through the authenticated `/admin` workflow on `https://intex.3-08.is404.net/admin` (Cognito Email-OTP). Approved the Honiara (4 hours, 24 people served) and Gizo (6 hours, 35 people served) visits while leaving the Auki visit (3 hours, 15 people served) as `Pending`. Verified live on `https://intex.3-08.is404.net/` that `/api/public/overview` reports `status: "published"`, `asOf: "2026-12-02"`, `2` verified field visits, `59` people served, and `10 hours` logged, and `/api/public/map` shows only `Gizo, Western Province` and `Honiara` (with Auki excluded). Moved **M6** and **S12** to `Done` on Trello (`16` cards in `Done`) after Matthew and Bryce reviewed.
 
 ## M25 live audit verification and CRM coverage — December 2, 2026
 
