@@ -29,6 +29,63 @@ export function createWebsiteStoryRouter(pool, verifyStaff) {
     return rows.length ? res.json({ story: rows[0].draft }) : res.sendStatus(404);
   });
 
+  async function recordChange(client, staffId, id, action) {
+    const event = createAuditEvent({ requestId: randomUUID(), actorId: staffId, surface: 'admin',
+      action, targetType: 'website_story', targetId: id, outcome: 'allowed' });
+    await client.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1,$2,$3)', [event.requestId, event.occurredAt, event]);
+  }
+
+  async function publishDraft(client, id) {
+    await client.query(`
+      UPDATE website_story SET published = draft, draft = NULL, revision = revision + 1,
+        published_at = coalesce(published_at, statement_timestamp()) WHERE story_id = $1
+    `, [id]);
+  }
+
+  router.post('/review-drafts', admin, async (req, res) => {
+    const { selected, approve } = req.body ?? {};
+    if (typeof approve !== 'boolean' || !Array.isArray(selected) || !selected.length
+      || selected.some((item) => !item || !isStoryId(item.id) || !Number.isInteger(item.revision)
+        || item.revision < 1 || item.revision >= 2147483647)) {
+      return res.status(400).json({ error: 'invalid_post_selection' });
+    }
+    const revisions = new Map(selected.map(({ id, revision }) => [id.toLowerCase(), revision]));
+    if (revisions.size !== selected.length) return res.status(400).json({ error: 'invalid_post_selection' });
+    const { staffId } = getVerifiedStaff(res);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query(`
+        SELECT story_id AS id, revision, draft, published
+        FROM website_story WHERE story_id = ANY($1::uuid[]) ORDER BY story_id FOR UPDATE
+      `, [[...revisions.keys()]]);
+      if (rows.length !== revisions.size || rows.some(({ id, revision, draft }) => !draft || revisions.get(id) !== revision)) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: 'story_changed' });
+      }
+      for (const { draft } of rows) {
+        const issue = approve && storyPublicationIssue(draft);
+        if (issue) {
+          await client.query('ROLLBACK');
+          return res.status(400).json({ error: 'invalid_story_publication', message: (draft.title || 'Untitled draft') + ' — ' + issue });
+        }
+      }
+      for (const { id, published } of rows) {
+        if (approve) await publishDraft(client, id);
+        else if (published) await client.query('UPDATE website_story SET draft=NULL, revision=revision+1 WHERE story_id=$1', [id]);
+        else await client.query('DELETE FROM website_story WHERE story_id=$1', [id]);
+        await recordChange(client, staffId, id, approve ? 'website.story_published' : 'website.story_draft_discarded');
+      }
+      await client.query('COMMIT');
+      return res.json({ reviewed: rows.length });
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+
   async function mutate(req, res, action, operation) {
     const id = req.params.id;
     const revision = req.body?.revision ?? null;
@@ -53,10 +110,7 @@ export function createWebsiteStoryRouter(pool, verifyStaff) {
         await client.query('ROLLBACK');
         return res.status(result.status).json({ error: result.error, message: result.message });
       }
-      const event = createAuditEvent({ requestId: randomUUID(), actorId: staffId, surface: 'admin',
-        action, targetType: 'website_story', targetId: id, outcome: 'allowed' });
-      await client.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1,$2,$3)',
-        [event.requestId, event.occurredAt, event]);
+      await recordChange(client, staffId, id, action);
       await client.query('COMMIT');
       return res.status(result.status).json({ saved: true });
     } catch (error) {
@@ -89,17 +143,17 @@ export function createWebsiteStoryRouter(pool, verifyStaff) {
       if (!entry?.draft) return { status: 409, error: 'no_story_draft' };
       const message = storyPublicationIssue(entry.draft);
       if (message) return { status: 400, error: 'invalid_story_publication', message };
-      await client.query(`
-        UPDATE website_story SET published = draft, draft = NULL, revision = revision + 1,
-          published_at = coalesce(published_at, statement_timestamp()) WHERE story_id = $1
-      `, [id]);
+      await publishDraft(client, id);
       return { status: 200 };
     }));
 
-  router.delete('/:id', admin, (req, res) =>
+  router.delete('/:id', edit, (req, res) =>
     mutate(req, res, req.body?.withdrawal === true ? 'website.story_consent_withdrawn' : 'website.story_removed',
       async (client, id, _owner, entry) => {
         if (!entry) return { status: 404, error: 'story_not_found' };
+        if (req.body?.withdrawal === true && getVerifiedStaff(res).role !== 'admin') {
+          return { status: 403, error: 'forbidden' };
+        }
         await client.query('DELETE FROM website_story WHERE story_id = $1', [id]);
         return { status: 200 };
       }));

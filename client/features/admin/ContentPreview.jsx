@@ -1,3 +1,4 @@
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { PublicPage } from '../public/PublicApp.jsx';
 import { PublicContentProvider } from '../public/PublicContent.jsx';
@@ -292,7 +293,7 @@ export default function ContentPreview() {
       {articleId ? <PublicLayout currentPath={publicRoutes[page].path} onNavigate={() => {}}>
         <section className="src-band src-band--sand"><div className="src-container">
           {article ? <StoryArticle post={article}
-            back={<a className="src-link" href="/admin#website-content">Back to Website Content</a>} />
+            back={<AdminNavigationButton className="src-btn src-btn--light" to="/admin#website-content">Back to Website Content</AdminNavigationButton>} />
             : <p>This story is unavailable in this preview.</p>}
         </div></section>
       </PublicLayout> : <PublicPage currentPath={page === 'businesses' && businessSlug ? `/businesses/${businessSlug}` : publicRoutes[page].path} locationKey={page} navigate={navigate}

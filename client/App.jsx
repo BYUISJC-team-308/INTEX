@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { AdminNavigationButton } from './features/admin/AdminNavigationButton.jsx';
 import { PublicApp } from './features/public/PublicApp.jsx';
 
 const StaffSignIn = lazy(() => import('./features/admin/StaffSignIn.jsx'));
@@ -34,22 +35,22 @@ export function App() {
   }
 
   return <div className="app-shell app-shell--admin">
-    <a className="skip-link" href="#main">Skip to content</a>
+    <button type="button" className="skip-link" onClick={() => document.getElementById('main')?.focus()}>Skip to content</button>
     <header className="site-header">
-      <a className="src-brand" href="/admin" aria-label="Staff workspace home">
+      <AdminNavigationButton className="src-brand" to="/admin" aria-label="Staff workspace home">
         <img className="src-brand__logo" src="/assets/brand/logo.svg" alt="Solomon Rise &amp; Care Association" width="216" height="46" />
-      </a>
+      </AdminNavigationButton>
       {staffHeader === 'welcome' && <nav aria-label="Field app download">
-        <a className="staff-download-link" href="/field/#android-install">
+        <AdminNavigationButton className="staff-download-link" to="/field/#android-install">
           Download the field app
-        </a>
+        </AdminNavigationButton>
       </nav>}
       {staffHeader === 'signed-in' && <nav aria-label="Staff application areas">
-        <a href="/admin" aria-current="page">Staff admin</a>
-        <a href="/field/">Field app</a>
+        <AdminNavigationButton to="/admin" aria-current="page">Staff admin</AdminNavigationButton>
+        <AdminNavigationButton to="/field/">Field app</AdminNavigationButton>
       </nav>}
     </header>
-    <main id="main">
+    <main id="main" tabIndex={-1}>
       <Suspense fallback={<p className="section" role="status">Loading staff access…</p>}>
         <StaffSignIn onHeaderChange={setStaffHeader} />
       </Suspense>

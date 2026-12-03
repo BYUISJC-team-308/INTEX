@@ -5,7 +5,6 @@ import { publicRoutes } from '../public/publicRoutes.js';
 import { usesLocalStoryPreview } from '../public/demoStories.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
 import { HomepagePosts } from './HomepagePosts.jsx';
-import { postDestinations } from '../../../server/lib/website-post-destinations.js';
 import { QueueNotification } from './QueueNotification.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
 import { PageDraftQueue } from './PageDraftQueue.jsx';
@@ -227,7 +226,7 @@ function FormattedCopyField({ field, value, onChange }) {
 export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfToken, allowLocalPagePreview = false }) {
   const [page, setPage] = useState('home');
   const [section, setSection] = useState('home-hero');
-  const [mode, setMode] = useState(initialPost || !canPublishWebsite(role) ? 'blog' : 'edit');
+  const [mode, setMode] = useState(initialPost || !canPublishWebsite(role) ? 'make-post' : 'edit');
   const [saved, setSaved] = useState(loadContentPreview);
   const [working, setWorking] = useState({});
   const [permissions, setPermissions] = useState({});
@@ -245,7 +244,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const editorHeading = useRef(null);
   const editorForm = useRef(null);
   const canPublish = canPublishWebsite(role);
-  const postMode = Object.hasOwn(postDestinations, mode) ? mode : !canPublish ? 'blog' : null;
+  const postMode = ['make-post', 'edit-posts', 'posts-review'].includes(mode) ? mode : !canPublish ? 'make-post' : null;
   const canEdit = canPublish && (Boolean(shared) || localPagePreview);
   const groups = editablePublicContent[page];
   const fields = groups[section];
@@ -561,8 +560,12 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         setMode('history');
       }}>Version history</button>}
       </>}
-      {canEditWebsite(role) && Object.entries(postDestinations).map(([key, { tab }]) => <button type="button" key={key}
-        aria-pressed={postMode === key} disabled={editing || saving} onClick={() => setMode(key)}>{tab}</button>)}
+      {canEditWebsite(role) && <>
+        <button type="button" aria-pressed={postMode === 'make-post'} disabled={editing || saving}
+          onClick={() => setMode('make-post')}>Make a post</button>
+        <button type="button" aria-pressed={postMode === 'edit-posts'} disabled={editing || saving}
+          onClick={() => setMode('edit-posts')}>Edit posts</button>
+      </>}
       {canPublish &&
       <QueueNotification count={postDraftCount} aria-pressed={mode === 'posts-review'} disabled={editing || saving}
         onClick={() => setMode('posts-review')}>Review post drafts</QueueNotification>}
@@ -589,9 +592,9 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     </div>}
     {canEdit && mode === 'review' && <PageDraftQueue drafts={drafts} currentChanges={currentChanges}
       pageChoices={pageChoices} groupNames={groupNames} busy={saving} shared={Boolean(shared)} onReview={reviewDrafts} />}
-    {(postMode || (canPublish && mode === 'posts-review')) && <HomepagePosts key={postMode ?? mode} {...postWorkspace}
-      initialPost={postMode === 'blog' ? initialPost : null} destination={postMode ?? 'blog'}
-      reviewOnly={canPublish && mode === 'posts-review'} />}
+    {postMode && <HomepagePosts key={postMode} {...postWorkspace}
+      initialPost={postMode === 'make-post' ? initialPost : null} creating={postMode === 'make-post'}
+      onCreationClosed={() => setMode('edit-posts')} reviewOnly={canPublish && postMode === 'posts-review'} />}
     {(localPagePreview || sharedVersions) && mode === 'history' && <ContentHistory saved={saved} versions={sharedVersions} previewUrl={previewUrl} pageLabel={pageLabel}
       canEdit={canPublish && !drafts.length} busy={saving} onRestore={restore} />}
     {mode === 'history' && canPublish && drafts.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}

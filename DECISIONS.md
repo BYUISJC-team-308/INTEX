@@ -10,6 +10,8 @@ Editorial image uploads use bounded JPEGs with recorded permission and retain th
 
 Use the existing staff story workflow for blog posts, business posts, and university problem briefs. The saved destination determines which page receives the publication, and older stories default to About. University briefs carry a public evaluation rubric and use the existing post review permissions. The separate university application workflow continues to manage project applications and reviewer scores.
 
+Make a post selects a destination at creation. Edit posts manages saved work, and post review uses the same queue controls as page review. Post approvals and discards validate every selected revision and commit together. Discarding a draft leaves its published version in place. Editors can delete their own unpublished drafts. Admins control published posts.
+
 ## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
 
 - `/api/staff/session` now returns the signed-in member's `name`, `email`, and `isSuperAdmin` alongside `role` and `staffId` so the Admin header displays a compact initials/privilege profile pill with **Sign out** tucked inside a click menu (`StaffSignIn.jsx`).

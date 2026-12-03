@@ -6,6 +6,8 @@ The Website Content preview has a right-click formatting menu, replacement image
 
 Page draft comparisons now expand in place. The local review queue contains two drafts each for About, Businesses, and University Projects. A disposable PostgreSQL test verified private drafts, administrator-only publication, and rubric validation.
 
+The admin preview uses buttons for navigation and actions. Make a post covers all three post types. Edit posts manages saved work, and Review post drafts supports individual previews and selected approval or discard. Local browser and PostgreSQL checks covered the updated flow.
+
 ## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
 
 Updated the Admin header (`StaffSignIn.jsx`) to show a clickable initials + privilege profile pill with Sign out inside its menu, moved team invitations into a **+ Invite member** modal (`StaffInvites.jsx`), removed redundant helper text, enlarged the **Current team** heading, and added a 3-second top-of-screen green banner with **Click here to undo** (`POST /api/admin/staff/:id/restore`). Tests and `vite build` pass.
