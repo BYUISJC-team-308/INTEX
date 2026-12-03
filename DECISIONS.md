@@ -1,5 +1,10 @@
 # Decisions
 
+## Staff Role Toggle & Re-Invite Support — December 3, 2026
+
+- Added `PATCH /api/admin/staff/:id/role` (`createStaffRoleUpdater`) so admins can toggle another active member between `editor` (`staff`) and `admin`, with self-change and last-admin protections and atomic `staff.role_change` audit logging.
+- Updated `createStaffInviter` so previously removed accounts (`auth_subject IS NULL`) can be re-invited without hitting `already_exists` on the retained historical `staff_user` row.
+
 ## December 3, 2026 — Enable shared Stories after production schema and auth verification
 
 - Enable `INTEX_ENABLE_WEBSITE_STORIES` on `intex-r12-production` after confirming staff authentication and migration 021. Keep drafts private until Admin publication and use a clearly labeled synthetic post for live acceptance. Apply the additive CRM migration 030 so staff can save an optional secondary contact email without changing the primary inquiry match key.

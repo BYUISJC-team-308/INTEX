@@ -20,8 +20,9 @@ export function createStaffInviter({ pool, userPoolId, cognito } = {}) {
       || !['staff', 'admin'].includes(role)) {
       return { error: 'invalid_invitation' };
     }
-    const existing = await pool.query('SELECT 1 FROM staff_user WHERE lower(staff_email) = $1', [normalizedEmail]);
-    if (existing.rows.length) return { error: 'already_exists' };
+    const existing = await pool.query('SELECT staff_user_id, auth_subject FROM staff_user WHERE lower(staff_email) = $1', [normalizedEmail]);
+    if (existing.rows.some((row) => row.auth_subject !== null)) return { error: 'already_exists' };
+    const inactiveId = existing.rows[0]?.staff_user_id ?? null;
 
     // shortcut: Cognito may send the email before a later group or database failure;
     // the missing database role still denies access, and an operator must reconcile that invite.
@@ -45,10 +46,17 @@ export function createStaffInviter({ pool, userPoolId, cognito } = {}) {
     const db = await pool.connect();
     try {
       await db.query('BEGIN');
-      await db.query(`INSERT INTO staff_user (staff_email, staff_name, staff_role, auth_subject, access_role)
-        VALUES ($1, $2, $3, $4, $5)`,
-      [normalizedEmail, normalizedName, role === 'admin' ? 'Administrator' : 'Field staff',
-        subject, role === 'admin' ? 'admin' : 'editor']);
+      if (inactiveId) {
+        await db.query(`UPDATE staff_user SET staff_name = $2, staff_role = $3, auth_subject = $4, access_role = $5
+          WHERE staff_user_id = $1`,
+        [inactiveId, normalizedName, role === 'admin' ? 'Administrator' : 'Field staff',
+          subject, role === 'admin' ? 'admin' : 'editor']);
+      } else {
+        await db.query(`INSERT INTO staff_user (staff_email, staff_name, staff_role, auth_subject, access_role)
+          VALUES ($1, $2, $3, $4, $5)`,
+        [normalizedEmail, normalizedName, role === 'admin' ? 'Administrator' : 'Field staff',
+          subject, role === 'admin' ? 'admin' : 'editor']);
+      }
       const event = createAuditEvent({ requestId: randomUUID(), actorId, surface: 'admin',
         action: 'staff.invite', targetType: 'staff_user', targetId: subject, outcome: 'allowed' });
       await db.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
@@ -157,5 +165,76 @@ export function createStaffRemover({ pool, userPoolId, cognito } = {}) {
       role: target.role,
       cognitoDisabled,
     };
+  };
+}
+
+export function createStaffRoleUpdater({ pool } = {}) {
+  if (typeof pool?.connect !== 'function') {
+    throw new TypeError('Staff role updates require a database pool');
+  }
+  return async ({ staffUserId, role, actorId }) => {
+    const id = Number(staffUserId);
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647
+      || !['staff', 'editor', 'admin'].includes(role)
+      || typeof actorId !== 'string' || !actorId.trim()) {
+      return { error: 'invalid_role' };
+    }
+    const accessRole = role === 'admin' ? 'admin' : 'editor';
+    const staffRole = accessRole === 'admin' ? 'Administrator' : 'Field staff';
+    const db = await pool.connect();
+    try {
+      await db.query('BEGIN');
+      const { rows } = await db.query(`
+        SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
+          auth_subject AS "authSubject", access_role AS role
+        FROM staff_user
+        WHERE staff_user_id = $1 AND auth_subject IS NOT NULL
+        FOR UPDATE
+      `, [id]);
+      const target = rows[0];
+      if (!target) {
+        await db.query('ROLLBACK');
+        return { error: 'not_found' };
+      }
+      if (target.authSubject === actorId) {
+        await db.query('ROLLBACK');
+        return { error: 'cannot_change_own_role' };
+      }
+      if (target.role === 'admin' && accessRole !== 'admin') {
+        const { rows: [counts] } = await db.query(`
+          SELECT count(*)::integer AS admins
+          FROM staff_user
+          WHERE auth_subject IS NOT NULL AND access_role = 'admin' AND staff_user_id <> $1
+        `, [id]);
+        if ((counts?.admins ?? 0) < 1) {
+          await db.query('ROLLBACK');
+          return { error: 'last_admin' };
+        }
+      }
+      await db.query(
+        'UPDATE staff_user SET access_role = $2, staff_role = $3 WHERE staff_user_id = $1',
+        [id, accessRole, staffRole],
+      );
+      const event = createAuditEvent({
+        requestId: randomUUID(),
+        actorId,
+        surface: 'admin',
+        action: 'staff.role_change',
+        targetType: 'staff_user',
+        targetId: target.authSubject,
+        outcome: 'allowed',
+      });
+      await db.query(
+        'INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
+        [event.requestId, event.occurredAt, { ...event, previousRole: target.role, role: accessRole }],
+      );
+      await db.query('COMMIT');
+      return { id: target.id, email: target.email, name: target.name, role: accessRole };
+    } catch (error) {
+      await db.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      db.release();
+    }
   };
 }

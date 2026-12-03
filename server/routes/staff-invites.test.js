@@ -67,3 +67,44 @@ test('only a verified admin can remove a staff member and conflict guards return
   const json = await ok.json();
   assert.equal(json.removed.email, 'removed@example.org');
 });
+
+test('only a verified admin can toggle a staff member role', async t => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/admin/staff', createStaffInviteRouter(
+    { query: async () => ({ rows: [] }) },
+    (req, res, next) => {
+      if (req.headers.authorization) setVerifiedStaff(res, {
+        staffId: 'admin-sub-1',
+        role: req.headers.authorization,
+        sessionActive: true,
+        mfaComplete: true,
+      });
+      next();
+    },
+    async () => ({}),
+    {
+      updateRole: async ({ staffUserId, role }) => {
+        if (staffUserId === 1) return { error: 'cannot_change_own_role' };
+        return { id: staffUserId, email: 'staff@example.org', name: 'Staff', role: role === 'admin' ? 'admin' : 'editor' };
+      },
+    },
+  ));
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}/api/admin/staff`;
+
+  assert.equal((await fetch(`${base}/2/role`, { method: 'PATCH',
+    headers: { authorization: 'editor', 'content-type': 'application/json' },
+    body: JSON.stringify({ role: 'admin' }) })).status, 403);
+  assert.equal((await fetch(`${base}/1/role`, { method: 'PATCH',
+    headers: { authorization: 'admin', 'content-type': 'application/json' },
+    body: JSON.stringify({ role: 'editor' }) })).status, 409);
+  const ok = await fetch(`${base}/2/role`, { method: 'PATCH',
+    headers: { authorization: 'admin', 'content-type': 'application/json' },
+    body: JSON.stringify({ role: 'admin' }) });
+  assert.equal(ok.status, 200);
+  const json = await ok.json();
+  assert.equal(json.member.role, 'admin');
+});
