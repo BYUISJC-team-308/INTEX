@@ -12,10 +12,11 @@ const unlinkedMobile = `NOT EXISTS (
 const mobilePendingQuery = `SELECT count(*)::integer AS pending FROM mobile_field_reports
   WHERE review_status = 'pending' AND ${unlinkedMobile}`;
 
+const reportTitle = 'coalesce(m.project, p.project_name)';
 const reportOrders = {
   recent: 'e.recorded_at DESC, e.field_entry_id DESC',
   date: 'e.entry_date DESC, e.field_entry_id DESC',
-  name: 'lower(coalesce(e.activity, p.project_name)), e.field_entry_id DESC',
+  name: `lower(${reportTitle}), e.field_entry_id DESC`,
   location: 'e.city_key NULLS LAST, e.field_entry_id DESC',
   creator: 'lower(s.staff_name), e.field_entry_id DESC',
 };
@@ -90,7 +91,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
       "SELECT count(*)::integer AS pending FROM field_entry WHERE review_status = 'pending' AND deleted_at IS NULL",
     );
     const reports = await pool.query(`
-      SELECT e.field_entry_id AS id, p.project_name AS project, e.project_id AS "projectId",
+      SELECT e.field_entry_id AS id, ${reportTitle} AS title, p.project_name AS project, e.project_id AS "projectId",
              e.entry_date::text AS date, e.entry_type AS type, e.note,
              coalesce(m.received_at, e.recorded_at) AS "submittedAt",
              e.review_status AS status, e.activity, e.city_key AS "cityKey", e.revision, e.mobile_report_id AS "mobileReportId",

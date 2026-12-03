@@ -1,5 +1,9 @@
 # Decisions
 
+## Field report titles — December 3, 2026
+
+Use the submitted Field Notes **Project or business** value as the admin report title, including after the submission is linked to a catalog project. Reports entered in Admin use the selected project's name. Keep the activity description in the report details.
+
 ## Field Notes return link — December 3, 2026
 
 Keep a persistent Admin workspace link in the `/field/` header. It leads to `/admin` whether the field user is signed in or needs to sign in there.

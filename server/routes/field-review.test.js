@@ -64,6 +64,7 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.deepEqual(report.categoryIds, [1, 2]);
   assert.deepEqual(report.metrics, feature.metrics);
   assert.equal(report.activity, feature.activity);
+  assert.equal(report.title, report.project);
   assert.equal(report.date, feature.date);
   const { rows: [recorded] } = await pool.query('SELECT recorded_at FROM field_entry WHERE field_entry_id=$1', [id]);
   assert.equal(report.submittedAt, recorded.recorded_at.toISOString());

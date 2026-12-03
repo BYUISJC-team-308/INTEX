@@ -1,5 +1,9 @@
 # Status
 
+## Field report titles — December 3, 2026
+
+Field Reports uses project titles in the queue and Past reports. Sorting by project title follows the displayed title for linked and staff-entered reports. Existing submissions use their stored project names.
+
 ## Field Notes return link — December 3, 2026
 
 The `/field/` header now keeps an Admin workspace link visible after sign-in. It leads back to `/admin`, completing navigation in both directions. Verify it on the deployed HTTPS page after the PR check and deployment pass.
