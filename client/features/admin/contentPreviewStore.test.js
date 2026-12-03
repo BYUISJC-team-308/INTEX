@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { publicContent } from '../public/publicContent.js';
 import {
   contentVersions, emptyPreview, nextContentVersion, restoredContentVersion,
-  publishPageDraft, saveContentPreview, versionLimit,
+  publishPageDraft, reviewLocalPageDrafts, saveContentPreview, versionLimit,
 } from './contentPreviewStore.js';
 
 const edit = { label: 'Saved page changes', scope: 'Home · Hero', detail: 'Page headline', role: 'admin' };
@@ -19,6 +19,23 @@ test('page drafts stay separate until an admin publishes, with the previous page
   assert.deepEqual(published.pageDraft, {});
   assert.equal(published.changes[field.id], 'Reviewed headline');
   assert.deepEqual(published.history[0].snapshot.changes, {});
+});
+
+test('approving selected named drafts keeps other drafts and rejects conflicting selections', () => {
+  const headline = 'home.home-hero.2';
+  const description = 'about.title-card.intro';
+  const drafts = [
+    { id: 'home', changes: { [headline]: { value: 'New headline' } } },
+    { id: 'about', changes: { [description]: { value: 'New description' } } },
+    { id: 'alternative', changes: { [headline]: { value: 'Another headline' } } },
+  ];
+  const pending = { ...emptyPreview, pageDrafts: drafts };
+  assert.equal(reviewLocalPageDrafts(pending, ['home', 'alternative'], true, 'admin'), null);
+  assert.equal(reviewLocalPageDrafts(pending, ['home'], true, 'editor'), null);
+  const approved = reviewLocalPageDrafts(pending, ['home', 'about'], true, 'admin');
+  assert.deepEqual(approved.changes, { [headline]: 'New headline', [description]: 'New description' });
+  assert.deepEqual(approved.pageDrafts, [drafts[2]]);
+  assert.deepEqual(pending.changes, {});
 });
 
 test('publishing rejects incomplete guardian consent and withdrawal removes the draft photo', () => {

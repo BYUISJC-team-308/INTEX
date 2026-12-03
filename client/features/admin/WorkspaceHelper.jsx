@@ -1,3 +1,4 @@
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { useId, useState } from 'react';
 
 export function WorkspaceHelper({ isAdmin, onReport, onPost, onCrm }) {
@@ -35,7 +36,7 @@ export function WorkspaceHelper({ isAdmin, onReport, onPost, onCrm }) {
         <button type="button" onClick={() => setTask('report')}>Prepare a report</button>
         <button type="button" onClick={() => setTask('post')}>Prepare a post</button>
         <button type="button" onClick={() => { onCrm(); setOpen(false); }}>Prepare a CRM note</button>
-        {isAdmin && <a href="#website-content" onClick={() => setOpen(false)}>Open the website editor</a>}
+        {isAdmin && <AdminNavigationButton to="#website-content" onClick={() => setOpen(false)}>Open the website editor</AdminNavigationButton>}
       </div>
       {task && <form className="admin-form" key={task} onSubmit={(event) => {
         event.preventDefault();

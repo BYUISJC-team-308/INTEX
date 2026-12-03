@@ -110,4 +110,51 @@ test('shared stories keep drafts and consent private, and publish one current ve
   assert.equal(audit.rows.filter(({ action }) => action === 'website.story_published').length, 1);
   assert.equal(audit.rows.some(({ action }) => action === 'website.story_photo_consent_withdrawn'), true);
   assert.equal(audit.rows.some(({ action }) => action === 'website.story_consent_withdrawn'), true);
+
+  const businessId = randomUUID();
+  const problemId = randomUUID();
+  const business = { title: 'Local business update', body: 'A sample update.', destination: 'business', consent, images: [] };
+  const problem = { title: 'Offline field notes challenge', body: 'Design an offline workflow.', destination: 'university', consent, images: [] };
+  const rubric = 'Works offline: 40%\nAccessible on low-cost phones: 35%\nPractical handoff: 25%';
+  assert.equal((await call(api + '/' + businessId + '/draft', 'story-editor', 'PUT', { story: business })).status, 201);
+  assert.equal((await call(api + '/' + problemId + '/draft', 'story-editor', 'PUT', { story: problem })).status, 201);
+  const queued = (await (await call(api, 'story-admin')).json()).stories;
+  assert.equal(queued.find(({ id }) => id === businessId).draft.value.destination, 'business');
+  assert.equal(queued.find(({ id }) => id === problemId).draft.value.destination, 'university');
+  assert.equal((await feed()).stories.some(({ id }) => [businessId, problemId].includes(id)), false);
+  assert.equal((await call(api + '/' + businessId + '/publish', 'story-editor', 'POST', { revision: 1 })).status, 403);
+  assert.equal((await call(api + '/' + businessId + '/draft', 'story-admin', 'PUT', {
+    revision: 1, story: { ...business, destination: 'blog' },
+  })).status, 400);
+  assert.equal((await call(api + '/' + businessId + '/publish', 'story-admin', 'POST', { revision: 1 })).status, 200);
+  assert.equal((await call(api + '/' + problemId + '/publish', 'story-admin', 'POST', { revision: 1 })).status, 400);
+  assert.equal((await call(api + '/' + problemId + '/draft', 'story-editor', 'PUT', {
+    revision: 1, story: { ...problem, rubric },
+  })).status, 200);
+  assert.equal((await call(api + '/' + problemId + '/publish', 'story-admin', 'POST', { revision: 2 })).status, 200);
+  const publicPosts = (await feed()).stories;
+  assert.equal(publicPosts.find(({ id }) => id === businessId).post.destination, 'business');
+  assert.equal(publicPosts.find(({ id }) => id === problemId).post.rubric, rubric);
+
+  const third = { id: randomUUID(), revision: 1 };
+  const fourth = { id: randomUUID(), revision: 1 };
+  const pendingBody = { ...business, body: 'Changed text awaiting review' };
+  assert.equal((await call(api + '/' + businessId + '/draft', 'story-admin', 'PUT', { revision: 2, story: pendingBody })).status, 200);
+  assert.equal((await call(api + '/' + third.id + '/draft', 'story-editor', 'PUT', { story: business })).status, 201);
+  assert.equal((await call(api + '/' + fourth.id + '/draft', 'story-editor', 'PUT', { story: { ...problem, rubric } })).status, 201);
+  const review = (actor, selected, approve) => call(api + '/review-drafts', actor, 'POST', { selected, approve });
+  assert.equal((await review('story-editor', [third], true)).status, 403);
+  assert.equal((await review('story-admin', [], true)).status, 400);
+  assert.equal((await review('story-admin', [third, { ...fourth, revision: 2 }], true)).status, 409);
+  assert.equal((await feed()).stories.some(({ id }) => id === third.id), false);
+  assert.equal((await review('story-admin', [third, fourth], true)).status, 200);
+  assert.equal((await feed()).stories.filter(({ id }) => [third.id, fourth.id].includes(id)).length, 2);
+  assert.equal((await review('story-admin', [{ id: businessId, revision: 3 }], false)).status, 200);
+  assert.equal((await feed()).stories.find(({ id }) => id === businessId).post.body, business.body);
+  assert.equal((await call(api + '/' + businessId + '/draft', 'story-admin')).status, 404);
+  const ownDraftId = randomUUID();
+  assert.equal((await call(api + '/' + ownDraftId + '/draft', 'story-editor', 'PUT', { story: business })).status, 201);
+  assert.equal((await call(api + '/' + ownDraftId, 'story-other', 'DELETE', { revision: 1 })).status, 404);
+  assert.equal((await call(api + '/' + ownDraftId, 'story-editor', 'DELETE', { revision: 1 })).status, 200);
+  assert.equal((await call(api + '/' + third.id, 'story-editor', 'DELETE', { revision: 2 })).status, 404);
 });

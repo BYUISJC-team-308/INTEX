@@ -1,4 +1,4 @@
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { FEATURES, HERO_VIDEO } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
@@ -63,7 +63,7 @@ function MetricNumber({ metricKey, value, suffix }) {
   );
 }
 
-function HomeResponsivePhoto({ src, alt, focal = 'center 50%', className = '', sizes = '(max-width: 768px) 92vw, 44vw' }) {
+function HomeResponsivePhoto({ src, alt, focal = 'center 50%', className = '', fieldId, sizes = '(max-width: 768px) 92vw, 44vw' }) {
   const photo = resolvePublicPhoto(src, '/assets/about/islands.webp');
   const style = { objectPosition: focal || photo.defaultFocal || 'center 50%' };
   const webpSrcSet = photo.src800 ? `${photo.src800} 800w, ${photo.src} ${photo.width}w` : undefined;
@@ -83,12 +83,13 @@ function HomeResponsivePhoto({ src, alt, focal = 'center 50%', className = '', s
         loading="lazy"
         decoding="async"
         data-consent-id={photo.id}
+        data-preview-field={fieldId}
       />
     </picture>
   );
 }
 
-export function HomePage({ onNavigate, stories = null, impactMap = null }) {
+export function HomePage({ onNavigate, impactMap = null }) {
   const content = usePublicContent();
   const metricsData = useHeadlineMetrics();
   const [posterFailed, setPosterFailed] = useState(false);
@@ -96,9 +97,9 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const videoRef = useRef(null);
 
   const adminHeroPhoto = content("home.home-hero.8");
-  const configuredBackdrop = (content("home.home-hero.backdrop") || HERO_VIDEO.posterWebp || HERO_VIDEO.posterJpg || '').trim();
+  const configuredBackdrop = (adminHeroPhoto || content("home.home-hero.backdrop") || HERO_VIDEO.posterWebp || HERO_VIDEO.posterJpg || '').trim();
   const isGraphicBackdrop = configuredBackdrop.startsWith('graphic:');
-  const resolvedHero = isGraphicBackdrop ? null : resolvePublicPhoto(adminHeroPhoto || configuredBackdrop, '/assets/about/team.webp');
+  const resolvedHero = isGraphicBackdrop ? null : resolvePublicPhoto(configuredBackdrop, '/assets/about/team.webp');
   const heroPosterSrc = resolvedHero?.src || '';
   const heroPosterAlt = content("home.home-hero.9").trim() || resolvedHero?.defaultAlt || '';
   const heroFocal = content("home.home-hero.focal").trim() || resolvedHero?.defaultFocal || 'center 36%';
@@ -131,20 +132,19 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const programSource = content("home.home-metrics.program-source").trim();
   const programBaselineMetrics = (programAsOf && programSource)
     ? [
-        { key: 'wash_stations', title: 'WASH stations built', label: 'Water tank, toilet, shower, and sink at members’ homes', raw: content("home.home-metrics.wash-stations").trim() },
-        { key: 'children_supported', title: 'Children and youth in school', label: 'Nursery through Form 7 school fees and supplies', raw: content("home.home-metrics.children-school").trim() },
-        { key: 'employees', title: 'Local employees', label: `Working on ${ORG_SHORT_NAME} crews and programs in Honiara`, raw: content("home.home-metrics.local-employees").trim() },
-        { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving regular food support', raw: content("home.home-metrics.food-support").trim() },
-        { key: 'microloans', title: 'Microloans made', label: 'Small business loans that led to our job-first model', raw: content("home.home-metrics.microloans").trim() },
+        { key: 'wash_stations', title: 'WASH stations built', label: 'Water tank, toilet, shower, and sink at members’ homes', fieldId: 'home.home-metrics.wash-stations' },
+        { key: 'children_supported', title: 'Children and youth in school', label: 'Nursery through Form 7 school fees and supplies', fieldId: 'home.home-metrics.children-school' },
+        { key: 'employees', title: 'Local employees', label: `Working on ${ORG_SHORT_NAME} crews and programs in Honiara`, fieldId: 'home.home-metrics.local-employees' },
+        { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving regular food support', fieldId: 'home.home-metrics.food-support' },
+        { key: 'microloans', title: 'Microloans made', label: 'Small business loans that led to our job-first model', fieldId: 'home.home-metrics.microloans' },
       ]
-        .filter((item) => item.raw !== '')
-        .map((item) => {
-          const match = /^(\d+)(\+?)$/.exec(item.raw);
+        .flatMap((item) => {
+          const raw = content(item.fieldId).trim();
+          if (!raw) return [];
+          const match = /^(\d+)(\+?)$/.exec(raw);
           return {
-            key: item.key,
-            title: item.title,
-            label: item.label,
-            value: match ? Number(match[1]) : item.raw,
+            ...item,
+            value: match ? Number(match[1]) : raw,
             suffix: match ? match[2] : '',
           };
         })
@@ -155,12 +155,12 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const activeMetricsAsOf = usingApprovedReports ? metricsData.asOf : programAsOf;
   const activeMetricsSource = usingApprovedReports ? metricsData.source : programSource;
 
-  const introPhotoSrc = content("home.home-intro.photo").trim();
+  const introPhotoSrc = content("home.home-intro.photo-upload") || content("home.home-intro.photo").trim();
   const introPhotoAlt = content("home.home-intro.photo-alt").trim();
   const introPhotoCaption = content("home.home-intro.photo-caption").trim();
   const introPhotoFocal = content("home.home-intro.photo-focal").trim() || 'center 50%';
 
-  const wideBandSrc = content("home.home-band.photo").trim();
+  const wideBandSrc = content("home.home-band.photo-upload") || content("home.home-band.photo").trim();
   const wideBandAlt = content("home.home-band.alt").trim();
   const wideBandCaption = content("home.home-band.caption").trim();
   const wideBandFocal = content("home.home-band.focal").trim() || 'center 45%';
@@ -169,31 +169,34 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const pillarRows = [
     {
       type: 'water',
-      title: content("home.home-pillars.9"),
-      summary: content("home.home-pillars.10"),
+      titleField: 'home.home-pillars.9',
+      summaryField: 'home.home-pillars.10',
       href: content("home.home-pillars.13"),
       metric: metricByKey.get('wash_stations') || null,
-      photoSrc: content("home.home-pillars.water-photo").trim(),
+      photoField: "home.home-pillars.water-photo-upload",
+      photoSrc: content("home.home-pillars.water-photo-upload") || content("home.home-pillars.water-photo").trim(),
       photoAlt: content("home.home-pillars.water-photo-alt").trim(),
       photoFocal: content("home.home-pillars.water-photo-focal").trim() || 'center 45%',
     },
     {
       type: 'education',
-      title: content("home.home-pillars.4"),
-      summary: content("home.home-pillars.5"),
+      titleField: 'home.home-pillars.4',
+      summaryField: 'home.home-pillars.5',
       href: content("home.home-pillars.8"),
       metric: metricByKey.get('children_supported') || null,
-      photoSrc: content("home.home-pillars.education-photo").trim(),
+      photoField: "home.home-pillars.education-photo-upload",
+      photoSrc: content("home.home-pillars.education-photo-upload") || content("home.home-pillars.education-photo").trim(),
       photoAlt: content("home.home-pillars.education-photo-alt").trim(),
       photoFocal: content("home.home-pillars.education-photo-focal").trim() || 'center 45%',
     },
     {
       type: 'jobs',
-      title: content("home.home-pillars.14"),
-      summary: content("home.home-pillars.15"),
+      titleField: 'home.home-pillars.14',
+      summaryField: 'home.home-pillars.15',
       href: content("home.home-pillars.18"),
       metric: metricByKey.get('employees') || null,
-      photoSrc: content("home.home-pillars.jobs-photo").trim(),
+      photoField: "home.home-pillars.jobs-photo-upload",
+      photoSrc: content("home.home-pillars.jobs-photo-upload") || content("home.home-pillars.jobs-photo").trim(),
       photoAlt: content("home.home-pillars.jobs-photo-alt").trim(),
       photoFocal: content("home.home-pillars.jobs-photo-focal").trim() || 'center 45%',
     },
@@ -207,7 +210,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
         className={`src-hero src-hero--backdrop src-hero--scrim-${heroScrim}`}
         aria-labelledby="home-hero-heading"
       >
-        <div className="src-hero__media" aria-hidden="true">
+        <div className="src-hero__media" aria-hidden="true" data-preview-field="home.home-hero.8">
           {hasPosterConfig && !posterFailed && (
             <picture className="src-hero__poster">
               <img
@@ -223,7 +226,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
               />
             </picture>
           )}
-          <video
+          {!adminHeroPhoto && <video
             ref={videoRef}
             className={videoClassName}
             muted
@@ -234,20 +237,20 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
             tabIndex={-1}
             disablePictureInPicture
             disableRemotePlayback
-          />
+          />}
         </div>
 
-        <div className="src-hero__scrim" aria-hidden="true" />
+        <div className="src-hero__scrim" aria-hidden="true" data-preview-field="home.home-hero.8" />
 
         <div className="src-container src-hero__content">
           <div className="src-hero__copy">
-            {heroEyebrow && <p className="src-eyebrow">{heroEyebrow}</p>}
-            <h1 id="home-hero-heading">{content("home.home-hero.2")}</h1>
-            <p className="src-lead">{content("home.home-hero.3")}</p>
+            {heroEyebrow && <p className="src-eyebrow" data-preview-field="home.home-hero.1">{heroEyebrow}</p>}
+            <h1 id="home-hero-heading" data-preview-field="home.home-hero.2"><PageCopy fieldId="home.home-hero.2" /></h1>
+            <p className="src-lead" data-preview-field="home.home-hero.3"><PageCopy fieldId="home.home-hero.3" /></p>
           </div>
         </div>
 
-        {heroVideo.showControl && (
+        {!adminHeroPhoto && heroVideo.showControl && (
           <button
             type="button"
             className="src-hero__control"
@@ -271,26 +274,23 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
         </div>
       </section>
 
-      {/* 2. Heartfelt intro (locked approved copy — photo beside intro on desktop, stacked on mobile) */}
+      {/* 2. Introduction and photo */}
       <section className="src-band src-band--cream" aria-labelledby="home-intro-heading">
         <div className={`src-container${introPhotoSrc ? ' src-home-intro-split' : ' src-measure'}`} data-reveal="">
           <div>
-            <h2 id="home-intro-heading" className="src-sr-only">{content("home.home-intro.2")}</h2>
-            <div className="src-prose src-home-intro">
-              <p>{content("home.home-intro.3")}</p>
-              <p>{content("home.home-intro.4")}</p>
-              <p>{content("home.home-intro.5")}<strong>{content("home.home-intro.7")}</strong>{content("home.home-intro.6")}</p>
-            </div>
+            <h2 id="home-intro-heading" className="src-sr-only"><PageCopy fieldId="home.home-intro.2" /></h2>
+            <div className="src-prose src-home-intro"><PageCopy fieldId="home.home-intro.body" /></div>
           </div>
           {introPhotoSrc && (
             <figure className="src-home-intro-figure">
               <HomeResponsivePhoto
+                fieldId="home.home-intro.photo-upload"
                 src={introPhotoSrc}
                 alt={introPhotoAlt}
                 focal={introPhotoFocal}
                 className="src-home-photo"
               />
-              {introPhotoCaption && <figcaption className="src-figcaption">{introPhotoCaption}</figcaption>}
+              {introPhotoCaption && <figcaption className="src-figcaption"><PageCopy fieldId="home.home-intro.photo-caption" /></figcaption>}
             </figure>
           )}
         </div>
@@ -300,17 +300,14 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
       {activeMetrics.length > 0 && (
         <section className="src-band src-band--navy" aria-labelledby="home-metrics-heading">
           <div className="src-container" data-reveal="">
-            <p className="src-eyebrow">{content("home.home-metrics.1")}</p>
-            <h2 id="home-metrics-heading">{content("home.home-metrics.2")}</h2>
-            <p className="src-lead">
-              {usingApprovedReports
-                ? content("home.home-metrics.3")
-                : content("home.home-metrics.4")}
-            </p>
+            <p className="src-eyebrow"><PageCopy fieldId="home.home-metrics.1" /></p>
+            <h2 id="home-metrics-heading"><PageCopy fieldId="home.home-metrics.2" /></h2>
+            <p className="src-lead"><PageCopy fieldId={usingApprovedReports ? 'home.home-metrics.3' : 'home.home-metrics.4'} /></p>
 
             <div className="src-metrics-grid">
               {activeMetrics.map((metric) => (
-                <article className="src-metric-card" key={metric.key}>
+                <article className="src-metric-card" key={metric.key} data-preview-field={metric.fieldId}
+                  data-preview-readonly={usingApprovedReports ? '' : undefined}>
                   <MetricNumber
                     metricKey={metric.key}
                     value={metric.value}
@@ -324,7 +321,12 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
 
             {activeMetricsAsOf && activeMetricsSource && (
               <p className="src-metrics-source">
-                {content("home.home-metrics.5")}{activeMetricsAsOf}{content("home.home-metrics.6")}{activeMetricsSource}
+                <PageCopy fieldId="home.home-metrics.5" />
+                <span data-preview-field={usingApprovedReports ? undefined : 'home.home-metrics.program-as-of'}
+                  data-preview-readonly={usingApprovedReports ? '' : undefined}>{activeMetricsAsOf}</span>
+                <PageCopy fieldId="home.home-metrics.6" />
+                <span data-preview-field={usingApprovedReports ? undefined : 'home.home-metrics.program-source'}
+                  data-preview-readonly={usingApprovedReports ? '' : undefined}>{activeMetricsSource}</span>
               </p>
             )}
           </div>
@@ -334,10 +336,10 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
       {/* 4. Three compact pillar links with consistent swappable thumbnails */}
       <section className="src-band src-band--cream" aria-labelledby="home-pillars-heading">
         <div className="src-container" data-reveal="">
-          <h2 id="home-pillars-heading">{content("home.home-pillars.2")}</h2>
+          <h2 id="home-pillars-heading"><PageCopy fieldId="home.home-pillars.2" /></h2>
 
           <ul className="src-pillars-compact">
-            {pillarRows.map(({ type, title, summary, href, metric, photoSrc, photoAlt, photoFocal }) => (
+            {pillarRows.map(({ type, titleField, summaryField, href, metric, photoField, photoSrc, photoAlt, photoFocal }) => (
               <li className="src-pillar-row" key={type}>
                 <a
                   className="src-pillar-row__link"
@@ -347,6 +349,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
                   {photoSrc && (
                     <span className="src-pillar-row__thumb">
                       <HomeResponsivePhoto
+                        fieldId={photoField}
                         src={photoSrc}
                         alt={photoAlt}
                         focal={photoFocal}
@@ -360,10 +363,10 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
                       <PillarIcon type={type} />
                     </span>
                     <span className="src-pillar-row__body">
-                      <span className="src-pillar-row__title">{title}</span>
+                      <span className="src-pillar-row__title"><PageCopy fieldId={titleField} /></span>
                       <span className="src-pillar-row__meta">
                         {metric ? `${formatMetricValue(metric.value, metric.suffix)} · ` : ''}
-                        {summary}
+                        <PageCopy fieldId={summaryField} />
                       </span>
                     </span>
                     <span className="src-pillar-row__arrow" aria-hidden="true">→</span>
@@ -378,33 +381,31 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
       {/* 5. Impact map (existing behavior intact, aligned to cleaned-up layout) */}
       {impactMap}
 
-      {/* 6. Approved published stories when present */}
-      {stories}
-
-      {/* 7. Optional wide photo band before closing call-to-action */}
+      {/* 6. Optional wide photo band before closing call-to-action */}
       {wideBandSrc && (
-        <section className="src-band src-band--cream src-band--tight" aria-label="Our local crews in Honiara">
+        <section className="src-band src-band--cream src-band--tight" data-preview-field="home.home-band.photo-upload" aria-label="Our local crews in Honiara">
           <div className="src-container" data-reveal="">
             <figure className="src-home-band-figure">
               <HomeResponsivePhoto
+                fieldId="home.home-band.photo-upload"
                 src={wideBandSrc}
                 alt={wideBandAlt}
                 focal={wideBandFocal}
                 className="src-home-band-photo"
                 sizes="(max-width: 768px) 94vw, 1120px"
               />
-              {wideBandCaption && <figcaption className="src-figcaption">{wideBandCaption}</figcaption>}
+              {wideBandCaption && <figcaption className="src-figcaption"><PageCopy fieldId="home.home-band.caption" /></figcaption>}
             </figure>
           </div>
         </section>
       )}
 
-      {/* 8. Single closing invitation to get in contact (no donation asks) */}
+      {/* 7. Single closing invitation to get in contact (no donation asks) */}
       <SoftCtaBand
         eyebrow="Get involved"
-        heading={content("home.closing-callout.1")}
-        body={content("home.closing-callout.2")}
-        buttonLabel={content("home.closing-callout.3")}
+        heading={<PageCopy fieldId="home.closing-callout.1" />}
+        body={<PageCopy fieldId="home.closing-callout.2" />}
+        buttonLabel={<PageCopy fieldId="home.closing-callout.3" />}
         href={content("home.closing-callout.4")}
         onNavigate={onNavigate}
       />

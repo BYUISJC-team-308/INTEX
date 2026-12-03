@@ -1,7 +1,8 @@
 import { Buffer } from 'node:buffer';
 import { consentComplete } from './story-consent.js';
+import { postDestinations } from './website-post-destinations.js';
 
-const pages = new Set(['home', 'about', 'work', 'contact']);
+const pages = new Set(['home', 'about', 'work', 'contact', 'businesses', 'university', 'accountability', 'privacy', 'credits']);
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const jpegPrefix = 'data:image/jpeg;base64,';
 const maxPhotoBytes = 180_000;
@@ -39,6 +40,10 @@ export function normalizeStory(value) {
     || !stringField(value.linkLabel ?? '', 100) || !stringField(value.linkPage ?? '', 20)
     || (value.sourceReportId != null && (!Number.isSafeInteger(value.sourceReportId) || value.sourceReportId <= 0))
     || !Array.isArray(value.images) || value.images.length > 3) return null;
+  const destination = value.destination ?? 'blog';
+  if (typeof destination !== 'string' || !Object.hasOwn(postDestinations, destination)
+    || (destination !== 'blog' && value.sourceReportId != null)
+    || !stringField(value.rubric ?? '', 6000)) return null;
   const consent = normalizePermissions(value.consent);
   if (!consent) return null;
   const images = [];
@@ -54,13 +59,15 @@ export function normalizeStory(value) {
   }
   return { title: value.title.trim(), body: value.body.trim(), location: (value.location ?? '').trim(),
     beneficiaries: (value.beneficiaries ?? '').trim(), linkLabel: (value.linkLabel ?? '').trim(),
-    linkPage: value.linkPage ?? '', consent, images,
+    linkPage: value.linkPage ?? '', consent, images, destination,
+    ...(destination === 'university' && { rubric: (value.rubric ?? '').trim() }),
     ...(value.demo === true && { demo: true }),
     ...(value.sourceReportId != null && { sourceReportId: value.sourceReportId }) };
 }
 
 export function storyPublicationIssue(story) {
   if (!story?.title || !story.body) return 'Enter a title and some text.';
+  if (story.destination === 'university' && !story.rubric?.trim()) return 'Add an evaluation rubric before publishing this problem.';
   if (story.sourceReportId) return 'Report-linked stories need a separate consent review before shared publication.';
   if (story.linkLabel && !pages.has(story.linkPage)) return 'Choose a page for the button to open.';
   if (!consentComplete(story.consent)) return 'Complete the story permission and date before publishing.';

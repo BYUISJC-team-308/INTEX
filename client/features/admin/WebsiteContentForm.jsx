@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { StoryImage } from '../public/Stories.jsx';
+import { postDestination, postDestinations } from '../../../server/lib/website-post-destinations.js';
 
 function PermissionFields({ records, onChange, label }) {
   function update(id, change) {
@@ -35,10 +36,12 @@ function PermissionFields({ records, onChange, label }) {
   </fieldset>;
 }
 
-export function WebsiteContentForm({ item, value, busy, shared, onChange, onClose, onPublish, onSave, withdrawalControls, message, canPublish }) {
+export function WebsiteContentForm({ item, value, busy, shared, onChange, onClose, onSave, withdrawalControls, message, chooseDestination }) {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const set = (field, next) => onChange({ ...value, [field]: next });
+  const destination = postDestination(value);
+  const isProblem = destination === 'university';
 
   async function addPhotos(event, replacementId) {
     const files = Array.from(event.target.files);
@@ -70,21 +73,31 @@ export function WebsiteContentForm({ item, value, busy, shared, onChange, onClos
     event.preventDefault();
     onSave();
   }}>
-    <h3>{item.published || item.draft ? 'Edit post' : 'Write a post'}</h3>
+    <h3>{isProblem ? (item.published || item.draft ? 'Edit problem' : 'Write a problem') : (item.published || item.draft ? 'Edit post' : 'Write a post')}</h3>
     {error && <p role="alert">{error}</p>}
     <fieldset className="editor-form-fields" disabled={reading || busy}>
+      {chooseDestination ? <label>Post type
+        <select value={destination} onChange={(event) => set('destination', event.target.value)}>
+          {Object.entries(postDestinations).map(([id, { tab, label }]) =>
+            <option key={id} value={id}>{tab} · {label}</option>)}
+        </select>
+      </label> : <p>Destination: <strong>{postDestinations[destination].label}</strong></p>}
       <label>Title<input autoFocus maxLength={120} value={value.title} onChange={(event) => set('title', event.target.value)} /></label>
-      <div className="editor-fields">
+      {!isProblem && <div className="editor-fields">
         <label>Where it happened
           <input value={value.location ?? ''} maxLength={120} onChange={(event) => set('location', event.target.value)} />
         </label>
         <label>Who it helped
           <input value={value.beneficiaries ?? ''} maxLength={160} onChange={(event) => set('beneficiaries', event.target.value)} />
         </label>
-      </div>
-      <label>Post text
-        <textarea rows={5} value={value.body} onChange={(event) => set('body', event.target.value)} />
+      </div>}
+      <label>{isProblem ? 'Problem brief' : 'Post text'}
+        <textarea rows={5} maxLength={16000} value={value.body} onChange={(event) => set('body', event.target.value)} />
       </label>
+      {isProblem && <label>Evaluation rubric
+        <textarea rows={5} maxLength={6000} value={value.rubric ?? ''} onChange={(event) => set('rubric', event.target.value)} />
+        <small className="admin-hint">Put one criterion per line. The rubric appears with the published problem.</small>
+      </label>}
       <div className="editor-fields">
         <label>Button text (optional)
           <input value={value.linkLabel ?? ''} onChange={(event) => set('linkLabel', event.target.value)} />
@@ -96,7 +109,7 @@ export function WebsiteContentForm({ item, value, busy, shared, onChange, onClos
           </select>
         </label>
       </div>
-      <PermissionFields label="Story permission" records={value.consent} onChange={(next) => set('consent', next)} />
+      <PermissionFields label="Publication permission" records={value.consent} onChange={(next) => set('consent', next)} />
       <fieldset className="editor-photos">
         <legend>Photos</legend>
         <p>Record permission for each person shown. For a photo without people, record who authorized its use.</p>
@@ -118,10 +131,8 @@ export function WebsiteContentForm({ item, value, busy, shared, onChange, onClos
       </fieldset>
       {withdrawalControls}
       {message && <p className="admin-feedback" role="alert">{message}</p>}
-      {canPublish && !onPublish && <p>Save the draft, then open it again to publish.</p>}
       <div className="admin-actions">
         <button className="admin-primary">Save draft</button>
-        {canPublish && <button type="button" disabled={!onPublish} onClick={onPublish}>{shared ? 'Publish story' : 'Publish to browser preview'}</button>}
         <button type="button" onClick={onClose}>Cancel</button>
       </div>
     </fieldset>

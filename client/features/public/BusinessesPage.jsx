@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { PhotoPlaceholder, SoftCtaBand } from './PublicLayout.jsx';
@@ -28,7 +28,7 @@ function statusBadgeClass(status) {
   return 'src-badge';
 }
 
-export function BusinessesPage({ onNavigate }) {
+export function BusinessesPage({ onNavigate, businessPosts }) {
   const content = usePublicContent();
   const [state, setState] = useState({ loading: true, error: false, businesses: [] });
 
@@ -65,6 +65,7 @@ export function BusinessesPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'businesses.businesses-intro.1', title: 'businesses.businesses-intro.2', subtitle: 'businesses.businesses-intro.3' }}
         headingId="businesses-heading"
         eyebrow={content('businesses.businesses-intro.1')}
         title={content('businesses.businesses-intro.2')}
@@ -74,7 +75,7 @@ export function BusinessesPage({ onNavigate }) {
 
       <section className="src-band src-band--cream" aria-label="Business profiles">
         <div className="src-container">
-          <p className="src-muted src-measure">{content('businesses.businesses-intro.4')}</p>
+          <p className="src-muted src-measure"><PageCopy fieldId="businesses.businesses-intro.4" /></p>
 
           {state.loading && (
             <p role="status" className="src-muted">
@@ -108,7 +109,7 @@ export function BusinessesPage({ onNavigate }) {
                       <span className={statusBadgeClass(business.status)}>{business.statusLabel}</span>
                     </div>
                     <h2>{business.name}</h2>
-                    <p className="src-muted">{content(`businesses.profile.${business.slug}.summary`) || business.summary}</p>
+                    <p className="src-muted"><PageCopy fieldId={`businesses.profile.${business.slug}.summary`} fallback={business.summary} /></p>
                     <p className="src-small src-muted">
                       {startLabel} · {employeeLabel}
                     </p>
@@ -129,6 +130,7 @@ export function BusinessesPage({ onNavigate }) {
         </div>
       </section>
 
+      {businessPosts}
       <SoftCtaBand
         eyebrow="Work with our team"
         heading="Connect with our Honiara team."
@@ -220,7 +222,11 @@ export function BusinessDetailPage({ slug, onNavigate }) {
   const formattedEmpAsOf = formatDate(business.employeesAsOf);
   const currentStageIndex = PROGRESS_STAGES.findIndex((item) => item.code === progress.stageCode);
 
+  const profilePhotoField = `businesses.profile.${business.slug}.photo`;
+  const profilePhoto = content(profilePhotoField);
+  const profilePhotoAlt = content(profilePhotoField + '-alt')?.trim() || business.photos[0]?.alt || business.name;
   const banner = resolveBannerProps(content, 'businesses', {
+    uploadField: `businesses.profile.${business.slug}.banner-upload`,
     image: '/assets/banners/businesses-cafe-844.webp',
     focal: 'center 60%',
     scrim: 'strong',
@@ -230,6 +236,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
     <>
       <PageBanner
         headingId="business-detail-heading"
+        copyFields={{ subtitle: `businesses.profile.${business.slug}.summary` }}
         eyebrow={business.pillar}
         title={business.name}
         subtitle={content(`businesses.profile.${business.slug}.summary`) || business.summary}
@@ -338,7 +345,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
 
               <div className="src-detail-section src-prose">
                 <h2>How it fits “a job first, then a business”</h2>
-                <p>{content(`businesses.profile.${business.slug}.how-it-works`) || business.howItWorks}</p>
+                <p><PageCopy fieldId={`businesses.profile.${business.slug}.how-it-works`} fallback={business.howItWorks} /></p>
               </div>
 
               {business.updates.length > 0 && (
@@ -356,26 +363,33 @@ export function BusinessDetailPage({ slug, onNavigate }) {
             </div>
 
             <div>
-              {business.photos.length > 0 ? (
-                business.photos.map((photo) => (
+              {profilePhoto || business.photos.length > 0 ? (
+                <>
+                {profilePhoto && <figure className="src-figure">
+                  <img className="src-photo-slot src-photo-replacement" src={profilePhoto} alt={profilePhotoAlt}
+                    data-preview-field={profilePhotoField} loading="lazy" />
+                </figure>}
+                {(profilePhoto ? business.photos.slice(1) : business.photos).map((photo, index) => (
                   <figure className="src-figure" key={photo.url} data-consent-id={photo.consentId}>
                     <img
                       className="src-photo-slot src-photo-replacement"
+                      data-preview-field={!profilePhoto && index === 0 ? profilePhotoField : undefined}
                       src={photo.url}
                       alt={photo.alt}
                       loading="lazy"
                     />
                     {photo.caption && <figcaption className="src-figcaption">{photo.caption}</figcaption>}
                   </figure>
-                ))
+                ))}
+                </>
               ) : (
-                <PhotoPlaceholder
+                <div data-preview-field={profilePhotoField}><PhotoPlaceholder
                   token={`[BUSINESS_PHOTO_${business.slug.toUpperCase().replace(/-/g, '_')}]`}
                   title={business.name}
                   description={`Approved workplace photo for ${business.name} once the pilot is active (consent record required)`}
                   caption="Photo pending confirmed pilot launch and recorded consent ID."
                   aspect="4:3"
-                />
+                /></div>
               )}
             </div>
           </div>

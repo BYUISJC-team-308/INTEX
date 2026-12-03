@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { businessProfileNames, editablePublicContent } from '../public/publicContent.js';
+import { createPortal } from 'react-dom';
+import { businessProfileNames, editablePublicContent, homeIntroBody, homeIntroBodyId, supportsCopyFormatting } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { usesLocalStoryPreview } from '../public/demoStories.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { HomepagePosts } from './HomepagePosts.jsx';
 import { QueueNotification } from './QueueNotification.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
-import { loadContentPreview, nextContentVersion, pageDraftIssue, previewKey, publishPageDraft, restoredContentVersion, saveContentPreview } from './contentPreviewStore.js';
+import { PageDraftQueue } from './PageDraftQueue.jsx';
+import { mergeDraftChanges, namedPageDraftIssue } from '../../../server/lib/website-drafts.js';
+import { listPageDrafts, loadContentPreview, nextContentVersion, previewKey, restoredContentVersion, reviewLocalPageDrafts, saveContentPreview } from './contentPreviewStore.js';
 import { staffJsonHeaders } from './staffRequests.js';
 import { PHOTO_LIBRARY } from '../../../server/lib/photo-library.js';
 import './website-content.css';
@@ -14,11 +18,11 @@ import './website-content.css';
 const groupNames = {
   meta: 'Page title & search description',
   banner: 'Page header backdrop',
-  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are (locked intro & photo)', 'home-metrics': 'Program baseline and results copy',
+  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are', 'home-metrics': 'Program baseline and results copy',
   'home-pillars': 'Three ways we help families', 'home-band': 'Wide photo band', 'job-first': 'A job first, then a business',
   'who-we-serve': 'Who we serve', teasers: 'Businesses & university links', 'closing-callout': 'Closing call to action',
   'about-title-card': 'About title card', about: 'Who runs the work', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
-  founders: 'Our people & founders', updates: 'Recent updates heading', transparency: 'Who we serve & accountability', 'about-focus': 'Our focus',
+  founders: 'Our people & founders', updates: 'Recent updates heading', transparency: 'How needs are found', 'about-focus': 'Our focus',
   work: 'What we do introduction', education: 'Education', water: 'Clean water and shelter',
   jobs: 'Job creation', 'business-profiles': 'Business profiles',
   'businesses-intro': 'Businesses introduction', 'university-intro': 'University board & deadlines',
@@ -52,7 +56,7 @@ function LinkDestination({ field, value, onChange }) {
   );
 
   return <label>{field.label}
-    <select value={value} onChange={(event) => onChange(event.target.value)}>
+    <select data-editor-field={field.id} value={value} onChange={(event) => onChange(event.target.value)}>
       {!destinations.some(({ path }) => path === value) &&
         <option value={value}>{value ? 'Current destination (' + value + ')' : 'Choose a page or section'}</option>}
       {destinations.map(({ path, label }) => <option value={path} key={path}>{label}</option>)}
@@ -60,17 +64,23 @@ function LinkDestination({ field, value, onChange }) {
   </label>;
 }
 
-function PageEditorPreview({ url, section, label, working, openPreview, previewDisabled }) {
+function PageEditorPreview({ url, section, label, working, openPreview, previewDisabled, onSelectSection }) {
   const frame = useRef(null);
   const [ready, setReady] = useState(false);
+  const [reportTotalSelected, setReportTotalSelected] = useState(false);
   useEffect(() => {
     function receive(event) {
-      if (event.origin === window.location.origin && event.source === frame.current?.contentWindow
-        && event.data?.type === 'content-editor-ready') setReady(true);
+      if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
+      if (event.data?.type === 'content-editor-ready') setReady(true);
+      if (event.data?.type === 'content-editor-select-section') {
+        setReportTotalSelected(false);
+        onSelectSection(event.data.page, event.data.section, event.data.fieldId);
+      }
+      if (event.data?.type === 'content-editor-report-total') setReportTotalSelected(true);
     }
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
-  }, []);
+  }, [onSelectSection]);
   useEffect(() => {
     if (ready) frame.current?.contentWindow?.postMessage({
       type: 'content-editor-preview', section, working,
@@ -82,6 +92,9 @@ function PageEditorPreview({ url, section, label, working, openPreview, previewD
       <div><strong>Editing preview</strong><span>{label}</span></div>
       <button type="button" disabled={previewDisabled} onClick={openPreview}>View page preview</button>
     </div>
+    <p className="editor-preview-instruction" role="status">{reportTotalSelected
+      ? 'This total comes from approved field reports. Review its source in Field Reports.'
+      : 'Click editable text or a section in the preview to jump to its controls.'}</p>
     <iframe ref={frame} title={label + ' editing preview'} className="content-page-preview"
       src={url + '&live=1'} />
   </div>;
@@ -96,7 +109,7 @@ function EditPhoto({ field, value, permission, change, onWithdraw }) {
     setPending(true);
     setError('');
     try {
-      const { src } = await readSamplePhoto(file);
+      const { src } = await readSamplePhoto(file, 135_000);
       change(src, { person: '', giver: '', date: '', isMinor: false, guardianConfirmed: false });
     } catch (problem) {
       setError(problem.message);
@@ -107,59 +120,174 @@ function EditPhoto({ field, value, permission, change, onWithdraw }) {
   const setPermission = (name, next) => change(value, { ...permission, [name]: next });
   return <fieldset className="content-photo-fields" disabled={pending}>
     <legend>{field.label}</legend>
-    {value && <img src={value} alt="Selected sample" />}
-    <label>Replace with a sample photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={choose} /></label>
+    {value && <img src={value} alt="Selected photo" />}
+    <label>Upload replacement image<input type="file" data-editor-field={field.id} accept="image/jpeg,image/png,image/webp" onChange={choose} /></label>
     {pending && <p role="status">Preparing photo…</p>}
     {error && <p role="alert">{error}</p>}
     {permission && value && <>
-      <label>Person shown or photo owner<input value={permission.person} onChange={(e) => setPermission('person', e.target.value)} /></label>
+      <label>Person shown or photo owner<input maxLength={200} value={permission.person} onChange={(e) => setPermission('person', e.target.value)} /></label>
       <label>{permission.isMinor ? 'Guardian who gave permission' : 'Who gave permission'}
-        <input value={permission.giver} onChange={(e) => setPermission('giver', e.target.value)} /></label>
+        <input maxLength={200} value={permission.giver} onChange={(e) => setPermission('giver', e.target.value)} /></label>
       <label>Date permission was given<input type="date" value={permission.date} onInput={(e) => setPermission('date', e.currentTarget.value)} /></label>
       <label className="editor-check"><input type="checkbox" checked={permission.isMinor}
         onChange={(e) => change(value, { ...permission, isMinor: e.target.checked, guardianConfirmed: false })} /> Includes a child</label>
       {permission.isMinor && <label className="editor-check"><input type="checkbox" checked={permission.guardianConfirmed}
         onChange={(e) => setPermission('guardianConfirmed', e.target.checked)} /> Guardian consent recorded</label>}
     </>}
-    {value && <button type="button" onClick={() => change(field.value, null)}>Restore original photo slot</button>}
+    {value !== field.value && <button type="button" onClick={() => change(field.value, null)}>Use default image</button>}
     {onWithdraw && <button type="button" className="admin-danger" onClick={onWithdraw}>Withdraw photo consent</button>}
   </fieldset>;
+}
+
+function FormattedCopyField({ field, value, onChange }) {
+  const box = useRef(null);
+  const selection = useRef(null);
+  const menu = useRef(null);
+  const [menuPosition, setMenuPosition] = useState(null);
+
+  useEffect(() => {
+    if (!selection.current) return;
+    box.current.focus({ preventScroll: true });
+    box.current.setSelectionRange(...selection.current);
+    selection.current = null;
+  }, [value]);
+
+  useEffect(() => {
+    if (!menuPosition) return;
+    menu.current.querySelector('button')?.focus({ preventScroll: true });
+    const closeOutside = (event) => {
+      if (!menu.current?.contains(event.target)) setMenuPosition(null);
+    };
+    const close = () => setMenuPosition(null);
+    document.addEventListener('pointerdown', closeOutside);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [menuPosition]);
+
+  function openMenu(event) {
+    event.preventDefault();
+    const bounds = box.current.getBoundingClientRect();
+    const x = event.clientX || bounds.left + 8;
+    const y = event.clientY || bounds.top + 8;
+    setMenuPosition({
+      left: Math.max(8, Math.min(x, window.innerWidth - 184)),
+      top: Math.max(8, y - (field.kind === 'richtext' ? 150 : 80)),
+    });
+  }
+
+  function format(mark, prefix) {
+    const { selectionStart: start, selectionEnd: end } = box.current;
+    const text = value.slice(start, end);
+    const insertion = prefix
+      ? (text || 'List item').split('\n').filter((line) => line.trim()).map((line, index) => prefix(index) + line).join('\n')
+      : mark + text + mark;
+    const blockStart = prefix && start > 0 ? '\n\n' : '';
+    const blockEnd = prefix && end < value.length ? '\n\n' : '';
+    selection.current = prefix ? [start + blockStart.length, start + blockStart.length + insertion.length]
+      : [start + mark.length, end + mark.length];
+    setMenuPosition(null);
+    onChange(value.slice(0, start) + blockStart + insertion + blockEnd + value.slice(end));
+  }
+
+  return <div className="editor-formatted-copy">
+    <label>{field.label}
+      <textarea ref={box} data-editor-field={field.id} rows={field.kind === 'richtext' ? 13 : 4}
+        value={value} onChange={(event) => onChange(event.target.value)} onContextMenu={openMenu}
+        onKeyDown={(event) => {
+          if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) openMenu(event);
+        }} aria-haspopup="menu" aria-keyshortcuts="Shift+F10" title="Right-click for formatting" />
+      {field.hint && <small className="admin-hint">{field.hint}</small>}
+    </label>
+    {menuPosition && createPortal(<div ref={menu} className="editor-copy-menu" style={menuPosition} role="menu"
+      aria-label={field.label + ' formatting'} onKeyDown={(event) => {
+        if (event.key === 'Escape' || event.key === 'Tab') {
+          if (event.key === 'Escape') event.preventDefault();
+          setMenuPosition(null);
+          box.current.focus({ preventScroll: true });
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const options = Array.from(menu.current.querySelectorAll('button'));
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          options[(options.indexOf(event.target) + step + options.length) % options.length].focus();
+        }
+      }}>
+      <button role="menuitem" type="button" onClick={() => format('**')}><strong>Bold</strong></button>
+      <button role="menuitem" type="button" onClick={() => format('*')}><em>Italic</em></button>
+      {field.kind === 'richtext' && <>
+        <button role="menuitem" type="button" onClick={() => format('', () => '- ')}>Bulleted list</button>
+        <button role="menuitem" type="button" onClick={() => format('', (index) => (index + 1) + '. ')}>Numbered list</button>
+      </>}
+    </div>, document.body)}
+  </div>;
 }
 
 export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfToken, allowLocalPagePreview = false }) {
   const [page, setPage] = useState('home');
   const [section, setSection] = useState('home-hero');
-  const [mode, setMode] = useState(initialPost ? 'posts' : 'edit');
+  const [mode, setMode] = useState(initialPost || !canPublishWebsite(role) ? 'make-post' : 'edit');
   const [saved, setSaved] = useState(loadContentPreview);
   const [working, setWorking] = useState({});
   const [permissions, setPermissions] = useState({});
   const [postEditing, setPostEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
-  const [confirmPublish, setConfirmPublish] = useState(false);
+  const [namingDraft, setNamingDraft] = useState(false);
+  const [draftName, setDraftName] = useState('');
   const [shared, setShared] = useState(null);
   const [checkingShared, setCheckingShared] = useState(true);
   const [localPagePreview, setLocalPagePreview] = useState(false);
   const [sharedPosts, setSharedPosts] = useState(undefined);
   const [storyError, setStoryError] = useState('');
+  const [previewSelection, setPreviewSelection] = useState(null);
+  const editorHeading = useRef(null);
+  const editorForm = useRef(null);
   const canPublish = canPublishWebsite(role);
+  const postMode = ['make-post', 'edit-posts', 'posts-review'].includes(mode) ? mode : !canPublish ? 'make-post' : null;
   const canEdit = canPublish && (Boolean(shared) || localPagePreview);
   const groups = editablePublicContent[page];
-  const fields = shared ? groups[section].filter(({ kind }) => kind !== 'photo') : groups[section];
+  const fields = groups[section];
+  const canSaveNamedDraft = localPagePreview || Array.isArray(shared?.namedDrafts);
   const pending = Object.keys(working).length > 0;
   const sharedVersions = shared?.versions?.length ? shared.versions : null;
   const editing = pending || postEditing;
-  const previewUrl = '/admin/content-preview?page=' + (page === 'shared' ? 'home' : page)
+  const previewUrl = '/admin/content-preview?page=' + page
     + (page === 'businesses' && Object.hasOwn(businessProfileNames, section) ? '&profile=' + section : '')
     + (shared ? '&shared=1&revision=' + shared.revision : '');
-  const draft = shared ? Object.fromEntries(Object.entries(shared.drafts).map(([id, value]) => [id, { value }]))
-    : saved.pageDraft ?? {};
+  const legacyDraft = shared ? Object.fromEntries(Object.entries(shared.drafts).map(([id, value]) => [id, { value }]))
+    : saved.pageDraft;
   const currentChanges = shared?.changes ?? saved.changes;
-  const draftFields = Object.entries(editablePublicContent).flatMap(([pageKey, groups]) =>
-    Object.values(groups).flat().filter(({ id }) => Object.hasOwn(draft, id))
-      .map((field) => ({ ...field, pageLabel: pageChoices[pageKey].label })));
+  const drafts = listPageDrafts(shared ? shared.namedDrafts : saved.pageDrafts, legacyDraft);
   const pageLabel = pageChoices[page].label;
   const postDraftCount = (sharedPosts === null ? saved.posts : sharedPosts ?? []).filter((item) => item.draft).length;
+
+  useEffect(() => {
+    if (!previewSelection) return;
+    const { fieldId } = previewSelection;
+    const field = fieldId && editorForm.current?.querySelector(`[data-editor-field="${CSS.escape(fieldId)}"]`);
+    const target = field || editorHeading.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: field ? 'center' : 'nearest' });
+  }, [previewSelection]);
+
+  function selectFromPreview(nextPage, nextSection, fieldId) {
+    if (!Object.hasOwn(editablePublicContent, nextPage)
+      || !Object.hasOwn(editablePublicContent[nextPage], nextSection)
+      || saving || checkingShared) return;
+    if (pending && (nextPage !== page || nextSection !== section)) {
+      setNotice('Save or discard your changes before opening another section from the preview.');
+      return;
+    }
+    setPage(nextPage);
+    setSection(nextSection);
+    setNotice('');
+    const targetField = editablePublicContent[nextPage][nextSection].find(({ id }) => id === fieldId);
+    setPreviewSelection({ fieldId: targetField?.id });
+  }
 
   async function readStories(signal) {
     const response = await fetch('/api/admin/stories', { signal, cache: 'no-store' });
@@ -260,13 +388,15 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   function discardChanges() {
     setWorking({});
     setPermissions({});
+    setNamingDraft(false);
+    setDraftName('');
     setSaved(loadContentPreview());
     setNotice('');
     if (shared) reloadShared().catch((error) => setNotice(error.message));
   }
 
   async function restore(versionId, expectedCurrentId) {
-    if (!canPublish || saving || editing || draftFields.length) return false;
+    if (!canPublish || saving || editing || drafts.length) return false;
     setSaving(true);
     try {
       const account = await refreshAccount();
@@ -302,43 +432,43 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
 
   async function save(event) {
     event.preventDefault();
-    if (!pending || saving || !canEdit || checkingShared) return;
+    if (!pending || saving || !canEdit || checkingShared || !canSaveNamedDraft) return;
+    if (!namingDraft) {
+      setNamingDraft(true);
+      return;
+    }
+    const submission = {
+      name: draftName.trim(), page, section,
+      changes: Object.fromEntries(Object.entries(working).map(([id, value]) => [id, {
+        value, ...(permissions[id] && { permission: permissions[id] }),
+      }])),
+    };
+    const issue = namedPageDraftIssue(submission);
+    if (issue) { setNotice(issue); return; }
     setSaving(true);
     try {
-      const verified = await refreshAccount();
-      if (!canPublishWebsite(verified?.role)) {
+      const account = await refreshAccount();
+      if (!canPublishWebsite(account?.role)) {
         setNotice('An admin account is required to save page edits.');
         return;
       }
-      if (shared) {
-        const issue = pageDraftIssue(Object.fromEntries(Object.entries(working).map(([id, value]) => [id, { value }])));
-        if (issue) { setNotice(issue); return; }
-        await writeShared('PUT', '/drafts', { changes: working }, verified.csrfToken);
-        setWorking({});
-        setPermissions({});
-        setNotice('Shared draft saved. The public page is unchanged until you publish.');
-        return;
-      }
-      const latest = loadContentPreview();
-      const pageDraft = { ...latest.pageDraft };
-      for (const field of fields) {
-        if (!Object.hasOwn(working, field.id)) continue;
-        if (latest.changes[field.id] !== saved.changes[field.id]
-          || JSON.stringify(latest.pageDraft?.[field.id]) !== JSON.stringify(saved.pageDraft?.[field.id])
-          || JSON.stringify(latest.photoPermissions?.[field.id]) !== JSON.stringify(saved.photoPermissions?.[field.id])) {
+      if (shared) await writeShared('POST', '/drafts', submission, account.csrfToken);
+      else {
+        const latest = loadContentPreview();
+        if (Object.keys(working).some((id) => latest.changes[id] !== saved.changes[id])) {
           setNotice('This section changed in another tab. Discard your unsaved changes to reload it.');
           return;
         }
-        const value = working[field.id];
-        const permission = value !== field.value ? permissions[field.id] : undefined;
-        if (value === (latest.changes[field.id] ?? field.value) &&
-          JSON.stringify(permission) === JSON.stringify(latest.photoPermissions?.[field.id])) delete pageDraft[field.id];
-        else pageDraft[field.id] = { value, permission };
+        setSaved(saveContentPreview({ ...latest, pageDrafts: [
+          ...(latest.pageDrafts ?? []), { ...submission, id: crypto.randomUUID() },
+        ] }));
       }
-      setSaved(saveContentPreview({ ...latest, pageDraft }));
       setWorking({});
       setPermissions({});
-      setNotice('Draft saved in this browser. Open Page drafts to review it.');
+      setNamingDraft(false);
+      setDraftName('');
+      setMode('review');
+      setNotice('Draft saved. Open it below to review or preview the changes.');
     } catch (error) {
       setNotice(shared ? error.message : 'The preview could not save. Try again or choose a smaller photo.');
     } finally {
@@ -346,35 +476,36 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     }
   }
 
-  async function reviewDrafts(publish) {
-    if (!canEdit || saving || editing) return;
-    setConfirmPublish(false);
+  async function reviewDrafts(selected, approve) {
+    if (!canEdit || saving || editing || !selected.length) return false;
+    if (approve && !mergeDraftChanges(selected)) {
+      setNotice('The selected drafts give the same field different values. Review and approve them separately.');
+      return false;
+    }
     setSaving(true);
     try {
       const account = await refreshAccount();
-      if (!canPublishWebsite(account?.role)) return;
-      if (shared) {
-        await writeShared(publish ? 'POST' : 'DELETE', publish ? '/publish' : '/drafts', {}, account.csrfToken);
-        setNotice(publish ? 'Page changes published to the public site.' : 'Shared page drafts discarded.');
-        return;
+      if (!canPublishWebsite(account?.role)) return false;
+      const ids = selected.map(({ id }) => id);
+      if (shared) await writeShared('POST', '/review-drafts', { ids, approve }, account.csrfToken);
+      else {
+        const latest = loadContentPreview();
+        const current = listPageDrafts(latest.pageDrafts, latest.pageDraft);
+        if (selected.some((item) => JSON.stringify(current.find(({ id }) => id === item.id)) !== JSON.stringify(item))) {
+          setSaved(latest);
+          setNotice('Drafts changed in another tab. Review the updated list before continuing.');
+          return false;
+        }
+        const next = reviewLocalPageDrafts(latest, ids, approve, account.role);
+        if (!next) throw new Error('The selected drafts could not be reviewed.');
+        setSaved(saveContentPreview(next));
       }
-      const latest = loadContentPreview();
-      if (JSON.stringify(latest.pageDraft ?? {}) !== JSON.stringify(draft)) {
-        setSaved(latest);
-        setNotice('Drafts changed in another tab. Review the updated list before continuing.');
-        return;
-      }
-      const issue = publish && pageDraftIssue(draft);
-      if (issue) {
-        setNotice(issue);
-        return;
-      }
-      const next = publish ? publishPageDraft(latest, account.role) : { ...latest, pageDraft: {} };
-      if (!next) return;
-      setSaved(saveContentPreview(next));
-      setNotice(publish ? 'Page drafts published to this browser’s preview.' : 'Page drafts discarded.');
+      setNotice(approve ? (shared ? 'Selected drafts published to the public site.' : 'Selected drafts applied to this browser’s preview.')
+        : 'Selected drafts discarded.');
+      return true;
     } catch (error) {
-      setNotice(shared ? error.message : 'The page drafts could not be updated. Try again.');
+      setNotice(error.message);
+      return false;
     } finally {
       setSaving(false);
     }
@@ -382,11 +513,18 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
 
   async function withdrawPhoto(field, source) {
     if (!canEdit || saving || editing ||
-      !window.confirm('Remove this photo from the published preview, drafts, and version history?')) return;
+      !window.confirm(shared
+        ? 'Withdraw this photo from the public site, pending drafts, and version history?'
+        : 'Withdraw this photo from the browser preview, pending drafts, and version history?')) return;
     setSaving(true);
     try {
       const account = await refreshAccount();
       if (!canPublishWebsite(account?.role)) return;
+      if (shared) {
+        await writeShared('POST', '/photos/withdraw', { fieldId: field.id, value: source }, account.csrfToken);
+        setNotice('Photo withdrawn from published pages, drafts, and version history.');
+        return;
+      }
       const latest = loadContentPreview();
       if (latest.changes[field.id] !== source) {
         setSaved(latest);
@@ -407,13 +545,13 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   return <div className="site-editor">
     <div className="admin-section-heading admin-heading-with-action">
       <div><h2>Website Content</h2><p>{canPublish
-        ? 'Edit website pages and review stories before publishing.'
-        : 'Draft stories for an admin to review.'}</p></div>
+        ? 'Edit website pages and review posts before publishing.'
+        : 'Draft posts for an admin to review.'}</p></div>
     </div>
-    {!canPublish ? <HomepagePosts {...postWorkspace} initialPost={initialPost} /> : <>
-    <div className="editor-toolbar content-mode" role="group" aria-label="Content tools" onClick={() => setConfirmPublish(false)}>
+    <div className="editor-toolbar content-mode" role="group" aria-label="Content tools">
+      {canPublish && <>
       <button type="button" aria-pressed={mode === 'edit'} disabled={postEditing || saving} onClick={() => setMode('edit')}>Edit content</button>
-      <QueueNotification count={draftFields.length} countLabel="saved edits" aria-pressed={mode === 'review'}
+      <QueueNotification count={drafts.length} countLabel="saved drafts" aria-pressed={mode === 'review'}
         disabled={!canEdit || editing || saving} onClick={() => {
         setSaved(loadContentPreview());
         setNotice('');
@@ -424,12 +562,19 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         setNotice('');
         setMode('history');
       }}>Version history</button>}
-      <button type="button" aria-pressed={mode === 'posts'} disabled={pending || saving} onClick={() => setMode('posts')}>Homepage posts</button>
+      </>}
+      {canEditWebsite(role) && <>
+        <button type="button" aria-pressed={postMode === 'make-post'} disabled={editing || saving}
+          onClick={() => setMode('make-post')}>Make a post</button>
+        <button type="button" aria-pressed={postMode === 'edit-posts'} disabled={editing || saving}
+          onClick={() => setMode('edit-posts')}>Edit posts</button>
+      </>}
+      {canPublish &&
       <QueueNotification count={postDraftCount} aria-pressed={mode === 'posts-review'} disabled={editing || saving}
-        onClick={() => setMode('posts-review')}>Review post drafts</QueueNotification>
+        onClick={() => setMode('posts-review')}>Review post drafts</QueueNotification>}
     </div>
     <section className="content-edit-board" aria-label="Editor workspace">
-    {mode === 'edit' && !canEdit && <p role="status">{checkingShared
+    {canPublish && mode === 'edit' && !canEdit && <p role="status">{checkingShared
       ? 'Checking page content storage…'
       : 'Shared page editing is unavailable. Refresh to try again.'}</p>}
     {canEdit && (mode === 'edit' || mode === 'preview') && <nav className="editor-toolbar content-page-tabs" aria-label="Public pages">
@@ -448,63 +593,43 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       </div>
       <iframe key={previewUrl} className="content-page-preview" title={pageChoices[page].label + ' page preview'} src={previewUrl} />
     </div>}
-    {canEdit && mode === 'review' && <section className="admin-panel">
-      <h3>Page drafts</h3>
-      {draftFields.length === 0 ? <p>No page edits are waiting for review. Post drafts are under Homepage posts.</p> : <>
-        <ul>{draftFields.map((field) => <li key={field.id}>{field.pageLabel} · {field.label}</li>)}</ul>
-        <div className="admin-actions">
-          <a className="content-preview-link" href={previewUrl + '&draft=1'} target="_blank" rel="noreferrer">Open draft preview ↗</a>
-          {canPublish && <>
-            <button type="button" className="admin-primary" disabled={saving || confirmPublish} onClick={() => setConfirmPublish(true)}>
-              {shared ? 'Publish all page drafts' : 'Apply drafts to browser preview'}
-            </button>
-            <button type="button" disabled={saving || confirmPublish} onClick={() => {
-              if (window.confirm('Discard all saved page drafts?')) reviewDrafts(false);
-            }}>Discard all page drafts</button>
-          </>}
-        </div>
-        {confirmPublish && <section className="admin-feedback" aria-label="Confirm page publication">
-          <p><strong>{shared ? 'Publish these changes?' : 'Apply these changes to the preview?'}</strong>{shared && ' The public website will update immediately.'}</p>
-          <div className="admin-actions">
-            <button type="button" className="admin-primary" disabled={saving} onClick={() => reviewDrafts(true)}>
-              {shared ? 'Confirm publication' : 'Confirm preview changes'}
-            </button>
-            <button type="button" disabled={saving} onClick={() => setConfirmPublish(false)}>Cancel</button>
-          </div>
-        </section>}
-      </>}
-    </section>}
-    {(mode === 'posts' || mode === 'posts-review') && <HomepagePosts key={mode} {...postWorkspace}
-      initialPost={mode === 'posts' ? initialPost : null}
-      reviewOnly={mode === 'posts-review'} />}
+    {canEdit && mode === 'review' && <PageDraftQueue drafts={drafts} currentChanges={currentChanges}
+      pageChoices={pageChoices} groupNames={groupNames} busy={saving} shared={Boolean(shared)} onReview={reviewDrafts} />}
+    {postMode && <HomepagePosts key={postMode} {...postWorkspace}
+      initialPost={postMode === 'make-post' ? initialPost : null} creating={postMode === 'make-post'}
+      onCreationClosed={() => setMode('edit-posts')} reviewOnly={canPublish && postMode === 'posts-review'} />}
     {(localPagePreview || sharedVersions) && mode === 'history' && <ContentHistory saved={saved} versions={sharedVersions} previewUrl={previewUrl} pageLabel={pageLabel}
-      canEdit={canPublish && !draftFields.length} busy={saving} onRestore={restore} />}
-    {mode === 'history' && canPublish && draftFields.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
+      canEdit={canPublish && !drafts.length} busy={saving} onRestore={restore} />}
+    {mode === 'history' && canPublish && drafts.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
     {canEdit && mode === 'edit' && <div className="content-editor-workspace">
       <PageEditorPreview key={previewUrl} url={previewUrl} section={section}
         label={groupNames[section] ?? section} working={working}
-        previewDisabled={editing || saving || checkingShared} openPreview={() => setMode('preview')} />
-      <form className="admin-panel admin-form content-fields" onSubmit={save}>
+        previewDisabled={editing || saving || checkingShared} openPreview={() => setMode('preview')}
+        onSelectSection={selectFromPreview} />
+      <form ref={editorForm} className="admin-panel admin-form content-fields" onSubmit={save}>
       <label>Page section
         <select value={section} disabled={pending || saving} onChange={(event) => { setSection(event.target.value); setNotice(''); }}>
           {Object.keys(groups).map((key) => <option key={key} value={key}>{groupNames[key] ?? key}</option>)}
         </select>
       </label>
-      <h3>Edit {groupNames[section] ?? section}</h3>
+      <h3 ref={editorHeading} tabIndex={-1}>Edit {groupNames[section] ?? section}</h3>
       {(section === 'updates' || page === 'updates') && (
         <p className="admin-feedback">
           Recent update posts (titles, dates, cover photos, and body text) are created and edited in the{' '}
-          <a href="#updates"><strong>Updates</strong></a> tab.
+          <AdminNavigationButton to="#updates">Updates</AdminNavigationButton> tab.
         </p>
       )}
       <fieldset className="editor-form-fields" disabled={!canEdit || saving || checkingShared}>
         {fields.map((field) => {
-          const value = working[field.id] ?? draft[field.id]?.value ?? currentChanges[field.id] ?? field.value;
+          const value = working[field.id] ?? (field.id === homeIntroBodyId
+            ? homeIntroBody(currentChanges)
+            : currentChanges[field.id] ?? field.value);
           const update = (next) => setWorking((changes) => ({ ...changes, [field.id]: next }));
+          if (supportsCopyFormatting(field)) return <FormattedCopyField key={field.id} field={field} value={value} onChange={update} />;
           if (field.kind === 'link') return <LinkDestination key={field.id} field={field} value={value} onChange={update} />;
           if (Array.isArray(field.options) && field.options.length > 0) {
             return <label key={field.id}>{field.label}
-              <select value={value} onChange={(event) => update(event.target.value)}>
+              <select data-editor-field={field.id} value={value} onChange={(event) => update(event.target.value)}>
                 {!field.options.some((opt) => opt.value === value) && value && (
                   <option value={value}>Current value ({value})</option>
                 )}
@@ -517,22 +642,27 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
           }
           return field.kind === 'photo'
             ? <EditPhoto key={field.id} field={field} value={value} permission={Object.hasOwn(permissions, field.id) ? permissions[field.id]
-                : (draft[field.id] ? draft[field.id].permission : saved.photoPermissions?.[field.id])}
+                : saved.photoPermissions?.[field.id]}
                 change={(src, permission) => { update(src); setPermissions((all) => ({ ...all, [field.id]: permission })); }}
-                onWithdraw={canEdit && !editing && value === saved.changes[field.id]
-                  ? () => withdrawPhoto(field, saved.changes[field.id]) : undefined} />
+                onWithdraw={canEdit && !editing && value.startsWith('data:image/jpeg;') && value === currentChanges[field.id]
+                  ? () => withdrawPhoto(field, value) : undefined} />
             : <label key={field.id}>{field.label}
                 {field.kind === 'multiline' || field.value.length > 90
-                  ? <textarea rows={3} value={value} onChange={(event) => update(event.target.value)} />
-                  : <input type={field.kind === 'count' ? 'number' : field.kind === 'date' ? 'date' : 'text'}
+                  ? <textarea data-editor-field={field.id} rows={3} value={value} onChange={(event) => update(event.target.value)} />
+                  : <input data-editor-field={field.id} type={field.kind === 'count' ? 'number' : field.kind === 'date' ? 'date' : 'text'}
                       min={field.kind === 'count' ? 0 : undefined} max={field.kind === 'date' ? '9999-12-31' : undefined}
                       value={value} onChange={(event) => update(event.target.value)} />}
                 {field.hint && <small className="admin-hint">{field.hint}</small>}
               </label>;
         })}
       </fieldset>
+      {shared && !canSaveNamedDraft && <p role="status">Named drafts and uploads need the latest website database update.</p>}
+      {namingDraft && <label>Draft name
+        <input autoFocus required maxLength={100} value={draftName} onChange={(event) => setDraftName(event.target.value)}
+          placeholder="Example: Homepage headline refresh" />
+      </label>}
       {canEdit && <div className="admin-actions">
-        <button type="submit" className="admin-primary" disabled={!pending || saving || checkingShared}>Save draft</button>
+        <button type="submit" className="admin-primary" disabled={!pending || saving || checkingShared || !canSaveNamedDraft}>Save draft</button>
         {pending && <button type="button" disabled={saving} onClick={discardChanges}>Discard changes</button>}
       </div>}
       </form>
@@ -558,6 +688,5 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         ))}
       </div>
     </details>
-    </>}
   </div>;
 }

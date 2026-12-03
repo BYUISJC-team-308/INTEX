@@ -72,7 +72,8 @@ test('configured runtime saves all editable fields privately and serves only dur
            ('pages-editor@example.test', 'Page Editor', 'Fixture', 'pages-editor', 'editor')
     RETURNING staff_user_id
   `);
-  const existing = { 'home.home-hero.1': 'Existing publication', [retired]: 'Retired publication' };
+  const previousCopy = { 'home.home-hero.1': 'Existing publication', 'home.home-intro.3': 'Previously published introduction.' };
+  const existing = { ...previousCopy, [retired]: 'Retired publication' };
   await pool.query(`
     INSERT INTO website_page_publication (field_id, field_value, published_by_staff_id)
     SELECT key, value, $2 FROM jsonb_each_text($1)
@@ -112,6 +113,7 @@ test('configured runtime saves all editable fields privately and serves only dur
   content[aboutHeading] = 'New About headline\nSecond line';
   content[aboutLink] = '/about#education';
   content[aboutPhoto] = '/assets/about/islands.webp';
+  content['home.home-intro.body'] = '**New introduction**\n\n- Education\n- Clean water';
   assert.equal((await send('GET', '', undefined, {})).status, 401);
   const before = await read();
   assert.deepEqual(before.drafts, {});
@@ -129,7 +131,7 @@ test('configured runtime saves all editable fields privately and serves only dur
   assert.equal(draft.status, 200);
   const { revision } = await draft.json();
   assert.deepEqual((await read()).drafts, content);
-  assert.deepEqual(await publicView(), { 'home.home-hero.1': 'Existing publication' });
+  assert.deepEqual(await publicView(), previousCopy);
   assert.equal((await publicView())[aboutHeading], undefined);
   await stop();
   await start();
@@ -139,18 +141,19 @@ test('configured runtime saves all editable fields privately and serves only dur
   assert.equal((await send('POST', '/publish', { revision }, editorSession)).status, 403);
   assert.equal((await send('POST', '/publish', { revision })).status, 200);
   assert.deepEqual((await read()).drafts, {});
-  assert.deepEqual(await publicView(), content);
+  const firstPublication = { ...previousCopy, ...content };
+  assert.deepEqual(await publicView(), firstPublication);
 
   const next = await read();
   const changed = { [businessSummary]: 'Updated fictional pilot summary', [aboutPhoto]: '' };
   assert.equal((await send('PUT', '/drafts', { revision: next.revision, changes: changed })).status, 200);
   assert.equal((await send('POST', '/publish', { revision: next.revision + 1 })).status, 200);
-  const published = { ...content, ...changed };
+  const published = { ...firstPublication, ...changed };
   assert.deepEqual(await publicView(), published);
   const versionId = next.revision;
   assert.equal((await send('GET', `/versions/${versionId}`, undefined, {})).status, 401);
   assert.equal((await send('GET', `/versions/${versionId}`, undefined, editorSession)).status, 403);
-  assert.deepEqual(await (await send('GET', `/versions/${versionId}`)).json(), { changes: content });
+  assert.deepEqual(await (await send('GET', `/versions/${versionId}`)).json(), { changes: firstPublication });
   assert.equal((await send('PUT', '/drafts', { revision: next.revision + 2, changes: { [headline]: 'Next draft' } })).status, 200);
   assert.equal((await send('POST', '/restore', { revision: next.revision + 3, versionId })).status, 409);
   assert.deepEqual(await publicView(), published);
@@ -163,7 +166,7 @@ test('configured runtime saves all editable fields privately and serves only dur
   assert.equal((await send('POST', '/restore', { revision: ready.revision, versionId }, editorSession)).status, 403);
   assert.equal((await send('POST', '/restore', { revision: ready.revision - 1, versionId })).status, 409);
   assert.equal((await send('POST', '/restore', { revision: ready.revision, versionId: before.revision })).status, 200);
-  assert.deepEqual(await publicView(), { 'home.home-hero.1': 'Existing publication' });
+  assert.deepEqual(await publicView(), previousCopy);
   assert.deepEqual((await read()).versions.map(({ id, restoredFrom }) => [id, restoredFrom]), [
     [ready.revision + 1, before.revision], [next.revision + 2, null], [versionId, null], [before.revision, null],
   ]);
@@ -173,4 +176,40 @@ test('configured runtime saves all editable fields privately and serves only dur
   assert.equal((await pool.query('SELECT field_value FROM website_page_publication WHERE field_id=$1', [retired])).rows[0].field_value, existing[retired]);
   const result = await pool.query("SELECT event->>'actorId' AS actor FROM staff_audit_event WHERE event->>'action' = 'website.pages_published'");
   assert.deepEqual(result.rows, [{ actor: 'pages-admin' }, { actor: 'pages-admin' }]);
+
+  await pool.query(readFileSync(new URL('../../db/migrations/033_named_website_page_drafts.sql', import.meta.url), 'utf8'));
+  const photoId = 'work.water.13';
+  const photoValue = 'data:image/jpeg;base64,/9j/2Q==';
+  const photo = { name: 'Water photo', page: 'work', section: 'water', changes: { [photoId]: { value: photoValue } } };
+  const queue = async (submission) => {
+    const current = await read();
+    return send('POST', '/drafts', { ...submission, revision: current.revision });
+  };
+  assert.equal((await queue({ ...photo, name: ' ' })).status, 400);
+  assert.equal((await queue(photo)).status, 400);
+  const photoWithPermission = { ...photo, changes: { [photoId]: {
+    value: photoValue, permission: { person: 'Fixture asset', giver: 'Fixture author', date: '2026-01-01', isMinor: false, guardianConfirmed: false },
+  } } };
+  assert.equal((await queue(photoWithPermission)).status, 200);
+  const homeDraft = { name: 'Home refresh', page: 'home', section: 'home-hero', changes: { [headline]: { value: 'Named homepage headline' } } };
+  assert.equal((await queue(homeDraft)).status, 200);
+  assert.equal((await queue({ ...homeDraft, name: 'Alternative headline', changes: { [headline]: { value: 'Another headline' } } })).status, 200);
+  const queued = await read();
+  assert.deepEqual(queued.namedDrafts.map(({ name }) => name), ['Water photo', 'Home refresh', 'Alternative headline']);
+  assert.equal((await publicView())[photoId], undefined);
+  const [imageDraft, headlineDraft, alternative] = queued.namedDrafts;
+  const selected = { ids: [imageDraft.id, headlineDraft.id], approve: true, revision: queued.revision };
+  assert.equal((await send('POST', '/review-drafts', selected, editorSession)).status, 403);
+  assert.equal((await send('POST', '/review-drafts', { ...selected, ids: [] })).status, 400);
+  assert.equal((await send('POST', '/review-drafts', { ...selected, ids: [headlineDraft.id, alternative.id] })).status, 409);
+  assert.equal((await send('POST', '/review-drafts', selected)).status, 200);
+  assert.deepEqual((await read()).namedDrafts.map(({ name }) => name), ['Alternative headline']);
+  assert.equal((await publicView())[photoId], photoValue);
+  assert.equal((await publicView())[headline], 'Named homepage headline');
+  const afterApproval = await read();
+  assert.equal((await send('POST', '/photos/withdraw', { revision: afterApproval.revision, fieldId: photoId, value: photoValue })).status, 200);
+  assert.equal((await publicView())[photoId], undefined);
+  assert.ok((await pool.query('SELECT revoked_at FROM website_page_image_permission')).rows[0].revoked_at);
+  const oldVersion = await (await send('GET', `/versions/${afterApproval.revision}`)).json();
+  assert.equal(oldVersion.changes[photoId], undefined);
 });

@@ -1,3 +1,4 @@
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
 import { CrmAiPanel } from './CrmAiPanel.jsx';
@@ -28,11 +29,11 @@ function InquiryReply({ profile, inquiry, busy, onLog }) {
 
   return <div className="crm-reply">
     <div className="admin-actions">
-      <a className="crm-button" href={`mailto:${recipient}?subject=${encodeURIComponent('Re: Your inquiry to Solomon Rise & Care')}`}>Reply by email</a>
+      <AdminNavigationButton className="crm-button" to={`mailto:${recipient}?subject=${encodeURIComponent('Re: Your inquiry to Solomon Rise & Care')}`}>Reply by email</AdminNavigationButton>
       {!inquiry.respondedAt && <button type="button" className="admin-primary" aria-haspopup="dialog" disabled={busy}
         onClick={() => { setFailed(false); dialog.current.showModal(); }}>Log response</button>}
       <button type="button" onClick={copyEmail}>Copy email</button>
-      {phone && /^\+?\d+$/.test(phone) && <a className="crm-button" href={`tel:${phone}`}>Call {profile.phone}</a>}
+      {phone && /^\+?\d+$/.test(phone) && <AdminNavigationButton className="crm-button" to={`tel:${phone}`}>Call {profile.phone}</AdminNavigationButton>}
     </div>
     {notice && <p role="status">{notice}</p>}
     {!inquiry.respondedAt && <dialog ref={dialog} className="crm-response-dialog" aria-labelledby={titleId}
@@ -328,10 +329,10 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
           <h4>Previous inquiries</h4>
           <ul className="admin-rows crm-inquiry-history">
             {otherInquiries.map((inquiry) => <li key={inquiry.id}>
-              <a className="admin-inquiry-link" href={`#crm/${contact.id}/${inquiry.id}`}>
+              <AdminNavigationButton className="admin-inquiry-link" to={`#crm/${contact.id}/${inquiry.id}`}>
                 <span><strong>{label(inquiry.type)} inquiry</strong><small>{dates.format(new Date(inquiry.submittedAt))}</small></span>
                 <span className="admin-pill">{replyStatus(inquiry)}</span>
-              </a>
+              </AdminNavigationButton>
             </li>)}
           </ul>
         </>}
@@ -542,7 +543,7 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
         <table className="crm-directory-table">
           <thead><tr><th scope="col">Contact</th><th scope="col">Relationship</th><th scope="col">Owner</th><th scope="col">Follow-up</th></tr></thead>
           <tbody>{contacts.map((item) => <tr key={item.id}>
-            <th scope="row"><a href={'#crm/' + item.id}>{item.name}</a><small>{item.email}</small></th>
+            <th scope="row"><AdminNavigationButton to={'#crm/' + item.id}>{item.name}</AdminNavigationButton><small>{item.email}</small></th>
             <td>{item.status}{item.archivedAt && <small>Archived</small>}</td>
             <td>{item.owner ?? 'Unassigned'}</td>
             <td>{item.unansweredCount > 0 ? <QueueNotification as="span"

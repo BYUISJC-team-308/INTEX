@@ -1,6 +1,7 @@
 import { publicContent } from '../public/publicContent.js';
 import { canPublishWebsite, consentComplete } from './sampleWebsite.js';
 import { websiteValueIssue } from '../../../server/lib/website-value.js';
+import { legacyPageDraftId, mergeDraftChanges } from '../../../server/lib/website-drafts.js';
 import { demoPublishedStories, usesLocalStoryPreview } from '../public/demoStories.js';
 export { isPreviewLink } from '../../../server/lib/website-value.js';
 
@@ -12,6 +13,27 @@ const startingVersion = { id: 'starting-version', label: 'Starting version' };
 const snapshotOf = ({ changes, posts, photoPermissions = {} }) => ({ changes, posts, photoPermissions });
 const pageFields = new Map(Object.values(publicContent).flatMap((groups) =>
   Object.values(groups).flat()).map((field) => [field.id, field]));
+
+export function listPageDrafts(namedDrafts, legacyChanges) {
+  const legacy = Object.keys(legacyChanges ?? {}).length
+    ? [{ id: legacyPageDraftId, name: 'Earlier page edits', page: 'home', section: 'home-hero', changes: legacyChanges }]
+    : [];
+  return [...legacy, ...(namedDrafts ?? [])];
+}
+
+export function reviewLocalPageDrafts(data, ids, approve, role) {
+  if (!canPublishWebsite(role) || !ids.length) return null;
+  const drafts = listPageDrafts(data.pageDrafts, data.pageDraft);
+  const selected = drafts.filter(({ id }) => ids.includes(id));
+  if (selected.length !== ids.length) return null;
+  const legacy = ids.includes(legacyPageDraftId) ? {} : data.pageDraft;
+  const remaining = (data.pageDrafts ?? []).filter(({ id }) => !ids.includes(id));
+  if (!approve) return { ...data, pageDraft: legacy, pageDrafts: remaining };
+  const merged = mergeDraftChanges(selected);
+  if (!merged) return null;
+  const next = publishPageDraft({ ...data, pageDrafts: remaining, pageDraft: merged }, role);
+  return next && { ...next, pageDraft: legacy, pageDrafts: remaining };
+}
 
 export function pageDraftIssue(draft) {
   for (const [id, { value, permission }] of Object.entries(draft)) {
@@ -90,7 +112,8 @@ export function nextContentVersion(data, next, action, { withdrawal, restoredFro
   const current = contentVersions(data)[0];
   let snapshot = snapshotOf(next);
   if (!withdrawal && !restoredFrom && JSON.stringify(snapshot) === JSON.stringify(current.snapshot)) {
-    return next.pageDraft === data.pageDraft ? data : { ...data, pageDraft: next.pageDraft };
+    return next.pageDraft === data.pageDraft && next.pageDrafts === data.pageDrafts
+      ? data : { ...data, pageDraft: next.pageDraft, pageDrafts: next.pageDrafts };
   }
 
   let history = [current, ...(data.history ?? [])].slice(0, versionLimit - 1);
@@ -108,13 +131,17 @@ export function nextContentVersion(data, next, action, { withdrawal, restoredFro
     ...(data.demoStoriesSeeded && { demoStoriesSeeded: true }),
     ...(next.pageDraft && { pageDraft: Object.fromEntries(Object.entries(next.pageDraft)
       .filter(([, { value }]) => !withdrawal?.photoSources?.includes(value))) }),
+    ...(next.pageDrafts && { pageDrafts: next.pageDrafts.map((draft) => ({
+      ...draft, changes: Object.fromEntries(Object.entries(draft.changes)
+        .filter(([, { value }]) => !withdrawal?.photoSources?.includes(value))),
+    })).filter(({ changes }) => Object.keys(changes).length) }),
     version: { id: crypto.randomUUID(), at: new Date().toISOString(), ...action, ...(restoredFrom && { restoredFrom }) },
     history,
   };
 }
 
 export function restoredContentVersion(data, versionId, expectedCurrentId, role) {
-  if (!canPublishWebsite(role) || Object.keys(data.pageDraft ?? {}).length) return null;
+  if (!canPublishWebsite(role) || Object.keys(data.pageDraft ?? {}).length || data.pageDrafts?.length) return null;
   const [current, ...previous] = contentVersions(data);
   if (current.id !== expectedCurrentId) return null;
   const selected = previous.find(({ id }) => id === versionId);

@@ -43,7 +43,7 @@ export const publicContent = {
       { id: "home.home-hero.5", label: "Primary button destination", kind: "link", value: "/about" },
       { id: "home.home-hero.6", label: "Secondary link text", kind: "text", value: "Send us a note →" },
       { id: "home.home-hero.7", label: "Secondary link destination", kind: "link", value: "/contact?from=home" },
-      { id: "home.home-hero.8", label: "Photo", kind: "photo", value: "" },
+      { id: "home.home-hero.8", label: "Upload homepage background photo", kind: "photo", value: "" },
       { id: "home.home-hero.backdrop", label: "Hero backdrop image", kind: "text", options: APPROVED_BANNER_OPTIONS, hint: "Shown immediately and used as fallback when video is unavailable.", value: "/assets/home/hero-outdoor-group.jpg" },
       { id: "home.home-hero.focal", label: "Hero photo focal point", kind: "text", options: FOCAL_POINT_OPTIONS, hint: "Keeps people centered across desktop, tablet, and phone widths.", value: "center 60%" },
       { id: "home.home-hero.scrim", label: "Hero overlay contrast", kind: "text", options: SCRIM_OPTIONS, hint: "Maintains AA text legibility over the hero photo.", value: "standard" },
@@ -54,6 +54,7 @@ export const publicContent = {
     "home-intro": [
       { id: "home.home-intro.1", label: "Section label", kind: "text", value: "Who we are" },
       { id: "home.home-intro.2", label: "Section heading (screen readers)", kind: "text", value: "About Solomon Rise & Care" },
+      { id: "home.home-intro.body", label: "Introduction", kind: "richtext", value: "" },
       { id: "home.home-intro.3", label: "Paragraph 1 (locked intro)", kind: "multiline", value: "Solomon Rise & Care began in Honiara in 2025. We're a young organization, and we're grateful for every family who's welcomed us in and taught us lessons along the way." },
       { id: "home.home-intro.4", label: "Paragraph 2 (locked intro)", kind: "multiline", value: "The families here in the Solomon Islands work hard. But school fees can be more than those people can manage, many homes still don't have clean water, and there aren't enough jobs for all the young people who need one." },
       { id: "home.home-intro.5", label: "Paragraph 3 start (locked intro)", kind: "multiline", value: "We started with small business loans. Many of those businesses didn't last. We found that most people we lent to had never held a job, so we decided to try a new approach: " },
@@ -614,13 +615,12 @@ const combinedAboutFields = new Set([
   'about.meta.title', 'about.meta.description',
   'about.title-card.label', 'about.title-card.heading', 'about.title-card.intro',
   'about.title-card.link-text', 'about.title-card.link-destination',
-  'about.title-card.photo', 'about.title-card.approved-photo', 'about.title-card.photo-description',
+  'about.title-card.photo', 'about.title-card.label', 'about.title-card.approved-photo', 'about.title-card.photo-description',
   'about.about.2', 'about.about.3',
   'about.context.2', 'about.context.3', 'about.context.photo-library', 'about.context.focal', 'about.context.context_stats-1-value',
   'about.founders.2', 'about.founders.photo-library', 'about.founders.focal', 'about.founders.4', 'about.founders.5', 'about.founders.8', 'about.founders.9', 'about.founders.10', 'about.founders.board',
   'about.updates.heading',
-  'about.transparency.2', 'about.transparency.3', 'about.transparency.6',
-  'about.transparency.8', 'about.transparency.10', 'about.transparency.legal-details', 'about.transparency.partners', 'about.transparency.13', 'about.transparency.14', 'about.transparency.15',
+  'about.transparency.8',
   'about.closing-callout.1', 'about.closing-callout.2', 'about.closing-callout.3', 'about.closing-callout.4',
   'work.work.2', 'work.work.3',
   'work.education.2', 'work.education.3', 'work.education.blurb', 'work.education.14', 'work.education.photo-library', 'work.education.focal', 'work.education.16', 'work.education.17', 'work.education.19', 'work.education.20',
@@ -633,7 +633,7 @@ const retiredSharedOrHomeIds = new Set([
   'shared.header.nav-our-work',
   'shared.footer.7',
   'shared.footer.8',
-  'home.home-hero.11',
+  'home.home-hero.4', 'home.home-hero.5', 'home.home-hero.6', 'home.home-hero.7', 'home.home-hero.11',
   'home.home-intro.1',
   'home.home-intro.8',
   'home.home-pillars.1',
@@ -646,17 +646,73 @@ const retiredSharedOrHomeIds = new Set([
   'home.home-pillars.17',
   'home.job-first.1', 'home.job-first.2', 'home.job-first.3', 'home.job-first.4', 'home.job-first.5',
   'home.who-we-serve.1', 'home.who-we-serve.2', 'home.who-we-serve.3', 'home.who-we-serve.4', 'home.who-we-serve.5',
-  'home.teasers.2', 'home.teasers.3', 'home.teasers.6', 'home.teasers.7',
+  'home.teasers.1', 'home.teasers.2', 'home.teasers.3', 'home.teasers.4',
+  'home.teasers.5', 'home.teasers.6', 'home.teasers.7', 'home.teasers.8',
   'home.map.empty',
+  'contact.contact.4',
   'contact.paths.heading', 'contact.paths.donor-title', 'contact.paths.donor-body', 'contact.paths.donor-cta',
   'contact.paths.university-title', 'contact.paths.university-body', 'contact.paths.university-cta',
   'contact.paths.business-title', 'contact.paths.business-body', 'contact.paths.business-cta',
 ]);
 
+export const homeIntroBodyId = 'home.home-intro.body';
+
+export const aboutPhotoFields = {
+  founders: 'about.founders.3',
+  islands: 'about.context.photo',
+  education: 'work.education.15',
+  water: 'work.water.13',
+  'home-before': 'work.water.before-photo',
+  'home-after': 'work.water.after-photo',
+  jobs: 'work.jobs.9',
+};
+
+for (const [page, section, id, label] of [
+  ['about', 'context', aboutPhotoFields.islands, 'Solomon Islands shoreline photo'],
+  ['work', 'water', aboutPhotoFields['home-before'], 'Home before repairs photo'],
+  ['work', 'water', aboutPhotoFields['home-after'], 'Home after repairs photo'],
+]) {
+  publicContent[page][section].push({ id, label, kind: 'photo', value: '' });
+}
+for (const id of Object.values(aboutPhotoFields)) combinedAboutFields.add(id);
+for (const [section, slot, label] of [
+  ['home-intro', 'photo', 'Upload introduction photo'],
+  ['home-pillars', 'water-photo', 'Upload clean water thumbnail'],
+  ['home-pillars', 'education-photo', 'Upload education thumbnail'],
+  ['home-pillars', 'jobs-photo', 'Upload job creation thumbnail'],
+  ['home-band', 'photo', 'Upload wide photo'],
+]) {
+  publicContent.home[section].push({ id: 'home.' + section + '.' + slot + '-upload', label, kind: 'photo', value: '' });
+}
+for (const page of ['businesses', 'university', 'updates', 'contact', 'accountability', 'privacy', 'credits']) {
+  publicContent[page].banner.push({ id: page + '.banner.upload', label: 'Upload a banner image', kind: 'photo', value: '' });
+}
+for (const slug of Object.keys(businessProfileNames)) {
+  publicContent.businesses[slug].push(
+    { id: 'businesses.profile.' + slug + '.banner-upload', label: 'Business profile banner', kind: 'photo', value: '' },
+    { id: 'businesses.profile.' + slug + '.photo', label: 'Featured business photo', kind: 'photo', value: '' },
+    { id: 'businesses.profile.' + slug + '.photo-alt', label: 'Featured photo description', kind: 'text', value: '' },
+  );
+}
+
+export const legacyHomeIntroFields = publicContent.home['home-intro'].filter(({ id }) =>
+  /\.home-intro\.[3-7]$/.test(id));
+const legacyHomeIntroIds = new Set(legacyHomeIntroFields.map(({ id }) => id));
+
+export function homeIntroBody(changes) {
+  if (Object.hasOwn(changes, homeIntroBodyId)) return changes[homeIntroBodyId];
+  const [first, second, lead, end, emphasis] = legacyHomeIntroFields.map(({ id, value }) => changes[id] ?? value);
+  return [first, second, lead + (emphasis ? '**' + emphasis + '**' : '') + end].join('\n\n');
+}
+
+export function supportsCopyFormatting({ id, kind, label }) {
+  return kind === 'richtext' || (kind === 'multiline' && !id.includes('.meta.') && !/heading|headline/i.test(label));
+}
+
 export const editablePublicContent = Object.fromEntries(Object.entries(publicContent).map(([page, groups]) => [
   page,
   Object.fromEntries(Object.entries(groups).map(([section, fields]) => [
     section, fields.filter(({ id }) => (page === 'about' || page === 'work')
-      ? combinedAboutFields.has(id) : !retiredSharedOrHomeIds.has(id)),
+      ? combinedAboutFields.has(id) : !retiredSharedOrHomeIds.has(id) && !legacyHomeIntroIds.has(id)),
   ]).filter(([, fields]) => fields.length)),
 ]));

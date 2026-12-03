@@ -193,6 +193,9 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 
 ### Admin workspace workflow
 
+- Apply migration `033_named_website_page_drafts.sql` before using named page drafts and replacement images with shared storage. In Website Content, edit a section and save with a name. In **Page drafts**, open a draft to compare changes and preview only that submission. Select drafts individually or select all, then choose **Approve selected** and confirm. A batch with conflicting field values stays pending for separate review.
+- Click an editorial image in the live editing preview to reach its upload control. Choose a JPG, PNG, or WebP and record permission before saving. The existing image is the default. Withdraw permission from the published image control when it must be removed from the public page and saved history. Story and report photos use their existing workflows.
+
 - Apply migration `021_website_stories.sql` before enabling database-backed stories. Configure
   `createApp({ websiteStories: { pool }, staffAuth })` with the existing verified staff session adapter.
   The loopback rehearsal can supply its own verifier through `websiteStories.verifyStaff`.

@@ -1,3 +1,4 @@
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { useEffect, useState } from 'react';
 import { QueueNotification } from './QueueNotification.jsx';
 import { staffDate as dueDate } from './staffDates.js';
@@ -52,12 +53,12 @@ export function CrmFollowUps() {
     {result?.inquiries.length === 0 && <p>No inquiries in this view.</p>}
     <ul className="admin-rows crm-follow-up-rows">
       {result?.inquiries.map((inquiry) => <li key={inquiry.id}>
-        <a className="admin-inquiry-link" href={`#crm/${inquiry.contactId}/${inquiry.id}`}>
+        <AdminNavigationButton className="admin-inquiry-link" to={`#crm/${inquiry.contactId}/${inquiry.id}`}>
           <span><strong>{inquiry.name}</strong><small>{inquiry.type} inquiry · {inquiry.owner ?? 'Unassigned'}</small></span>
           <span><span className={`admin-pill${inquiry.overdue ? ' crm-overdue' : ''}`}>
             {inquiry.overdue ? 'Overdue' : 'Awaiting reply'}
           </span><small>Due <time dateTime={inquiry.dueAt}>{dueDate.format(new Date(inquiry.dueAt))}</time> Solomon Islands time</small></span>
-        </a>
+        </AdminNavigationButton>
       </li>)}
     </ul>
     {result && (offset > 0 || result.next !== null) && <div className="admin-actions admin-pagination">

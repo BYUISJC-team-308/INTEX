@@ -1,3 +1,4 @@
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { metrics as fieldMetrics } from '../../../server/lib/report-fields.mjs';
 import { useEffect, useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
@@ -140,9 +141,9 @@ function MobileEvidence({ reportId, photoCount, consent, story, slots = [], canR
     {photoCount > 0 && <p><strong>Photo files</strong> {slots.length} of {photoCount} received. Publishing photos requires separate permission.</p>}
     {canReview && consent && slots.length > 0 && <div className="admin-report-photos">{slots.map((position) => {
       const src = endpoint + '/mobile/' + encodeURIComponent(reportId) + '/photos/' + position;
-      return <a key={position} href={src} target="_blank" rel="noreferrer" aria-label={'Open full photo ' + position}>
+      return <AdminNavigationButton key={position} to={src} newTab aria-label={'Open full photo ' + position}>
         <img src={src} loading="lazy" alt={'Field report photo ' + position} />
-      </a>;
+      </AdminNavigationButton>;
     })}</div>}
   </>;
 }

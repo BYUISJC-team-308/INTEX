@@ -1,3 +1,4 @@
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { useEffect, useState } from 'react';
 import { AdminApp } from './AdminApp.jsx';
 import AdminPreview from './AdminPreview.jsx';
@@ -150,7 +151,7 @@ export default function StaffSignIn({ onHeaderChange }) {
       {!mfaRequired && <p>Already have an account? Sign in with the email address on your staff invitation.</p>}
       {notice && <p role="alert">{notice}</p>}
       {!session && !notice && <p role="status">Checking staff access…</p>}
-      {hosted && <a className="admin-sign-in-link" href="/api/auth/login">Sign in with your email <span aria-hidden="true">→</span></a>}
+      {hosted && <AdminNavigationButton className="admin-sign-in-link" to="/api/auth/login">Sign in with your email <span aria-hidden="true">→</span></AdminNavigationButton>}
       {available && <form key={mfaRequired ? 'code' : 'password'} className="admin-form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -176,7 +177,7 @@ export default function StaffSignIn({ onHeaderChange }) {
       </form>}
       {!mfaRequired && <div className="admin-welcome-help">
         <p><strong>Need access.</strong> Please reach out to one of your organization's leaders to send you an invitation.</p>
-        <p>Looking for the public website? <a href="/">Visit the {ORG_SHORT_NAME} site</a>.</p>
+        <p>Looking for the public website? <AdminNavigationButton to="/">Visit the {ORG_SHORT_NAME} site</AdminNavigationButton>.</p>
       </div>}
     </section>
   </div>;

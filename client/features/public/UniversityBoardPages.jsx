@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { SoftCtaBand } from './PublicLayout.jsx';
@@ -31,7 +31,7 @@ function statusBadge(status) {
   return { className: 'src-badge src-badge--closed', label: 'Closed' };
 }
 
-export function UniversityBoardPage({ onNavigate }) {
+export function UniversityBoardPage({ onNavigate, editorialProblems }) {
   const content = usePublicContent();
   const [state, setState] = useState({
     loading: true,
@@ -97,6 +97,7 @@ export function UniversityBoardPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'university.university-intro.1', title: 'university.university-intro.2', subtitle: 'university.university-intro.3' }}
         headingId="university-board-heading"
         eyebrow={content('university.university-intro.1')}
         title={content('university.university-intro.2')}
@@ -114,7 +115,7 @@ export function UniversityBoardPage({ onNavigate }) {
 
       <section className="src-band src-band--cream" aria-label="How university projects work">
         <div className="src-container">
-          <p className="src-muted src-measure">{content('university.university-intro.4')}</p>
+          <p className="src-muted src-measure"><PageCopy fieldId="university.university-intro.4" /></p>
 
           <div className="src-detail-section src-board-overview">
             <div>
@@ -145,6 +146,7 @@ export function UniversityBoardPage({ onNavigate }) {
 
           <div className="src-detail-section" aria-labelledby="open-problems-heading">
             <h2 id="open-problems-heading">Open problems</h2>
+            {editorialProblems}
 
             {hasSamples && (
               <div className="src-sample-banner" role="note">
@@ -189,7 +191,7 @@ export function UniversityBoardPage({ onNavigate }) {
               </div>
             )}
 
-            {!state.loading && !state.error && state.projects.length === 0 && (
+            {!state.loading && !state.error && state.projects.length === 0 && !editorialProblems && (
               <div className="src-measure" style={{ marginTop: 'var(--space-2)' }}>
                 <p>
                   There are no open university projects posted right now. If your university class or student team would like to work with {ORG_SHORT_NAME}, send us a note below and we will let you know when new problems open.
@@ -687,6 +689,7 @@ export function UniversityApplyPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'university.university-intro.1' }}
         headingId="university-apply-heading"
         eyebrow={content('university.university-intro.1')}
         title="Apply as a student team"

@@ -1,3 +1,4 @@
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
 
@@ -83,7 +84,7 @@ export function AiNewsletterPanel({ csrfToken }) {
             <p>
               <strong>Linked approved sources:</strong>{' '}
               {draft.sourceLinks.map((src) => (
-                <a key={src.id} href={src.sourceUrl} style={{ marginRight: '0.75rem' }}>{src.title}</a>
+                <AdminNavigationButton key={src.id} to={src.sourceUrl} style={{ marginRight: '0.75rem' }}>{src.title}</AdminNavigationButton>
               ))}
             </p>
           )}

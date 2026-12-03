@@ -1,3 +1,4 @@
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import React, { useEffect, useState } from 'react';
 import { WebsiteContent } from './WebsiteContent.jsx';
 import { CrmContacts } from './CrmContacts.jsx';
@@ -72,7 +73,7 @@ function Overview({ isAdmin, csrfToken }) {
       <section className="admin-panel admin-queue-card">
         <div className="admin-panel-heading">
           <h3>Reports awaiting review</h3>
-          <QueueNotification as="a" className="admin-card-link" href="#field-reports" count={metrics?.pending}>
+          <QueueNotification as={AdminNavigationButton} className="admin-card-link" to="#field-reports" count={metrics?.pending}>
             View reports <span aria-hidden="true">→</span>
           </QueueNotification>
         </div>
@@ -83,7 +84,7 @@ function Overview({ isAdmin, csrfToken }) {
       <section className="admin-panel">
         <div className="admin-panel-heading">
           <h3>Inquiries awaiting reply</h3>
-          <QueueNotification as="a" className="admin-card-link" href="#crm" count={inquiryQueue?.awaiting} countLabel="unanswered">
+          <QueueNotification as={AdminNavigationButton} className="admin-card-link" to="#crm" count={inquiryQueue?.awaiting} countLabel="unanswered">
             Open follow-up queue <span aria-hidden="true">→</span>
           </QueueNotification>
         </div>
@@ -91,20 +92,20 @@ function Overview({ isAdmin, csrfToken }) {
         {inquiryQueue?.awaiting === 0 && <p>No inquiries are awaiting a reply.</p>}
         {inquiryQueue?.awaiting > 0 && <p className="admin-overview-stat"><strong>{inquiryQueue.awaiting}</strong> awaiting reply</p>}
         <div className="admin-rows">
-          {inquiryQueue?.inquiries.map((inquiry) => <a className="admin-inquiry-link" href={`#crm/${inquiry.contactId}/${inquiry.id}`} key={inquiry.id}>
+          {inquiryQueue?.inquiries.map((inquiry) => <AdminNavigationButton className="admin-inquiry-link" to={`#crm/${inquiry.contactId}/${inquiry.id}`} key={inquiry.id}>
             <span><strong>{inquiry.name}</strong><small>
               {inquiry.count > 1
                 ? <QueueNotification as="span" count={inquiry.count} countLabel="unanswered">Awaiting reply</QueueNotification>
                 : `${inquiry.type} inquiry`}
             </small></span>
             <time dateTime={inquiry.submittedAt}>{staffDate.format(new Date(inquiry.submittedAt))}</time>
-          </a>)}
+          </AdminNavigationButton>)}
         </div>
       </section>
     </div>
     <section className="admin-panel admin-field-install" aria-labelledby="admin-field-install-heading">
       <h3 id="admin-field-install-heading">Android field app</h3>
-      <p>On an Android phone, open the <a href="/field">Field app download page</a> and install the staff testing APK. Open Field Notes and sign in with your invited staff email and verification code.</p>
+      <p>On an Android phone, open the <AdminNavigationButton to="/field">Field app download page</AdminNavigationButton> and install the staff testing APK. Open Field Notes and sign in with your invited staff email and verification code.</p>
     </section>
     <KeyResults canManage={isAdmin} csrfToken={csrfToken} />
   </>;
@@ -132,8 +133,8 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">
-      {sections.filter(([id]) => id !== 'staff' || (isAdmin && !preview && !rehearsal)).map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setHandoff(null)}
-        aria-current={section === id ? 'location' : undefined}>{label}</a>)}
+      {sections.filter(([id]) => id !== 'staff' || (isAdmin && !preview && !rehearsal)).map(([id, label]) => <AdminNavigationButton key={id} to={`#${id}`} onClick={() => setHandoff(null)}
+        aria-current={section === id ? 'location' : undefined}>{label}</AdminNavigationButton>)}
     </nav>
     {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
     {section === 'field-reports' && <FieldReports samples={preview ? reports : undefined} csrfToken={csrfToken} onPost={preparePost} />}
@@ -143,10 +144,10 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
     {section === 'crm' && (preview ? <CrmPreview /> : <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
       <nav className="crm-views" aria-label="CRM views">
-        <a className="crm-button" href="#crm" aria-current={!crmDirectory && !contactId ? 'page' : undefined}
-          onClick={() => setHandoff(null)}>Follow-up queue</a>
-        <a className="crm-button" href="#crm/contacts" aria-current={crmDirectory ? 'page' : undefined}
-          onClick={() => setHandoff(null)}>Contact directory</a>
+        <AdminNavigationButton className="crm-button" to="#crm" aria-current={!crmDirectory && !contactId ? 'page' : undefined}
+          onClick={() => setHandoff(null)}>Follow-up queue</AdminNavigationButton>
+        <AdminNavigationButton className="crm-button" to="#crm/contacts" aria-current={crmDirectory ? 'page' : undefined}
+          onClick={() => setHandoff(null)}>Contact directory</AdminNavigationButton>
       </nav>
       {crmDirectory || contactId
         ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />

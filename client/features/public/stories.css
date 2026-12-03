@@ -15,7 +15,6 @@
 .story-photo--cropped img { position: absolute; width: 200%; height: 200%; max-width: none; object-fit: fill; inset: 0 auto auto 0; }
 .story-photo--cropped[data-crop="school"] img, .story-photo--cropped[data-crop="garden"] img { left: -100%; }
 .story-photo--cropped[data-crop="workshop"] img, .story-photo--cropped[data-crop="garden"] img { top: -100%; }
-.story-archive-link { display: inline-block; margin-top: 1.4rem; }
 .story-article { max-width: 48rem; margin-inline: auto; }
 .story-article h2 { margin-top: .9rem; }
 .story-article > .story-photo { margin-block: 1.25rem; border-radius: .8rem; }

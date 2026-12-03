@@ -10,6 +10,14 @@ The shared organization short name and remaining hardcoded web, field download, 
 
 Implemented the full team fix list (`H1–H4`, `A1–A9`, `B1`, `U1`, `C1–C4`, `N1`), Section 8 visual-friction pass, client Home & update photos, unified green closing CTA boxes, spacing/link cleanup, and About pillar polish on `feature/team-fix-list-and-friction-pass` (merged cleanly with `origin/main` `dbcc35c`). Full per-item evidence and SR and C confirmation items are recorded in [docs/PROGRESS_SUMMARY.md](docs/PROGRESS_SUMMARY.md). Additive migration `db/migrations/034_admin_management_and_updates.sql` is ready for release application (routes fall back cleanly before migration install).
 
+## Website editor draft review and photo uploads — December 3, 2026
+
+The Website Content preview has a right-click formatting menu, replacement image controls, and named drafts with independent previews, change comparisons, and selection-based approval. The four fictional drafts are in a separate loopback preview. Shared use requires migration 033 and an authorized hosted verification.
+
+Page draft comparisons now expand in place. The local review queue contains two drafts each for About, Businesses, and University Projects. A disposable PostgreSQL test verified private drafts, administrator-only publication, and rubric validation.
+
+The admin preview uses buttons for navigation and actions. Make a post covers all three post types. Edit posts manages saved work, and Review post drafts supports individual previews and selected approval or discard. Local browser and PostgreSQL checks covered the updated flow.
+
 ## Staff Workspace UX Round 2: Profile Popover Overflow, Super Admin Role Picker & Red Removal Banner — December 3, 2026
 
 Unclipped the `.admin-profile-popover` dropdown in `admin.css`, added Super Admin invitation/promotion/demotion support guarded by `actorIsSuperAdmin` in `server/lib/staff-invites.js` and `server/routes/staff-invites.js`, replaced the native `<select>` in `StaffInvites.jsx` with a color-coded `RoleSelector` (green Staff, blue Admin, purple Super Admin), and styled the removal toast banner in red (`.staff-toast--danger`). Unit/route tests (`126 pass, 0 fail, 12 skipped`) and `vite build` pass.

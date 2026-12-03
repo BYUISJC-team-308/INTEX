@@ -1,4 +1,4 @@
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import './impact-map.css';
@@ -130,9 +130,9 @@ export function ImpactMap() {
     <div className="src-band src-band--cream">
       <div className="src-container">
         <section className="impact-map-section" id="impact-map" aria-labelledby="impact-map-title">
-          <p className="eyebrow">{content('home.map.label')}</p>
-          <h2 id="impact-map-title">{content('home.map.heading')}</h2>
-          <p>{content('home.map.body')}</p>
+          <p className="eyebrow"><PageCopy fieldId="home.map.label" /></p>
+          <h2 id="impact-map-title"><PageCopy fieldId="home.map.heading" /></h2>
+          <p><PageCopy fieldId="home.map.body" /></p>
           <div className="impact-map-layout">
             <div className="impact-map-canvas" ref={mapElement} role="region" aria-label="Interactive map of the Solomon Islands; project locations are also listed beside the map" />
             <div className="impact-map-details" aria-live="polite">
@@ -154,7 +154,7 @@ export function ImpactMap() {
                       </button>
                     </li>
                   </ul>
-                  <p>{baseMarker.summary}</p>
+                  <p><PageCopy fieldId="home.map.base-summary" /></p>
                 </>
               ) : markers.length > 0 ? (
                 <>

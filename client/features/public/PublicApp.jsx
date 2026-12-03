@@ -14,13 +14,14 @@ import {
 import { CreditsPage } from './CreditsPage.jsx';
 import { PrivacyPage } from './PrivacyPage.jsx';
 import { AccountabilityPage, hasAccountabilityContent } from './AccountabilityPage.jsx';
-import { AboutRecentUpdates, UpdateDetailPage, UpdatesListPage } from './UpdatesPages.jsx';
+import { AboutRecentUpdates, UpdateDetailPage, UpdatesListPage, usePublishedUpdates } from './UpdatesPages.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
 import { PublicContentProvider, usePublicContent } from './PublicContent.jsx';
 import { StorySection } from './Stories.jsx';
 import { usesLocalStoryPreview } from './demoStories.js';
 import { loadContentPreview, previewKey } from '../admin/contentPreviewStore.js';
+import { postDestination } from '../../../server/lib/website-post-destinations.js';
 
 const ROUTE_META_KEYS = {
   '/': { titleKey: 'home.meta.title', descriptionKey: 'home.meta.description' },
@@ -80,8 +81,11 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], u
   const content = usePublicContent();
   const accountabilityVisible = allowHiddenPages || hasAccountabilityContent(content);
   const resolvedPath = currentPath === '/accountability' && !accountabilityVisible ? '/' : currentPath;
-  const storySection = <StorySection posts={stories} selectedId={selectedStoryId} navigate={navigate}
-    archive={resolvedPath === '/about' || resolvedPath === '/our-work'} />;
+  const destination = resolvedPath === '/about' || resolvedPath === '/our-work' ? 'blog'
+    : resolvedPath === '/businesses' ? 'business' : resolvedPath === '/university-projects' ? 'university' : null;
+  const pagePosts = destination ? stories.filter(({ post }) => postDestination(post) === destination) : [];
+  const storySection = destination && (pagePosts.length > 0 || selectedStoryId)
+    ? <StorySection posts={pagePosts} selectedId={selectedStoryId} navigate={navigate} destination={destination} /> : null;
   const updatesSection = <AboutRecentUpdates updates={updates} onNavigate={navigate} />;
   const businessSlug = resolvedPath.startsWith('/businesses/') ? resolvedPath.slice('/businesses/'.length) : null;
   const isUniversityApply = resolvedPath === '/university-projects/apply';
@@ -96,15 +100,14 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], u
       <HomePage
         key={locationKey}
         onNavigate={navigate}
-        stories={storySection}
         impactMap={impactMapSection}
       />
     )}
     {(resolvedPath === '/about' || resolvedPath === '/our-work') &&
       <CombinedAboutPage key={locationKey} onNavigate={navigate} stories={storySection} updatesSection={updatesSection} />}
-    {resolvedPath === '/businesses' && <BusinessesPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/businesses' && <BusinessesPage key={locationKey} onNavigate={navigate} businessPosts={storySection} />}
     {businessSlug && <BusinessDetailPage key={locationKey} slug={businessSlug} onNavigate={navigate} />}
-    {resolvedPath === '/university-projects' && <UniversityBoardPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/university-projects' && <UniversityBoardPage key={locationKey} onNavigate={navigate} editorialProblems={storySection} />}
     {isUniversityApply && <UniversityApplyPage key={locationKey} onNavigate={navigate} />}
     {universitySlug && <UniversityProjectDetailPage key={locationKey} slug={universitySlug} onNavigate={navigate} />}
     {resolvedPath === '/updates' && <UpdatesListPage key={locationKey} onNavigate={navigate} />}
@@ -128,13 +131,18 @@ function localPublishedStories() {
 export function PublicApp() {
   const [published, setPublished] = useState({});
   const [storyFeed, setStoryFeed] = useState(null);
-  const [publishedUpdates, setPublishedUpdates] = useState([]);
   const stories = storyFeed?.stories ?? [];
   const [locationKey, setLocationKey] = useState(
     () => `${window.location.pathname}${window.location.search}${window.location.hash}`
   );
 
   const currentPath = normalizePublicPath(window.location.pathname);
+  useEffect(() => {
+    if (currentPath !== '/' || !new URLSearchParams(window.location.search).has('story')) return;
+    const next = '/about' + window.location.search + '#stories';
+    window.history.replaceState(null, '', next);
+    setLocationKey(next);
+  }, [currentPath, locationKey]);
   // Keep existing links and bookmarks while making About the single canonical page.
   useEffect(() => {
     if (window.location.pathname !== '/our-work' && window.location.pathname !== '/our-work.html') return;
@@ -143,6 +151,7 @@ export function PublicApp() {
     window.history.replaceState(null, '', next);
     setLocationKey(next);
   }, []);
+  const publishedUpdates = usePublishedUpdates(locationKey);
   const selectedStoryId = storyFeed
     ? new URLSearchParams(window.location.search).get('story') : null;
 
@@ -182,14 +191,6 @@ export function PublicApp() {
     fetch('/api/public/site-content', { signal: controller.signal, cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((result) => { if (!controller.signal.aborted && result) setPublished(result.changes); })
-      .catch(() => {});
-    fetch('/api/public/updates?page=1', { signal: controller.signal, cache: 'no-store' })
-      .then((response) => response.ok ? response.json() : null)
-      .then((result) => {
-        if (!controller.signal.aborted && Array.isArray(result?.updates)) {
-          setPublishedUpdates(result.updates);
-        }
-      })
       .catch(() => {});
     return () => controller.abort();
   }, [locationKey]);

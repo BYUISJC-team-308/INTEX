@@ -75,9 +75,10 @@ Hiding links only slows casual discovery; real access control is enforced by Cog
 
 Admins edit drafts privately in `/admin#website-content`, preview changes, and publish to PostgreSQL (`website_page_publication`, audited in `staff_audit_event`). Editors can draft stories; viewers are read-only. Leaving optional fields blank hides their elements on the public site.
 
-1. Select a page, make the edit and choose **Save draft**. Open the page preview to check the change.
-2. Choose **Publish all page drafts**, review the confirmation and publish. Open the public page in a signed-out browser to check the result.
-3. When migration 029 is installed, use **Version history** to preview an earlier version. Clear or publish saved drafts before confirming a restore. Restoring updates the public site and records a new version.
+1. Select a page, make the edit and choose **Save draft**. Enter a name for the draft.
+2. In **Page drafts**, use **Preview draft** to open that submission and **Details** to compare each change. Select the drafts you want to publish and choose **Approve selected**. Check the published result while signed out.
+3. Use **Make a post** to draft a blog post for About, a business post, or an open-ended university problem with a rubric. Admins publish selected posts from **Review post drafts**. Open **Edit posts** to manage saved drafts and published work.
+4. When migration 029 is installed, use **Version history** to preview an earlier version. Clear or publish saved drafts before confirming a restore. Restoring updates the public site and records a new version.
 
 In **Field Reports**, open a pending entry and confirm approval or rejection. Use **Past reports** to filter Approved and Rejected entries. The visit date and submission timestamp are separate. Matched Android entries show the original sync time.
 
@@ -85,8 +86,8 @@ In **CRM → Contact directory**, search by name or primary email and combine th
 
 | Public page | Editable in Admin → Website Content & Dedicated Managers | Not editable here (and why) |
 | --- | --- | --- |
-| **Home (`/`)** | Page title & meta description, hero headline/supporting line/buttons/swappable photo/alt text/focal point/scrim, locked intro photo & caption, program baseline totals (`105`, `977`, `110`, `65`, `600+`), three pillar labels/thumbnails/focal points, Honiara map base pin, optional wide photo band, closing CTA | Live approved field-report metrics & map pins (come strictly from approved field reports via `/api/public/overview` & `/api/public/map`); locked Home intro copy |
-| **About (`/about`)** | Page title & meta description, title card fields, Who runs the work, Solomon Islands context & photo, Our people photo/focal/caption/optional founders & board, pillar descriptions/photos/focal points/optional team blurbs, Recent updates heading, accountability/funding/optional legal & partner notes, closing CTA | Live verified totals (derived from approved field reports) |
+| **Home (`/`)** | Page title & meta description, hero headline/supporting line/swappable photo/alt text/focal point/scrim, intro text/photo/caption, program baseline totals (`105`, `977`, `110`, `65`, `600+`), three pillar labels/thumbnails/focal points, Honiara map base pin, optional wide photo band, closing CTA | Live approved field-report metrics & map pins (come strictly from approved field reports via `/api/public/overview` & `/api/public/map`) |
+| **About (`/about`)** | Page title & meta description, title card fields, Who runs the work, Solomon Islands context & photo, Our people photo/focal/caption/optional founders & board, pillar descriptions/photos/focal points/optional team blurbs, Recent updates heading, how needs are found, closing CTA | Update posts are managed separately |
 | **Our Businesses (`/businesses`)** | **Admin → Businesses** (`#businesses`): create, edit, reorder, publish/unpublish, and archive business cards & profile pages (status, pillar, summary, how it works, location, optional start date/employees, photos, preview). Page banner & intro text live in Website Content. | Financial numbers require explicit approved dates/sources |
 | **University Projects (`/university-projects`)** | **Admin → University** (`#university`): create, edit, publish/close/archive open problems, create/edit/duplicate/archive **Review rubrics**, attach rubrics to projects, and toggle optional public rubric display (`"How we review applications"`). Page title, intro, steps, constraints, funding range, and deadline live in Website Content. | Sample projects are excluded automatically in production |
 | **Updates (`/updates`, `/updates/:slug` & About recent updates)** | **Admin → Updates** (`#updates`): create, edit, preview (with and without cover image), publish, unpublish, withdraw, restore versions, and admin-only **Remove all sample posts**. **Replace sample posts with real updates before launch.** | Publishing blocks any photo missing alt text or with `pending`/`withdrawn` consent |
@@ -96,9 +97,9 @@ In **CRM → Contact directory**, search by name or primary email and combine th
 | **Photo Credits (`/credits`)** | Page title & meta description, banner image/graphic, headline, subtitle, optional additional attribution note | Structured file/license registry (`client/features/public/imageCredits.js` & `docs/IMAGE_CREDITS.md`) |
 | **Shared (Header, Footer & Mission)** | Mission statement, organization name/location/year, navigation labels, header CTA button, footer headings/labels (footer intentionally omits Businesses, University projects, `/admin`, and `/field`) | Short name constant (`ORG_SHORT_NAME` in `server/lib/org-brand.js` — one-line edit + `node scripts/update-org-short-name.js`) |
 
-### Images and future S3 upload follow-up
+### Editorial images
 
-Because Elastic Beanstalk instance disks are ephemeral, `/admin#website-content` uses an **approved image library selector** (`APPROVED_BANNER_OPTIONS` in `server/lib/website-fields.js`) backed by pre-optimized repository assets plus inline SVG graphics—persisted durably as safe strings in PostgreSQL. To add new photos today, optimize to WebP/JPEG (`<= 300 KB`), verify license/consent (never upload photos of children without recorded guardian consent), and add them to `client/public/assets/` + `APPROVED_BANNER_OPTIONS` + `docs/IMAGE_CREDITS.md`. **Future follow-up:** direct staff image uploads require a dedicated S3 bucket, least-privilege IAM upload policy, server-side resize/WebP compression, and mandatory consent-ID validation before publishing.
+Use an existing approved library image or click an editorial image in the preview to reach its upload field. The editor prepares a bounded JPEG and requires recorded photo permission, including guardian consent when needed. With migration 033, approved uploads are stored in PostgreSQL and become public after draft approval. Use **Withdraw photo consent** to remove a published upload from current content and saved history.
 
 ### Checking security headers on production
 

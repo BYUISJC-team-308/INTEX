@@ -1,4 +1,4 @@
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { API_ENDPOINT } from './config.js';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
@@ -315,6 +315,7 @@ export function ContactPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'contact.contact.1', title: 'contact.contact.2', subtitle: 'contact.contact.3' }}
         headingId="contact-heading"
         eyebrow={content("contact.contact.1")}
         title={content("contact.contact.2")}
@@ -323,18 +324,18 @@ export function ContactPage({ onNavigate }) {
       />
 
       {/* C1, C2, C3: Centered, wider form; removed redundant intro blurb, standalone privacy link, and links block */}
-      <section className="src-band src-band--cream" aria-label="Contact form">
+      <section className="src-band src-band--cream" aria-label="Contact form" data-preview-field="contact.contact.2">
         <div className="src-container src-contact-wrap">
           {namedContact && (
-            <p className="src-contact-named">
+            <p className="src-contact-named" data-preview-field="contact.contact.named-contact">
               <strong>Team contact:</strong> {namedContact}
             </p>
           )}
           <div>
             {!intakeAvailable ? (
               <div className="src-card" role="status">
-                <h2>{content("contact.contact.5")}</h2>
-                <p>{content("contact.contact.6")}</p>
+                <h2><PageCopy fieldId="contact.contact.5" /></h2>
+                <p><PageCopy fieldId="contact.contact.6" /></p>
               </div>
             ) : submitState === 'success' && submittedSummary ? (
               <div

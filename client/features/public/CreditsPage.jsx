@@ -15,6 +15,7 @@ export function CreditsPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'credits.credits-intro.eyebrow', title: 'credits.credits-intro.heading', subtitle: 'credits.credits-intro.subtitle' }}
         headingId="credits-heading"
         eyebrow={content('credits.credits-intro.eyebrow')}
         title={content('credits.credits-intro.heading')}

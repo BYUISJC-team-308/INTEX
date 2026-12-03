@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import {
   parseUpdateBlocks,
@@ -7,6 +7,21 @@ import {
 } from '../../../server/lib/website-updates.js';
 import { resolvePublicPhoto } from '../../../server/lib/photo-library.js';
 import './updates.css';
+
+export function usePublishedUpdates(locationKey) {
+  const [updates, setUpdates] = useState([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/public/updates?page=1', { signal: controller.signal, cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => {
+        if (!controller.signal.aborted) setUpdates(Array.isArray(result?.updates) ? result.updates : []);
+      })
+      .catch(() => { if (!controller.signal.aborted) setUpdates([]); });
+    return () => controller.abort();
+  }, [locationKey]);
+  return updates;
+}
 
 const displayDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
 
@@ -135,14 +150,12 @@ export function UpdateListRow({ update, onNavigate, featured = false }) {
  * Completely hidden (zero markup, zero gap) when there are no published updates.
  */
 export function AboutRecentUpdates({ updates = [], onNavigate }) {
-  const content = usePublicContent();
   if (!updates.length) return null;
-  const heading = content('about.updates.heading').trim() || 'Recent updates';
   return (
     <section id="sr-updates" className="srca-about__section src-updates-about" aria-labelledby="about-updates-heading">
       <div className="srca-about__inner">
         <div className="src-updates-header">
-          <h2 id="about-updates-heading">{heading}</h2>
+          <h2 id="about-updates-heading"><PageCopy fieldId="about.updates.heading" fallback="Recent updates" /></h2>
           <a className="src-link" href="/updates" onClick={(e) => onNavigate(e, '/updates')}>
             View all updates →
           </a>
@@ -191,9 +204,9 @@ export function UpdatesListPage({ onNavigate }) {
     <>
       <PageBanner
         headingId="updates-heading"
-        eyebrow={content('updates.updates-intro.eyebrow')}
-        title={content('updates.updates-intro.heading')}
-        subtitle={content('updates.updates-intro.subtitle')}
+        eyebrow={<PageCopy fieldId="updates.updates-intro.eyebrow" />}
+        title={<PageCopy fieldId="updates.updates-intro.heading" />}
+        subtitle={<PageCopy fieldId="updates.updates-intro.subtitle" />}
         {...banner}
       />
       <section className="src-band src-band--cream" aria-label="Published updates">
