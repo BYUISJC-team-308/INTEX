@@ -56,6 +56,8 @@ function observeEditableSections(root, page, isSharedPage, businessSlug) {
     }
     return selector && section !== 'meta' ? [{ page: key, section, selector }] : [];
   }));
+  const fieldTargets = new Map(targets.flatMap(({ page, section }) =>
+    editablePublicContent[page][section].map(({ id }) => [id, { page, section, fieldId: id }])));
   const regions = new Map();
 
   function refresh() {
@@ -64,6 +66,10 @@ function observeEditableSections(root, page, isSharedPage, businessSlug) {
       root.querySelectorAll(target.selector).forEach((element) => {
         if (!next.has(element)) next.set(element, target);
       });
+    }
+    for (const element of root.querySelectorAll('[data-preview-field]')) {
+      const target = fieldTargets.get(element.dataset.previewField);
+      if (target) next.set(element, target);
     }
     for (const [element, { addedTabStop }] of regions) {
       if (next.has(element)) continue;
@@ -90,7 +96,7 @@ function observeEditableSections(root, page, isSharedPage, businessSlug) {
     event.preventDefault();
     event.stopPropagation();
     window.parent.postMessage({
-      type: 'content-editor-select-section', page: target.page, section: target.section,
+      type: 'content-editor-select-section', page: target.page, section: target.section, fieldId: target.fieldId,
     }, window.location.origin);
   }
 

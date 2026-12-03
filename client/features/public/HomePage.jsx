@@ -187,17 +187,19 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
 
         <div className="src-container src-hero__content">
           <div className="src-hero__copy">
-            {heroEyebrow && <p className="src-eyebrow">{heroEyebrow}</p>}
-            <h1 id="home-hero-heading">{content("home.home-hero.2")}</h1>
-            <p className="src-lead">{content("home.home-hero.3")}</p>
+            {heroEyebrow && <p className="src-eyebrow" data-preview-field="home.home-hero.1">{heroEyebrow}</p>}
+            <h1 id="home-hero-heading" data-preview-field="home.home-hero.2">{content("home.home-hero.2")}</h1>
+            <p className="src-lead" data-preview-field="home.home-hero.3">{content("home.home-hero.3")}</p>
             <div className="src-actions">
               <a
                 className="src-btn src-btn--light"
+                data-preview-field="home.home-hero.4"
                 href={content("home.home-hero.5")}
                 onClick={(e) => onNavigate(e, content("home.home-hero.5"))}
               >{content("home.home-hero.4")}</a>
               <a
                 className="src-link"
+                data-preview-field="home.home-hero.6"
                 href={content("home.home-hero.7")}
                 onClick={(e) => onNavigate(e, content("home.home-hero.7"))}
               >{content("home.home-hero.6")}</a>

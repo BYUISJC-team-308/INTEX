@@ -50,7 +50,7 @@ function LinkDestination({ field, value, onChange }) {
   );
 
   return <label>{field.label}
-    <select value={value} onChange={(event) => onChange(event.target.value)}>
+    <select data-editor-field={field.id} value={value} onChange={(event) => onChange(event.target.value)}>
       {!destinations.some(({ path }) => path === value) &&
         <option value={value}>{value ? 'Current destination (' + value + ')' : 'Choose a page or section'}</option>}
       {destinations.map(({ path, label }) => <option value={path} key={path}>{label}</option>)}
@@ -66,7 +66,7 @@ function PageEditorPreview({ url, section, label, working, openPreview, previewD
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       if (event.data?.type === 'content-editor-ready') setReady(true);
       if (event.data?.type === 'content-editor-select-section') {
-        onSelectSection(event.data.page, event.data.section);
+        onSelectSection(event.data.page, event.data.section, event.data.fieldId);
       }
     }
     window.addEventListener('message', receive);
@@ -83,7 +83,7 @@ function PageEditorPreview({ url, section, label, working, openPreview, previewD
       <div><strong>Editing preview</strong><span>{label}</span></div>
       <button type="button" disabled={previewDisabled} onClick={openPreview}>View page preview</button>
     </div>
-    <p className="editor-preview-instruction">Select a section in the preview to jump to its editing controls.</p>
+    <p className="editor-preview-instruction">Click editable text or a section in the preview to jump to its controls.</p>
     <iframe ref={frame} title={label + ' editing preview'} className="content-page-preview"
       src={url + '&live=1'} />
   </div>;
@@ -146,6 +146,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const [storyError, setStoryError] = useState('');
   const [previewSelection, setPreviewSelection] = useState(null);
   const editorHeading = useRef(null);
+  const editorForm = useRef(null);
   const canPublish = canPublishWebsite(role);
   const canEdit = canPublish && (Boolean(shared) || localPagePreview);
   const groups = editablePublicContent[page];
@@ -167,12 +168,14 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
 
   useEffect(() => {
     if (!previewSelection) return;
-    const heading = editorHeading.current;
-    heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ block: 'nearest' });
+    const { fieldId } = previewSelection;
+    const field = fieldId && editorForm.current?.querySelector(`[data-editor-field="${CSS.escape(fieldId)}"]`);
+    const target = field || editorHeading.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: field ? 'center' : 'nearest' });
   }, [previewSelection]);
 
-  function selectFromPreview(nextPage, nextSection) {
+  function selectFromPreview(nextPage, nextSection, fieldId) {
     if (!Object.hasOwn(editablePublicContent, nextPage)
       || !Object.hasOwn(editablePublicContent[nextPage], nextSection)
       || saving || checkingShared) return;
@@ -183,7 +186,8 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     setPage(nextPage);
     setSection(nextSection);
     setNotice('');
-    setPreviewSelection({ page: nextPage, section: nextSection });
+    const targetField = editablePublicContent[nextPage][nextSection].find(({ id }) => id === fieldId);
+    setPreviewSelection({ fieldId: targetField?.id });
   }
 
   async function readStories(signal) {
@@ -510,7 +514,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         label={groupNames[section] ?? section} working={working}
         previewDisabled={editing || saving || checkingShared} openPreview={() => setMode('preview')}
         onSelectSection={selectFromPreview} />
-      <form className="admin-panel admin-form content-fields" onSubmit={save}>
+      <form ref={editorForm} className="admin-panel admin-form content-fields" onSubmit={save}>
       <label>Page section
         <select value={section} disabled={pending || saving} onChange={(event) => { setSection(event.target.value); setNotice(''); }}>
           {Object.keys(groups).map((key) => <option key={key} value={key}>{groupNames[key] ?? key}</option>)}
@@ -524,7 +528,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
           if (field.kind === 'link') return <LinkDestination key={field.id} field={field} value={value} onChange={update} />;
           if (Array.isArray(field.options) && field.options.length > 0) {
             return <label key={field.id}>{field.label}
-              <select value={value} onChange={(event) => update(event.target.value)}>
+              <select data-editor-field={field.id} value={value} onChange={(event) => update(event.target.value)}>
                 {!field.options.some((opt) => opt.value === value) && value && (
                   <option value={value}>Current value ({value})</option>
                 )}
@@ -543,8 +547,8 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
                   ? () => withdrawPhoto(field, saved.changes[field.id]) : undefined} />
             : <label key={field.id}>{field.label}
                 {field.kind === 'multiline' || field.value.length > 90
-                  ? <textarea rows={3} value={value} onChange={(event) => update(event.target.value)} />
-                  : <input type={field.kind === 'count' ? 'number' : field.kind === 'date' ? 'date' : 'text'}
+                  ? <textarea data-editor-field={field.id} rows={3} value={value} onChange={(event) => update(event.target.value)} />
+                  : <input data-editor-field={field.id} type={field.kind === 'count' ? 'number' : field.kind === 'date' ? 'date' : 'text'}
                       min={field.kind === 'count' ? 0 : undefined} max={field.kind === 'date' ? '9999-12-31' : undefined}
                       value={value} onChange={(event) => update(event.target.value)} />}
                 {field.hint && <small className="admin-hint">{field.hint}</small>}
