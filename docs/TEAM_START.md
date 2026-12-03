@@ -7,24 +7,18 @@ Use the team repository: https://github.com/BYUISJC-team-308/INTEX. Open that ch
 1. Confirm repository access; obtain write access through the team if needed. Update a clean checkout to the merged main instructions without overwriting local work. Start a new task/session in the repository so instruction discovery runs against current files. Existing chats should explicitly reread updated AGENTS.md and linked startup docs.
 2. Confirm your own authorized access to Drive, the current Trello board, portal, and FigJam. Verify relevant connectors/tools in the environment where work actually runs. Another person's working connection is not evidence of yours; cloud and desktop capabilities may differ.
 3. Use [SOURCE_INDEX](SOURCE_INDEX.md) to open Start Here and the dated decision register; open the portal requirements relevant to your assignment and your live Trello cards. Report access gaps and obtain authorized exports where necessary. Never copy credentials or restricted course files into the repo.
-4. Run the startup prompt below. Missing critical requirements block dependent decisions, but other verified work can proceed.
+4. For a new task, read the relevant requirement and code. Missing critical requirements block only dependent decisions.
 5. For implementation, follow README setup and verify `npm run docs:check`, `npm test`, and `npm run build`. Database/product tests need the appropriate safe environment; a build does not verify production.
 
-## Startup verification prompt
+## Optional startup prompt
 
 ```text
 Read AGENTS.md and docs/TEAM_START.md in this repository. My name is [name].
-Before changing code, report:
-- The current branch/commit and instruction files you actually loaded.
-- Which source-index links you opened and which you could not access.
-- My live Trello cards, their list/member assignments and acceptance criteria.
-- Conflicting owner descriptions, teammate prerequisites, and what can start now.
-- Existing main/branch/PR work touching the intended files.
-- The smallest next implementation slice and its verification plan.
+Before changing code, check the relevant requirements, live card if ownership matters, current branch, and related PRs. Then make the smallest useful change and verify it.
 Do not claim access, completion or deployment you have not verified.
 ```
 
-The check passes when the agent can identify loaded files, correctly route sources, and distinguish verified access from gaps. A list of links alone does not establish that their content was read. Repository instructions guide behavior; review and CI verify only the checks they actually perform.
+Repository instructions guide behavior; review and CI verify only the checks they actually perform.
 
 ## Work boundaries
 
@@ -51,4 +45,4 @@ Source/access/scope uncertainty:
 Next exact action:
 ```
 
-Preserve current assignments and another person's changes. Use feature PRs and the [PR workflow](PR_WORKFLOW.md): enable GitHub auto-merge only for routine changes after inspecting the diff, then verify the required CI check and deployment. Capture course evidence at required times and retain AI-use notes. Obtain explicit approval for protected workflow/toolchain and IAM/billable changes. A PR is not a production deployment or Product Owner acceptance.
+Preserve current assignments and another person's changes. Use feature PRs and the [PR workflow](PR_WORKFLOW.md): anyone with write access may merge after the required CI check passes, including workflow and toolchain changes. Capture course evidence and retain AI-use notes where required. A PR is not a production deployment or Product Owner acceptance.

@@ -1,9 +1,16 @@
 import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
+import { hasAccountabilityContent } from './AccountabilityPage.jsx';
 
 const NAV_ITEMS = [
   { path: '/', field: 'shared.header.nav-home' },
   { path: '/about', field: 'shared.header.nav-about' },
+  { path: '/businesses', field: 'shared.header.nav-businesses' },
+  { path: '/university-projects', field: 'shared.header.nav-university' },
+];
+
+const FOOTER_EXPLORE_ITEMS = [
+  ...NAV_ITEMS,
   { path: '/contact', field: 'shared.header.nav-contact' },
 ];
 
@@ -126,7 +133,7 @@ export function PhotoPlaceholder({
 }
 
 export function SoftCtaBand({
-  eyebrow = 'Start a conversation',
+  eyebrow = '',
   heading,
   body,
   buttonLabel = 'Get in contact',
@@ -134,17 +141,17 @@ export function SoftCtaBand({
   onNavigate,
 }) {
   return (
-    <section className="src-band src-band--navy" aria-labelledby="closing-cta-heading">
+    <section className="src-band src-band--navy src-cta-band" aria-labelledby="closing-cta-heading">
       <div className="src-container src-cta-band__inner" data-reveal="">
-        <div>
-          <p className="src-eyebrow">{eyebrow}</p>
+        <div className="src-measure">
+          {eyebrow && <p className="src-eyebrow">{eyebrow}</p>}
           <h2 id="closing-cta-heading">{heading}</h2>
           <p className="src-lead">{body}</p>
-        </div>
-        <div>
-          <a className="src-btn src-btn--light" href={href} onClick={(e) => onNavigate(e, href)}>
-            {buttonLabel}
-          </a>
+          <div className="src-actions">
+            <a className="src-btn src-btn--light" href={href} onClick={(e) => onNavigate(e, href)}>
+              {buttonLabel}
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -196,7 +203,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             onClick={(e) => handleLinkClick(e, '/')}
             aria-label="Solomon Rise and Care Association home"
           >
-            {/* [BRAND_LOGO_SVG]: Drop final logo file at client/public/assets/brand/logo.svg */}
+            {/* Final logo asset path: client/public/assets/brand/logo.svg */}
             {!logoFailed ? (
               <img
                 className="src-brand__logo"
@@ -247,7 +254,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
           >
             <ul className="src-nav__list">
               {NAV_ITEMS.map(({ path, field }) => {
-                const isCurrent = currentPath === path;
+                const isCurrent = currentPath === path || (path !== '/' && currentPath.startsWith(`${path}/`));
                 return (
                   <li key={path}>
                     <a
@@ -265,6 +272,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             <a
               className="src-btn src-btn--primary src-nav__cta"
               href="/contact"
+              aria-current={currentPath === '/contact' ? 'page' : undefined}
               onClick={(e) => handleLinkClick(e, '/contact')}
             >{content("shared.header.1")}</a>
           </nav>
@@ -289,7 +297,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             <div>
               <p className="src-footer__heading">{content("shared.footer.2")}</p>
               <ul className="src-footer__list">
-                {NAV_ITEMS.map(({ path, field }) => (
+                {FOOTER_EXPLORE_ITEMS.map(({ path, field }) => (
                   <li key={path}>
                     <a href={path} onClick={(e) => handleLinkClick(e, path)}>
                       {content(field)}
@@ -302,20 +310,29 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             <div>
               <p className="src-footer__heading">{content("shared.footer.3")}</p>
               <ul className="src-footer__list">
+                {hasAccountabilityContent(content) && (
+                  <li>
+                    <a href="/accountability" onClick={(e) => handleLinkClick(e, '/accountability')}>
+                      {content("shared.footer.4").trim() || 'Accountability'}
+                    </a>
+                  </li>
+                )}
                 <li>
-                  <span className="src-footer__soon">{content("shared.footer.4")}</span>
+                  <a href="/privacy" onClick={(e) => handleLinkClick(e, '/privacy')}>
+                    {content("shared.footer.5") || 'Privacy policy'}
+                  </a>
                 </li>
+                {content("home.map.base-summary").trim() && content("shared.footer.6").trim() && (
+                  <li>
+                    <a href="/#impact-map" onClick={(e) => handleLinkClick(e, '/#impact-map')}>
+                      {content("shared.footer.6")}
+                    </a>
+                  </li>
+                )}
                 <li>
-                  <span className="src-footer__soon">{content("shared.footer.5")}</span>
-                </li>
-                <li>
-                  <span className="src-footer__soon">{content("shared.footer.6")}</span>
-                </li>
-                <li>
-                  <a href="/admin">{content("shared.footer.7")}</a>
-                </li>
-                <li>
-                  <a href="/field">{content("shared.footer.8")}</a>
+                  <a href="/credits" onClick={(e) => handleLinkClick(e, '/credits')}>
+                    Photo credits
+                  </a>
                 </li>
               </ul>
             </div>

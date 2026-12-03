@@ -255,12 +255,25 @@
 .crm-follow-up-rows { list-style: none; padding: 0; }
 .crm-follow-up-rows .admin-inquiry-link { flex-wrap: wrap; align-items: center; }
 .crm-follow-up-rows small { text-transform: none; }
-.crm-follow-up-rows .crm-overdue { background: #f8e3d8; color: #823c21; }
-.crm-contact-workspace { --crm-sticky-top: 4.75rem; margin: 0; padding: clamp(.65rem, 2vw, 1rem); }
+.admin-home .crm-overdue { background: #f8e3d8; color: #823c21; }
+.crm-contact-workspace { margin: 0; }
+.crm-contact-summary { display: flex; flex-wrap: wrap; column-gap: 1.2rem; row-gap: .35rem; color: var(--admin-muted); }
+.crm-contact-summary span { overflow-wrap: anywhere; }
+.crm-filters { margin-block: .75rem; }
+.crm-filters .admin-form { margin-bottom: 0; }
+.crm-filters .admin-actions { margin-top: .7rem; }
+.crm-directory-scroll { max-width: 100%; overflow-x: auto; }
+.crm-directory-scroll:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 3px; }
+.crm-directory-table { width: 100%; border-collapse: collapse; text-align: start; }
+.crm-directory-table :is(th, td) { padding: .7rem .6rem; text-align: start; border-bottom: 1px solid var(--admin-border); }
+.crm-directory-table thead { background: #e9f1ea; color: var(--color-navy); }
+.crm-directory-table tbody :is(th, td) { overflow-wrap: anywhere; }
+.crm-directory-table a { color: var(--admin-accent); font-weight: 750; }
+.crm-directory-table small { display: block; margin-top: .15rem; color: var(--admin-muted); font-weight: 400; }
+.crm-directory-table .admin-pill { white-space: normal; }
 .crm-disclosure {
   min-width: 0; border: 1px solid var(--admin-border); border-radius: .75rem; background: var(--color-surface);
 }
-.admin-directory .crm-disclosure.crm-contact-row { margin-block: .65rem; background: var(--color-surface); }
 .crm-disclosure > summary {
   display: flex; align-items: center; gap: .7rem; padding: .7rem .85rem; list-style: none;
   cursor: pointer; color: var(--color-navy); min-height: 44px;
@@ -275,8 +288,6 @@
 .crm-disclosure[open] > summary { background: #e9f1ea; border-bottom: 1px solid var(--admin-border); border-radius: .72rem .72rem 0 0; }
 .crm-disclosure > summary:hover { background: #edf3ef; border-radius: .72rem; }
 .crm-disclosure > summary small { color: var(--admin-muted); text-align: right; margin-inline-start: auto; }
-.crm-contact-row > summary > span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.crm-contact-row > summary > span:first-of-type small { display: block; text-align: start; }
 .crm-disclosure-body { padding: .8rem; }
 .crm-profile-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .85rem; }
 .crm-profile-fields fieldset, .crm-assignment fieldset {
@@ -287,24 +298,27 @@
 .crm-profile-fields small { color: var(--admin-muted); font-weight: 500; }
 .crm-profile-fields label > span { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .6rem; }
 .crm-profile-email { display: grid; gap: .2rem; overflow-wrap: anywhere; }
-.crm-inquiry-detail { scroll-margin-top: calc(var(--crm-sticky-top) + 4.75rem); }
+.crm-inquiry-detail { background: var(--color-surface); border-color: #b8cdbc; scroll-margin-top: 5.5rem; }
+.admin-directory .crm-inquiry-detail { padding: clamp(.8rem, 2.5vw, 1.2rem); }
+.crm-inquiry-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.crm-inquiry-heading h4 { margin: 0; font-size: 1.1rem; }
+.crm-inquiry-heading small, .crm-inquiry-timing { color: var(--admin-muted); }
+.admin-home .crm-answered { background: #dfeee3; color: #23543a; }
+.crm-inquiry-history { list-style: none; padding: .25rem .55rem; margin: 0; }
 .crm-inquiry-detail:focus { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
 .crm-inquiry-detail p { padding-inline-start: 0; }
+.crm-inquiry-metadata > summary { justify-content: flex-start; }
 .crm-inquiry-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .crm-inquiry-facts { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
 .crm-inquiry-facts > div { background: #e9f1ea; padding: .35rem .65rem; border-radius: .4rem; overflow-wrap: anywhere; }
 .crm-inquiry-facts dt { font-size: .75rem; font-weight: 700; color: var(--admin-accent); }
 .crm-inquiry-facts dd { margin: 0; font-size: .85rem; color: var(--color-navy); }
-.crm-reply { margin-block: .75rem; padding: .75rem; border: 1px solid var(--admin-border); border-radius: .65rem; }
-.crm-reply p { margin: 0; overflow-wrap: anywhere; }
-.crm-response-bar {
-  position: sticky; top: var(--crm-sticky-top); z-index: 5; display: flex; align-items: center;
-  justify-content: space-between; gap: .6rem; padding: .55rem .75rem;
-  border: 1px solid #a5c4af; border-radius: .65rem; background: #e4efe6;
-  box-shadow: 0 3px 9px rgb(17 37 68 / 12%);
-}
-.crm-response-bar small { display: block; color: var(--admin-muted); }
-.crm-response-bar > button { flex: none; }
+.crm-reply { margin-block: .75rem; }
+.crm-reply p { margin: .4rem 0 0; overflow-wrap: anywhere; }
+.crm-response-channels { display: flex; flex-wrap: wrap; gap: .8rem; margin: 0; border: 0; padding: 0; }
+.crm-response-channels legend { font-weight: 700; margin-bottom: .45rem; }
+.crm-response-channels label { display: flex; align-items: center; gap: .3rem; }
+.crm-response-channels input { width: 1.1rem; min-height: auto; margin: 0; accent-color: var(--admin-accent); }
 .crm-response-dialog {
   width: min(29rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); padding: 1.2rem;
   border: 1px solid var(--admin-border); border-radius: .8rem; background: var(--color-surface);
@@ -313,9 +327,7 @@
 .crm-response-dialog::backdrop { background: rgb(15 31 53 / 55%); }
 .crm-response-dialog :is(h4, p, .admin-form) { margin: 0; }
 .crm-response-dialog h4 { margin-bottom: .65rem; }
-.crm-response-message { max-height: 8rem; overflow: auto; overflow-wrap: anywhere; background: #edf3ef; padding: .5rem; }
 @media (max-width: 550px) {
-  .crm-contact-workspace { --crm-sticky-top: 7.25rem; }
   .crm-disclosure-body { padding: .6rem; }
 }
 .admin-pagination { justify-content: flex-end; align-items: center; margin-top: .8rem; }

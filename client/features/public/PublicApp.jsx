@@ -5,51 +5,105 @@ import { PublicLayout } from './PublicLayout.jsx';
 import { HomePage } from './HomePage.jsx';
 import { CombinedAboutPage } from './CombinedAboutPage.jsx';
 import { ContactPage } from './ContactPage.jsx';
+import { BusinessesPage, BusinessDetailPage } from './BusinessesPage.jsx';
+import {
+  UniversityApplyPage,
+  UniversityBoardPage,
+  UniversityProjectDetailPage,
+} from './UniversityBoardPages.jsx';
+import { CreditsPage } from './CreditsPage.jsx';
+import { PrivacyPage } from './PrivacyPage.jsx';
+import { AccountabilityPage, hasAccountabilityContent } from './AccountabilityPage.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
-import { PublicContentProvider } from './PublicContent.jsx';
+import { PublicContentProvider, usePublicContent } from './PublicContent.jsx';
 import { StorySection } from './Stories.jsx';
 import { usesLocalStoryPreview } from './demoStories.js';
 import { loadContentPreview, previewKey } from '../admin/contentPreviewStore.js';
 
-const ROUTE_META = {
-  '/': {
-    title: 'Solomon Rise & Care Association — Opportunity, with dignity',
-    description:
-      'Solomon Rise & Care Association uplifts families in the Solomon Islands through education, clean water and shelter, and local job creation.',
+const ROUTE_META_KEYS = {
+  '/': { titleKey: 'home.meta.title', descriptionKey: 'home.meta.description' },
+  '/about': { titleKey: 'about.meta.title', descriptionKey: 'about.meta.description' },
+  '/our-work': { titleKey: 'about.meta.title', descriptionKey: 'about.meta.description' },
+  '/businesses': { titleKey: 'businesses.meta.title', descriptionKey: 'businesses.meta.description' },
+  '/university-projects': { titleKey: 'university.meta.title', descriptionKey: 'university.meta.description' },
+  '/university-projects/apply': {
+    titleKey: 'university.meta.title',
+    descriptionKey: 'university.meta.description',
+    titlePrefix: 'Apply — ',
   },
-  '/about': {
-    title: 'About — Solomon Rise & Care Association',
-    description:
-      'Learn who Solomon Rise & Care Association serves in Honiara, our mission, the Solomon Islands context, and how we work with transparency.',
-  },
-  '/our-work': {
-    title: 'About & Our Work — Solomon Rise & Care Association',
-    description:
-      'Explore SR&C’s three pillars in the Solomon Islands: Education, Clean water and shelter, and Job creation pilots.',
-  },
-  '/contact': {
-    title: 'Contact — Solomon Rise & Care Association',
-    description:
-      'Start a conversation with the Solomon Rise & Care Association team in Honiara.',
-  },
+  '/contact': { titleKey: 'contact.meta.title', descriptionKey: 'contact.meta.description' },
+  '/accountability': { titleKey: 'accountability.meta.title', descriptionKey: 'accountability.meta.description' },
+  '/privacy': { titleKey: 'privacy.meta.title', descriptionKey: 'privacy.meta.description' },
+  '/credits': { titleKey: 'credits.meta.title', descriptionKey: 'credits.meta.description' },
 };
 
 function normalizePublicPath(pathname) {
-  const path = pathname.replace(/\.html$/, '');
+  const path = pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
+  if (path === '/accountability') return '/accountability';
+  if (path === '/privacy') return '/privacy';
+  if (path === '/credits') return '/credits';
+  if (path === '/university-projects/apply') return '/university-projects/apply';
+  if (/^\/businesses\/[a-z0-9-]+$/i.test(path)) return path.toLowerCase();
+  if (/^\/university-projects\/[a-z0-9-]+$/i.test(path)) return path.toLowerCase();
   return Object.values(publicRoutes).find((route) => route.path === path)?.path ?? '/';
 }
 
-export function PublicPage({ currentPath, locationKey, navigate, stories = [], selectedStoryId }) {
+function metaKeysForPath(currentPath) {
+  if (ROUTE_META_KEYS[currentPath]) return ROUTE_META_KEYS[currentPath];
+  if (currentPath.startsWith('/businesses/')) return ROUTE_META_KEYS['/businesses'];
+  if (currentPath.startsWith('/university-projects/')) return ROUTE_META_KEYS['/university-projects'];
+  return ROUTE_META_KEYS['/'];
+}
+
+function RouteDocumentMeta({ currentPath }) {
+  const content = usePublicContent();
+  const keys = metaKeysForPath(currentPath);
+  const title = `${keys.titlePrefix || ''}${content(keys.titleKey)}`;
+  const description = content(keys.descriptionKey);
+
+  useEffect(() => {
+    if (title) document.title = title;
+    const descTag = document.querySelector('meta[name="description"]');
+    if (descTag && description) descTag.setAttribute('content', description);
+  }, [title, description]);
+
+  return null;
+}
+
+export function PublicPage({ currentPath, locationKey, navigate, stories = [], selectedStoryId, allowHiddenPages = false }) {
+  const content = usePublicContent();
+  const accountabilityVisible = allowHiddenPages || hasAccountabilityContent(content);
+  const resolvedPath = currentPath === '/accountability' && !accountabilityVisible ? '/' : currentPath;
   const storySection = <StorySection posts={stories} selectedId={selectedStoryId} navigate={navigate}
-    archive={currentPath === '/about' || currentPath === '/our-work'} />;
-  return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
-    {currentPath === '/' && <HomePage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/' && storySection}
-    {currentPath === '/' && <div className="src-band src-band--cream"><div className="src-container"><ImpactMap /></div></div>}
-    {(currentPath === '/about' || currentPath === '/our-work') &&
+    archive={resolvedPath === '/about' || resolvedPath === '/our-work'} />;
+  const businessSlug = resolvedPath.startsWith('/businesses/') ? resolvedPath.slice('/businesses/'.length) : null;
+  const isUniversityApply = resolvedPath === '/university-projects/apply';
+  const universitySlug = !isUniversityApply && resolvedPath.startsWith('/university-projects/')
+    ? resolvedPath.slice('/university-projects/'.length)
+    : null;
+  const impactMapSection = <ImpactMap />;
+  return <PublicLayout currentPath={resolvedPath} onNavigate={navigate}>
+    <RouteDocumentMeta currentPath={resolvedPath} />
+    {resolvedPath === '/' && (
+      <HomePage
+        key={locationKey}
+        onNavigate={navigate}
+        stories={storySection}
+        impactMap={impactMapSection}
+      />
+    )}
+    {(resolvedPath === '/about' || resolvedPath === '/our-work') &&
       <CombinedAboutPage key={locationKey} onNavigate={navigate} stories={storySection} />}
-    {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/businesses' && <BusinessesPage key={locationKey} onNavigate={navigate} />}
+    {businessSlug && <BusinessDetailPage key={locationKey} slug={businessSlug} onNavigate={navigate} />}
+    {resolvedPath === '/university-projects' && <UniversityBoardPage key={locationKey} onNavigate={navigate} />}
+    {isUniversityApply && <UniversityApplyPage key={locationKey} onNavigate={navigate} />}
+    {universitySlug && <UniversityProjectDetailPage key={locationKey} slug={universitySlug} onNavigate={navigate} />}
+    {resolvedPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/accountability' && accountabilityVisible && <AccountabilityPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/privacy' && <PrivacyPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/credits' && <CreditsPage key={locationKey} onNavigate={navigate} />}
   </PublicLayout>;
 }
 
@@ -83,18 +137,23 @@ export function PublicApp() {
     ? new URLSearchParams(window.location.search).get('story') : null;
 
   useEffect(() => {
-    const controller = new AbortController();
+    let request;
     async function refresh() {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
       try {
         const response = await fetch('/api/public/stories', { signal: controller.signal, cache: 'no-store' });
         const oldLocalPreview = response.status === 404 && usesLocalStoryPreview(window.location.hostname);
-        if (!response.ok && !oldLocalPreview) return;
+        if (!response.ok && !oldLocalPreview) throw new Error('Stories unavailable');
         const data = oldLocalPreview ? { available: false } : await response.json();
         if (controller.signal.aborted) return;
-        setStoryFeed(data.available ? { stories: data.stories, local: false }
-          : { stories: localPublishedStories(), local: true });
+        const local = data.available === false && usesLocalStoryPreview(window.location.hostname);
+        setStoryFeed({ local, stories: local ? localPublishedStories() :
+          data.available === true && Array.isArray(data.stories) ? data.stories : [] });
       } catch {
-        // The site can still load when the story feed is unavailable.
+        // A failed recheck cannot establish that previously loaded stories are still public.
+        if (!controller.signal.aborted) setStoryFeed({ stories: [], local: false });
       }
     }
     function sync(event) {
@@ -105,7 +164,7 @@ export function PublicApp() {
     refresh();
     window.addEventListener('focus', refresh);
     window.addEventListener('storage', sync);
-    return () => { controller.abort(); window.removeEventListener('focus', refresh); window.removeEventListener('storage', sync); };
+    return () => { request?.abort(); window.removeEventListener('focus', refresh); window.removeEventListener('storage', sync); };
   }, []);
 
   useEffect(() => {
@@ -126,13 +185,7 @@ export function PublicApp() {
     };
   }, []);
 
-  // Keep page <title> and meta description synchronized with the active public route.
-  useEffect(() => {
-    const meta = ROUTE_META[currentPath] || ROUTE_META['/'];
-    document.title = meta.title;
-    const descTag = document.querySelector('meta[name="description"]');
-    if (descTag) descTag.setAttribute('content', meta.description);
-  }, [currentPath]);
+  // Document title and meta description are kept synchronized inside PublicPage via RouteDocumentMeta.
 
   // Support browser back/forward navigation seamlessly.
   useEffect(() => {

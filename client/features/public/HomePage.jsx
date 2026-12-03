@@ -1,8 +1,11 @@
 import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { FEATURES } from './config.js';
+import { FEATURES, HERO_VIDEO } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
-import { PhotoPlaceholder, PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
+import { PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
+import { useHeroVideo } from './useHeroVideo.js';
+import './hero-video.css';
+import './businesses-university.css';
 
 /**
  * Animated metric number that always renders the final baseline value immediately
@@ -58,22 +61,138 @@ function MetricNumber({ metricKey, value, suffix }) {
   );
 }
 
-export function HomePage({ onNavigate }) {
+export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const content = usePublicContent();
   const metricsData = useHeadlineMetrics();
+  const [posterFailed, setPosterFailed] = useState(false);
+  const heroRef = useRef(null);
+  const videoRef = useRef(null);
+
+  const adminHeroPhoto = content("home.home-hero.8");
+  const configuredBackdrop = (content("home.home-hero.backdrop") || HERO_VIDEO.posterWebp || HERO_VIDEO.posterJpg || '').trim();
+  const isGraphicBackdrop = configuredBackdrop.startsWith('graphic:');
+  const heroPosterSrc = adminHeroPhoto || (isGraphicBackdrop ? '' : configuredBackdrop);
+  const heroPosterAlt = content("home.home-hero.9").trim();
+  const heroEyebrow = content("home.home-hero.1").trim();
+  const hasPosterConfig = Boolean(heroPosterSrc);
+
+  const heroVideo = useHeroVideo({
+    heroRef,
+    videoRef,
+    config: HERO_VIDEO,
+  });
+
+  useEffect(() => {
+    setPosterFailed(false);
+  }, [heroPosterSrc]);
+
+  const videoClassName = [
+    'src-hero__video',
+    heroVideo.isReady ? 'is-ready' : '',
+    heroVideo.isLoopFading ? 'is-loop-fading' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  // Approved field-report totals take precedence when published; otherwise show
+  // admin-editable SR&C program baseline totals honestly labeled as program data.
+  // If both are empty, hide the entire metrics section cleanly.
+  const programAsOf = content("home.home-metrics.program-as-of").trim();
+  const programSource = content("home.home-metrics.program-source").trim();
+  const programBaselineMetrics = (programAsOf && programSource)
+    ? [
+        { key: 'wash_stations', title: 'WASH stations built', label: 'Water tank, toilet, shower, and sink at members’ homes', raw: content("home.home-metrics.wash-stations").trim() },
+        { key: 'children_supported', title: 'Children and youth in school', label: 'Nursery through Form 7 school fees and supplies', raw: content("home.home-metrics.children-school").trim() },
+        { key: 'employees', title: 'Local employees', label: 'Working on SR&C crews and programs in Honiara', raw: content("home.home-metrics.local-employees").trim() },
+        { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving regular food support', raw: content("home.home-metrics.food-support").trim() },
+        { key: 'microloans', title: 'Microloans made', label: 'Small business loans that led to our job-first model', raw: content("home.home-metrics.microloans").trim() },
+      ]
+        .filter((item) => item.raw !== '')
+        .map((item) => {
+          const match = /^(\d+)(\+?)$/.exec(item.raw);
+          return {
+            key: item.key,
+            title: item.title,
+            label: item.label,
+            value: match ? Number(match[1]) : item.raw,
+            suffix: match ? match[2] : '',
+          };
+        })
+    : [];
+
+  const usingApprovedReports = metricsData.metrics.length > 0;
+  const activeMetrics = usingApprovedReports ? metricsData.metrics : programBaselineMetrics;
+  const activeMetricsAsOf = usingApprovedReports ? metricsData.asOf : programAsOf;
+  const activeMetricsSource = usingApprovedReports ? metricsData.source : programSource;
+
+  const metricByKey = new Map(activeMetrics.map((metric) => [metric.key, metric]));
+  const pillarRows = [
+    {
+      type: 'water',
+      title: content("home.home-pillars.9"),
+      summary: content("home.home-pillars.10"),
+      href: content("home.home-pillars.13"),
+      metric: metricByKey.get('wash_stations') || null,
+    },
+    {
+      type: 'education',
+      title: content("home.home-pillars.4"),
+      summary: content("home.home-pillars.5"),
+      href: content("home.home-pillars.8"),
+      metric: metricByKey.get('children_supported') || null,
+    },
+    {
+      type: 'jobs',
+      title: content("home.home-pillars.14"),
+      summary: content("home.home-pillars.15"),
+      href: content("home.home-pillars.18"),
+      metric: metricByKey.get('employees') || null,
+    },
+  ];
 
   return (
     <>
-      {/* 1. Hero */}
-      <section className="src-hero src-band--cream" aria-labelledby="home-hero-heading">
-        <div className="src-container src-hero__grid">
-          <div>
-            <p className="src-eyebrow">{content("home.home-hero.1")}</p>
+      {/* 1. Full-bleed Hero with progressive video backdrop & Solomon Islands poster/navy fallback */}
+      <section ref={heroRef} className="src-hero src-hero--backdrop" aria-labelledby="home-hero-heading">
+        <div className="src-hero__media" aria-hidden="true">
+          {hasPosterConfig && !posterFailed && (
+            <picture className="src-hero__poster">
+              <img
+                src={heroPosterSrc}
+                alt={heroPosterAlt}
+                width="1280"
+                height="720"
+                fetchPriority="high"
+                decoding="async"
+                data-consent-id="srca-client-approved"
+                onError={() => setPosterFailed(true)}
+              />
+            </picture>
+          )}
+          <video
+            ref={videoRef}
+            className={videoClassName}
+            muted
+            playsInline
+            loop
+            preload="none"
+            aria-hidden="true"
+            tabIndex={-1}
+            disablePictureInPicture
+            disableRemotePlayback
+          />
+        </div>
+
+        <div className="src-hero__scrim" aria-hidden="true" />
+
+        <div className="src-container src-hero__content">
+          <div className="src-hero__copy">
+            {heroEyebrow && <p className="src-eyebrow">{heroEyebrow}</p>}
             <h1 id="home-hero-heading">{content("home.home-hero.2")}</h1>
             <p className="src-lead">{content("home.home-hero.3")}</p>
             <div className="src-actions">
               <a
-                className="src-btn src-btn--primary"
+                className="src-btn src-btn--light"
                 href={content("home.home-hero.5")}
                 onClick={(e) => onNavigate(e, content("home.home-hero.5"))}
               >{content("home.home-hero.4")}</a>
@@ -84,168 +203,139 @@ export function HomePage({ onNavigate }) {
               >{content("home.home-hero.6")}</a>
             </div>
           </div>
-
-          <PhotoPlaceholder photo={content("home.home-hero.8")}
-            token="[HERO_PHOTO]"
-            title={content("home.home-hero.11")}
-            description={content("home.home-hero.9")}
-            caption={content("home.home-hero.10")}
-            variant="wide"
-            aspect="16:10"
-          />
         </div>
 
-        <WaveDivider fillBottom="#E6DFCC" />
+        {heroVideo.showControl && (
+          <button
+            type="button"
+            className="src-hero__control"
+            onClick={heroVideo.togglePause}
+            aria-label={heroVideo.isPaused ? 'Play background video' : 'Pause background video'}
+            aria-pressed={heroVideo.isPaused}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              {heroVideo.isPaused ? (
+                <path d="M4 2.75v10.5L13 8 4 2.75Z" />
+              ) : (
+                <path d="M3.5 2.75h3v10.5h-3V2.75Zm6 0h3v10.5h-3V2.75Z" />
+              )}
+            </svg>
+            <span>{heroVideo.isPaused ? 'Play' : 'Pause'}</span>
+          </button>
+        )}
+
+        <div className="src-hero__wave">
+          <WaveDivider fillBottom="#F5F1E6" />
+        </div>
       </section>
 
-      {/* 2. Heartfelt intro (exact approved copy — narrow ~65ch column, inline emphasis) */}
-      <section className="src-band src-band--sand" aria-labelledby="home-intro-heading">
+      {/* 2. Heartfelt intro (locked approved copy — narrow readable column, no box) */}
+      <section className="src-band src-band--cream" aria-labelledby="home-intro-heading">
         <div className="src-container src-measure" data-reveal="">
-          <p className="src-eyebrow">{content("home.home-intro.1")}</p>
           <h2 id="home-intro-heading" className="src-sr-only">{content("home.home-intro.2")}</h2>
-          <div className="src-prose" style={{ maxWidth: '65ch' }}>
+          <div className="src-prose src-home-intro">
             <p>{content("home.home-intro.3")}</p>
             <p>{content("home.home-intro.4")}</p>
             <p>{content("home.home-intro.5")}<strong>{content("home.home-intro.7")}</strong>{content("home.home-intro.6")}</p>
           </div>
-
-          <blockquote className="src-pullquote">
-            &ldquo;{content("shared.identity.mission")}&rdquo;
-            <cite className="src-pullquote__cite">{content("home.home-intro.8")}</cite>
-          </blockquote>
         </div>
       </section>
 
-      {/* 3. Impact in numbers, shown only when approved results are published. */}
-      <section className="src-band src-band--navy" aria-labelledby="home-metrics-heading">
-        <div className="src-container" data-reveal="">
-          <p className="src-eyebrow">{content("home.home-metrics.1")}</p>
-          <h2 id="home-metrics-heading">{content("home.home-metrics.2")}</h2>
-          <p className="src-lead">
-            {metricsData.metrics.length > 0
-              ? content("home.home-metrics.3")
-              : content("home.home-metrics.4")}
-          </p>
+      {/* 3. Program & verified totals — hidden cleanly when neither approved reports nor baseline totals exist */}
+      {activeMetrics.length > 0 && (
+        <section className="src-band src-band--navy" aria-labelledby="home-metrics-heading">
+          <div className="src-container" data-reveal="">
+            <p className="src-eyebrow">{content("home.home-metrics.1")}</p>
+            <h2 id="home-metrics-heading">{content("home.home-metrics.2")}</h2>
+            <p className="src-lead">
+              {usingApprovedReports
+                ? content("home.home-metrics.3")
+                : content("home.home-metrics.4")}
+            </p>
 
-          {metricsData.metrics.length > 0 && <div className="src-metrics-grid">
-            {metricsData.metrics.map((metric) => (
-              <article className="src-metric-card" key={metric.key}>
-                <MetricNumber
-                  metricKey={metric.key}
-                  value={metric.value}
-                  suffix={metric.suffix}
-                />
-                <span className="src-metric-card__title">{metric.title}</span>
-                {metric.label && <span className="src-metric-card__label">{metric.label}</span>}
-              </article>
-            ))}
-          </div>}
+            <div className="src-metrics-grid">
+              {activeMetrics.map((metric) => (
+                <article className="src-metric-card" key={metric.key}>
+                  <MetricNumber
+                    metricKey={metric.key}
+                    value={metric.value}
+                    suffix={metric.suffix}
+                  />
+                  <span className="src-metric-card__title">{metric.title}</span>
+                  {metric.label && <span className="src-metric-card__label">{metric.label}</span>}
+                </article>
+              ))}
+            </div>
 
-          {metricsData.metrics.length > 0 && <p className="src-metrics-source">{content("home.home-metrics.5")}{metricsData.asOf}{content("home.home-metrics.6")}{metricsData.source}
-          </p>}
-        </div>
-      </section>
+            {activeMetricsAsOf && activeMetricsSource && (
+              <p className="src-metrics-source">
+                {content("home.home-metrics.5")}{activeMetricsAsOf}{content("home.home-metrics.6")}{activeMetricsSource}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
-      {/* 4. Three pillars overview */}
+      {/* 4. Three compact pillar links (one line each, no cards, no repeated paragraphs) */}
       <section className="src-band src-band--cream" aria-labelledby="home-pillars-heading">
         <div className="src-container" data-reveal="">
-          <p className="src-eyebrow">{content("home.home-pillars.1")}</p>
           <h2 id="home-pillars-heading">{content("home.home-pillars.2")}</h2>
-          <p className="src-lead">{content("home.home-pillars.3")}</p>
 
-          <div className="src-pillars-grid">
-            <article className="src-card src-pillar-card">
-              <div className="src-pillar-card__icon">
-                <PillarIcon type="education" />
-              </div>
-              <h3>{content("home.home-pillars.4")}</h3>
-              <p className="src-pillar-card__stat">{content("home.home-pillars.5")}</p>
-              <p className="src-muted">{content("home.home-pillars.6")}</p>
-              <div className="src-pillar-card__foot">
+          <ul className="src-pillars-compact">
+            {pillarRows.map(({ type, title, summary, href, metric }) => (
+              <li className="src-pillar-row" key={type}>
                 <a
-                  className="src-link"
-                  href={content("home.home-pillars.8")}
-                  onClick={(e) => onNavigate(e, content("home.home-pillars.8"))}
-                >{content("home.home-pillars.7")}</a>
-              </div>
-            </article>
-
-            <article className="src-card src-pillar-card">
-              <div className="src-pillar-card__icon">
-                <PillarIcon type="water" />
-              </div>
-              <h3>{content("home.home-pillars.9")}</h3>
-              <p className="src-pillar-card__stat">{content("home.home-pillars.10")}</p>
-              <p className="src-muted">{content("home.home-pillars.11")}</p>
-              <div className="src-pillar-card__foot">
-                <a
-                  className="src-link"
-                  href={content("home.home-pillars.13")}
-                  onClick={(e) => onNavigate(e, content("home.home-pillars.13"))}
-                >{content("home.home-pillars.12")}</a>
-              </div>
-            </article>
-
-            <article className="src-card src-pillar-card">
-              <div className="src-pillar-card__icon">
-                <PillarIcon type="jobs" />
-              </div>
-              <h3>{content("home.home-pillars.14")}</h3>
-              <p className="src-pillar-card__stat">{content("home.home-pillars.15")}</p>
-              <p className="src-muted">{content("home.home-pillars.16")}</p>
-              <div className="src-pillar-card__foot">
-                <a
-                  className="src-link"
-                  href={content("home.home-pillars.18")}
-                  onClick={(e) => onNavigate(e, content("home.home-pillars.18"))}
-                >{content("home.home-pillars.17")}</a>
-              </div>
-            </article>
-          </div>
+                  className="src-pillar-row__link"
+                  href={href}
+                  onClick={(e) => onNavigate(e, href)}
+                >
+                  <span className="src-pillar-row__icon">
+                    <PillarIcon type={type} />
+                  </span>
+                  <span className="src-pillar-row__body">
+                    <span className="src-pillar-row__title">{title}</span>
+                    <span className="src-pillar-row__meta">
+                      {metric ? `${formatMetricValue(metric.value, metric.suffix)} · ` : ''}
+                      {summary}
+                    </span>
+                  </span>
+                  <span className="src-pillar-row__arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {/* 5. Highlighted statement band: "A job first, then a business." */}
-      <section className="src-band src-band--sand" aria-labelledby="job-first-heading">
+      {/* 5. Impact map (existing behavior intact, aligned to cleaned-up layout) */}
+      {impactMap}
+
+      {/* 5b. Published stories when available (renders null when empty) */}
+      {stories}
+
+      {/* 6. Quiet single-line row linking to Our businesses and University projects */}
+      <section className="src-band src-band--cream src-band--tight" aria-labelledby="home-teasers-heading">
         <div className="src-container" data-reveal="">
-          <div className="src-model-card">
-            <div>
-              <p className="src-eyebrow">{content("home.job-first.1")}</p>
-              <h2 id="job-first-heading">{content("home.job-first.2")}</h2>
-              <p className="src-body">{content("home.job-first.3")}</p>
-            </div>
-            <div>
-              <a
-                className="src-btn src-btn--outline"
-                href={content("home.job-first.5")}
-                onClick={(e) => onNavigate(e, content("home.job-first.5"))}
-              >{content("home.job-first.4")}</a>
-            </div>
-          </div>
+          <h2 id="home-teasers-heading" className="src-sr-only">
+            Explore our businesses and university projects
+          </h2>
+          <nav className="src-quiet-links" aria-label="More ways to explore SR&C">
+            <a
+              className="src-link"
+              href={content("home.teasers.4")}
+              onClick={(e) => onNavigate(e, content("home.teasers.4"))}
+            >{content("home.teasers.1")} →</a>
+            <span className="src-quiet-links__sep" aria-hidden="true">·</span>
+            <a
+              className="src-link"
+              href={content("home.teasers.8")}
+              onClick={(e) => onNavigate(e, content("home.teasers.8"))}
+            >{content("home.teasers.5")} →</a>
+          </nav>
         </div>
       </section>
 
-      {/* 6. Honest-about-who-we-serve strip */}
-      <section className="src-band src-band--cream src-band--tight" aria-labelledby="who-we-serve-heading">
-        <div className="src-container" data-reveal="">
-          <div className="src-who-strip">
-            <div>
-              <p className="src-eyebrow">{content("home.who-we-serve.1")}</p>
-              <h2 id="who-we-serve-heading">{content("home.who-we-serve.2")}</h2>
-              <p className="src-muted">{content("home.who-we-serve.3")}</p>
-            </div>
-            <div>
-              <a
-                className="src-link"
-                href={content("home.who-we-serve.5")}
-                onClick={(e) => onNavigate(e, content("home.who-we-serve.5"))}
-              >{content("home.who-we-serve.4")}</a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Soft closing invitation */}
+      {/* 7. Closing invitation */}
       <SoftCtaBand
         heading={content("home.closing-callout.1")}
         body={content("home.closing-callout.2")}

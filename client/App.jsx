@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { PublicApp } from './features/public/PublicApp.jsx';
 import { FieldApp } from './features/field/FieldApp.jsx';
 
@@ -13,6 +13,20 @@ const areas = [
 
 export function App() {
   const path = window.location.pathname;
+  const isInternalArea = path === '/admin' || path.startsWith('/admin/') || path === '/field' || path.startsWith('/field/');
+
+  useEffect(() => {
+    const existing = document.querySelector('meta[name="robots"]');
+    if (isInternalArea) {
+      const meta = existing || document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      meta.setAttribute('content', 'noindex, nofollow');
+      if (!existing) document.head.appendChild(meta);
+    } else if (existing) {
+      existing.remove();
+    }
+  }, [isInternalArea]);
+
   if (path === '/admin/content-preview') {
     return <Suspense fallback={<p role="status">Loading page preview…</p>}><ContentPreview /></Suspense>;
   }

@@ -3,7 +3,7 @@ import { PublicPage } from '../public/PublicApp.jsx';
 import { PublicContentProvider } from '../public/PublicContent.jsx';
 import { PublicLayout } from '../public/PublicLayout.jsx';
 import { StoryArticle } from '../public/Stories.jsx';
-import { publicContent } from '../public/publicContent.js';
+import { businessProfileNames, publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { readStaffSession } from './staffRequests.js';
 import { contentVersions, isPreviewLink, loadContentPreview, previewKey } from './contentPreviewStore.js';
@@ -13,19 +13,32 @@ const previewSections = {
   'home-hero': '[aria-labelledby="home-hero-heading"]', 'home-intro': '[aria-labelledby="home-intro-heading"]',
   'home-metrics': '[aria-labelledby="home-metrics-heading"]', 'home-pillars': '[aria-labelledby="home-pillars-heading"]',
   'job-first': '[aria-labelledby="job-first-heading"]', 'who-we-serve': '[aria-labelledby="who-we-serve-heading"]',
+  teasers: '[aria-labelledby="home-teasers-heading"]',
   'closing-callout': '.src-cta-band', 'impact-map': '#impact-map',
   'about-title-card': '[aria-labelledby="about-heading"]', about: '#sr-story',
   'mission-goals': '#sr-story', context: '[aria-labelledby="context-heading"]',
   founders: '[aria-labelledby="founders-heading"]', transparency: '[aria-labelledby="transparency-heading"]',
   'about-focus': '#sr-work', work: '[aria-labelledby="work-heading"]',
   education: '#education', water: '#water-shelter', jobs: '#jobs', 'business-profiles': '#business-profiles',
+  'businesses-intro': '[aria-labelledby="businesses-heading"]',
+  ...Object.fromEntries(Object.keys(businessProfileNames).map((slug) => [slug, '[aria-labelledby="business-detail-heading"]'])),
+  'university-projects': '#sr-university',
+  'university-intro': '[aria-labelledby="university-board-heading"]',
   contact: '[aria-labelledby="contact-heading"]',
+  paths: '[aria-labelledby="get-involved-paths-heading"]',
+  money: '[aria-label="Accountability details"]',
+  docs: '[aria-label="Accountability details"]',
+  policy: '[aria-labelledby="privacy-heading"]',
+  'credits-intro': '[aria-labelledby="credits-heading"]',
+  banner: '.src-banner',
+  meta: '.src-header',
   intro: '.src-header', header: '.src-header', footer: '.src-footer', identity: '.src-footer',
 };
 
 export default function ContentPreview() {
   const params = new URLSearchParams(window.location.search);
   const chosen = params.get('page');
+  const profile = params.get('profile');
   const versionId = params.get('version');
   const live = params.get('live') === '1' && window.parent !== window;
   const showPageDrafts = !versionId && (live || params.get('draft') === '1');
@@ -35,6 +48,7 @@ export default function ContentPreview() {
   const articleId = postDraftId || publishedPostId;
   const sharedStory = Boolean(postDraftId && params.get('storyShared') === '1');
   const [page, setPage] = useState(Object.hasOwn(publicRoutes, chosen) ? chosen : 'home');
+  const [businessSlug, setBusinessSlug] = useState(Object.hasOwn(businessProfileNames, profile) ? profile : null);
   const [selectedStoryId, setSelectedStoryId] = useState(null);
   const [preview, setPreview] = useState(loadContentPreview);
   const [liveEdit, setLiveEdit] = useState(null);
@@ -42,7 +56,7 @@ export default function ContentPreview() {
   const [reportAccess, setReportAccess] = useState({});
   const [shared, setShared] = useState(null);
   const [databaseDraft, setDatabaseDraft] = useState(null);
-  const content = versionId ? contentVersions(preview).find(({ id }) => id === versionId)?.snapshot : preview;
+  const content = versionId && !sharedMode ? contentVersions(preview).find(({ id }) => id === versionId)?.snapshot : preview;
   const posts = (content?.posts ?? []).map((entry) => ({
     id: entry.id, post: entry.id === postDraftId ? entry.draft?.value : entry.published,
   })).filter(({ post }) => post);
@@ -57,12 +71,13 @@ export default function ContentPreview() {
   useEffect(() => {
     if (!canView || !sharedMode) return;
     const controller = new AbortController();
-    fetch('/api/admin/site-content', { signal: controller.signal, cache: 'no-store' })
+    const endpoint = versionId ? '/api/admin/site-content/versions/' + encodeURIComponent(versionId) : '/api/admin/site-content';
+    fetch(endpoint, { signal: controller.signal, cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((result) => { if (!controller.signal.aborted) setShared(result ?? false); })
       .catch(() => { if (!controller.signal.aborted) setShared(false); });
     return () => controller.abort();
-  }, [canView, sharedMode]);
+  }, [canView, sharedMode, versionId]);
   useEffect(() => {
     if (!canView || !sharedStory) return;
     const controller = new AbortController();
@@ -137,6 +152,7 @@ export default function ContentPreview() {
     const target = href.startsWith('#') ? page
       : Object.keys(publicRoutes).find((key) => publicRoutes[key].path === url.pathname);
     if (!target) return;
+    if (!href.startsWith('#')) setBusinessSlug(null);
     setPage(target);
     setSelectedStoryId(url.searchParams.get('story'));
     requestAnimationFrame(() => {
@@ -174,8 +190,8 @@ export default function ContentPreview() {
             back={<a className="src-link" href="/admin#website-content">Back to Website Content</a>} />
             : <p>This story is unavailable in this preview.</p>}
         </div></section>
-      </PublicLayout> : <PublicPage currentPath={publicRoutes[page].path} locationKey={page} navigate={navigate}
-        stories={visiblePosts} selectedStoryId={selectedStoryId} />}
+      </PublicLayout> : <PublicPage currentPath={page === 'businesses' && businessSlug ? `/businesses/${businessSlug}` : publicRoutes[page].path} locationKey={page} navigate={navigate}
+        stories={visiblePosts} selectedStoryId={selectedStoryId} allowHiddenPages />}
     </PublicContentProvider>
   </div>;
 }

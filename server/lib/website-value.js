@@ -9,7 +9,12 @@ export function isPreviewLink(value) {
 }
 
 export function websiteValueIssue(field, value) {
-  if (/heading|headline/i.test(field.label) && !value.trim()) return 'Enter a heading before publishing.';
+  if (field.restrictToOptions && !field.options.some((option) => option.value === value)) {
+    return 'Choose an image from the approved library.';
+  }
+  if (/heading|headline/i.test(field.label) && !/optional/i.test(field.label) && !value.trim()) {
+    return 'Enter a heading before publishing.';
+  }
   if (field.kind === 'link' && !isPreviewLink(value)) return 'Use a site path such as /about or an HTTPS address.';
   if (field.kind === 'count' && value && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) {
     return 'Enter a whole, non-negative employee count.';

@@ -1,10 +1,111 @@
 # Decisions
 
-## December 2, 2026 — Require staff sign-in for the admin workspace
+## Require staff sign-in for the admin workspace — December 3, 2026
 
-- Use the hosted staff session on the website. Show an unavailable message if staff sign-in is unconfigured,
-  and require a verified admin for the Website Content preview.
-- Keep the opt-in rehearsal on loopback with its own verified sessions and disposable data.
+Remove the fictional role selector and CRM preview from `/admin`. The hosted workspace uses only the verified
+staff session, and the Website Content preview requires an admin. If staff sign-in is unavailable, keep the
+workspace closed. Preserve the opt-in loopback rehearsal with its server-verified accounts and disposable data.
+
+## M22 field report review — December 3, 2026
+
+Use the existing Past reports list with separate Approved and Rejected filters. Confirm rejection before changing the report status. Display visit date and submission time separately in staff details. Apply the existing whole-report consent rule for story entries to headline totals as well as the map and pillar activity. Keep report-to-story handoffs in the private draft workflow.
+
+## M15, M16 and S8 story acceptance — December 3, 2026
+
+Show disabled shared story publishing in the hosted editor and keep browser-only drafts in the local preview. Render text-only stories without example photos. On a failed public-feed recheck, clear previously loaded stories because their current publication status is unknown. Shared story storage remains an explicit, authenticated runtime setting.
+
+## M13, M14, S4, S5 and C3 CRM acceptance — December 3, 2026
+
+Search active or archived contacts by literal name or primary email, combine the search with the existing filters, and apply it to admin CSV exports of the active directory. Send search terms in a JSON request. Expose the existing role-protected related-contact operations on contact records. Use the established reversible archive for contact removal and retain inquiry history. Overdue tracking continues to use weekdays in Solomon Islands time pending the client holiday calendar.
+
+## M15 and M16 page editor — December 3, 2026
+
+Publish confirmation precedes the shared page write. Store page snapshots and restores alongside the existing revision and audit transaction, starting with the publication present when migration 029 is installed. The About image picker uses the reviewed asset library. The three current business profiles accept editorial summary and narrative overrides through shared drafts. Approved business measurements and report-derived results continue to come from their respective data sources.
+
+## R11 and M14 dashboard — December 3, 2026
+
+Calculate the inquiry total across the entire unanswered queue before limiting the Overview preview to five contacts. Use the existing authenticated CRM request so the total and the preview come from one database snapshot. Limit sample field reports to the labeled demo preview. Keep OpenStreetMap for public base tiles and the staff report metric behind verified access.
+
+## Final public site audit: Accountability stub, Get involved paths, image consent hygiene, and copy polish — December 3, 2026
+
+- **Built-but-hidden Accountability page (`/accountability`):** Added `AccountabilityPage.jsx` with editable `"Where funds go"` summary and 3 document slots (`title`, `date`, safe `url`) in `server/lib/website-fields.js`. Both `/accountability` and its footer link stay completely hidden publicly until staff publish real content (`hasAccountabilityContent`), while admins can draft and preview it in `/admin#website-content`.
+- **Get involved paths on Contact:** Added a lightweight, admin-editable 3-path `"Ways to connect"` strip on `/contact` (Supporters & funders → `"Talk with us"` preselecting `?type=donor`; University student teams → `/university-projects` + `?type=university`; Businesses & organizations → `"Partner with us"` preselecting `?type=business`), with zero donation asks and no extra top-level nav item. Added hidden-when-empty Board/Leadership, Legal Registration, and Confirmed Partners fields on About.
+- **Image truth & child-consent hygiene:** Visually audited all 11 repository images and confirmed zero AI-generated place photos; removed `founders.webp` and `education.webp` (which contain identifiable children) from `APPROVED_BANNER_OPTIONS` and flagged them explicitly in `docs/IMAGE_CREDITS.md` and `PLACEHOLDERS.md` for SR&C guardian-consent confirmation. Added SR&C's verified adult `wash-tank-construction` and `block-laying-crew` slide photos to the approved banner library.
+- **Final copy polish:** Corrected hero headline and `<title>` to parallel, accurate phrasing (`"School fees, clean water, and first jobs for families in the Solomon Islands."`), replaced inaccurate `"schools"` references with `"school fees"`, and kept the locked Home intro and mission statement byte-for-byte unchanged.
+
+## User-testing feedback fixes, humanized copy, security headers, and admin Website Content editability — December 3, 2026
+
+- **Zero public placeholders or "coming soon" apologies:** Cleared all bracketed all-caps tokens (`[FUNDING_RANGE]`, `[APPLICATION_DEADLINE]`, `[FOUNDER_NAMES]`, etc.) and `"coming soon"` strings from public renderers and content defaults; optional fields hide their elements cleanly when left empty in admin, enforced by automated tests in `client/features/admin/publicContent.test.js`.
+- **Empty map & metrics behavior:** Approved field reports (`/api/public/overview`, `/api/public/map`) always take precedence. When zero approved field locations exist, `ImpactMap` displays only the admin-editable city-level Honiara base pin (`"Honiara, where our team is based"`) or hides the entire section if cleared. When zero approved field-report metrics exist, Home displays admin-editable SR&C program baseline totals (`105`, `977`, `110`, `65`, `600+`) honestly labeled `"As of November 2026 · Source: SR&C program data"` (never as field reports), or hides the section completely if cleared.
+- **Privacy policy & Contact fix:** Added plain-English `/privacy` (`PrivacyPage.jsx`, editable in admin with `"Last updated"` date and optional contact email falling back to Contact form), linked it from the Contact consent text, Contact page, and footer, and fixed the Contact intro copy to reflect live inquiry availability.
+- **Footer hygiene, `noindex`, and Express security headers:** Removed `/admin` and `/field` links from the public footer and from `robots.txt` (documented portal URLs in `docs/RUNBOOK.md`), added `<meta name="robots" content="noindex, nofollow">` in `client/App.jsx` plus `X-Robots-Tag: noindex, nofollow` and standard security headers (`HSTS` without `includeSubDomains`/`preload`, `nosniff`, `X-Frame-Options: DENY` / `SAMEORIGIN` on `/admin/content-preview`, `Referrer-Policy`, `Permissions-Policy` granting geolocation only on `/field*`, and `Content-Security-Policy`) in `server/lib/security-headers.js`. Moved `index.html`'s inline reveal script to `/assets/js-init.js` so `script-src 'self'` requires no `'unsafe-inline'`.
+- **Single-format hero video:** Fixed `useHeroVideo.js` to choose one single format via `canPlayType` and set `video.src` once (`preload="metadata"`) so browsers never fetch both `.webm` and `.mp4`.
+- **Humanized copy & full Website Content editability:** Replaced abstract headlines (`"Opportunity, with dignity."`) with concrete, plain wording while keeping the locked Home intro and mission statement verbatim; made per-page titles, meta descriptions, approved banner image library selectors, focal points, scrims, privacy policy, map base marker, and optional metadata editable through the existing PostgreSQL Website Content draft/publish/audit flow (no ephemeral uploads; S3 upload follow-up documented in `docs/RUNBOOK.md`).
+
+## Public site redundancy purge, Home trim, and shared PageBanner — December 3, 2026
+
+- Enforce one canonical home per public fact across the site: removed the duplicated mission blockquote, verbose pillar cards, `"What we learned"` box, `"Plainly stated"` box, and multi-sentence teaser copy from `HomePage.jsx` (bringing Home to ~220 visible words while preserving the locked 126-word intro word-for-word), and removed the duplicated business-pilots accordion and legacy `UniversityProjects.jsx` widget from `CombinedAboutPage.jsx` (replaced with one plain link to `/businesses`).
+- Removed the redundant `"Contact"` text link from the header navigation bar in `PublicLayout.jsx` so the header has four navigation links (`Home · About · Businesses · University projects`) plus the `"Get in contact"` CTA button (keeping `/contact` intact for the live inquiry form and footer).
+- Added a shared `PageBanner` component (`PageBanner.jsx`, `page-banner.css`) for Businesses (SR&C `cafe-team-meeting` photo capped at native 844px width so it never upscales), University Project Board (original <4 KB inline SVG line-art map of the Solomon Islands archipelago with five-pointed star motif), Contact & Photo Credits (intentional navy-to-blue gradient with faint hibiscus-and-star watermark fallback), while leaving About's existing title card photo untouched and keeping Home's `useHeroVideo` progressive video + `/assets/about/islands.webp` poster intact.
+- Added `/credits` (`CreditsPage.jsx`, `imageCredits.js`) linked from the footer and documented all assets and exclusions (including excluding `children-community.jpg` without guardian consent) in `docs/IMAGE_CREDITS.md`.
+
+## AI Inquiry Triage, Reply Drafts, Donor Updates & Safeguards (S13, C4–C8) — December 2, 2026
+
+- Implemented the opt-in AI assistance suite behind `INTEX_ENABLE_AI_ASSISTANCE=true` (`server/routes/ai.js`, `server/lib/ai-provider.js`, `server/lib/ai-store.js`, `db/migrations/028_ai_assistance.sql`), keeping production AI disabled until Bryce/SRCA approve Bedrock activation and cost/budget limits.
+- **S13 Privacy Boundary:** `ai_use_consent` is stored separately from `contact_consent` on `inquiry` (`028_ai_assistance.sql`). Only fixed category labels (`sanitizeInquiryForAi`) or approved, consented field/story summaries (`sanitizeNewsletterSources`) may be sent to Amazon Bedrock; pending/withdrawn items and PII are blocked.
+- **C7 Human Approval Gate:** All AI drafts (`inquiry_reply` and `public_content`) are stored as `pending_review`. Editing a draft increments its `revision` and revokes any prior `ai_approval`. Outbound SES reply sending and newsletter publication both require `authorizeAiRelease` against trusted PostgreSQL rows.
+- **C8 Outage Fallback:** Bedrock timeouts, 429s, and 503s return `503 { error, manualFallback: true }` without mutating inquiries or drafts, preserving the manual CRM workflow.
+- **C5 Sources & Prompt Alignment:** `listApprovedNewsletterSources` reads approved, consented `field_entry` + `field_entry_review` rows (excluding `Fictional test report`); post-provider schema failures classify as `ai_invalid_response` (`503 manualFallback`).
+
+## C10 SES DNS & MAIL FROM verified — December 2, 2026
+
+- Verified `intex.lotholmstead.com` in SES `us-west-2` with DKIM, custom `MAIL FROM` (`mail.intex.lotholmstead.com`), SPF (`v=spf1 include:amazonses.com ~all`), and DMARC (`_dmarc.intex.lotholmstead.com`) in Cloudflare, plus a live SES test email (`010101a23a605bed-b05adbe6-4012-4e47-990c-5ae67471e482-000000`). Keep `intex.lotholmstead.com` documented as a temporary team demo sender until SRCA owns a domain.
+
+## S7 inquiry delivery integration — December 2, 2026
+
+- Lot approved `intex.lotholmstead.com` as the intended sender domain for S7. The sender address and domain must match in runtime configuration; real sending remains off until SES identity, DNS authentication, IAM permission, and controlled-recipient delivery are verified.
+- Queue the submitter acknowledgment in the same PostgreSQL transaction as a new inquiry. Queue a staff alert for its current authenticated owner, or when one is later assigned. Stable inquiry-and-owner keys deduplicate browser retries and repeated assignments. A failed queue insert rolls back intake; a failed mail send leaves the committed inquiry and a retryable outbox row.
+- Use an opt-in SES v2 transport and a per-instance polling worker with PostgreSQL claims, capped retries, backoff, and provider message IDs. Do not include inquiry free text or contact details in the staff alert. SES delivery is at least once around a worker crash after provider acceptance; do not claim exactly-once email delivery.
+
+## December 2, 2026 — Exclude explicitly labeled test visits from public impact
+
+- Treat the exact approval summary `Fictional test report` as a test marker in the shared public
+  field-report query. Preserve the review decision and its evidence in staff history and Android
+  sync. Use the same filter for the public map, visit count, measurements and pillar activity.
+
+## December 2, 2026 — Review matched Android reports in the admin queue
+
+- Match Android free text to a canonical project, city or town and impact pillar through an admin
+  action. Retain the submitted labels and recorder. Copy the existing report measurements only
+  when the field schema supports them. The public location comes from the selected city reference.
+- Uniquely link each mobile source record to one field entry and synchronize review status in the
+  same transaction as the existing single or batch review. Keep Android stories and reports with
+  photos in the mobile inbox until the evidence can be reviewed.
+
+## M25 CRM audit coverage — December 2, 2026
+
+- Audit every successful older CRM mutation using the same sanitized event contract as CRM maintenance. Commit the mutation and audit insert in one PostgreSQL transaction; if audit insertion fails, roll back the mutation. Do not create a successful edit event for a rejected or no-op write. Keep anonymous denial at the authorization boundary without a database audit write per hostile request until retention and abuse policy are agreed.
+
+## December 2, 2026 — Surface pending Android reports in staff review
+
+- Use the guarded mobile sync table as the source for a read-only inbox in Reports awaiting review.
+  Keep the original mobile ID for finding and verifying a submission after a retry.
+- The existing field-entry workflow handles approval, consent and publication. Mobile project and
+  community values are free text and require an agreed mapping to the normalized review data
+  before mobile entries can enter that workflow. Report metrics include both pending queues.
+
+## Progressive Home hero looping video backdrop — December 2, 2026
+
+- Add a full-bleed progressive video backdrop to the Home hero (`HomePage.jsx`, `useHeroVideo.js`, `hero-video.css`, `HERO_VIDEO` in `client/features/public/config.js`) without committing multi-megabyte video files to Git.
+- Keep first paint free of video bytes: the poster `<picture>` (or navy gradient fallback when files are absent) is the LCP element; video `<source>` elements attach in JS only after `load` + `requestIdleCallback` when `prefers-reduced-motion`, `saveData`, and slow connection (`slow-2g`/`2g`/`3g`) checks pass, selecting `hero-sm.mp4` (480p) at `<= 640px`.
+- Overlay existing `home.home-hero.*` content unchanged over a directional navy scrim (`74% → 62% → 24%` horizontal + `22% → 58%` vertical, `>= 5.9:1` AA even against pure white frames), dissolve opacity softly at loop boundaries, auto-pause offscreen/background tabs, and provide a WCAG 2.2.2 44×44px Pause/Play control whenever playback is active.
+
+## Our Businesses and University Project Board — December 2, 2026
+
+- Add dedicated public routes `/businesses`, `/businesses/:slug`, `/university-projects`, `/university-projects/:slug`, and `/university-projects/apply`, with a five-item top-level nav (`Home`, `About`, `Businesses`, `University projects`, `Contact`) and two plain-text teasers on Home (~37 words, no boxes) so Home stays calm and lean.
+- Define "progress toward self-sustaining" honestly without invented percentages: a four-stage track driven strictly by `business.status_code` (`exploring` → `planning` → `pilot_active` → `operating`, with `paused` shown separately), plus an optional "monthly revenue vs. monthly costs" line shown only when approved field reports supply both numbers with an as-of date and source.
+- Exclude sample university projects (`is_sample = TRUE`) from any production public API response (`NODE_ENV === 'production'`); display them outside production only with explicit `"Sample project"` badges and never allow live applications to sample or unapproved problems.
+- Extend the 3NF PostgreSQL schema additively via migrations `024_businesses.sql` and `025_university_board_extended.sql` (documented in [docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md](docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md)) so existing university migrations `008`–`010`, Bryce's `UniversityBoard.jsx` / `UniversityMilestones.jsx`, and all existing tests remain backward compatible.
 
 ## R12 release serialization — December 2, 2026
 
@@ -30,6 +131,7 @@
 ## C9 evaluation preparation — December 2, 2026
 
 - Use synthetic, hand-labeled inquiry examples before testing C4/C6. Keep owner queues as proposals, not staff assignments, and score each field's coverage separately from accuracy. Treat reply drafts as requiring human review; do not infer draft safety from label accuracy. No real inquiry or external AI output enters the repository fixtures. The current S13 allowlist omits message text; content-based model evaluation waits for a separately reviewed safe-summary contract.
+- Lot requested a synthetic-only exploratory model benchmark and a Codex-assisted label review on December 2. The offline runner may send only validated, hand-written fixture messages to Bedrock; it may not read CRM inquiries or enable an application provider. This does not relax S13 for live data or replace a production safe-summary/consent review. Keep raw model predictions and scored output in evidence storage, outside the repository.
 
 ## Production runtime secrets via Beanstalk environmentsecrets — December 2, 2026
 
@@ -238,7 +340,7 @@ the production startup does not load it.
 
 - Lot selected one required CI `check` followed by GitHub native auto-merge for routine feature PRs. An author or agent inspects the diff and enables auto-merge (squash) on each eligible PR. Native auto-merge remains opt-in; no custom privileged merge bot or mandatory Codex review is needed.
 - Keep branch protection requiring PRs, current-base `check`, and admin enforcement. Retire `Codex AI review` as a required status and remove the duplicate trusted PR workflow and sandbox test/build repetition. A main-branch merge still triggers the existing AWS deployment workflow. Codex reviews are selective and do not replace course teammate-review evidence.
-- Changes to `.github/`, `scripts/`, dependency manifests/lockfiles, `.npmrc`, and the Vite config require Lot's separate approval of the actual PR and a manual reviewed merge. Do not enable native auto-merge on these changes. This is a human scope check, not a GitHub path rule; see [the PR workflow](docs/PR_WORKFLOW.md).
+- The original protected-path exception for workflows, scripts, dependencies, and Vite configuration was superseded by the December 2 team merge decision below.
 
 ## Public site release boundary — December 1, 2026
 
@@ -370,3 +472,11 @@ Live AI-merge verification observed that the pull_request_target workflow run AP
 # M20 Android report intake
 
 Keep Android bearer authentication separate from the browser cookie flow. Reuse the database staff role adapter and require Cognito's MFA enrollment check before report submission. Store the report and the audit in one transaction, using the device ID to deduplicate retries. Keep received reports in a private inbox until the team agrees on how they enter the shared review catalog.
+# Staff invitation decision — December 2, 2026
+
+Lot requested that only an existing admin may approve a new staff or admin account. Keep Cognito self-registration disabled. Use the existing Cognito pool and server-verified staff session: an admin invitation creates a user, activates preferred email MFA, adds the field group, and grants `editor` or `admin` in PostgreSQL. The runtime flag and initial scoped IAM policy were activated with Lot's approval on December 2. The first invited staff account reached the workspace after its missing email MFA setting was repaired; Lot then approved adding `AdminSetUserMFAPreference` on the same pool for future invitations. See [staff invitations](docs/STAFF_INVITATIONS.md).
+
+## Team merge permissions — December 2, 2026
+
+- Any teammate with repository write access may merge a ready PR or enable squash auto-merge, including workflow, script, dependency, and deployment changes. No separate Lot approval or mandatory AI review is needed.
+- Retain the GitHub required up-to-date `check` job and PR history for course evidence. AWS access remains separately controlled; record cost and security impact for new resources or IAM changes.

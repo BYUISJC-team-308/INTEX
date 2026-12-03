@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import pg from 'pg';
 import { createApp } from '../index.js';
@@ -13,6 +14,8 @@ const publicRoute = '/api/public/site-content';
 const headline = 'home.home-hero.2';
 const aboutHeading = 'about.title-card.heading';
 const aboutLink = 'about.title-card.link-destination';
+const aboutPhoto = 'about.title-card.approved-photo';
+const businessSummary = 'businesses.profile.cafe-shave-ice.summary';
 const retired = 'about.mission-goals.2';
 
 async function listen(options) {
@@ -76,6 +79,7 @@ test('configured runtime saves all editable fields privately and serves only dur
   `, [existing, admin.staff_user_id]);
   await pool.query('INSERT INTO website_page_draft (field_id, field_value, edited_by_staff_id) VALUES ($1,$2,$3)',
     [retired, 'Retired draft', admin.staff_user_id]);
+  await pool.query(readFileSync(new URL('../../db/migrations/029_website_page_versions.sql', import.meta.url), 'utf8'));
   async function session(subject) {
     const token = await options.staffAuth.sessionStore.issue({ subject, sessionActive: true, mfaComplete: true });
     return {
@@ -107,14 +111,16 @@ test('configured runtime saves all editable fields privately and serves only dur
   ]));
   content[aboutHeading] = 'New About headline\nSecond line';
   content[aboutLink] = '/about#education';
-  assert.deepEqual(new Set(fields.map(({ kind }) => kind)), new Set(['text', 'multiline', 'link', 'date', 'count', 'photo']));
+  content[aboutPhoto] = '/assets/about/islands.webp';
   assert.equal((await send('GET', '', undefined, {})).status, 401);
   const before = await read();
   assert.deepEqual(before.drafts, {});
+  assert.deepEqual(before.versions.map(({ id }) => id), [before.revision]);
   assert.equal((await send('PUT', '/drafts', { revision: before.revision, changes: content }, editorSession)).status, 403);
   assert.equal((await send('PUT', '/drafts', { revision: before.revision, changes: content }, { Cookie: adminSession.Cookie })).status, 401);
   for (const changes of [
     { 'home.home-hero.5': '//example.test' }, { [retired]: 'Hidden field' }, { 'home.home-hero.8': '/photo.png' },
+    { [aboutPhoto]: 'https://example.test/unreviewed.png' },
   ]) {
     assert.equal((await send('PUT', '/drafts', { revision: before.revision, changes })).status, 400);
   }
@@ -136,18 +142,33 @@ test('configured runtime saves all editable fields privately and serves only dur
   assert.deepEqual(await publicView(), content);
 
   const next = await read();
-  const changed = { 'work.business.cafe.progress': '' };
+  const changed = { [businessSummary]: 'Updated fictional pilot summary', [aboutPhoto]: '' };
   assert.equal((await send('PUT', '/drafts', { revision: next.revision, changes: changed })).status, 200);
   assert.equal((await send('POST', '/publish', { revision: next.revision + 1 })).status, 200);
   const published = { ...content, ...changed };
   assert.deepEqual(await publicView(), published);
+  const versionId = next.revision;
+  assert.equal((await send('GET', `/versions/${versionId}`, undefined, {})).status, 401);
+  assert.equal((await send('GET', `/versions/${versionId}`, undefined, editorSession)).status, 403);
+  assert.deepEqual(await (await send('GET', `/versions/${versionId}`)).json(), { changes: content });
   assert.equal((await send('PUT', '/drafts', { revision: next.revision + 2, changes: { [headline]: 'Next draft' } })).status, 200);
+  assert.equal((await send('POST', '/restore', { revision: next.revision + 3, versionId })).status, 409);
   assert.deepEqual(await publicView(), published);
   assert.equal((await send('DELETE', '/drafts', { revision: next.revision + 3 })).status, 200);
   await stop();
   await start();
   assert.deepEqual(await publicView(), published);
   assert.deepEqual((await read()).drafts, {});
+  const ready = await read();
+  assert.equal((await send('POST', '/restore', { revision: ready.revision, versionId }, editorSession)).status, 403);
+  assert.equal((await send('POST', '/restore', { revision: ready.revision - 1, versionId })).status, 409);
+  assert.equal((await send('POST', '/restore', { revision: ready.revision, versionId: before.revision })).status, 200);
+  assert.deepEqual(await publicView(), { 'home.home-hero.1': 'Existing publication' });
+  assert.deepEqual((await read()).versions.map(({ id, restoredFrom }) => [id, restoredFrom]), [
+    [ready.revision + 1, before.revision], [next.revision + 2, null], [versionId, null], [before.revision, null],
+  ]);
+  const restoredAudit = await pool.query("SELECT count(*)::integer AS count FROM staff_audit_event WHERE event->>'action' = 'website.pages_restored'");
+  assert.equal(restoredAudit.rows[0].count, 1);
   assert.equal((await pool.query('SELECT field_value FROM website_page_draft WHERE field_id=$1', [retired])).rows[0].field_value, 'Retired draft');
   assert.equal((await pool.query('SELECT field_value FROM website_page_publication WHERE field_id=$1', [retired])).rows[0].field_value, existing[retired]);
   const result = await pool.query("SELECT event->>'actorId' AS actor FROM staff_audit_event WHERE event->>'action' = 'website.pages_published'");

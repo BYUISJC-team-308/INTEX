@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { publicRoutes } from './publicRoutes.js';
 import './stories.css';
 
-export function StoryImage({ image, cover = false }) {
-  const photo = image ?? { src: '/assets/stories/demo-covers.jpg', alt: '', crop: 'garden' };
+export function StoryImage({ image: photo, cover = false }) {
+  if (!photo) return null;
   if (!photo.crop) return <img className={cover ? 'story-photo story-photo--cover' : 'story-photo'} src={photo.src}
     alt={photo.alt} loading="lazy" decoding="async" />;
   return <span className="story-photo story-photo--cropped" data-crop={photo.crop}>

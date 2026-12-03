@@ -1,6 +1,6 @@
-# Team operator runbook (M27 draft)
+# Team operator runbook (M27)
 
-Checked against repository `main` on December 2, 2026. Recheck the live deployment and update this guide as features land. Bryce should review the admin procedures; an unfamiliar teammate must follow the setup and recovery steps before M27 can be accepted.
+Checked against repository `main` (`c4c5c50`) and live `intex-r12-production` on December 2, 2026. Bryce should review the admin procedures; an unfamiliar teammate must follow the setup and troubleshooting steps before M27 can be accepted.
 
 ## Start the project
 
@@ -14,16 +14,18 @@ Checked against repository `main` on December 2, 2026. Recheck the live deployme
 | Check | Expected current result | Meaning |
 | --- | --- | --- |
 | `/api/health` | HTTP 200, `{"status":"ok"}` | Node/Express is responding; this does not test PostgreSQL. |
-| `/api/db-health` | HTTP 200 with database access; otherwise HTTP 503 | Runs `SELECT 1`; it does not test application tables or writes. |
-| `/api/public/overview` | HTTP 200, `awaiting_approved_reports` with empty metrics | No real approved-results query exists yet. |
-| `/api/admin/*`, `/api/field/*` | HTTP 503 and `Cache-Control: no-store` | These data APIs intentionally remain closed until real staff identity, MFA and roles are integrated. |
-| `/`, `/admin`, `/field` | React pages load | `/admin` has a browser-only sample editor and version history; it is not authenticated staff publishing. `/field` remains a shell, not an offline workflow. |
+| `/api/db-health` | HTTP 200 with database access; otherwise HTTP 503 | Runs `SELECT 1` as least-privilege `intex_app` in production. |
+| `/api/public/overview`, `/api/public/map` | HTTP 200, `published` (or `awaiting_approved_reports` if empty) | Aggregates only approved, consent-eligible field entries (`pending`/`rejected`/withdrawn excluded). |
+| `/api/inquiries/status` | HTTP 200, `{"available":true}` in production | Contact form persists to PostgreSQL with `Idempotency-Key` deduplication and rate limiting. |
+| `/api/admin/*`, `/api/staff/session` | HTTP 401 when signed out; HTTP 200 when signed in | Protected by Cognito Email-OTP (`us-west-2_R3bK8iICf`), opaque revocable sessions, CSRF, and `staff_user.access_role`. |
+| `/api/field/*` | HTTP 503 and `Cache-Control: no-store` | Remains closed until mobile report sync is mounted and verified. |
+| `/`, `/admin`, `/field` | React pages load | `/` serves public pages; `/admin` serves authenticated CRM, Field Reports, and Content tools; `/field` remains a shell. |
 
-The source of truth for these responses is `server/index.js` and `server/routes/`. Avoid entering real beneficiary, staff or donor data into unfinished screens. No product tables, admin sign-in, MFA, offline sync, database-backed approval or durable audit workflow has been verified in this foundation.
+The source of truth for these responses is `server/index.js` and `server/routes/`. Avoid entering real beneficiary PII or unconsented photos. Known limitations: `/api/field/*` remains closed (`503`), `C10`/`S7` real outbound email is incomplete (no SRCA-owned sender domain), `intex.3-08.is404.net` is an instructor-owned class hostname, and SRCA has not set a monthly budget.
 
 ## Release and verify
 
-1. Work in a feature branch. Push a PR. For routine changes, inspect the diff and enable GitHub auto-merge (squash); the required `check` job must pass on an up-to-date branch. Protected workflow and toolchain changes require Lot's separate approval and a manual reviewed merge. See [the PR workflow](PR_WORKFLOW.md). A green PR check alone does not deploy.
+1. Work in a feature branch and push a PR. Inspect the diff, then enable GitHub auto-merge (squash) or merge it yourself after the required up-to-date `check` job passes. This includes workflow and toolchain changes; see [the PR workflow](PR_WORKFLOW.md). A green PR check alone does not deploy.
 2. A merge to `main` starts [GitHub Actions deployment](https://github.com/BYUISJC-team-308/INTEX/actions/workflows/deploy.yml) to `intex-r12-production` Elastic Beanstalk in AWS `us-west-2`. The workflow builds, uploads a version, updates the environment, checks its version against the merge commit, then probes `/api/health` and `/api/db-health` over HTTPS. Teammates deploy through GitHub; individual AWS keys are not required.
 3. After the deploy job is green, open the [public HTTPS site](https://intex.3-08.is404.net/) and its `/admin`, `/field`, `/api/health`, `/api/db-health`, and `/api/public/overview` paths. Confirm expected behavior for the feature changed, including denied access where applicable. Record the Actions run, commit, observed URLs and test results in the handoff. Do not infer database or feature success from `/api/health` alone.
 4. If `check` or `deploy` fails, open that job's log first. For deployment problems, inspect Elastic Beanstalk `intex-r12-production` health, events and deployed version in `us-west-2`. Compare the version to the merge commit. If it is old, report a failed release. Re-run a failed job only after identifying the cause. The workflow supports retrying the same commit without recreating its application version.
@@ -38,28 +40,83 @@ See [deployment details](DEPLOY.md) and [the R12 migration record](R12_DEPLOYMEN
 | Local page does not load | `npm run dev` output and port 5173 | Correct the startup error; check whether another process owns the port. |
 | `/api/health` fails | Server output or deploy job, Beanstalk events | Resolve the app startup/deploy issue before diagnosing product data. |
 | `/api/db-health` is 503 | Confirm the local API was started with `--env-file=.env` and `DATABASE_URL` is set; then check production RDS status, EB settings/secret access, network rules | Confirm an authorized database connection. Do not print secret values. |
-| Staff/field API returns 503 | Current route guards | Expected until M11/M25 and downstream integration are implemented. Do not bypass the guard for a demo. |
-| Public impact is empty | `/api/public/overview` and approval pipeline | Expected until the schema and approved-only query exist. Never seed invented impact figures. |
-| New commit is not visible | Actions deploy job, EB deployed version, then CloudFront cache/response | Repair the deploy; verify the origin version, then refresh the HTTPS site and compare commit evidence. |
-| HTTPS site fails or certificate warning appears | Class DNS CNAME, CloudFront distribution status and alias, `us-east-1` ACM certificate | Check public DNS and certificate status; do not redirect users to the HTTP origin as a workaround. |
+| Staff API returns 401; `/api/field/*` returns 503 | Sign-in session (`GET /api/auth/login`) and route guards | Expected when signed out (`401`) or for unmounted `/api/field/*` (`503`). Sign in via Cognito Email-OTP for `/admin`. |
+| Public impact is empty | `/api/public/overview` and approval pipeline | Expected when no approved, consent-eligible field entries exist. Approve reports in `/admin → Field Reports`; never invent impact figures. |
+| New commit is not visible | Actions deploy job, `intex-r12-production` deployed version | Check GitHub Actions and Elastic Beanstalk events; verify the deployed commit matches `main`. |
+| HTTPS site fails or certificate warning appears | Class DNS CNAME, R12 ALB (`awseb--AWSEB-5h5twbV9ihza`), `us-west-2` ACM certificate | Check `intex.3-08.is404.net` CNAME -> `intex-r12-production.us-west-2.elasticbeanstalk.com` and ALB target health. |
 
 ## Administration and data safety
 
-Open `/admin`, choose **Continue to staff sign-in**, and use your assigned account and email verification code.
-The admin workspace and CRM require a verified staff session. Website Content's preview requires an admin
-session. If staff sign-in is unavailable, contact the site administrator.
+1. **Staff sign-in & roles (`M11`):** Invited staff sign in at `/admin` via **Amazon Cognito Managed Login** (`us-west-2_R3bK8iICf`, Email-OTP MFA required). The server maps `auth_subject` to `staff_user.access_role` (`admin`, `editor`, or `viewer`), issues an 8-hour `HttpOnly`/`Secure`/`SameSite=Strict` `__Host-intex_staff` session cookie, and requires `X-CSRF-Token` + exact HTTPS `Origin` on writes.
+2. **Field Reports & Public Site (`M22`, `M6`, `S12`):** Editors/admins submit reports in `/admin → Field Reports`; admins approve or reject them with consent verification. Only approved, consent-eligible reports appear on `/` (`GET /api/public/overview`, `/api/public/map`, `/api/public/pillars`).
+3. **CRM & Audit (`M13`, `M14`, `M25`):** Contact inquiries persist to PostgreSQL with normalized-email contact matching, `Idempotency-Key` deduplication, and rate limiting (`S6`). Staff CRM edits, notes, assignments, responses, and admin CSV exports write sanitized actor-bearing records to `staff_audit_event` (`022`).
+4. **Backups & Restore (`S15`):** `intex-postgres-r12` has **7-day automated backup retention** (`13:29–13:59` UTC) and `intex-r12-production` connects as least-privilege `intex_app` via Secrets Manager (`intex/r12/app-db-secret-mzpqZb`). An isolated snapshot restore (`intex-r12-s15-verify-20261202` → `intex-postgres-r12-s15-test`) was verified on December 2 (`39` tables, matching reference rows) and the temporary recovery instance was deleted.
 
-For fictional data and local testing, follow the [local staff rehearsal](STAFF_ACCESS_CONTRACT.md#local-staff-rehearsal).
-Preserve the staff route guard and approved-only public data boundary in [the foundation guide](FOUNDATION.md).
-
-The private Multi-AZ PostgreSQL RDS instance `intex-postgres-r12` has **7-day automated backup retention** (preferred window `13:29–13:59` UTC), and `intex-r12-production` connects as the least-privilege `intex_app` role via Secrets Manager (`intex/r12/app-db-secret-mzpqZb`). Automated snapshots (`rds:intex-postgres-r12-2026-12-02-06-49`, `rds:intex-postgres-r12-2026-12-02-13-41`) are `available`, but a live restore of representative records has **not** yet been demonstrated (S15). To run the S15 restore test after `R8` schema/data are loaded:
-
-1. Obtain explicit approval for the temporary billable RDS instance.
+To repeat a restore test safely:
+1. Confirm authorized AWS access and record the expected temporary RDS cost.
 2. Restore the latest automated snapshot into an isolated private RDS instance in `intex-r12-vpc` (`aws rds restore-db-instance-from-db-snapshot --db-instance-identifier intex-postgres-r12-restore-test --db-snapshot-identifier <snapshot-id> --db-subnet-group-name <r12-subnet-group> --no-publicly-accessible`).
 3. Connect from inside `intex-r12-vpc` (read-only) and compare table row counts and sample records against `intex-postgres-r12`.
 4. Delete the temporary recovery instance (`--skip-final-snapshot`) after capturing S15 evidence.
 
-Production account or permission changes and billable infrastructure require explicit approval under [team instructions](../AGENTS.md). Current services and ownership questions are tracked in the [M24 cost inventory](COSTS_AND_OWNERSHIP.md). SRCA has not set a monthly budget or acquired its own domain.
+Production account, permission, and billable infrastructure changes need authorized AWS access and a recorded cost/security impact under [team instructions](../AGENTS.md). Current services and ownership questions are tracked in the [M24 cost inventory](COSTS_AND_OWNERSHIP.md). SRCA has not set a monthly budget or acquired its own domain.
+
+## Staff portal access, Website Content editing, and security headers
+
+### Finding internal staff portals (omitted from the public footer)
+
+Staff portal links are intentionally omitted from the public footer and from `robots.txt` (both routes return `X-Robots-Tag: noindex, nofollow` and `<meta name="robots" content="noindex, nofollow">`). Staff should bookmark:
+
+- **Staff Admin Portal:** `https://intex.3-08.is404.net/admin`
+- **Field Reporting App:** `https://intex.3-08.is404.net/field`
+
+Hiding links only slows casual discovery; real access control is enforced by Cognito password + Email-OTP MFA (`us-west-2_R3bK8iICf`), PostgreSQL-backed login rate limiting (`server/routes/staff-login.js`, returning `429` + `Retry-After` on bursts), server-side `staff_user.access_role` checks, and `HttpOnly; Secure; SameSite=Strict` `__Host-intex_staff` session cookies. Future hardening option: restrict `/admin` at the edge with IP allowlisting or Cloudflare Access (not implemented in this pass).
+
+### What staff can edit in Admin → Website Content
+
+Admins edit drafts privately in `/admin#website-content`, preview changes, and publish to PostgreSQL (`website_page_publication`, audited in `staff_audit_event`). Editors can draft stories; viewers are read-only. Leaving optional fields blank hides their elements on the public site.
+
+1. Select a page, make the edit and choose **Save draft**. Open the page preview to check the change.
+2. Choose **Publish all page drafts**, review the confirmation and publish. Open the public page in a signed-out browser to check the result.
+3. When migration 029 is installed, use **Version history** to preview an earlier version. Clear or publish saved drafts before confirming a restore. Restoring updates the public site and records a new version.
+
+In **Field Reports**, open a pending entry and confirm approval or rejection. Use **Past reports** to filter Approved and Rejected entries. The visit date and submission timestamp are separate. Matched Android entries show the original sync time.
+
+In **CRM → Contact directory**, search by name or primary email and combine the search with filters. Open a profile to manage **Related contacts**. Admins can export the filtered active directory. Exports are recorded in the audit log.
+
+| Public page | Editable in Admin → Website Content | Not editable here (and why) |
+| --- | --- | --- |
+| **Home (`/`)** | Page title & meta description, hero headline/supporting line/buttons/approved backdrop image/alt text, locked intro paragraphs, program baseline totals (`105`, `977`, `110`, `65`, `600+`) + as-of date/source, three compact pillar labels & links, Honiara map base pin (clearing hides map when zero approved reports exist), quiet links row, closing CTA | Live approved field-report metrics & map pins (come strictly from approved field reports via `/api/public/overview` & `/api/public/map`); hero video files (static `/media/` or CDN URLs in `config.js`) |
+| **About (`/about`)** | Page title & meta description, title card headline/intro/button/approved image/alt, University Projects introduction and link, Who runs the work, Solomon Islands context, optional founder names/bio/caption, optional board & leadership, who we serve, how needs are found, how it's run, optional verified legal registration details, optional confirmed partners list, optional accountability/governance/archive notes, pillar descriptions/optional captions/optional stories, closing CTA | Approved pillar activity feed & live results (derived from approved field reports) |
+| **Our Businesses (`/businesses`)** | Page title & meta description, banner image (approved adult SR&C image library), alt text, focal point, scrim strength, section intro & supporting note, editorial summaries and narratives for the three current profiles | Individual business status/headcounts/financials (managed via approved business data records) |
+| **University Projects (`/university-projects`)** | Page title & meta description, banner image/archipelago graphic, focal point, scrim, headline/intro/note, optional funding range, optional deadline, optional review window (empty = hidden) | Open problem records & student applications (managed in `/admin` University Board tab) |
+| **Contact (`/contact`)** | Page title & meta description, banner image/graphic, 3 Ways to connect paths (`?type=donor`, `?type=university`, `?type=business`), headline, lead, active intro, optional named staff contact (empty = hidden), unavailable fallback notice | Form validation, honeypot, rate limiting, and `ai_use_consent` safeguards (code-enforced) |
+| **Accountability (`/accountability`, hidden until content exists)** | Page title & meta description, banner image/graphic, intro, `"Where funds go"` summary, and 3 document slots (title, date, link/file) — page and footer link stay completely hidden until staff fill in content | None (built and waiting for real SR&C financials/documents) |
+| **Privacy Policy (`/privacy`)** | Page title & meta description, banner image/graphic, headline, subtitle, Last updated date, all policy sections, optional privacy contact email (falls back to Contact form when empty) | None (all text is editable; draft reviewed by SR&C/instructor before final legal use) |
+| **Photo Credits (`/credits`)** | Page title & meta description, banner image/graphic, headline, subtitle, optional additional attribution note | Structured file/license registry (`client/features/public/imageCredits.js` & `docs/IMAGE_CREDITS.md`) |
+| **Shared (Header, Footer & Mission)** | Mission statement, organization name/location/year, navigation labels, header CTA button, footer headings/labels (clearing optional Accountability hides it) | Staff/field links (intentionally absent from public footer) |
+
+### Images and future S3 upload follow-up
+
+Because Elastic Beanstalk instance disks are ephemeral, `/admin#website-content` uses an **approved image library selector** (`APPROVED_BANNER_OPTIONS` in `server/lib/website-fields.js`) backed by pre-optimized repository assets plus inline SVG graphics—persisted durably as safe strings in PostgreSQL. To add new photos today, optimize to WebP/JPEG (`<= 300 KB`), verify license/consent (never upload photos of children without recorded guardian consent), and add them to `client/public/assets/` + `APPROVED_BANNER_OPTIONS` + `docs/IMAGE_CREDITS.md`. **Future follow-up:** direct staff image uploads require a dedicated S3 bucket, least-privilege IAM upload policy, server-side resize/WebP compression, and mandatory consent-ID validation before publishing.
+
+### Checking security headers on production
+
+Express sets security headers in `server/lib/security-headers.js` (`trust proxy` enabled for ALB `X-Forwarded-Proto`):
+
+```bash
+curl -sI https://intex.3-08.is404.net/
+curl -sI https://intex.3-08.is404.net/admin
+curl -sI https://intex.3-08.is404.net/field
+```
+
+Expected headers:
+- `Strict-Transport-Security: max-age=15552000` (no `includeSubDomains` or `preload` on the shared class hostname)
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY` (`SAMEORIGIN` only on `/admin/content-preview` for the admin editor iframe)
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), payment=(), geolocation=()` (with `geolocation=(self)` on `/field*`)
+- `X-Robots-Tag: noindex, nofollow` on `/admin*`, `/field*`, `/api/admin*`, `/api/field*`, `/api/auth*`, `/api/staff*`
+- `Content-Security-Policy` (or `Content-Security-Policy-Report-Only` while verifying zero violations across public, admin, and field)
 
 ## Handoff check for M27
 
