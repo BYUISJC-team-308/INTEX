@@ -43,7 +43,7 @@ export default function RootLayout() {
           screenOptions={{
             headerStyle: { backgroundColor: colors.brand },
             headerTintColor: colors.onBrand,
-            headerTitle: 'SRCA FIELD NOTES',
+            headerTitle: 'SR AND C FIELD NOTES',
             headerTitleStyle: type.navigation,
             headerShadowVisible: false,
             contentStyle: { backgroundColor: colors.canvas },

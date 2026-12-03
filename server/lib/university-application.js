@@ -2,6 +2,7 @@
 // University Project Board applications.
 
 import { normalizeInquiryEmail } from './inquiry-protection.js';
+import { ORG_SHORT_NAME } from './org-brand.js';
 
 const SLUG_OR_ID = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*|[1-9][0-9]*)$/;
 export const MIN_APPLICATION_ELAPSED_MS = 1500;
@@ -151,7 +152,7 @@ export function validateUniversityApplication(body, { now = Date.now() } = {}) {
 
   const consentContact = body.consent_contact === true;
   if (!consentContact) {
-    fieldErrors.consent_contact = 'Confirm that SR&C may contact your team about this application.';
+    fieldErrors.consent_contact = `Confirm that ${ORG_SHORT_NAME} may contact your team about this application.`;
   }
 
   const newsletterOptIn = Boolean(body.newsletter_opt_in);

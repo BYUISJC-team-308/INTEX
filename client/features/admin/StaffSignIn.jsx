@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AdminApp } from './AdminApp.jsx';
 import AdminPreview from './AdminPreview.jsx';
 import { readStaffSession, staffJsonHeaders } from './staffRequests.js';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 
 const errorMessages = {
   invalid_credentials: 'Check your email and password.',
@@ -101,7 +102,7 @@ export default function StaffSignIn() {
 
   return <div className="admin-home">
     <section className="admin-panel admin-sign-in" aria-labelledby="staff-sign-in-heading">
-      <p className="admin-kicker">{hosted ? 'SRCA staff' : 'SRCA staff rehearsal'}</p>
+      <p className="admin-kicker">{hosted ? `${ORG_SHORT_NAME} staff` : `${ORG_SHORT_NAME} staff rehearsal`}</p>
       <h1 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Staff sign-in'}</h1>
       {notice && <p role="alert">{notice}</p>}
       {!session && !notice && <p role="status">Checking staff access…</p>}

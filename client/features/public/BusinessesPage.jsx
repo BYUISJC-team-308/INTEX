@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { PhotoPlaceholder, SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
 
@@ -275,7 +276,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
                     {business.employeesCount !== null && formattedEmpAsOf ? (
                       <>
                         {business.employeesCount}
-                        <small>As of {formattedEmpAsOf} · Source: Approved SR&amp;C reports</small>
+                        <small>As of {formattedEmpAsOf} · Source: Approved {ORG_SHORT_NAME} reports</small>
                       </>
                     ) : (
                       'Hiring plans in progress'

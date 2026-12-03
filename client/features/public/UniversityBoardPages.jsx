@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
 
@@ -147,7 +148,7 @@ export function UniversityBoardPage({ onNavigate }) {
 
             {hasSamples && (
               <div className="src-sample-banner" role="note">
-                <strong>Sample projects shown for preview.</strong> Replace with real SR&amp;C-approved problems before launch. Sample records are excluded from production publishing.
+                <strong>Sample projects shown for preview.</strong> Replace with real {ORG_SHORT_NAME}-approved problems before launch. Sample records are excluded from production publishing.
               </div>
             )}
 
@@ -191,7 +192,7 @@ export function UniversityBoardPage({ onNavigate }) {
             {!state.loading && !state.error && state.projects.length === 0 && (
               <div className="src-measure" style={{ marginTop: 'var(--space-2)' }}>
                 <p>
-                  There are no open university projects posted right now. If your university class or student team would like to work with SR&amp;C, send us a note and we will let you know when new problems open.
+                  There are no open university projects posted right now. If your university class or student team would like to work with {ORG_SHORT_NAME}, send us a note and we will let you know when new problems open.
                 </p>
                 <a
                   className="src-link"
@@ -396,7 +397,7 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
 
           {project.isSample && (
           <div className="src-sample-banner" role="note">
-            <strong>Sample project:</strong> This is a preview problem grounded in SR&amp;C’s documented context. Real SR&amp;C-approved problems replace sample records in production.
+            <strong>Sample project:</strong> This is a preview problem grounded in {ORG_SHORT_NAME}’s documented context. Real {ORG_SHORT_NAME}-approved problems replace sample records in production.
           </div>
         )}
 
@@ -422,7 +423,7 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
 
         {project.srCSupport && (
           <div className="src-detail-section src-prose">
-            <h2>What SR&amp;C can provide</h2>
+            <h2>What {ORG_SHORT_NAME} can provide</h2>
             <p>{project.srCSupport}</p>
           </div>
         )}
@@ -565,7 +566,7 @@ export function UniversityApplyPage({ onNavigate }) {
       next.local_fit = 'Explain how your solution works on a cheap phone with little data.';
     }
     if (!current.consent_contact) {
-      next.consent_contact = 'Confirm that SR&C may contact your team about this application.';
+      next.consent_contact = `Confirm that ${ORG_SHORT_NAME} may contact your team about this application.`;
     }
     return next;
   };
@@ -1143,7 +1144,7 @@ export function UniversityApplyPage({ onNavigate }) {
                 </div>
 
                 <p className="src-small src-muted" style={{ margin: 0 }}>
-                  SR&amp;C staff reviewers will read your application and contact details. Please leave out sensitive personal data.
+                  {ORG_SHORT_NAME} staff reviewers will read your application and contact details. Please leave out sensitive personal data.
                 </p>
 
                 <div className="src-actions">

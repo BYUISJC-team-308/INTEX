@@ -10,6 +10,7 @@ import { StaffInvites } from './StaffInvites.jsx';
 import { AiNewsletterPanel } from './AiNewsletterPanel.jsx';
 import { staffDate } from './staffDates.js';
 import { QueueNotification } from './QueueNotification.jsx';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import './admin.css';
 
 const sections = [
@@ -118,7 +119,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
 
   return <section className="admin-home">
     <header className="admin-intro">
-      <div><p className="admin-kicker">SRCA staff</p><h1>Admin workspace</h1></div>
+      <div><p className="admin-kicker">{ORG_SHORT_NAME} staff</p><h1>Admin workspace</h1></div>
       {previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">

@@ -9,8 +9,11 @@ const NAV_ITEMS = [
   { path: '/university-projects', field: 'shared.header.nav-university' },
 ];
 
+// H3 & H4: Footer excludes Businesses, University projects (already in main nav),
+// and internal staff links (/admin, /field).
 const FOOTER_EXPLORE_ITEMS = [
-  ...NAV_ITEMS,
+  { path: '/', field: 'shared.header.nav-home' },
+  { path: '/about', field: 'shared.header.nav-about' },
   { path: '/contact', field: 'shared.header.nav-contact' },
 ];
 
@@ -158,7 +161,7 @@ export function SoftCtaBand({
   );
 }
 
-export function PublicLayout({ currentPath, onNavigate, children }) {
+export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = false, children }) {
   const content = usePublicContent();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -304,6 +307,13 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
                     </a>
                   </li>
                 ))}
+                {hasPublishedUpdates && (
+                  <li>
+                    <a href="/updates" onClick={(e) => handleLinkClick(e, '/updates')}>
+                      Updates
+                    </a>
+                  </li>
+                )}
               </ul>
             </div>
 
