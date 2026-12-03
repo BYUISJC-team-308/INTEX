@@ -1,5 +1,9 @@
 # Status
 
+## Staff header Field app link — December 3, 2026
+
+Restored a top-level Field app link on `/admin`, pointing to the existing `/field/` Field Notes app. The staff header retains its Staff admin tab and does not add a public-site link. Verify the link on the deployed HTTPS page after the PR check and deployment pass.
+
 ## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
 
 Redesigned `StaffInvites.jsx` ("Current team") into a structured table with `All` / `Admins` / `Staff` filter toggles, color-coded circle role pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** toggle. Added `db/migrations/031_staff_super_admin.sql` and Super Admin protection in `staff-identity.js`, `staff-invites.js`, and `routes/staff-invites.js` (regular Admins can manage other Admins/Staff but cannot demote/remove a Super Admin). Unit/route tests and `vite build` pass.
@@ -19,7 +23,7 @@ Lot set `INTEX_ENABLE_WEBSITE_STORIES=true` on the same Beanstalk environment. I
 
 ## Public and staff navigation — December 3, 2026
 
-The staff shell keeps its brand link in the workspace and omits links to the public website and browser Field App. The staff sign-in identifies its audience without a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. An approved APK URL is still needed before a direct download or QR code can be offered.
+The staff shell keeps its brand link in the workspace and omits the public-website link. The staff sign-in identifies its audience without a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. The Field app link was later restored in the header and points to `/field/`; see the newer entry above.
 
 
 ## Field Notes requirements and form parity — December 3, 2026
