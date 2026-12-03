@@ -1,5 +1,12 @@
 # Status
 
+## User-testing feedback fixes, humanized copy & admin editability — December 3, 2026
+
+Completed Parts A, B, and C on `feature/feedback-fixes-and-editability` (from `main` `5b5170f`):
+- **Part A (verified & fixed):** Removed all bracketed `[ALL_CAPS]` placeholders and `"coming soon"` strings publicly (with regression tests); added plain-English `/privacy` policy (draft for SR&C & instructor review, not legal advice) and fixed Contact's active vs unavailable intro; removed `/admin` & `/field` links from public footer and `robots.txt` (documented in `docs/RUNBOOK.md`) with `X-Robots-Tag: noindex, nofollow` + `<meta name="robots">`; added Express security headers (`server/lib/security-headers.js`) with `trust proxy` and `security-headers.test.js`; updated `ImpactMap` and `HomePage` so empty sections hide cleanly (with editable city-level Honiara base pin and honestly labeled SR&C program baseline totals when field reports are absent); fixed `useHeroVideo.js` to select one single format (`.webm` or `.mp4`). Confirmed Cognito Email-OTP MFA, PostgreSQL sign-in rate limiting, and `HttpOnly; Secure; SameSite=Strict` cookies are already active on `/admin` login.
+- **Part B (humanized wording):** Replaced abstract headlines (`"Opportunity, with dignity."` → `"School, clean water, and a first job for families in the Solomon Islands."`) and wired per-page `<title>` and `<meta name="description">` to the content system while keeping the locked Home intro and mission statement verbatim.
+- **Part C (admin Website Content editability):** Expanded `server/lib/website-fields.js`, `WebsiteContent.jsx`, and `ContentPreview.jsx` with per-page SEO metadata, approved banner image library selectors (avoiding ephemeral Elastic Beanstalk disk uploads; S3 upload follow-up documented in `docs/RUNBOOK.md`), focal point & scrim selectors, `/privacy` & `/credits` tabs, Honiara map base pin, program baseline totals, and optional empty-hides-element fields — all persisted through the existing PostgreSQL draft/publish/role/audit workflow with zero schema changes.
+
 ## Public site redundancy purge, Home trim, UI cleanup & PageBanner — December 3, 2026
 
 Completed the polish-and-edit pass on `feature/page-backdrops-and-cleanup` branched from `main` (`507a780`):
