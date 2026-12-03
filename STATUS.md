@@ -1,5 +1,9 @@
 # Status
 
+## Field Notes return link — December 3, 2026
+
+The `/field/` header now keeps an Admin workspace link visible after sign-in. It leads back to `/admin`, completing navigation in both directions. Verify it on the deployed HTTPS page after the PR check and deployment pass.
+
 ## One-click Field Reports review — December 3, 2026
 
 Approving or denying a report opens Past reports after the decision is saved. The PostgreSQL rehearsal covered automatic matching, private approval of unmatched submissions, denial without a reason, and status on phone retries. This change uses the existing schema.
