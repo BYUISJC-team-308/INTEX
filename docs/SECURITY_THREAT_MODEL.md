@@ -1,38 +1,35 @@
-# Security boundary and threat model (M25 draft)
+# M25 security boundary and threat model
 
-Reviewed against the current repository and the November 30 M25 Trello card. This is a starting design and negative-test record, **not** evidence that staff sign-in, MFA, audit logging or origin HTTPS are complete. The public class hostname and viewer redirect were verified separately on November 30. Bryce should review it with the admin workflows; Jacob should use the same staff boundary for the field app.
+Updated December 2, 2026 against GitHub main at 2594a60, the live M25 Trello card, and Oregon production. Bryce reviews this model before M25 is Done.
 
 ## Assets and trust boundaries
 
-- Staff accounts, sessions, MFA factors, roles, beneficiary information, donor/contact records, location/photo consent, published impact data, database credentials and audit history require protection.
-- Browser and field-device inputs are untrusted. Server routes enforce access before any database read/write, export, approval or publication. Hiding a button in React is not authorization.
-- Public APIs must expose only approved, consent-appropriate records and safe location granularity. Pending, rejected or withdrawn entries must be excluded at the query boundary.
-- GitHub Actions can deploy on reviewed `main` merges through a scoped AWS role. Production AWS, RDS, Secrets Manager and account permissions are separate privileged boundaries.
-- External email or AI providers, if adopted, receive only approved/allowlisted data. Their integrations remain out of scope until selected and reviewed.
+- Protect staff identity and MFA factors, sessions, roles, CRM and beneficiary records, consent, database credentials, and audit history.
+- Treat browsers, field devices, and public forms as untrusted. The server verifies identity and roles before protected reads, writes, exports, review, and publication.
+- Keep PostgreSQL private to the server. Browsers and Android clients use HTTPS APIs. GitHub Actions, Beanstalk, RDS, Secrets Manager, Cognito, and email delivery are separate privileged boundaries.
 
-## Current controls and gaps
+## Current controls and open evidence
 
-| Threat | Current control | Required evidence before M25 is done |
+| Threat | Current control and evidence | Remaining acceptance |
 | --- | --- | --- |
-| Anonymous or forged-role staff/field access | `/api/admin/*` and `/api/field/*` return 503 with `Cache-Control: no-store` for all methods; no client-supplied role is trusted | M11 real server-side session and MFA; tests for anonymous, expired session, MFA-incomplete, wrong role and allowed role on actual routes. |
-| Unapproved/private data appears publicly | Public overview has an explicit empty response; no product-table query yet | Approved-only and consent/withdrawal query tests using real status transitions, including negative cases. |
-| Untraceable edits, exports or approvals | No real mutation/export endpoint or audit store exists yet | Bryce's M14/S5 and publishing/review actions pass actor, action, target and outcome to durable audit logging; test both success and denied attempts. |
-| Credential exposure | RDS master secret is managed by AWS; source code has no committed production secret | Verify least-privilege app DB user, secret access and rotation/incident procedure without logging secret values. |
-| Interception or wrong origin | `intex.3-08.is404.net` has a valid CloudFront viewer certificate and verified HTTP-to-HTTPS redirect, but CloudFront still contacts the Beanstalk origin over HTTP | Migrate to a compliant VPC and ALB, attach the regional certificate, enforce origin HTTPS, and verify the end-to-end path before staff credentials or sensitive data are used. Protect cookies and credentials only over HTTPS. |
-| Lost or duplicated field records | Field API is closed; no offline sync yet | Jacob tests durable local drafts, idempotent retry, conflicts, consent withdrawal and 10 photo reports after reconnection. |
-| Excessive public inquiry traffic | No live inquiry endpoint yet | S6 input validation, rate control, deduplication and safe error behavior on the actual endpoint. |
+| Anonymous or forged staff access | Cognito password and email MFA precede a server-side session and PostgreSQL role check. On December 2, signed-in Admin loaded CRM. Signed-out GET contacts, POST export, and a forged-role PATCH contact each returned HTTP 401. | Test expired/revoked sessions and live viewer/editor/admin role denials; Bryce reviews the role matrix. |
+| Untraceable CRM edits or exports | Migration 022 extends the durable JSON audit table. Oregon has audit_event_id, actor_id, and outcome columns. A fictional contact create, profile edit, and CSV export produced crm.contact_create, crm.contact_update, and crm.export rows; the edit persisted. | Merge/deploy this change's coverage for older CRM write routes, verify it live, and get Bryce review. |
+| Sensitive audit content or lost audit writes | The event builder allows bounded IDs, action, surface, target, outcome, and time, without request bodies or tokens. Mutation and audit share a PostgreSQL transaction. | Review audit retention and read access; inspect a sanitized production sample. |
+| Interception or wrong origin | The Oregon ALB serves the class domain over HTTPS with HTTP-to-HTTPS redirect; staff cookies are Secure and host-scoped. | Recheck certificate, redirect, and cookies after infrastructure changes. |
+| Credential exposure | RDS credentials are supplied to the Beanstalk process through managed environment secrets, not to clients. | Confirm least-privilege app-role grants and rotation procedure in R16; never print credentials. |
+| Public/private data mix-up | Public routes use approved-only and consent-aware reads. | S12/M6 owners verify live approval, withdrawal, and location transitions. |
+| Lost or duplicate field reports | The mobile POST route checks a Cognito token and report ID; unsigned POST is denied. | Jacob and Bryce verify migration 020, authenticated save, database readback, and offline retry under M20. |
+| Inquiry abuse | Public intake validates input and uses shared rate limits and retry keys. | S6/R9 owners retain live abuse and duplicate evidence. |
 
-## Shared guard and audit contract to agree
+## Audit contract and failure behavior
 
-This is a proposed integration contract, pending the R6/R7 user-role model and R8 SQL. Lot supplies a server-side identity/authorization boundary; Bryce and Jacob wire their routes into it. Every protected route must deny by default. Authentication establishes a server-verified staff ID and MFA-complete session; role checks use server-owned role data, never a request body or header. Authorization is action-specific so a viewer cannot edit, export or publish. The team should agree the exact role matrix before opening any route.
+server/lib/audit-event.js creates an allowlisted event with time, request ID, verified actor, admin/field surface, action, target, and allowed/denied outcome. Migration 022 keeps the JSON event and adds generated indexed columns. CRM maintenance, site content, story, and field-review writers already commit mutation and audit together. This change applies the same transaction rule to older CRM assignment/status, note, draft, additional-contact, and response routes. A failed audit insert rolls the mutation back; a rejected or no-op mutation does not claim a successful edit event.
 
-For each sensitive operation, record a durable audit event with timestamp, request/correlation ID, server-verified actor ID, action, target type and ID, outcome (allowed/denied), and source context. Do not store passwords, tokens, message bodies, beneficiary personal information or raw photos in audit events. Tie denied attempts to a verified actor when present, otherwise a safe anonymous identifier. Define retention and access before production use. Bryce's edit/export/review endpoints must provide the target and outcome; Jacob's field mutations use the same pattern. Audit failure behavior must be decided and tested before mutations open.
+Anonymous requests fail before data access. Durable denied-attempt logging needs a separate retention and abuse decision before adding database writes for every hostile request.
 
-`server/lib/audit-event.js` now builds a bounded, allowlisted-shape record for that handoff. Callers supply a server-generated request ID and a verified staff ID for allowed actions; anonymous denied attempts keep `actorId: null`. `surface` is `admin` or `field`, and `action` uses a stable token such as `crm.contacts.export`. The builder drops extra fields, rejects email-shaped IDs, and stores no request body or token. It does **not** verify the caller, write to PostgreSQL, define retention, or integrate with Bryce's and Jacob's endpoints. Before those endpoints open, agree the action names and target IDs, implement a durable append-only writer, test denied and successful paths, and decide whether a failed audit write blocks a sensitive mutation.
+## Verification record and completion gate
 
-## Verification and remaining gates
-
-- Current automated tests prove the closed API boundary for GET, POST, PUT and DELETE, including a forged role header; these are foundation regression tests, not real login tests.
-- M11 is currently in Sprint Backlog; its real MFA/session/role integration is still needed for M25 acceptance. Agree the model with Bryce R6/R7 and Jacob R8 before choosing database-backed session details.
-- The class custom URL, certificate and viewer redirect are verified, but R12's compliant VPC/ALB and origin HTTPS are still needed for the full IS 404 infrastructure path. The class domain is instructor-owned, not SRCA-owned. Production changes require authorized AWS access and a documented impact.
-- Finish tests on actual Bryce/Jacob routes and review this short model with Bryce before marking M25 complete. Record the specific PRs, test run, deployed URL, audit examples and reviewer in the card handoff.
+- December 2 Oregon readback found migration 022 columns. The previous two audit rows were staff.invite. The M25 fictional contact (supporter_id=4) added create and update rows, and the CSV action added an export row. Its edited name persisted. No email was sent.
+- Signed-out live GET contacts, POST export, and forged-role PATCH contact returned HTTP 401. A signed-in Admin made the test edit and export.
+- The local CRM audit route test covers six newly audited write paths, viewer denial, and rollback on audit failure. It is not a deployed test of those paths.
+- Keep M25 In progress until this change is merged and deployed, new audit actions are checked live, expired-session and role denials are demonstrated, and Bryce reviews the evidence. Record the PR, deployed commit, and reviewer on Trello.

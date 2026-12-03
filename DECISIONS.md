@@ -1,5 +1,9 @@
 # Decisions
 
+## M25 CRM audit coverage — December 2, 2026
+
+- Audit every successful older CRM mutation using the same sanitized event contract as CRM maintenance. Commit the mutation and audit insert in one PostgreSQL transaction; if audit insertion fails, roll back the mutation. Do not create a successful edit event for a rejected or no-op write. Keep anonymous denial at the authorization boundary without a database audit write per hostile request until retention and abuse policy are agreed.
+
 ## December 2, 2026 — Surface pending Android reports in staff review
 
 - Use the guarded mobile sync table as the source for a read-only inbox in Reports awaiting review.
