@@ -54,6 +54,7 @@ export const publicContent = {
     "home-intro": [
       { id: "home.home-intro.1", label: "Section label", kind: "text", value: "Who we are" },
       { id: "home.home-intro.2", label: "Section heading (screen readers)", kind: "text", value: "About Solomon Rise & Care" },
+      { id: "home.home-intro.body", label: "Introduction", kind: "richtext", value: "" },
       { id: "home.home-intro.3", label: "Paragraph 1 (locked intro)", kind: "multiline", value: "Solomon Rise & Care began in Honiara in 2025. We're a young organization, and we're grateful for every family who's welcomed us in and taught us lessons along the way." },
       { id: "home.home-intro.4", label: "Paragraph 2 (locked intro)", kind: "multiline", value: "The families here in the Solomon Islands work hard. But school fees can be more than those people can manage, many homes still don't have clean water, and there aren't enough jobs for all the young people who need one." },
       { id: "home.home-intro.5", label: "Paragraph 3 start (locked intro)", kind: "multiline", value: "We started with small business loans. Many of those businesses didn't last. We found that most people we lent to had never held a job, so we decided to try a new approach: " },
@@ -593,10 +594,25 @@ const retiredSharedOrHomeIds = new Set([
   'home.map.empty',
 ]);
 
+export const homeIntroBodyId = 'home.home-intro.body';
+export const legacyHomeIntroFields = publicContent.home['home-intro'].filter(({ id }) =>
+  /\.home-intro\.[3-7]$/.test(id));
+const legacyHomeIntroIds = new Set(legacyHomeIntroFields.map(({ id }) => id));
+
+export function homeIntroBody(changes) {
+  if (Object.hasOwn(changes, homeIntroBodyId)) return changes[homeIntroBodyId];
+  const [first, second, lead, end, emphasis] = legacyHomeIntroFields.map(({ id, value }) => changes[id] ?? value);
+  return [first, second, lead + (emphasis ? '**' + emphasis + '**' : '') + end].join('\n\n');
+}
+
+export function supportsCopyFormatting({ id, kind, label }) {
+  return kind === 'richtext' || (kind === 'multiline' && !id.includes('.meta.') && !/heading|headline/i.test(label));
+}
+
 export const editablePublicContent = Object.fromEntries(Object.entries(publicContent).map(([page, groups]) => [
   page,
   Object.fromEntries(Object.entries(groups).map(([section, fields]) => [
     section, fields.filter(({ id }) => (page === 'about' || page === 'work')
-      ? combinedAboutFields.has(id) : !retiredSharedOrHomeIds.has(id)),
+      ? combinedAboutFields.has(id) : !retiredSharedOrHomeIds.has(id) && !legacyHomeIntroIds.has(id)),
   ]).filter(([, fields]) => fields.length)),
 ]));

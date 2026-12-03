@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { PhotoPlaceholder, SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
@@ -64,6 +64,7 @@ export function BusinessesPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'businesses.businesses-intro.1', title: 'businesses.businesses-intro.2', subtitle: 'businesses.businesses-intro.3' }}
         headingId="businesses-heading"
         eyebrow={content('businesses.businesses-intro.1')}
         title={content('businesses.businesses-intro.2')}
@@ -73,7 +74,7 @@ export function BusinessesPage({ onNavigate }) {
 
       <section className="src-band src-band--cream" aria-label="Business profiles">
         <div className="src-container">
-          <p className="src-muted src-measure">{content('businesses.businesses-intro.4')}</p>
+          <p className="src-muted src-measure"><PageCopy fieldId="businesses.businesses-intro.4" /></p>
 
           {state.loading && (
             <p role="status" className="src-muted">
@@ -114,7 +115,7 @@ export function BusinessesPage({ onNavigate }) {
                       <span className={statusBadgeClass(business.status)}>{business.statusLabel}</span>
                     </div>
                     <h2>{business.name}</h2>
-                    <p className="src-muted">{content(`businesses.profile.${business.slug}.summary`) || business.summary}</p>
+                    <p className="src-muted"><PageCopy fieldId={`businesses.profile.${business.slug}.summary`} fallback={business.summary} /></p>
                     <p className="src-small src-muted">
                       {startLabel} · {employeeLabel}
                     </p>
@@ -236,6 +237,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
     <>
       <PageBanner
         headingId="business-detail-heading"
+        copyFields={{ subtitle: `businesses.profile.${business.slug}.summary` }}
         eyebrow={business.pillar}
         title={business.name}
         subtitle={content(`businesses.profile.${business.slug}.summary`) || business.summary}
@@ -344,7 +346,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
 
               <div className="src-detail-section src-prose">
                 <h2>How it fits “a job first, then a business”</h2>
-                <p>{content(`businesses.profile.${business.slug}.how-it-works`) || business.howItWorks}</p>
+                <p><PageCopy fieldId={`businesses.profile.${business.slug}.how-it-works`} fallback={business.howItWorks} /></p>
               </div>
 
               {business.updates.length > 0 && (

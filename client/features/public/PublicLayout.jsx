@@ -1,4 +1,4 @@
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { hasAccountabilityContent } from './AccountabilityPage.jsx';
 
@@ -193,7 +193,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
 
   return (
     <div className="src-site">
-      <a className="src-skip-link" href="#main-content">{content("shared.intro.1")}</a>
+      <a className="src-skip-link" href="#main-content"><PageCopy fieldId="shared.intro.1" /></a>
 
       <header className={`src-header${scrolled ? ' is-scrolled' : ''}`}>
         <div className="src-container src-header__inner">
@@ -214,7 +214,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
                 onError={() => setLogoFailed(true)}
               />
             ) : (
-              <span className="src-brand__fallback">{content("shared.identity.organization")}</span>
+              <span className="src-brand__fallback"><PageCopy fieldId="shared.identity.organization" /></span>
             )}
           </a>
 
@@ -263,7 +263,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
                       aria-current={isCurrent ? 'page' : undefined}
                       onClick={(e) => handleLinkClick(e, path)}
                     >
-                      {content(field)}
+                      <PageCopy fieldId={field} />
                     </a>
                   </li>
                 );
@@ -274,7 +274,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
               href="/contact"
               aria-current={currentPath === '/contact' ? 'page' : undefined}
               onClick={(e) => handleLinkClick(e, '/contact')}
-            >{content("shared.header.1")}</a>
+            ><PageCopy fieldId="shared.header.1" /></a>
           </nav>
         </div>
       </header>
@@ -287,20 +287,20 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
         <div className="src-container">
           <div className="src-footer__grid">
             <div>
-              <p className="src-footer__heading">{content("shared.identity.organization")}</p>
-              <p className="src-footer__mission">{content("shared.identity.mission")}</p>
+              <p className="src-footer__heading"><PageCopy fieldId="shared.identity.organization" /></p>
+              <p className="src-footer__mission"><PageCopy fieldId="shared.identity.mission" /></p>
               <p className="src-small">
-                {content("shared.identity.location")}{content("shared.footer.1")}{content("shared.identity.year")}
+                <PageCopy fieldId="shared.identity.location" /><PageCopy fieldId="shared.footer.1" /><PageCopy fieldId="shared.identity.year" />
               </p>
             </div>
 
             <div>
-              <p className="src-footer__heading">{content("shared.footer.2")}</p>
+              <p className="src-footer__heading"><PageCopy fieldId="shared.footer.2" /></p>
               <ul className="src-footer__list">
                 {FOOTER_EXPLORE_ITEMS.map(({ path, field }) => (
                   <li key={path}>
                     <a href={path} onClick={(e) => handleLinkClick(e, path)}>
-                      {content(field)}
+                      <PageCopy fieldId={field} />
                     </a>
                   </li>
                 ))}
@@ -308,24 +308,24 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             </div>
 
             <div>
-              <p className="src-footer__heading">{content("shared.footer.3")}</p>
+              <p className="src-footer__heading"><PageCopy fieldId="shared.footer.3" /></p>
               <ul className="src-footer__list">
                 {hasAccountabilityContent(content) && (
                   <li>
                     <a href="/accountability" onClick={(e) => handleLinkClick(e, '/accountability')}>
-                      {content("shared.footer.4").trim() || 'Accountability'}
+                      <PageCopy fieldId="shared.footer.4" fallback="Accountability" />
                     </a>
                   </li>
                 )}
                 <li>
                   <a href="/privacy" onClick={(e) => handleLinkClick(e, '/privacy')}>
-                    {content("shared.footer.5") || 'Privacy policy'}
+                    <PageCopy fieldId="shared.footer.5" fallback="Privacy policy" />
                   </a>
                 </li>
                 {content("home.map.base-summary").trim() && content("shared.footer.6").trim() && (
                   <li>
                     <a href="/#impact-map" onClick={(e) => handleLinkClick(e, '/#impact-map')}>
-                      {content("shared.footer.6")}
+                      <PageCopy fieldId="shared.footer.6" />
                     </a>
                   </li>
                 )}
@@ -339,8 +339,8 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
           </div>
 
           <div className="src-footer__meta">
-            <p>&copy; {new Date().getFullYear()} {content("shared.identity.organization")}{content("shared.footer.9")}</p>
-            <p>{content("shared.footer.10")}</p>
+            <p>&copy; {new Date().getFullYear()} <PageCopy fieldId="shared.identity.organization" /><PageCopy fieldId="shared.footer.9" /></p>
+            <p><PageCopy fieldId="shared.footer.10" /></p>
           </div>
         </div>
       </footer>

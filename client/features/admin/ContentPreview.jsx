@@ -40,8 +40,8 @@ function previewSectionSelector(page, section) {
   return previewSections[section];
 }
 
-function observeEditableSections(root, page, isSharedPage, businessSlug) {
-  const pages = isSharedPage ? ['shared'] : page === 'about' || page === 'work'
+function observeEditableSections(root, page, businessSlug) {
+  const pages = page === 'about' || page === 'work'
     ? ['about', 'work', 'shared'] : [page, 'shared'];
   const targets = pages.flatMap((key) => Object.keys(editablePublicContent[key]).flatMap((section) => {
     let selector = previewSectionSelector(key, section);
@@ -56,8 +56,8 @@ function observeEditableSections(root, page, isSharedPage, businessSlug) {
     }
     return selector && section !== 'meta' ? [{ page: key, section, selector }] : [];
   }));
-  const fieldTargets = new Map(targets.flatMap(({ page, section }) =>
-    editablePublicContent[page][section].map(({ id }) => [id, { page, section, fieldId: id }])));
+  const fieldTargets = new Map(pages.flatMap((key) => Object.entries(editablePublicContent[key])
+    .flatMap(([section, fields]) => fields.map(({ id }) => [id, { page: key, section, fieldId: id }]))));
   const regions = new Map();
 
   function refresh() {
@@ -69,7 +69,15 @@ function observeEditableSections(root, page, isSharedPage, businessSlug) {
     }
     for (const element of root.querySelectorAll('[data-preview-field]')) {
       const target = fieldTargets.get(element.dataset.previewField);
-      if (target) next.set(element, target);
+      const parent = element.parentElement;
+      if (!target || parent.closest('[data-preview-field]')?.dataset.previewField === target.fieldId) continue;
+      const useParent = parent.matches('p, h1, h2, h3, h4, a, blockquote')
+        && !parent.hasAttribute('data-preview-field')
+        && parent.querySelectorAll('[data-preview-field]').length === 1;
+      next.set(useParent ? parent : element, target);
+    }
+    for (const element of root.querySelectorAll('[data-preview-readonly]')) {
+      next.set(element, { readOnly: true });
     }
     for (const [element, { addedTabStop }] of regions) {
       if (next.has(element)) continue;
@@ -78,8 +86,7 @@ function observeEditableSections(root, page, isSharedPage, businessSlug) {
       regions.delete(element);
     }
     for (const [element, target] of next) {
-      if (regions.has(element)) continue;
-      const addedTabStop = !element.matches('a[href], [tabindex]');
+      const addedTabStop = regions.get(element)?.addedTabStop ?? !element.matches('a[href], [tabindex]');
       if (addedTabStop) element.tabIndex = 0;
       element.classList.add('editor-preview-target');
       regions.set(element, { ...target, addedTabStop });
@@ -95,6 +102,10 @@ function observeEditableSections(root, page, isSharedPage, businessSlug) {
     if (!target) return;
     event.preventDefault();
     event.stopPropagation();
+    if (target.readOnly) {
+      window.parent.postMessage({ type: 'content-editor-report-total' }, window.location.origin);
+      return;
+    }
     window.parent.postMessage({
       type: 'content-editor-select-section', page: target.page, section: target.section, fieldId: target.fieldId,
     }, window.location.origin);
@@ -102,7 +113,7 @@ function observeEditableSections(root, page, isSharedPage, businessSlug) {
 
   refresh();
   const observer = new MutationObserver(refresh);
-  observer.observe(root, { childList: true, subtree: true });
+  observer.observe(root, { childList: true, subtree: true, attributeFilter: ['data-preview-field', 'data-preview-readonly'] });
   root.addEventListener('click', select, true);
   root.addEventListener('keydown', select, true);
   return () => {
@@ -229,8 +240,8 @@ export default function ContentPreview() {
 
   useEffect(() => {
     if (!live || articleId || !previewRoot.current) return;
-    return observeEditableSections(previewRoot.current, page, chosen === 'shared', businessSlug);
-  }, [live, articleId, page, chosen, businessSlug, canView, shared]);
+    return observeEditableSections(previewRoot.current, page, businessSlug);
+  }, [live, articleId, page, businessSlug, canView, shared]);
 
   function navigate(event, href) {
     event?.preventDefault();

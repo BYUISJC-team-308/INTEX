@@ -1,4 +1,4 @@
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { FEATURES, HERO_VIDEO } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
@@ -101,20 +101,19 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const programSource = content("home.home-metrics.program-source").trim();
   const programBaselineMetrics = (programAsOf && programSource)
     ? [
-        { key: 'wash_stations', title: 'WASH stations built', label: 'Water tank, toilet, shower, and sink at members’ homes', raw: content("home.home-metrics.wash-stations").trim() },
-        { key: 'children_supported', title: 'Children and youth in school', label: 'Nursery through Form 7 school fees and supplies', raw: content("home.home-metrics.children-school").trim() },
-        { key: 'employees', title: 'Local employees', label: 'Working on SR&C crews and programs in Honiara', raw: content("home.home-metrics.local-employees").trim() },
-        { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving regular food support', raw: content("home.home-metrics.food-support").trim() },
-        { key: 'microloans', title: 'Microloans made', label: 'Small business loans that led to our job-first model', raw: content("home.home-metrics.microloans").trim() },
+        { key: 'wash_stations', title: 'WASH stations built', label: 'Water tank, toilet, shower, and sink at members’ homes', fieldId: 'home.home-metrics.wash-stations' },
+        { key: 'children_supported', title: 'Children and youth in school', label: 'Nursery through Form 7 school fees and supplies', fieldId: 'home.home-metrics.children-school' },
+        { key: 'employees', title: 'Local employees', label: 'Working on SR&C crews and programs in Honiara', fieldId: 'home.home-metrics.local-employees' },
+        { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving regular food support', fieldId: 'home.home-metrics.food-support' },
+        { key: 'microloans', title: 'Microloans made', label: 'Small business loans that led to our job-first model', fieldId: 'home.home-metrics.microloans' },
       ]
-        .filter((item) => item.raw !== '')
-        .map((item) => {
-          const match = /^(\d+)(\+?)$/.exec(item.raw);
+        .flatMap((item) => {
+          const raw = content(item.fieldId).trim();
+          if (!raw) return [];
+          const match = /^(\d+)(\+?)$/.exec(raw);
           return {
-            key: item.key,
-            title: item.title,
-            label: item.label,
-            value: match ? Number(match[1]) : item.raw,
+            ...item,
+            value: match ? Number(match[1]) : raw,
             suffix: match ? match[2] : '',
           };
         })
@@ -129,22 +128,22 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const pillarRows = [
     {
       type: 'water',
-      title: content("home.home-pillars.9"),
-      summary: content("home.home-pillars.10"),
+      titleField: 'home.home-pillars.9',
+      summaryField: 'home.home-pillars.10',
       href: content("home.home-pillars.13"),
       metric: metricByKey.get('wash_stations') || null,
     },
     {
       type: 'education',
-      title: content("home.home-pillars.4"),
-      summary: content("home.home-pillars.5"),
+      titleField: 'home.home-pillars.4',
+      summaryField: 'home.home-pillars.5',
       href: content("home.home-pillars.8"),
       metric: metricByKey.get('children_supported') || null,
     },
     {
       type: 'jobs',
-      title: content("home.home-pillars.14"),
-      summary: content("home.home-pillars.15"),
+      titleField: 'home.home-pillars.14',
+      summaryField: 'home.home-pillars.15',
       href: content("home.home-pillars.18"),
       metric: metricByKey.get('employees') || null,
     },
@@ -188,21 +187,21 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
         <div className="src-container src-hero__content">
           <div className="src-hero__copy">
             {heroEyebrow && <p className="src-eyebrow" data-preview-field="home.home-hero.1">{heroEyebrow}</p>}
-            <h1 id="home-hero-heading" data-preview-field="home.home-hero.2">{content("home.home-hero.2")}</h1>
-            <p className="src-lead" data-preview-field="home.home-hero.3">{content("home.home-hero.3")}</p>
+            <h1 id="home-hero-heading" data-preview-field="home.home-hero.2"><PageCopy fieldId="home.home-hero.2" /></h1>
+            <p className="src-lead" data-preview-field="home.home-hero.3"><PageCopy fieldId="home.home-hero.3" /></p>
             <div className="src-actions">
               <a
                 className="src-btn src-btn--light"
                 data-preview-field="home.home-hero.4"
                 href={content("home.home-hero.5")}
                 onClick={(e) => onNavigate(e, content("home.home-hero.5"))}
-              >{content("home.home-hero.4")}</a>
+              ><PageCopy fieldId="home.home-hero.4" /></a>
               <a
                 className="src-link"
                 data-preview-field="home.home-hero.6"
                 href={content("home.home-hero.7")}
                 onClick={(e) => onNavigate(e, content("home.home-hero.7"))}
-              >{content("home.home-hero.6")}</a>
+              ><PageCopy fieldId="home.home-hero.6" /></a>
             </div>
           </div>
         </div>
@@ -231,14 +230,12 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
         </div>
       </section>
 
-      {/* 2. Heartfelt intro (locked approved copy — narrow readable column, no box) */}
+      {/* 2. Introduction */}
       <section className="src-band src-band--cream" aria-labelledby="home-intro-heading">
         <div className="src-container src-measure" data-reveal="">
-          <h2 id="home-intro-heading" className="src-sr-only">{content("home.home-intro.2")}</h2>
+          <h2 id="home-intro-heading" className="src-sr-only"><PageCopy fieldId="home.home-intro.2" /></h2>
           <div className="src-prose src-home-intro">
-            <p>{content("home.home-intro.3")}</p>
-            <p>{content("home.home-intro.4")}</p>
-            <p>{content("home.home-intro.5")}<strong>{content("home.home-intro.7")}</strong>{content("home.home-intro.6")}</p>
+            <PageCopy fieldId="home.home-intro.body" />
           </div>
         </div>
       </section>
@@ -247,17 +244,14 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
       {activeMetrics.length > 0 && (
         <section className="src-band src-band--navy" aria-labelledby="home-metrics-heading">
           <div className="src-container" data-reveal="">
-            <p className="src-eyebrow">{content("home.home-metrics.1")}</p>
-            <h2 id="home-metrics-heading">{content("home.home-metrics.2")}</h2>
-            <p className="src-lead">
-              {usingApprovedReports
-                ? content("home.home-metrics.3")
-                : content("home.home-metrics.4")}
-            </p>
+            <p className="src-eyebrow"><PageCopy fieldId="home.home-metrics.1" /></p>
+            <h2 id="home-metrics-heading"><PageCopy fieldId="home.home-metrics.2" /></h2>
+            <p className="src-lead"><PageCopy fieldId={usingApprovedReports ? 'home.home-metrics.3' : 'home.home-metrics.4'} /></p>
 
             <div className="src-metrics-grid">
               {activeMetrics.map((metric) => (
-                <article className="src-metric-card" key={metric.key}>
+                <article className="src-metric-card" key={metric.key} data-preview-field={metric.fieldId}
+                  data-preview-readonly={usingApprovedReports ? '' : undefined}>
                   <MetricNumber
                     metricKey={metric.key}
                     value={metric.value}
@@ -271,7 +265,12 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
 
             {activeMetricsAsOf && activeMetricsSource && (
               <p className="src-metrics-source">
-                {content("home.home-metrics.5")}{activeMetricsAsOf}{content("home.home-metrics.6")}{activeMetricsSource}
+                <PageCopy fieldId="home.home-metrics.5" />
+                <span data-preview-field={usingApprovedReports ? undefined : 'home.home-metrics.program-as-of'}
+                  data-preview-readonly={usingApprovedReports ? '' : undefined}>{activeMetricsAsOf}</span>
+                <PageCopy fieldId="home.home-metrics.6" />
+                <span data-preview-field={usingApprovedReports ? undefined : 'home.home-metrics.program-source'}
+                  data-preview-readonly={usingApprovedReports ? '' : undefined}>{activeMetricsSource}</span>
               </p>
             )}
           </div>
@@ -281,10 +280,10 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
       {/* 4. Three compact pillar links (one line each, no cards, no repeated paragraphs) */}
       <section className="src-band src-band--cream" aria-labelledby="home-pillars-heading">
         <div className="src-container" data-reveal="">
-          <h2 id="home-pillars-heading">{content("home.home-pillars.2")}</h2>
+          <h2 id="home-pillars-heading"><PageCopy fieldId="home.home-pillars.2" /></h2>
 
           <ul className="src-pillars-compact">
-            {pillarRows.map(({ type, title, summary, href, metric }) => (
+            {pillarRows.map(({ type, titleField, summaryField, href, metric }) => (
               <li className="src-pillar-row" key={type}>
                 <a
                   className="src-pillar-row__link"
@@ -295,10 +294,10 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
                     <PillarIcon type={type} />
                   </span>
                   <span className="src-pillar-row__body">
-                    <span className="src-pillar-row__title">{title}</span>
+                    <span className="src-pillar-row__title"><PageCopy fieldId={titleField} /></span>
                     <span className="src-pillar-row__meta">
                       {metric ? `${formatMetricValue(metric.value, metric.suffix)} · ` : ''}
-                      {summary}
+                      <PageCopy fieldId={summaryField} />
                     </span>
                   </span>
                   <span className="src-pillar-row__arrow" aria-hidden="true">→</span>
@@ -326,22 +325,22 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
               className="src-link"
               href={content("home.teasers.4")}
               onClick={(e) => onNavigate(e, content("home.teasers.4"))}
-            >{content("home.teasers.1")} →</a>
+            ><PageCopy fieldId="home.teasers.1" /> →</a>
             <span className="src-quiet-links__sep" aria-hidden="true">·</span>
             <a
               className="src-link"
               href={content("home.teasers.8")}
               onClick={(e) => onNavigate(e, content("home.teasers.8"))}
-            >{content("home.teasers.5")} →</a>
+            ><PageCopy fieldId="home.teasers.5" /> →</a>
           </nav>
         </div>
       </section>
 
       {/* 7. Closing invitation */}
       <SoftCtaBand
-        heading={content("home.closing-callout.1")}
-        body={content("home.closing-callout.2")}
-        buttonLabel={content("home.closing-callout.3")}
+        heading={<PageCopy fieldId="home.closing-callout.1" />}
+        body={<PageCopy fieldId="home.closing-callout.2" />}
+        buttonLabel={<PageCopy fieldId="home.closing-callout.3" />}
         href={content("home.closing-callout.4")}
         onNavigate={onNavigate}
       />

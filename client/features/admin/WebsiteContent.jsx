@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { businessProfileNames, editablePublicContent } from '../public/publicContent.js';
+import { businessProfileNames, editablePublicContent, homeIntroBody, homeIntroBodyId, supportsCopyFormatting } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { usesLocalStoryPreview } from '../public/demoStories.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
@@ -13,7 +13,7 @@ import './website-content.css';
 const groupNames = {
   meta: 'Page title & search description',
   banner: 'Page header backdrop',
-  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are (locked intro)', 'home-metrics': 'Program baseline and results copy',
+  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are', 'home-metrics': 'Program baseline and results copy',
   'home-pillars': 'Three ways we help families', 'job-first': 'A job first, then a business',
   'who-we-serve': 'Who we serve', teasers: 'Businesses & university links', 'closing-callout': 'Closing call to action',
   'about-title-card': 'About title card', about: 'Who runs the work', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
@@ -61,13 +61,16 @@ function LinkDestination({ field, value, onChange }) {
 function PageEditorPreview({ url, section, label, working, openPreview, previewDisabled, onSelectSection }) {
   const frame = useRef(null);
   const [ready, setReady] = useState(false);
+  const [reportTotalSelected, setReportTotalSelected] = useState(false);
   useEffect(() => {
     function receive(event) {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       if (event.data?.type === 'content-editor-ready') setReady(true);
       if (event.data?.type === 'content-editor-select-section') {
+        setReportTotalSelected(false);
         onSelectSection(event.data.page, event.data.section, event.data.fieldId);
       }
+      if (event.data?.type === 'content-editor-report-total') setReportTotalSelected(true);
     }
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
@@ -83,7 +86,9 @@ function PageEditorPreview({ url, section, label, working, openPreview, previewD
       <div><strong>Editing preview</strong><span>{label}</span></div>
       <button type="button" disabled={previewDisabled} onClick={openPreview}>View page preview</button>
     </div>
-    <p className="editor-preview-instruction">Click editable text or a section in the preview to jump to its controls.</p>
+    <p className="editor-preview-instruction" role="status">{reportTotalSelected
+      ? 'This total comes from approved field reports. Review its source in Field Reports.'
+      : 'Click editable text or a section in the preview to jump to its controls.'}</p>
     <iframe ref={frame} title={label + ' editing preview'} className="content-page-preview"
       src={url + '&live=1'} />
   </div>;
@@ -110,7 +115,7 @@ function EditPhoto({ field, value, permission, change, onWithdraw }) {
   return <fieldset className="content-photo-fields" disabled={pending}>
     <legend>{field.label}</legend>
     {value && <img src={value} alt="Selected sample" />}
-    <label>Replace with a sample photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={choose} /></label>
+    <label>Replace with a sample photo<input type="file" data-editor-field={field.id} accept="image/jpeg,image/png,image/webp" onChange={choose} /></label>
     {pending && <p role="status">Preparing photo…</p>}
     {error && <p role="alert">{error}</p>}
     {permission && value && <>
@@ -126,6 +131,47 @@ function EditPhoto({ field, value, permission, change, onWithdraw }) {
     {value && <button type="button" onClick={() => change(field.value, null)}>Restore original photo slot</button>}
     {onWithdraw && <button type="button" className="admin-danger" onClick={onWithdraw}>Withdraw photo consent</button>}
   </fieldset>;
+}
+
+function FormattedCopyField({ field, value, onChange }) {
+  const box = useRef(null);
+  const selection = useRef(null);
+
+  useEffect(() => {
+    if (!selection.current) return;
+    box.current.focus({ preventScroll: true });
+    box.current.setSelectionRange(...selection.current);
+    selection.current = null;
+  }, [value]);
+
+  function format(mark, prefix) {
+    const { selectionStart: start, selectionEnd: end } = box.current;
+    const text = value.slice(start, end);
+    const insertion = prefix
+      ? (text || 'List item').split('\n').filter((line) => line.trim()).map((line, index) => prefix(index) + line).join('\n')
+      : mark + text + mark;
+    const blockStart = prefix && start > 0 ? '\n\n' : '';
+    const blockEnd = prefix && end < value.length ? '\n\n' : '';
+    selection.current = prefix ? [start + blockStart.length, start + blockStart.length + insertion.length]
+      : [start + mark.length, end + mark.length];
+    onChange(value.slice(0, start) + blockStart + insertion + blockEnd + value.slice(end));
+  }
+
+  return <div className="editor-formatted-copy">
+    <div className="admin-actions editor-copy-actions" role="group" aria-label={field.label + ' formatting'}>
+      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => format('**')}><strong>Bold</strong></button>
+      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => format('*')}><em>Italic</em></button>
+      {field.kind === 'richtext' && <>
+        <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => format('', () => '- ')}>Bulleted list</button>
+        <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => format('', (index) => (index + 1) + '. ')}>Numbered list</button>
+      </>}
+    </div>
+    <label>{field.label}
+      <textarea ref={box} data-editor-field={field.id} rows={field.kind === 'richtext' ? 13 : 4}
+        value={value} onChange={(event) => onChange(event.target.value)} />
+      {field.hint && <small className="admin-hint">{field.hint}</small>}
+    </label>
+  </div>;
 }
 
 export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfToken, allowLocalPagePreview = false }) {
@@ -160,8 +206,10 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const draft = shared ? Object.fromEntries(Object.entries(shared.drafts).map(([id, value]) => [id, { value }]))
     : saved.pageDraft ?? {};
   const currentChanges = shared?.changes ?? saved.changes;
+  const draftValues = Object.fromEntries(Object.entries(draft).map(([id, entry]) => [id, entry.value]));
+  const introHasDraft = Object.keys(draftValues).some((id) => /^home\.home-intro\.(?:[3-7]|body)$/.test(id));
   const draftFields = Object.entries(editablePublicContent).flatMap(([pageKey, groups]) =>
-    Object.values(groups).flat().filter(({ id }) => Object.hasOwn(draft, id))
+    Object.values(groups).flat().filter(({ id }) => Object.hasOwn(draft, id) || (id === homeIntroBodyId && introHasDraft))
       .map((field) => ({ ...field, pageLabel: pageChoices[pageKey].label })));
   const pageLabel = pageChoices[page].label;
   const postDraftCount = (sharedPosts === null ? saved.posts : sharedPosts ?? []).filter((item) => item.draft).length;
@@ -523,8 +571,11 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       <h3 ref={editorHeading} tabIndex={-1}>Edit {groupNames[section] ?? section}</h3>
       <fieldset className="editor-form-fields" disabled={!canEdit || saving || checkingShared}>
         {fields.map((field) => {
-          const value = working[field.id] ?? draft[field.id]?.value ?? currentChanges[field.id] ?? field.value;
+          const value = working[field.id] ?? (field.id === homeIntroBodyId
+            ? homeIntroBody({ ...currentChanges, ...draftValues })
+            : draft[field.id]?.value ?? currentChanges[field.id] ?? field.value);
           const update = (next) => setWorking((changes) => ({ ...changes, [field.id]: next }));
+          if (supportsCopyFormatting(field)) return <FormattedCopyField key={field.id} field={field} value={value} onChange={update} />;
           if (field.kind === 'link') return <LinkDestination key={field.id} field={field} value={value} onChange={update} />;
           if (Array.isArray(field.options) && field.options.length > 0) {
             return <label key={field.id}>{field.label}

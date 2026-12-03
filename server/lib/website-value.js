@@ -9,6 +9,9 @@ export function isPreviewLink(value) {
 }
 
 export function websiteValueIssue(field, value) {
+  if (field.kind === 'richtext' && (!value.trim() || value.length > 4000)) {
+    return 'Enter between 1 and 4,000 characters for ' + field.label.toLowerCase() + '.';
+  }
   if (field.restrictToOptions && !field.options.some((option) => option.value === value)) {
     return 'Choose an image from the approved library.';
   }

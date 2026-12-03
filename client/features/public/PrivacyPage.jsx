@@ -1,5 +1,5 @@
 import React from 'react';
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
@@ -25,6 +25,7 @@ export function PrivacyPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'privacy.policy.eyebrow', title: 'privacy.policy.heading', subtitle: 'privacy.policy.subtitle' }}
         headingId="privacy-heading"
         eyebrow={content('privacy.policy.eyebrow')}
         title={content('privacy.policy.heading')}
@@ -38,23 +39,23 @@ export function PrivacyPage({ onNavigate }) {
         <div className="src-container src-measure">
           <div className="src-prose">
             <h2>What information we collect</h2>
-            <p>{content('privacy.policy.collect')}</p>
+            <p><PageCopy fieldId="privacy.policy.collect" /></p>
 
             <h2>Why we collect it and who can see it</h2>
-            <p>{content('privacy.policy.why')}</p>
+            <p><PageCopy fieldId="privacy.policy.why" /></p>
 
             <h2>How long we keep it</h2>
-            <p>{content('privacy.policy.retention')}</p>
+            <p><PageCopy fieldId="privacy.policy.retention" /></p>
 
             <h2>Cookies and third-party services</h2>
-            <p>{content('privacy.policy.cookies')}</p>
+            <p><PageCopy fieldId="privacy.policy.cookies" /></p>
 
             <h2>Viewing or deleting your information</h2>
             <p>
               {contactEmail ? (
                 <>
                   To ask what information we hold about you, request a correction, or ask us to delete your details,
-                  email <a className="src-link" href={`mailto:${contactEmail}`}>{contactEmail}</a> or{' '}
+                  email <a className="src-link" data-preview-field="privacy.policy.contact-email" href={`mailto:${contactEmail}`}>{contactEmail}</a> or{' '}
                   <a
                     className="src-link"
                     href="/contact?from=privacy"

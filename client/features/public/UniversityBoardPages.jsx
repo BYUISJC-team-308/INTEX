@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
@@ -96,6 +96,7 @@ export function UniversityBoardPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'university.university-intro.1', title: 'university.university-intro.2', subtitle: 'university.university-intro.3' }}
         headingId="university-board-heading"
         eyebrow={content('university.university-intro.1')}
         title={content('university.university-intro.2')}
@@ -113,7 +114,7 @@ export function UniversityBoardPage({ onNavigate }) {
 
       <section className="src-band src-band--cream" aria-label="How university projects work">
         <div className="src-container">
-          <p className="src-muted src-measure">{content('university.university-intro.4')}</p>
+          <p className="src-muted src-measure"><PageCopy fieldId="university.university-intro.4" /></p>
 
           <div className="src-detail-section src-board-overview">
             <div>
@@ -679,6 +680,7 @@ export function UniversityApplyPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'university.university-intro.1' }}
         headingId="university-apply-heading"
         eyebrow={content('university.university-intro.1')}
         title="Apply as a student team"

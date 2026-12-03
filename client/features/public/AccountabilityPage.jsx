@@ -1,5 +1,5 @@
 import React from 'react';
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { isPreviewLink } from '../../../server/lib/website-value.js';
 
@@ -20,7 +20,7 @@ export function readAccountabilityDocuments(content) {
     const rawUrl = (content(`accountability.docs.${index}-url`) || '').trim();
     const url = rawUrl && isPreviewLink(rawUrl) ? rawUrl : '';
     if (title && url) {
-      docs.push({ id: `doc-${index}`, title, date, url });
+      docs.push({ id: `doc-${index}`, index, title, date, url });
     }
   }
   return docs;
@@ -50,6 +50,7 @@ export function AccountabilityPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'accountability.intro.eyebrow', title: 'accountability.intro.heading', subtitle: 'accountability.intro.subtitle' }}
         headingId="accountability-heading"
         eyebrow={content('accountability.intro.eyebrow')}
         title={content('accountability.intro.heading')}
@@ -62,8 +63,8 @@ export function AccountabilityPage({ onNavigate }) {
         <div className="src-container src-measure">
           {moneyBody && (
             <div className="src-prose">
-              <h2>{moneyHeading}</h2>
-              <p>{moneyBody}</p>
+              <h2 data-preview-field="accountability.money.heading">{moneyHeading}</h2>
+              <p><PageCopy fieldId="accountability.money.body" /></p>
             </div>
           )}
 
@@ -75,6 +76,7 @@ export function AccountabilityPage({ onNavigate }) {
                   <li className="src-credits-item" key={doc.id}>
                     <a
                       className="src-link"
+                      data-preview-field={`accountability.docs.${doc.index}-title`}
                       href={doc.url}
                       target={doc.url.startsWith('https://') ? '_blank' : undefined}
                       rel={doc.url.startsWith('https://') ? 'noreferrer' : undefined}
@@ -82,7 +84,7 @@ export function AccountabilityPage({ onNavigate }) {
                       {doc.title}
                     </a>
                     {doc.date && (
-                      <p className="src-small src-muted" style={{ margin: '0.25rem 0 0' }}>
+                      <p className="src-small src-muted" data-preview-field={`accountability.docs.${doc.index}-date`} style={{ margin: '0.25rem 0 0' }}>
                         Published {formatDocDate(doc.date)}
                       </p>
                     )}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { APPROVED_BANNER_OPTIONS } from '../../../server/lib/website-fields.js';
-import { editablePublicContent, publicContent } from '../public/publicContent.js';
+import { editablePublicContent, homeIntroBody, homeIntroBodyId, publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { isPreviewLink, pageDraftIssue, publishPageDraft } from './contentPreviewStore.js';
 import { canEditWebsite, canPublishWebsite } from './sampleWebsite.js';
@@ -67,8 +67,21 @@ test('public renderers use existing catalog fields, including the single mission
   for (const name of PUBLIC_RENDERERS) {
     const jsx = readFileSync(new URL('../public/' + name + '.jsx', import.meta.url), 'utf8');
     for (const [, id] of jsx.matchAll(/content\(['"]([^'"]+)['"]\)/g)) assert.ok(ids.has(id), name + ' is missing ' + id);
+    for (const [, id] of jsx.matchAll(/(?:fieldId|data-preview-field)="([^"]+)"/g)) assert.ok(ids.has(id), name + ' is missing ' + id);
     if (['CombinedAboutPage', 'PublicLayout'].includes(name)) assert.match(jsx, /shared\.identity\.mission/);
   }
+});
+
+test('the Home introduction combines previous copy and saves as one formatted field', () => {
+  assert.deepEqual(editablePublicContent.home['home-intro'].map(({ id }) => id), ['home.home-intro.2', homeIntroBodyId]);
+  const legacy = homeIntroBody({ 'home.home-intro.3': 'Earlier first paragraph.', 'home.home-intro.7': 'Earlier emphasis.' });
+  assert.match(legacy, /^Earlier first paragraph\.\n\n/);
+  assert.match(legacy, /\*\*Earlier emphasis\.\*\*/);
+  const body = '**Our work**\n\n- Education\n- Clean water';
+  const draft = { [homeIntroBodyId]: { value: body } };
+  const publication = publishPageDraft({ changes: {}, posts: [], pageDraft: draft }, 'admin');
+  assert.equal(homeIntroBody(publication.changes), body);
+  assert.ok(pageDraftIssue({ [homeIntroBodyId]: { value: '' } }));
 });
 
 test('every About title card field stays available in the page editor', () => {

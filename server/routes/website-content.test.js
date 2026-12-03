@@ -72,7 +72,8 @@ test('configured runtime saves all editable fields privately and serves only dur
            ('pages-editor@example.test', 'Page Editor', 'Fixture', 'pages-editor', 'editor')
     RETURNING staff_user_id
   `);
-  const existing = { 'home.home-hero.1': 'Existing publication', [retired]: 'Retired publication' };
+  const previousCopy = { 'home.home-hero.1': 'Existing publication', 'home.home-intro.3': 'Previously published introduction.' };
+  const existing = { ...previousCopy, [retired]: 'Retired publication' };
   await pool.query(`
     INSERT INTO website_page_publication (field_id, field_value, published_by_staff_id)
     SELECT key, value, $2 FROM jsonb_each_text($1)
@@ -112,6 +113,7 @@ test('configured runtime saves all editable fields privately and serves only dur
   content[aboutHeading] = 'New About headline\nSecond line';
   content[aboutLink] = '/about#education';
   content[aboutPhoto] = '/assets/about/islands.webp';
+  content['home.home-intro.body'] = '**New introduction**\n\n- Education\n- Clean water';
   assert.equal((await send('GET', '', undefined, {})).status, 401);
   const before = await read();
   assert.deepEqual(before.drafts, {});
@@ -129,7 +131,7 @@ test('configured runtime saves all editable fields privately and serves only dur
   assert.equal(draft.status, 200);
   const { revision } = await draft.json();
   assert.deepEqual((await read()).drafts, content);
-  assert.deepEqual(await publicView(), { 'home.home-hero.1': 'Existing publication' });
+  assert.deepEqual(await publicView(), previousCopy);
   assert.equal((await publicView())[aboutHeading], undefined);
   await stop();
   await start();
@@ -139,18 +141,19 @@ test('configured runtime saves all editable fields privately and serves only dur
   assert.equal((await send('POST', '/publish', { revision }, editorSession)).status, 403);
   assert.equal((await send('POST', '/publish', { revision })).status, 200);
   assert.deepEqual((await read()).drafts, {});
-  assert.deepEqual(await publicView(), content);
+  const firstPublication = { ...previousCopy, ...content };
+  assert.deepEqual(await publicView(), firstPublication);
 
   const next = await read();
   const changed = { [businessSummary]: 'Updated fictional pilot summary', [aboutPhoto]: '' };
   assert.equal((await send('PUT', '/drafts', { revision: next.revision, changes: changed })).status, 200);
   assert.equal((await send('POST', '/publish', { revision: next.revision + 1 })).status, 200);
-  const published = { ...content, ...changed };
+  const published = { ...firstPublication, ...changed };
   assert.deepEqual(await publicView(), published);
   const versionId = next.revision;
   assert.equal((await send('GET', `/versions/${versionId}`, undefined, {})).status, 401);
   assert.equal((await send('GET', `/versions/${versionId}`, undefined, editorSession)).status, 403);
-  assert.deepEqual(await (await send('GET', `/versions/${versionId}`)).json(), { changes: content });
+  assert.deepEqual(await (await send('GET', `/versions/${versionId}`)).json(), { changes: firstPublication });
   assert.equal((await send('PUT', '/drafts', { revision: next.revision + 2, changes: { [headline]: 'Next draft' } })).status, 200);
   assert.equal((await send('POST', '/restore', { revision: next.revision + 3, versionId })).status, 409);
   assert.deepEqual(await publicView(), published);
@@ -163,7 +166,7 @@ test('configured runtime saves all editable fields privately and serves only dur
   assert.equal((await send('POST', '/restore', { revision: ready.revision, versionId }, editorSession)).status, 403);
   assert.equal((await send('POST', '/restore', { revision: ready.revision - 1, versionId })).status, 409);
   assert.equal((await send('POST', '/restore', { revision: ready.revision, versionId: before.revision })).status, 200);
-  assert.deepEqual(await publicView(), { 'home.home-hero.1': 'Existing publication' });
+  assert.deepEqual(await publicView(), previousCopy);
   assert.deepEqual((await read()).versions.map(({ id, restoredFrom }) => [id, restoredFrom]), [
     [ready.revision + 1, before.revision], [next.revision + 2, null], [versionId, null], [before.revision, null],
   ]);

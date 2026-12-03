@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PageCopy } from './PublicContent.jsx';
 import './page-banner.css';
 
 const APPROVED_PHOTO_CATALOG = {
@@ -238,6 +239,7 @@ function BrandWatermarkGraphic() {
  */
 export function PageBanner({
   headingId,
+  copyFields,
   eyebrow = '',
   title,
   subtitle = '',
@@ -305,9 +307,11 @@ export function PageBanner({
       <div className="src-container src-banner__content">
         <div className="src-banner__copy">
           {backLink && <div className="src-banner__back">{backLink}</div>}
-          {eyebrow && <p className="src-eyebrow">{eyebrow}</p>}
-          <h1 id={headingId}>{title}</h1>
-          {subtitle && <p className="src-lead">{subtitle}</p>}
+          {eyebrow && <p className="src-eyebrow" data-preview-field={copyFields?.eyebrow}>{eyebrow}</p>}
+          <h1 id={headingId} data-preview-field={copyFields?.title}>{title}</h1>
+          {subtitle && <p className="src-lead" data-preview-field={copyFields?.subtitle}>
+            {copyFields?.subtitle ? <PageCopy fieldId={copyFields.subtitle} fallback={subtitle} /> : subtitle}
+          </p>}
           {meta && <div className="src-banner__meta">{meta}</div>}
         </div>
       </div>

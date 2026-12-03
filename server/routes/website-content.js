@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import { editablePublicContent } from '../lib/website-fields.js';
+import { editablePublicContent, legacyHomeIntroFields } from '../lib/website-fields.js';
 import { websiteValueIssue } from '../lib/website-value.js';
 import { createAuditEvent } from '../lib/audit-event.js';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 
-const fields = new Map(Object.values(editablePublicContent).flatMap((page) => Object.values(page).flat())
+const fields = new Map([...Object.values(editablePublicContent).flatMap((page) => Object.values(page).flat()), ...legacyHomeIntroFields]
   .filter(({ kind }) => kind !== 'photo').map((field) => [field.id, field]));
 const fieldIds = [...fields.keys()];
 

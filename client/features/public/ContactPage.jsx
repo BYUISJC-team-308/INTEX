@@ -1,4 +1,4 @@
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { API_ENDPOINT } from './config.js';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
@@ -328,6 +328,7 @@ export function ContactPage({ onNavigate }) {
   return (
     <>
       <PageBanner
+        copyFields={{ eyebrow: 'contact.contact.1', title: 'contact.contact.2', subtitle: 'contact.contact.3' }}
         headingId="contact-heading"
         eyebrow={content("contact.contact.1")}
         title={content("contact.contact.2")}
@@ -338,30 +339,30 @@ export function ContactPage({ onNavigate }) {
       {/* Lightweight Get Involved paths (donors/supporters, universities, businesses) */}
       <section className="src-band src-band--cream src-band--tight" aria-labelledby="get-involved-paths-heading">
         <div className="src-container">
-          <h2 id="get-involved-paths-heading" className="src-sr-only">{content("contact.paths.heading")}</h2>
+          <h2 id="get-involved-paths-heading" className="src-sr-only"><PageCopy fieldId="contact.paths.heading" /></h2>
           <div className="src-paths-row">
             <div className="src-path-item">
-              <h3>{content("contact.paths.donor-title")}</h3>
-              <p className="src-muted src-small">{content("contact.paths.donor-body")}</p>
+              <h3><PageCopy fieldId="contact.paths.donor-title" /></h3>
+              <p className="src-muted src-small"><PageCopy fieldId="contact.paths.donor-body" /></p>
               <a
                 className="src-link"
                 href="/contact?type=donor&from=get-involved"
                 onClick={(e) => selectInquiryPath(e, 'donor')}
               >
-                {content("contact.paths.donor-cta")} →
+                <PageCopy fieldId="contact.paths.donor-cta" /> →
               </a>
             </div>
 
             <div className="src-path-item">
-              <h3>{content("contact.paths.university-title")}</h3>
-              <p className="src-muted src-small">{content("contact.paths.university-body")}</p>
+              <h3><PageCopy fieldId="contact.paths.university-title" /></h3>
+              <p className="src-muted src-small"><PageCopy fieldId="contact.paths.university-body" /></p>
               <div className="src-path-item__links">
                 <a
                   className="src-link"
                   href="/university-projects"
                   onClick={(e) => onNavigate(e, '/university-projects')}
                 >
-                  {content("contact.paths.university-cta")} →
+                  <PageCopy fieldId="contact.paths.university-cta" /> →
                 </a>
                 <a
                   className="src-link"
@@ -374,14 +375,14 @@ export function ContactPage({ onNavigate }) {
             </div>
 
             <div className="src-path-item">
-              <h3>{content("contact.paths.business-title")}</h3>
-              <p className="src-muted src-small">{content("contact.paths.business-body")}</p>
+              <h3><PageCopy fieldId="contact.paths.business-title" /></h3>
+              <p className="src-muted src-small"><PageCopy fieldId="contact.paths.business-body" /></p>
               <a
                 className="src-link"
                 href="/contact?type=business&from=get-involved"
                 onClick={(e) => selectInquiryPath(e, 'business')}
               >
-                {content("contact.paths.business-cta")} →
+                <PageCopy fieldId="contact.paths.business-cta" /> →
               </a>
             </div>
           </div>
@@ -392,8 +393,8 @@ export function ContactPage({ onNavigate }) {
         <div className="src-container src-contact-grid">
           {/* Left column: warm intro & context matching live intake status */}
           <div className="src-prose">
-            <p>{intakeAvailable ? content("contact.contact.4") : content("contact.contact.6")}</p>
-            {namedContact && <p><strong>Team contact:</strong> {namedContact}</p>}
+            <p><PageCopy fieldId={intakeAvailable ? 'contact.contact.4' : 'contact.contact.6'} /></p>
+            {namedContact && <p data-preview-field="contact.contact.named-contact"><strong>Team contact:</strong> {namedContact}</p>}
             <p className="src-small src-muted">
               Read how we handle messages on our{' '}
               <a
@@ -410,8 +411,8 @@ export function ContactPage({ onNavigate }) {
           <div>
             {!intakeAvailable ? (
               <div className="src-card" role="status">
-                <h2>{content("contact.contact.5")}</h2>
-                <p>{content("contact.contact.6")}</p>
+                <h2><PageCopy fieldId="contact.contact.5" /></h2>
+                <p><PageCopy fieldId="contact.contact.6" /></p>
               </div>
             ) : submitState === 'success' && submittedSummary ? (
               <div

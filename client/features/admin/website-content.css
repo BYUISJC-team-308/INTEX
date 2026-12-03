@@ -89,6 +89,9 @@
 .content-render-preview--live [data-reveal] { opacity: 1; transform: none; }
 .content-fields { min-width: 0; }
 .content-fields > h3 { scroll-margin-top: 6rem; }
+.editor-copy-actions { gap: .35rem; margin: 0 0 .35rem; }
+.editor-copy-actions button { padding: .3rem .55rem; }
+.editor-formatted-copy textarea { resize: vertical; }
 .content-fields [data-editor-field]:focus {
   outline: 3px solid #3e8062;
   outline-offset: 2px;
