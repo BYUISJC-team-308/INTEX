@@ -125,6 +125,7 @@ Calculate the inquiry total across the entire unanswered queue before limiting t
 ## C9 evaluation preparation — December 2, 2026
 
 - Use synthetic, hand-labeled inquiry examples before testing C4/C6. Keep owner queues as proposals, not staff assignments, and score each field's coverage separately from accuracy. Treat reply drafts as requiring human review; do not infer draft safety from label accuracy. No real inquiry or external AI output enters the repository fixtures. The current S13 allowlist omits message text; content-based model evaluation waits for a separately reviewed safe-summary contract.
+- Lot requested a synthetic-only exploratory model benchmark and a Codex-assisted label review on December 2. The offline runner may send only validated, hand-written fixture messages to Bedrock; it may not read CRM inquiries or enable an application provider. This does not relax S13 for live data or replace a production safe-summary/consent review. Keep raw model predictions and scored output in evidence storage, outside the repository.
 
 ## Production runtime secrets via Beanstalk environmentsecrets — December 2, 2026
 

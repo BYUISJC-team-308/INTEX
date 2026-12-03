@@ -2,6 +2,8 @@
 
 Updated December 2, 2026 to reflect the live production configuration on `intex-r12-production` (`us-west-2`) and merged implementation in [PR #107](https://github.com/BYUISJC-team-308/INTEX/pull/107) and [PR #108](https://github.com/BYUISJC-team-308/INTEX/pull/108).
 
+A separate C9 synthetic-only comparison used Nova Lite through existing student credentials on December 2. It did not read live inquiries, change the production model or IAM policy, or alter this operating plan. Its [report](https://docs.google.com/document/d/1Aftt45jn_z6Vkbd-KRYBIBO-HzFaWLn4/edit?usp=drivesdk&ouid=104669076618536681020&rtpof=true&sd=true) is exploratory evidence, not a production-quality claim.
+
 ## Live service, scope, and IAM boundary
 
 - **Provider & Model:** Amazon Bedrock Runtime (`@aws-sdk/client-bedrock-runtime`, `ConverseCommand`) in `us-west-2` using `mistral.ministral-3-8b-instruct` (`AI_BEDROCK_MODEL_ID=mistral.ministral-3-8b-instruct`, `INTEX_ENABLE_AI_ASSISTANCE=true`).
