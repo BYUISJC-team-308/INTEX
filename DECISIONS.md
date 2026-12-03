@@ -1,5 +1,9 @@
 # Decisions
 
+## C10 SES DNS & MAIL FROM verified — December 2, 2026
+
+- Verified `intex.lotholmstead.com` in SES `us-west-2` with DKIM, custom `MAIL FROM` (`mail.intex.lotholmstead.com`), SPF (`v=spf1 include:amazonses.com ~all`), and DMARC (`_dmarc.intex.lotholmstead.com`) in Cloudflare, plus a live SES test email (`010101a23a605bed-b05adbe6-4012-4e47-990c-5ae67471e482-000000`). Keep `intex.lotholmstead.com` documented as a temporary team demo sender until SRCA owns a domain.
+
 ## S7 inquiry delivery integration — December 2, 2026
 
 - Lot approved `intex.lotholmstead.com` as the intended sender domain for S7. The sender address and domain must match in runtime configuration; real sending remains off until SES identity, DNS authentication, IAM permission, and controlled-recipient delivery are verified.

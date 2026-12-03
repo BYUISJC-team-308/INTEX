@@ -1,5 +1,9 @@
 # Status
 
+## C10 SES domain email & DNS authentication verified — December 2, 2026
+
+Configured custom `MAIL FROM` (`mail.intex.lotholmstead.com`) on SES identity `intex.lotholmstead.com` (`us-west-2`, production access enabled) and added `MX`, `TXT` SPF (`v=spf1 include:amazonses.com ~all`), and `TXT` DMARC (`_dmarc.intex.lotholmstead.com`) records in Cloudflare. Verified `1.1.1.1` DNS resolution, SES `VerificationStatus: SUCCESS`, `DkimStatus: SUCCESS`, and `MailFromDomainStatus: SUCCESS`, and sent a live test email from `noreply@intex.lotholmstead.com` to `lotstarr@gmail.com` (`MessageId: 010101a23a605bed-b05adbe6-4012-4e47-990c-5ae67471e482-000000`). Note: `intex.lotholmstead.com` is Lot's temporary demo domain; SRCA still owns no domain.
+
 ## M27 runbook aligned with live production — December 2, 2026
 
 Updated [the operator runbook](docs/RUNBOOK.md) to reflect live `M11` Cognito Email-OTP login (`401` when signed out), live `M6`/`S12` public metrics and map, `M25` `staff_audit_event` (`022`), verified `S15` restore/cleanup, R12 ALB troubleshooting, and remaining limitations (`/api/field/*` `503`, `C10`/`S7` email domain, and SRCA budget/domain). Ready for Bryce's admin review and unfamiliar-teammate walkthrough to close out M27.
