@@ -10,19 +10,36 @@ Editorial image uploads use bounded JPEGs with recorded permission and retain th
 
 Use the existing staff story workflow for blog posts, business posts, and university problem briefs. The saved destination determines which page receives the publication, and older stories default to About. University briefs carry a public evaluation rubric and use the existing post review permissions. The separate university application workflow continues to manage project applications and reviewer scores.
 
+## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
+
+- `/api/staff/session` now returns the signed-in member's `name`, `email`, and `isSuperAdmin` alongside `role` and `staffId` so the Admin header displays a compact initials/privilege profile pill with **Sign out** tucked inside a click menu (`StaffSignIn.jsx`).
+- Replaced the inline invitation card with a **+ Invite member** modal (`StaffInvites.jsx`), removed redundant helper lines, enlarged **Current team**, and added a 3-second top-of-screen green confirmation banner with **Click here to undo** (`POST /api/admin/staff/:id/restore`, restoring `auth_subject` + `access_role` from the `staff.remove` audit record and re-enabling Cognito access).
+
+## Field report titles — December 3, 2026
+
+Use the submitted Field Notes **Project or business** value as the admin report title, including after the submission is linked to a catalog project. Reports entered in Admin use the selected project's name. Keep the activity description in the report details.
+
+## Field Notes return link — December 3, 2026
+
+Keep a persistent Admin workspace link in the `/field/` header. It leads to `/admin` whether the field user is signed in or needs to sign in there.
+
+## One-click Field Reports review — December 3, 2026
+
+Admins save approvals and denials directly from the pending queue. Field Notes approvals use unique matches for the submitted project, town and pillar. If a submission cannot be linked safely, retain its approval and details in staff history. Denials use the submitted report and the review audit. Public results still follow the existing publication rules.
+
 ## Staff header Field app link — December 3, 2026
 
-- Keep the public website separate from staff navigation. Restore a Field app tab beside Staff admin in the `/admin` header, linking to the dedicated `/field/` Field Notes web app. The Overview installation guidance remains available for Android users.
+- Keep the public website separate from staff navigation. Show Staff admin and Field app tabs only after sign-in. On the signed-out welcome page, show one Download the field app action leading to Field Notes, where visitors can choose the approved Android preview APK and expand the collapsed installation steps if needed; hide that action during MFA verification. The Overview installation guidance remains available for Android users.
 
 ## Staff welcome screen — December 3, 2026
 
-Show organization context, staff sign-in, an access-request path, and a public-site exit only while signed out of `/admin`. Keep the signed-in workspace focused on staff tasks. Use the already available public contact form for access requests until the team names an inbox that can receive them.
+Show organization context, staff sign-in, invitation guidance, and a public-site exit only while signed out of `/admin`. Keep the signed-in workspace focused on staff tasks. Do not send access requests to the public contact form or a personal test inbox; a designated admin or super admin handles invitations.
 
 ## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
 
 - Added `db/migrations/031_staff_super_admin.sql` (`staff_user.is_super_admin`) with backward-compatible `42703` fallbacks in `staff-identity.js` and `staff-invites.js` so login and team listing stay available during rollout.
 - Regular Admins can promote/demote or remove other Admins and Staff, while Super Admins are protected from regular Admin demotion/removal (`403 super_admin_protected`). Staff (`editor`/`viewer`) remain denied (`403`) from all `/api/admin/staff` controls.
-- Upgraded `StaffInvites.jsx` ("Current team") to a structured table with `All`/`Admins`/`Staff` role filter buttons, color-coded role circle pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** panel.
+- Upgraded `StaffInvites.jsx` ("Current team") to a structured table with `All`/`Admins` (blue)/`Staff` (green) role filter buttons, color-coded role circle pills, a collapsed-by-default **Show all privileges** panel, and a single **Edit** modal per row (`PATCH /api/admin/staff/:id` for name, email, role, and access removal).
 ## Field Notes review and Android distribution — December 3, 2026
 
 - Review submitted reports in Field Reports. Use the checkbox as confirmation of capture consent. Admins can approve with the required project, city and pillar match while photos remain on the phone. Keep story and photo publication subject to the existing separately recorded consent rules.
@@ -537,3 +554,7 @@ Lot requested that only an existing admin may approve a new staff or admin accou
 
 - Any teammate with repository write access may merge a ready PR or enable squash auto-merge, including workflow, script, dependency, and deployment changes. No separate Lot approval or mandatory AI review is needed.
 - Retain the GitHub required up-to-date `check` job and PR history for course evidence. AWS access remains separately controlled; record cost and security impact for new resources or IAM changes.
+
+## Private Field Notes review photos
+
+Field Notes retains originals on the submitting device and sends a bounded review copy per consented photo. PostgreSQL keys each private copy by report ID and photo position. The mobile receipt returns received positions on replay so an interrupted sync can resume. Only admins can retrieve image bytes for review. Capture consent and publication consent remain separate.

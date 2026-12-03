@@ -6,17 +6,33 @@ The Website Content preview has a right-click formatting menu, replacement image
 
 Page draft comparisons now expand in place. The local review queue contains two drafts each for About, Businesses, and University Projects. A disposable PostgreSQL test verified private drafts, administrator-only publication, and rubric validation.
 
+## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
+
+Updated the Admin header (`StaffSignIn.jsx`) to show a clickable initials + privilege profile pill with Sign out inside its menu, moved team invitations into a **+ Invite member** modal (`StaffInvites.jsx`), removed redundant helper text, enlarged the **Current team** heading, and added a 3-second top-of-screen green banner with **Click here to undo** (`POST /api/admin/staff/:id/restore`). Tests and `vite build` pass.
+
+## Field report titles — December 3, 2026
+
+Field Reports uses project titles in the queue and Past reports. Sorting by project title follows the displayed title for linked and staff-entered reports. Existing submissions use their stored project names.
+
+## Field Notes return link — December 3, 2026
+
+The `/field/` header now keeps an Admin workspace link visible after sign-in. It leads back to `/admin`, completing navigation in both directions. Verify it on the deployed HTTPS page after the PR check and deployment pass.
+
+## One-click Field Reports review — December 3, 2026
+
+Approving or denying a report opens Past reports after the decision is saved. The PostgreSQL rehearsal covered automatic matching, private approval of unmatched submissions, denial without a reason, and status on phone retries. This change uses the existing schema.
+
 ## Staff header Field app link — December 3, 2026
 
-Restored a top-level Field app link on `/admin`, pointing to the existing `/field/` Field Notes app. The staff header retains its Staff admin tab and does not add a public-site link. Verify the link on the deployed HTTPS page after the PR check and deployment pass.
+The signed-out `/admin` welcome header offers one Download the field app link to `/field/` rather than starting an APK download. The approved Android preview APK is available there; the installation steps start collapsed and expand on request. The Staff admin and Field app tabs appear only after sign-in. The public-site link stays in the signed-out welcome content rather than the header. Verify the route on the deployed HTTPS page after the PR check and deployment pass.
 
 ## Staff welcome screen — December 3, 2026
 
-The signed-out `/admin` screen now introduces Solomon Rise & Care Association and its work in the Solomon Islands, then offers email sign-in, a route to request an invitation through the public contact form, and a link to the public website. The signed-in workspace is unchanged. A direct email link can replace the contact route when the team identifies its receiving inbox.
+The signed-out `/admin` screen now introduces Solomon Rise & Care Association and its work in the Solomon Islands, then offers email sign-in, guidance to ask an admin or super admin for an invitation, and a link to the public website. The signed-in workspace is unchanged. The page does not send access requests to the public contact form or a personal test inbox.
 
 ## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
 
-Redesigned `StaffInvites.jsx` ("Current team") into a structured table with `All` / `Admins` / `Staff` filter toggles, color-coded circle role pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** toggle. Added `db/migrations/031_staff_super_admin.sql` and Super Admin protection in `staff-identity.js`, `staff-invites.js`, and `routes/staff-invites.js` (regular Admins can manage other Admins/Staff but cannot demote/remove a Super Admin). Unit/route tests and `vite build` pass.
+Redesigned `StaffInvites.jsx` ("Current team") into a structured table with `All` / `Admins` (blue) / `Staff` (green) filter toggles, color-coded circle role pills, a collapsed-by-default **Show all privileges** toggle, and a single **Edit** modal per row (`PATCH /api/admin/staff/:id` for editing name, email, role, or removing access). Added `db/migrations/031_staff_super_admin.sql` and Super Admin protection in `staff-identity.js`, `staff-invites.js`, and `routes/staff-invites.js`. Unit/route tests and `vite build` pass.
 ## Approved field and staff workflow adjustments — December 3, 2026
 
 The Field Reports queue displays the submitted consent and photo availability separately. Local PostgreSQL verification approved a report with photos still on the phone, denied a report with a stored reason, and confirmed idempotent phone replays and separate story publication consent. The CRM uses one Edit contact action and one History disclosure, and staff accounts display Admin or Staff. The Android staff preview is available as a [GitHub prerelease asset](https://github.com/BYUISJC-team-308/INTEX/releases/tag/field-notes-android-preview). The asset hash matches the EAS build previously installed on Jacob’s Android phone. The download link uses the shared Field Notes page from [PR #133](https://github.com/BYUISJC-team-308/INTEX/pull/133).
@@ -692,3 +708,7 @@ Prepared the shared backend intake, migration, access guard and retry handling. 
 # Staff invitation preparation — December 2, 2026
 
 Created the [Product Backlog card](https://trello.com/c/Dv7XszsC) for admin-approved staff and admin accounts. The new opt-in server route, Cognito invitation service, audit write and hosted admin form are on `feature/admin-approved-staff-invites`. Local tests and build pass. The live feature remains off pending Bryce/Jacob review, Lot's approval of the Beanstalk role's Cognito permissions, and a real email/MFA acceptance test. See [the activation guide](docs/STAFF_INVITATIONS.md).
+
+## Field Notes photo review and Android installation
+
+The web and Android clients sync consented review copies and retry missing photo positions. Admins can open them before recording their decision. Migration 033 adds private storage in the existing database. The Android installation button and expandable steps use the field page’s existing palette.

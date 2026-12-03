@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { PublicApp } from './features/public/PublicApp.jsx';
 
 const StaffSignIn = lazy(() => import('./features/admin/StaffSignIn.jsx'));
@@ -6,6 +6,7 @@ const ContentPreview = lazy(() => import('./features/admin/ContentPreview.jsx'))
 
 export function App() {
   const path = window.location.pathname;
+  const [staffHeader, setStaffHeader] = useState(null);
   const isInternalArea = path === '/admin' || path.startsWith('/admin/') || path === '/field' || path.startsWith('/field/');
 
   useEffect(() => {
@@ -38,14 +39,19 @@ export function App() {
       <a className="src-brand" href="/admin" aria-label="Staff workspace home">
         <img className="src-brand__logo" src="/assets/brand/logo.svg" alt="Solomon Rise &amp; Care Association" width="216" height="46" />
       </a>
-      <nav aria-label="Staff application areas">
+      {staffHeader === 'welcome' && <nav aria-label="Field app download">
+        <a className="staff-download-link" href="/field/#android-install">
+          Download the field app
+        </a>
+      </nav>}
+      {staffHeader === 'signed-in' && <nav aria-label="Staff application areas">
         <a href="/admin" aria-current="page">Staff admin</a>
         <a href="/field/">Field app</a>
-      </nav>
+      </nav>}
     </header>
     <main id="main">
       <Suspense fallback={<p className="section" role="status">Loading staff access…</p>}>
-        <StaffSignIn />
+        <StaffSignIn onHeaderChange={setStaffHeader} />
       </Suspense>
     </main>
     <footer className="site-footer">

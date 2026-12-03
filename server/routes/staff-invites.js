@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 
-export function createStaffInviteRouter(pool, verifyStaff, invite, { remove, updateRole } = {}) {
+export function createStaffInviteRouter(pool, verifyStaff, invite, { remove, updateRole, updateMember, restore } = {}) {
   if (typeof verifyStaff !== 'function' || typeof invite !== 'function') {
     throw new TypeError('Verified staff and an invitation service are required');
   }
@@ -92,6 +92,56 @@ export function createStaffInviteRouter(pool, verifyStaff, invite, { remove, upd
     } catch (error) {
       console.error('Staff role update failed:', error.name || 'unknown_error');
       return res.status(503).json({ error: 'staff_role_update_unavailable' });
+    }
+  });
+  router.patch('/:id', async (req, res) => {
+    if (typeof updateMember !== 'function') {
+      return res.status(503).json({ error: 'staff_update_unavailable' });
+    }
+    if (!/^[1-9]\d*$/.test(req.params.id ?? '')) {
+      return res.status(400).json({ error: 'invalid_staff_member' });
+    }
+    try {
+      const actor = getVerifiedStaff(res);
+      const result = await updateMember({
+        staffUserId: Number(req.params.id),
+        name: req.body?.name,
+        email: req.body?.email,
+        role: req.body?.role,
+        actorId: actor.staffId,
+        actorIsSuperAdmin: actor.isSuperAdmin === true,
+      });
+      if (result.error === 'not_found') return res.status(404).json(result);
+      if (result.error === 'super_admin_protected') return res.status(403).json(result);
+      if (['cannot_edit_self', 'last_admin', 'already_exists'].includes(result.error)) {
+        return res.status(409).json(result);
+      }
+      if (result.error) return res.status(400).json(result);
+      return res.json({ member: result });
+    } catch (error) {
+      console.error('Staff member update failed:', error.name || 'unknown_error');
+      return res.status(503).json({ error: 'staff_update_unavailable' });
+    }
+  });
+  router.post('/:id/restore', async (req, res) => {
+    if (typeof restore !== 'function') {
+      return res.status(503).json({ error: 'staff_restore_unavailable' });
+    }
+    if (!/^[1-9]\d*$/.test(req.params.id ?? '')) {
+      return res.status(400).json({ error: 'invalid_staff_member' });
+    }
+    try {
+      const result = await restore({
+        staffUserId: Number(req.params.id),
+        actorId: getVerifiedStaff(res).staffId,
+      });
+      if (result.error === 'not_found') return res.status(404).json(result);
+      if (result.error === 'restore_unavailable') return res.status(409).json(result);
+      if (result.error) return res.status(400).json(result);
+      return res.json({ member: result });
+    } catch (error) {
+      console.error('Staff restore failed:', error.name || 'unknown_error');
+      return res.status(503).json({ error: 'staff_restore_unavailable' });
     }
   });
   return router;
