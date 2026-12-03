@@ -19,7 +19,7 @@ const previewSections = {
   'closing-callout': '.src-cta-band, #sr-contact', 'impact-map': '#impact-map',
   'about-title-card': '[aria-labelledby="about-heading"]', about: '#sr-story',
   'mission-goals': '#sr-story', context: '[aria-labelledby="context-heading"]',
-  founders: '[aria-labelledby="founders-heading"]', transparency: '[aria-labelledby="transparency-heading"]',
+  founders: '[aria-labelledby="founders-heading"]',
   'about-focus': '#sr-work', work: '[aria-labelledby="work-heading"]',
   education: '#education', water: '#water-shelter', jobs: '#jobs', 'business-profiles': '#business-profiles',
   'businesses-intro': '[aria-labelledby="businesses-heading"]',

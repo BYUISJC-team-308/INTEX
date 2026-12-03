@@ -22,7 +22,7 @@ const groupNames = {
   'home-pillars': 'Three ways we help families', 'home-band': 'Wide photo band', 'job-first': 'A job first, then a business',
   'who-we-serve': 'Who we serve', teasers: 'Businesses & university links', 'closing-callout': 'Closing call to action',
   'about-title-card': 'About title card', about: 'Who runs the work', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
-  founders: 'Our people & founders', updates: 'Recent updates heading', transparency: 'Who we serve & accountability', 'about-focus': 'Our focus',
+  founders: 'Our people & founders', updates: 'Recent updates heading', transparency: 'How needs are found', 'about-focus': 'Our focus',
   work: 'What we do introduction', education: 'Education', water: 'Clean water and shelter',
   jobs: 'Job creation', 'business-profiles': 'Business profiles',
   'businesses-intro': 'Businesses introduction', 'university-intro': 'University board & deadlines',

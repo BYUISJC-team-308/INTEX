@@ -5,6 +5,7 @@ import { hasAccountabilityContent } from './AccountabilityPage.jsx';
 const NAV_ITEMS = [
   { path: '/', field: 'shared.header.nav-home' },
   { path: '/about', field: 'shared.header.nav-about' },
+  { path: '/updates', field: 'shared.header.nav-updates' },
   { path: '/businesses', field: 'shared.header.nav-businesses' },
   { path: '/university-projects', field: 'shared.header.nav-university' },
 ];
@@ -14,6 +15,7 @@ const NAV_ITEMS = [
 const FOOTER_EXPLORE_ITEMS = [
   { path: '/', field: 'shared.header.nav-home' },
   { path: '/about', field: 'shared.header.nav-about' },
+  { path: '/updates', field: 'shared.header.nav-updates' },
   { path: '/contact', field: 'shared.header.nav-contact' },
 ];
 

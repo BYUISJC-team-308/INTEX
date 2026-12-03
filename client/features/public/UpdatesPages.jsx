@@ -155,10 +155,10 @@ export function AboutRecentUpdates({ updates = [], onNavigate }) {
     <section id="sr-updates" className="srca-about__section src-updates-about" aria-labelledby="about-updates-heading">
       <div className="srca-about__inner">
         <div className="src-updates-header">
-          <div>
-            <p className="srca-about__eyebrow">Updates</p>
-            <h2 id="about-updates-heading"><PageCopy fieldId="about.updates.heading" fallback="Recent updates" /></h2>
-          </div>
+          <h2 id="about-updates-heading"><PageCopy fieldId="about.updates.heading" fallback="Recent updates" /></h2>
+          <a className="src-link" href="/updates" onClick={(e) => onNavigate(e, '/updates')}>
+            View all updates →
+          </a>
         </div>
         <div className="src-updates-list">
           {updates.slice(0, 3).map((update) => (
@@ -222,6 +222,11 @@ export function UpdatesListPage({ onNavigate }) {
             </div>
           ) : (
             <>
+              <p className="src-update-detail__back">
+                <a className="src-link" href="/about" onClick={(e) => onNavigate(e, '/about')}>
+                  ← Back to About
+                </a>
+              </p>
               <div className="src-updates-list">
                 {feed.updates.map((update, idx) => (
                   <UpdateListRow

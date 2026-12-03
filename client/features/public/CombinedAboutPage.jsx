@@ -1,7 +1,6 @@
 import React from 'react';
 import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { aboutPhotoFields, publicContent } from './publicContent.js';
-import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
 import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { resolvePublicPhoto } from '../../../server/lib/photo-library.js';
 import './combined-about.css';
@@ -52,7 +51,6 @@ function LibraryPhoto({ src, fallbackSrc, alt, focal = 'center 50%', className =
 
 export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }) {
   const content = usePublicContent();
-  const metrics = useHeadlineMetrics();
   const link = (event, href) => onNavigate(event, href);
   const context = [
     { value: content('about.context.context_stats-1-value'), label: 'people across the Solomon Islands' },
@@ -279,55 +277,6 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
 
       {updatesSection}
       {stories}
-
-      <section id="sr-trust" className="srca-about__section" aria-labelledby="transparency-heading">
-        <div className="srca-about__inner">
-          <p className="srca-about__eyebrow">Results and accountability</p>
-          <h2 id="transparency-heading"><PageCopy fieldId="about.transparency.2" /></h2>
-          <p><PageCopy fieldId="about.transparency.3" /></p>
-          {metrics.metrics.length > 0 && (
-            <>
-              <div className="srca-about__results">
-                {metrics.metrics.map((metric) => (
-                  <div key={metric.key}>
-                    <strong>{formatMetricValue(metric.value, metric.suffix)}</strong>
-                    <span>{metric.title}</span>
-                    {metric.label && <small>{metric.label}</small>}
-                  </div>
-                ))}
-              </div>
-              <p className="srca-about__note">As of {metrics.asOf} · Source: {metrics.source}</p>
-            </>
-          )}
-          <div className="srca-about__account">
-            <div>
-              <h3>How we serve</h3>
-              <p><PageCopy fieldId="about.transparency.6" /></p>
-            </div>
-            <div>
-              <h3>How we are accountable</h3>
-              {content('about.transparency.legal-details').trim() && (
-                <details>
-                  <summary>Legal status and governance</summary>
-                  <p><PageCopy fieldId="about.transparency.legal-details" /></p>
-                  {content('about.transparency.14').trim() && <p><PageCopy fieldId="about.transparency.14" /></p>}
-                </details>
-              )}
-              <details>
-                <summary>Funding and partners</summary>
-                <p><PageCopy fieldId="about.transparency.10" /></p>
-                {content('about.transparency.partners').trim() && <p><PageCopy fieldId="about.transparency.partners" /></p>}
-              </details>
-              <details>
-                <summary>Reports and verified results</summary>
-                <p>Approved field entries supply live results and stories.</p>
-                {content('about.transparency.13').trim() && <p><PageCopy fieldId="about.transparency.13" /></p>}
-                {content('about.transparency.15').trim() && <p><PageCopy fieldId="about.transparency.15" /></p>}
-              </details>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <section id="sr-contact" className="srca-about__section srca-about__cta" aria-labelledby="contact-callout-heading">
         <div className="srca-about__inner">
