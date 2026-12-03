@@ -2,7 +2,7 @@
 
 ## M22 field report review — December 3, 2026
 
-Use the existing Past reports list with separate Approved and Rejected filters. Confirm rejection before changing the report status. Apply the existing whole-report consent rule for story entries to headline totals as well as the map and pillar activity. Keep report-to-story handoffs in the private draft workflow.
+Use the existing Past reports list with separate Approved and Rejected filters. Confirm rejection before changing the report status. Display visit date and submission time separately in staff details. Apply the existing whole-report consent rule for story entries to headline totals as well as the map and pillar activity. Keep report-to-story handoffs in the private draft workflow.
 
 ## Final public site audit: Accountability stub, Get involved paths, image consent hygiene, and copy polish — December 3, 2026
 

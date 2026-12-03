@@ -77,6 +77,8 @@ test('an Android report enters staff review once and its decision is returned on
     [first.id, 'pending', 'Android Recorder', 'honiara', null, visit.payload.notes]);
   assert.notEqual(Number(linked[0].latitude), visit.payload.coordinates.latitude);
   assert.deepEqual(linked[0].mobileSource, { project: visit.project, community: visit.community, pillar: visit.pillar });
+  const { rows: [received] } = await pool.query('SELECT received_at FROM mobile_field_reports WHERE id=$1', [visit.id]);
+  assert.equal(linked[0].submittedAt, received.received_at.toISOString());
   assert.deepEqual(linked[0].categoryIds, [project.pillarId]);
   assert.deepEqual(linked[0].metrics.map(({ value }) => value), [2.5]);
   assert.ok(!(await (await admin('/mobile')).json()).reports.some(({ id }) => id === visit.id));
