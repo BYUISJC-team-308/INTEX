@@ -51,6 +51,7 @@ Ran [scripts/run-c9-eval.js](scripts/run-c9-eval.js) against all 30 synthetic, P
 - **Coverage:** 30/30 (`100%`) across all 5 fields
 - **Accuracy:** `spam` **100%** (2 TP, 28 TN, 0 FP, 0 FN), `pillars` **93.3%** (28/30), `type` **80.0%** (24/30), `ownerQueue` **80.0%** (24/30), `valueHint` **56.7%** (17/30).
 - **Limitations:** Synthetic balanced dataset (only 2 spam cases); `valueHint` (`interest` vs `unknown` vs `not-applicable`) has lower agreement without few-shot examples, reinforcing why C4 suggestions remain staff-overridable and never auto-assign or auto-send.
+- **Matched revised-fixture comparison:** After a consistency review removed unnatural “fictional” wording and clarified three value labels, Mistral 8B and Nova Lite each classified the same 30 cases under a shared prompt with no provider errors. Mistral scored type 25/30, pillars 26/30, value hint 21/30, spam 30/30, queue 24/30; Nova Lite scored 24/30, 24/30, 23/30, 30/30, 22/30 respectively. The [report, predictions, metadata and scores](https://docs.google.com/document/d/1Aftt45jn_z6Vkbd-KRYBIBO-HzFaWLn4/edit?usp=drivesdk&ouid=104669076618536681020&rtpof=true&sd=true) are in the shared Drive folder. These results are not directly comparable with the original-fixture Mistral percentages. Lot's label sign-off and the card reviewer change remain open.
 
 ## AI Assistance Suite (S13, C4, C5, C6, C7, C8) — December 2, 2026
 
@@ -156,7 +157,7 @@ Lot reported completing a real password-plus-email-code staff sign-in after all 
 
 ## C9 evaluation fixtures — December 2, 2026
 
-Prepared 30 wholly synthetic inquiry examples, proposed C4 labels, C6 reply-review goals, and a scoring module that separates coverage from accuracy and exposes spam errors. No AI model has been run and no accuracy is claimed. Bryce must review labels and rubric; C4/C6 implementations, their predictions, and human draft review remain before C9 can be accepted. The S13 allowlist excludes message text, so content-based evaluation also requires a separately reviewed safe-summary contract. The live C9 description and current review owner were not available in this session.
+The original 30 synthetic cases and scorer were prepared before live AI routes existed. See the current C9 results above. Lot asked to take over label review from Bryce; Codex prepared a consistency and realism review, but Lot's explicit label sign-off and the Trello reviewer change remain. The live C4/C6 opt-in routes use S13's category-only input; no live inquiry message text is sent. Human review of C6 reply quality is separate from these classification scores.
 
 ## Live R9, S6, and M11 runtime verification — December 2, 2026
 

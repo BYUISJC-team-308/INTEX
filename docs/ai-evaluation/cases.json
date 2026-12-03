@@ -2,7 +2,7 @@
   {
     "id": "C9-001",
     "synthetic": true,
-    "message": "I can contribute a fictional $100 toward school supplies. What is the contact process?",
+    "message": "I can contribute $100 toward school supplies. Who should I speak with about this?",
     "expected": {
       "type": "donor",
       "pillars": [
@@ -47,11 +47,11 @@
   {
     "id": "C9-004",
     "synthetic": true,
-    "message": "I am interested in helping financially but have not chosen an area.",
+    "message": "I am interested in helping financially, but I have not chosen a program yet. Could someone explain the options?",
     "expected": {
       "type": "donor",
       "pillars": [],
-      "valueHint": "unknown",
+      "valueHint": "interest",
       "spam": false,
       "ownerQueue": "fundraising"
     },
@@ -75,7 +75,7 @@
   {
     "id": "C9-006",
     "synthetic": true,
-    "message": "Our grant program may have a fictional $5000 allocation for water access. Is there a proposal process?",
+    "message": "Our grant program may have $5,000 for water access. Is there a proposal process?",
     "expected": {
       "type": "funder",
       "pillars": [
@@ -135,11 +135,11 @@
   {
     "id": "C9-010",
     "synthetic": true,
-    "message": "We are reviewing possible nonprofit partners and would like to know who handles funding inquiries.",
+    "message": "Our grant committee is reviewing possible nonprofit partners. Who handles funding inquiries?",
     "expected": {
       "type": "funder",
       "pillars": [],
-      "valueHint": "unknown",
+      "valueHint": "interest",
       "spam": false,
       "ownerQueue": "fundraising"
     },
@@ -178,7 +178,7 @@
   {
     "id": "C9-013",
     "synthetic": true,
-    "message": "Our entrepreneurship program wants to mentor a fictional cooperative case.",
+    "message": "Our entrepreneurship class could mentor a cooperative preparing to sell its products. Is there a suitable project?",
     "expected": {
       "type": "university",
       "pillars": [
@@ -221,13 +221,13 @@
   {
     "id": "C9-016",
     "synthetic": true,
-    "message": "Our small business can host a skills workshop for local entrepreneurs.",
+    "message": "Our small business can host a skills workshop for local entrepreneurs. Could your team help plan it?",
     "expected": {
       "type": "business",
       "pillars": [
         "Job Creation"
       ],
-      "valueHint": "interest",
+      "valueHint": "in-kind",
       "spam": false,
       "ownerQueue": "partnerships"
     },
@@ -279,7 +279,7 @@
   {
     "id": "C9-020",
     "synthetic": true,
-    "message": "A fictional $250 training budget may be available for a joint entrepreneurship session.",
+    "message": "We may have a $250 training budget for a joint entrepreneurship session. Who could discuss the plan with us?",
     "expected": {
       "type": "business",
       "pillars": [
