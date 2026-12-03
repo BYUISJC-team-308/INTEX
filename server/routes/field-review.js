@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
-import { positiveId, reportInput, reportOptions, saveReport, writeReport as writeFieldReport } from '../lib/field-reports.js';
+import { getReportCity, positiveId, reportInput, reportOptions, saveReport, writeReport as writeFieldReport } from '../lib/field-reports.js';
 import { randomUUID } from 'node:crypto';
 import { createAdminOkrRouter } from './admin-okrs.js';
 import { createStaffAuditStore } from '../lib/audit-store.js';
@@ -30,6 +30,22 @@ const reviewReport = `
   SELECT field_entry_id, $3, $2, revision, $5 FROM changed
   RETURNING field_entry_id AS id, decision AS status
 `;
+
+async function matchSubmittedReport(db, { project, community, pillar }) {
+  const town = community.trim().toLowerCase();
+  const city = getReportCity(town.split(',')[0].trim());
+  if (!city || (town !== city.key && town !== city.name.toLowerCase())) return null;
+
+  // Free-text submissions may be new or ambiguous. Only use unique catalog matches.
+  const { rows: [match] } = await db.query(`
+    SELECT
+      (SELECT min(project_id) FROM project_or_business
+        WHERE lower(btrim(project_name)) = lower(btrim($1)) HAVING count(*) = 1) AS "projectId",
+      (SELECT min(pillar_id) FROM pillar
+        WHERE lower(btrim(pillar_name)) = lower(btrim($2)) HAVING count(*) = 1) AS "pillarId"
+  `, [project, pillar]);
+  return match.projectId && match.pillarId ? { ...match, cityKey: city.key } : null;
+}
 
 export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) {
   const router = Router();
@@ -119,7 +135,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
     res.set('Cache-Control', 'no-store');
     const { view = 'pending' } = req.query;
     const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
-    if (!['pending', 'rejected'].includes(view) || !Number.isInteger(offset)
+    if (!['pending', 'past', 'approved', 'rejected'].includes(view) || !Number.isInteger(offset)
       || offset < 0 || offset > 2147483647 || Array.isArray(req.query.offset)) {
       return res.status(400).json({ error: 'invalid_report_filters' });
     }
@@ -135,8 +151,10 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
                payload->'staffReview'->>'reason' AS "denialReason",
                payload->>'peopleServed' AS "peopleServed", payload->>'employees' AS employees,
                payload->>'hours' AS hours, payload->>'revenue' AS revenue
-        FROM mobile_field_reports WHERE review_status = $3 AND ${unlinkedMobile}
-        ORDER BY CASE WHEN $3 = 'rejected' THEN updated_at ELSE received_at END DESC, id DESC LIMIT $1 OFFSET $2
+        FROM mobile_field_reports
+        WHERE (review_status = $3 OR ($3 = 'past' AND review_status IN ('approved', 'rejected')))
+          AND ${unlinkedMobile}
+        ORDER BY CASE WHEN $3 = 'pending' THEN received_at ELSE updated_at END DESC, id DESC LIMIT $1 OFFSET $2
       `, [pageSize + 1, offset, view]),
       mobilePool.query(mobilePendingQuery),
     ]);
@@ -151,14 +169,15 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
     if (!mobilePool) return res.status(404).json({ error: 'mobile_review_unavailable' });
     const { id } = req.params;
     const { projectId, cityKey, pillarId, reason, publicMapSummary = '' } = req.body ?? {};
+    const automaticMatch = decision === 'approved' && projectId === undefined && cityKey === undefined && pillarId === undefined;
     if (!/^[A-Za-z0-9_-]{8,100}$/.test(id)) {
       return res.status(400).json({ error: 'invalid_report_options' });
     }
     if (decision === 'rejected') {
-      if (typeof reason !== 'string' || !reason.trim() || reason.length > 500 || /\0/u.test(reason)) {
+      if (reason !== undefined && (typeof reason !== 'string' || !reason.trim() || reason.length > 500 || /\0/u.test(reason))) {
         return res.status(400).json({ error: 'invalid_denial_reason' });
       }
-    } else if (!positiveId(projectId) || !positiveId(pillarId)
+    } else if ((!automaticMatch && (!positiveId(projectId) || !positiveId(pillarId)))
       || typeof publicMapSummary !== 'string' || publicMapSummary.length > 240 || /\0/u.test(publicMapSummary)) {
       return res.status(400).json({ error: 'invalid_report_options' });
     }
@@ -166,10 +185,30 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
     const { staffId } = getVerifiedStaff(res);
     const client = await pool.connect();
     let committed = false;
+    async function finish(body, status = 200) {
+      await client.query('COMMIT');
+      committed = true;
+      return res.status(status).json(body);
+    }
+    async function reviewOriginal() {
+      await client.query(`
+        UPDATE mobile_field_reports SET review_status = $2, updated_at = clock_timestamp(),
+          payload = CASE WHEN $3::text IS NULL THEN payload
+            ELSE jsonb_set(payload, '{staffReview}', jsonb_build_object('reason', $3::text)) END
+        WHERE id = $1
+      `, [id, decision, decision === 'rejected' ? reason?.trim() ?? null : null]);
+      await createStaffAuditStore(client).record({
+        requestId: randomUUID(), actorId: staffId, surface: 'admin',
+        action: decision === 'rejected' ? 'report.mobile_deny' : 'report.mobile_approve',
+        targetType: 'mobile_field_report', targetId: id, outcome: 'allowed',
+      });
+      return finish({ id, status: decision });
+    }
+
     try {
       await client.query('BEGIN');
       const { rows: [source] } = await client.query(`
-        SELECT recorder_sub, visit_date::text, entry_type, payload, photo_count, review_status
+        SELECT recorder_sub, project, community, pillar, visit_date::text, entry_type, payload, photo_count, review_status
         FROM mobile_field_reports WHERE id = $1 FOR UPDATE
       `, [id]);
       if (!source) return res.status(404).json({ error: 'mobile_report_not_found' });
@@ -181,23 +220,14 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
       }
       if (existing) return res.json({ id: existing.id, revision: existing.revision });
       if (source.review_status !== 'pending') return res.status(409).json({ error: 'report_unavailable_for_review' });
-      if (decision === 'rejected') {
-        await client.query(`
-          UPDATE mobile_field_reports SET review_status = 'rejected', updated_at = clock_timestamp(),
-            payload = jsonb_set(payload, '{staffReview}', jsonb_build_object('reason', $2::text))
-          WHERE id = $1
-        `, [id, reason.trim()]);
-        await createStaffAuditStore(client).record({
-          requestId: randomUUID(), actorId: staffId, surface: 'admin',
-          action: 'report.mobile_deny', targetType: 'mobile_field_report', targetId: id, outcome: 'allowed',
-        });
-        await client.query('COMMIT');
-        committed = true;
-        return res.json({ id, status: 'rejected' });
-      }
+      if (decision === 'rejected') return await reviewOriginal();
       if ((source.photo_count || source.entry_type === 'Story') && source.payload.consent !== true) {
+        if (automaticMatch) return await reviewOriginal();
         return res.status(422).json({ error: 'mobile_evidence_unavailable' });
       }
+      const mapping = automaticMatch ? await matchSubmittedReport(client, source) : { projectId, cityKey, pillarId };
+      if (!mapping) return await reviewOriginal();
+
       const type = source.entry_type.toLowerCase();
       const { rows: metricOptions } = await client.query(`
         SELECT metric_name, metric_type_id AS id FROM metric_type
@@ -209,21 +239,29 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
         if (raw == null || raw === '') continue;
         const option = metricOptions.find((item) => item.metric_name === name);
         if (!option || !/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw) || Number(raw) > 9999999999.99) {
+          if (automaticMatch) return await reviewOriginal();
           return res.status(422).json({ error: 'mobile_measurement_unavailable', field: key });
         }
         metrics.push({ id: option.id, value: Number(raw) });
       }
       const report = reportInput({
-        projectId, cityKey, categoryIds: [pillarId], type, metrics, activity: '', note: source.payload.notes ?? '',
+        projectId: mapping.projectId, cityKey: mapping.cityKey, categoryIds: [mapping.pillarId],
+        type, metrics, activity: '', note: source.payload.notes ?? '',
         date: source.visit_date, clientEntryId: randomUUID(),
       }, true);
-      if (!report) return res.status(400).json({ error: 'invalid_report_options' });
+      if (!report) {
+        if (automaticMatch) return await reviewOriginal();
+        return res.status(400).json({ error: 'invalid_report_options' });
+      }
       const result = await writeFieldReport(client, report, source.recorder_sub, undefined, (db, row) =>
         createStaffAuditStore(db).record({
           requestId: randomUUID(), actorId: staffId, surface: 'admin',
           action: 'report.mobile_match', targetType: 'field_entry', targetId: String(row.id), outcome: 'allowed',
         }), id);
-      if (result.error) return res.status(result.status).json({ error: result.error });
+      if (result.error) {
+        if (automaticMatch && result.error === 'report_duplicate_or_staff_unmapped') return await reviewOriginal();
+        return res.status(result.status).json({ error: result.error });
+      }
       if (decision === 'approved') {
         const { rowCount } = await client.query(reviewReport, [
           result.row.id, decision, staffId, result.row.revision, publicMapSummary.trim() || null,
@@ -234,9 +272,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
           action: 'report.review', targetType: 'field_entry', targetId: String(result.row.id), outcome: 'allowed',
         });
       }
-      await client.query('COMMIT');
-      committed = true;
-      return res.status(result.status).json(decision ? { ...result.row, status: decision } : result.row);
+      return await finish(decision ? { ...result.row, status: decision } : result.row, result.status);
     } finally {
       try {
         if (!committed) await client.query('ROLLBACK');

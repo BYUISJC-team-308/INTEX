@@ -99,14 +99,20 @@ export default function StaffSignIn() {
       {notice && <p role="alert">{notice}</p>}
     </div>} />;
 
-  return <div className="admin-home">
+  return <div className="admin-home admin-welcome">
+    <section className="admin-welcome-intro" aria-labelledby="staff-welcome-heading">
+      <p className="admin-kicker">Solomon Rise &amp; Care Association</p>
+      <h1 id="staff-welcome-heading">Welcome to our staff workspace</h1>
+      <p>Our team in the Solomon Islands works alongside families to expand access to education, clean water and safe shelter, and opportunities for first jobs.</p>
+      <p>This is where invited team members review field reports, care for website content, and respond to community and partner inquiries.</p>
+    </section>
     <section className="admin-panel admin-sign-in" aria-labelledby="staff-sign-in-heading">
-      <p className="admin-kicker">{hosted ? 'SRCA staff' : 'SRCA staff rehearsal'}</p>
-      <h1 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Staff workspace'}</h1>
-      {!mfaRequired && <p>For invited SRCA team members managing reports, website content, and contacts.</p>}
+      <p className="admin-kicker">{hosted ? 'Staff access' : 'Staff rehearsal'}</p>
+      <h2 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Sign in to continue'}</h2>
+      {!mfaRequired && <p>Already have an account? Sign in with the email address on your staff invitation.</p>}
       {notice && <p role="alert">{notice}</p>}
       {!session && !notice && <p role="status">Checking staff access…</p>}
-      {hosted && <a className="admin-sign-in-link" href="/api/auth/login">Sign in with your staff email <span aria-hidden="true">→</span></a>}
+      {hosted && <a className="admin-sign-in-link" href="/api/auth/login">Sign in with your email <span aria-hidden="true">→</span></a>}
       {available && <form key={mfaRequired ? 'code' : 'password'} className="admin-form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -130,6 +136,10 @@ export default function StaffSignIn() {
           {mfaRequired && <button type="button" disabled={busy} onClick={() => act('sign-out', {})}>Cancel</button>}
         </div>
       </form>}
+      {!mfaRequired && <div className="admin-welcome-help">
+        <p><strong>Need staff access?</strong> Ask your organization’s admin or super admin to send you an invitation.</p>
+        <p>Looking for the public website? <a href="/">Visit the SRCA site</a>.</p>
+      </div>}
     </section>
   </div>;
 }
