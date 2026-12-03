@@ -18,7 +18,7 @@ Approving or denying a report opens Past reports after the decision is saved. Th
 
 ## Staff header Field app link — December 3, 2026
 
-The signed-out `/admin` welcome header offers one Download the field app link to the `/field/` installation instructions rather than starting an APK download. The install steps are expanded on arrival, with the approved Android preview APK available there. The Staff admin and Field app tabs appear only after sign-in. The public-site link stays in the signed-out welcome content rather than the header. Verify the route on the deployed HTTPS page after the PR check and deployment pass.
+The signed-out `/admin` welcome header offers one Download the field app link to `/field/` rather than starting an APK download. The approved Android preview APK is available there; the installation steps start collapsed and expand on request. The Staff admin and Field app tabs appear only after sign-in. The public-site link stays in the signed-out welcome content rather than the header. Verify the route on the deployed HTTPS page after the PR check and deployment pass.
 
 ## Staff welcome screen — December 3, 2026
 
