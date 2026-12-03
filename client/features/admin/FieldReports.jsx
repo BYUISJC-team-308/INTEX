@@ -108,8 +108,8 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
           {options.types.map((type) => <option key={type} value={type}>{typeLabels[type]}</option>)}
         </select>
       </label>
-      <label>Activity or installation
-        <input required maxLength={160} value={values.activity} onChange={(event) => update('activity', event.target.value)} />
+      <label>Activity or installation (optional)
+        <input maxLength={160} value={values.activity} onChange={(event) => update('activity', event.target.value)} />
       </label>
       {applicable.length > 0 && <fieldset className="editor-form-fields">
         <legend>Measurements (optional)</legend>
@@ -129,20 +129,20 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
   </form>;
 }
 
-function MobileReportQueue({ page, offset, loading, onPage }) {
+const mobileMeasurements = {
+  peopleServed: 'People served',
+  employees: 'Employees / jobs',
+  hours: 'Work hours created',
+  revenue: 'Monthly revenue (SBD)',
+};
+
+function MobileReportQueue({ page, offset, loading, onPage, options, canReview, disabled, onMatch }) {
   if (page === null) return <p role="status">Mobile reports could not load. Use Refresh reports to try again.</p>;
   if (!page || (!page.pending && !offset)) return null;
 
-  const measurements = [
-    ['peopleServed', 'People served'],
-    ['employees', 'Employees / jobs'],
-    ['hours', 'Work hours created'],
-    ['revenue', 'Monthly revenue (SBD)'],
-  ];
-
   return <section className="admin-panel" aria-labelledby="mobile-report-heading">
     <h3 id="mobile-report-heading">Reports from the mobile app</h3>
-    <p>These submissions are awaiting a project and location match before approval.</p>
+    <p>Match the submitted project, community and impact pillar to move a report into the review queue.</p>
     {page.reports.map((report) => <details className="admin-detail" key={report.id}>
       <summary>
         <span><strong>{report.project}</strong><small>{report.entryType} · {report.visitDate}</small></span>
@@ -152,8 +152,31 @@ function MobileReportQueue({ page, offset, loading, onPage }) {
       <p><strong>Community / location</strong> {report.community} · <strong>Impact pillar</strong> {report.pillar}</p>
       <p><strong>Synced</strong> {new Date(report.receivedAt).toLocaleString(undefined, { timeZone: 'Pacific/Guadalcanal' })} (Solomon Islands time)</p>
       {report.notes && <p><strong>Visit notes</strong> {report.notes}</p>}
-      {measurements.map(([key, label]) => report[key] && <p key={key}><strong>{label}</strong> {report[key]}</p>)}
-      {report.photoCount > 0 && <p>{report.photoCount} photo(s) recorded on the phone. Files have not synced.</p>}
+      {Object.entries(mobileMeasurements).map(([key, label]) => report[key] && <p key={key}><strong>{label}</strong> {report[key]}</p>)}
+      {report.photoCount > 0 ? <p>Approval is on hold until the {report.photoCount} photo(s) and their consent records are available.</p>
+        : report.entryType === 'Story' ? <p>Approval is on hold until the story’s consent record is available.</p>
+          : canReview && options && <form className="admin-form" onSubmit={(event) => {
+            event.preventDefault();
+            const values = new FormData(event.currentTarget);
+            onMatch(report.id, {
+              projectId: Number(values.get('project')), cityKey: values.get('city'), pillarId: Number(values.get('pillar')),
+            });
+          }}>
+            <label>Project or business<select name="project" required defaultValue="" disabled={disabled}>
+              <option value="">Choose a project</option>
+              {options.projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select></label>
+            <label>City or town<select name="city" required defaultValue="" disabled={disabled}>
+              <option value="">Choose a city or town</option>
+              {options.cities.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+            </select></label>
+            <label>Impact pillar<select name="pillar" required disabled={disabled}
+              defaultValue={options.categories.find(({ name }) => name.toLowerCase() === report.pillar.toLowerCase())?.id ?? ''}>
+              <option value="">Choose an impact pillar</option>
+              {options.categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select></label>
+            <button type="submit" className="admin-primary" disabled={disabled}>Match and open for review</button>
+          </form>}
     </details>)}
     {(offset > 0 || page.next !== null) && <div className="admin-actions">
       <button type="button" disabled={loading || offset === 0} onClick={() => onPage(Math.max(0, offset - 25))}>Previous mobile reports</button>
@@ -176,6 +199,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   const [mobileOffset, setMobileOffset] = useState(0);
   const [mobileQueue, setMobileQueue] = useState();
   const [mobileLoading, setMobileLoading] = useState(true);
+  const [matchedReportId, setMatchedReportId] = useState(null);
   const [selected, setSelected] = useState([]);
   const [wholeQueue, setWholeQueue] = useState(null);
 
@@ -231,7 +255,17 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
     if (nextView === 'pending') setMobileOffset(0);
   }
 
-  async function send(method, route, body, success) {
+  useEffect(() => {
+    if (loading || matchedReportId === null) return;
+    const details = document.getElementById('staff-report-' + matchedReportId);
+    if (details) {
+      details.open = true;
+      details.querySelector('summary')?.focus();
+    }
+    setMatchedReportId(null);
+  }, [loading, matchedReportId]);
+
+  async function send(method, route, body, success, matchingMobile = false) {
     if (busy) return;
     setBusy(true);
     setMessage('');
@@ -249,10 +283,23 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         return;
       }
       if (!response.ok) {
+        if (matchingMobile && response.status === 422) {
+          const { field } = await response.json();
+          setMessage(field
+            ? `${mobileMeasurements[field] ?? 'A measurement'} could not be carried into this report type. Check the value with the submitter.`
+            : 'This report needs photos or consent records before it can be reviewed.');
+          return;
+        }
         setMessage(response.status === 400
           ? (route.includes('/consents') ? 'Check the consent details. A child needs permission from a named guardian.' : 'Check the report fields and try again.')
           : 'The change could not be saved.');
         return;
+      }
+      if (matchingMobile) {
+        const { id } = await response.json();
+        setMatchedReportId(id);
+        setOffset(0);
+        setMobileOffset(0);
       }
       setForm(null);
       setApproval(null);
@@ -348,7 +395,10 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       onCancel={() => setForm(null)} onSave={(body) => send(form.report ? 'PATCH' : 'POST',
         form.report ? '/' + form.report.id : '', body, 'Report saved as Pending.')} />}
     {showMobileQueue && <MobileReportQueue page={mobileQueue} offset={mobileOffset}
-      loading={mobileLoading} onPage={setMobileOffset} />}
+      loading={mobileLoading} onPage={setMobileOffset} options={options} canReview={queue?.canReview}
+      disabled={busy || loading || Boolean(form || approval)}
+      onMatch={(id, body) => send('POST', '/mobile/' + encodeURIComponent(id) + '/match',
+        body, 'Android report matched. Check the details, then approve or reject it.', true)} />}
     {loading ? <p role="status">Loading field reports…</p> : queue ? <section className="admin-panel" aria-label="Staff field reports">
       <div className="admin-panel-heading">
         <h3>{view === 'pending' ? 'Reports awaiting review' : 'Past reports'}</h3>
@@ -360,7 +410,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       {view === 'pending' && queue.canReview && queue.reports.length > 0 && <div className="admin-actions admin-bulk">
         <label><input type="checkbox" checked={queue.reports.every(({ id }) => selected.includes(id))} disabled={busy || Boolean(form || approval)}
           onChange={(event) => { setWholeQueue(null); setSelected(event.target.checked ? queue.reports.map(({ id }) => id) : []); }} />
-          {queue.next !== null || offset ? 'Select all on this page' : 'Select all web reports'}</label>
+          {queue.next !== null || offset ? 'Select all on this page' : 'Select all matched and staff reports'}</label>
         {queue.pending > 50 && !wholeQueue && <button type="button" disabled={busy || Boolean(form || approval)}
           onClick={selectQueue}>Select all {queue.pending} pending reports</button>}
         <button className="admin-primary" type="button" disabled={!selectedCount || busy || Boolean(form || approval)} onClick={() => {
@@ -378,12 +428,14 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
               : wholeQueue.filter(({ id }) => id !== report.id));
             setSelected(event.target.checked ? [...selected, report.id] : selected.filter((id) => id !== report.id));
           }} />}
-        <details className="admin-detail">
+        <details className="admin-detail" id={'staff-report-' + report.id}>
         <summary>
           <span><strong>{report.activity || report.project}</strong><small>{typeLabels[report.type]} · {report.date}</small></span>
           <span className={report.status === 'pending' ? 'admin-pill admin-pill-pending' : 'admin-pill'}>{labels[report.status]}</span>
         </summary>
         <p><strong>Project</strong> {report.project} · <strong>Recorded by</strong> {report.recorder}</p>
+        {report.mobileSource && <p><strong>Android submission</strong> {report.mobileReportId}<br />
+          {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}</p>}
         <p><strong>Location</strong> {location(report) ?? 'Field GPS'} · {Number(report.latitude)}, {Number(report.longitude)}</p>
         <p><strong>Categories</strong> {options.categories.filter(({ id }) => report.categoryIds.includes(id)).map(({ name }) => name).join(', ')}</p>
         <p>{report.note || 'No notes were recorded.'}</p>

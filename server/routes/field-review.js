@@ -1,11 +1,20 @@
 import { Router } from 'express';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
-import { positiveId, reportInput, reportOptions, saveReport } from '../lib/field-reports.js';
+import { positiveId, reportInput, reportOptions, saveReport, writeReport as writeFieldReport } from '../lib/field-reports.js';
 import { randomUUID } from 'node:crypto';
 import { createAdminOkrRouter } from './admin-okrs.js';
 import { createStaffAuditStore } from '../lib/audit-store.js';
 
-const mobilePendingQuery = "SELECT count(*)::integer AS pending FROM mobile_field_reports WHERE review_status = 'pending'";
+const unlinkedMobile = `review_status = 'pending' AND NOT EXISTS (
+  SELECT 1 FROM field_entry WHERE mobile_report_id = mobile_field_reports.id
+)`;
+const mobilePendingQuery = `SELECT count(*)::integer AS pending FROM mobile_field_reports WHERE ${unlinkedMobile}`;
+const mobileMetrics = {
+  peopleServed: 'People Served',
+  employees: 'Employees',
+  hours: 'Hours Logged',
+  revenue: 'Monthly Revenue',
+};
 
 const reportOrders = {
   recent: 'e.recorded_at DESC, e.field_entry_id DESC',
@@ -60,7 +69,9 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
     const reports = await pool.query(`
       SELECT e.field_entry_id AS id, p.project_name AS project, e.project_id AS "projectId",
              e.entry_date::text AS date, e.entry_type AS type, e.note,
-             e.review_status AS status, e.activity, e.city_key AS "cityKey", e.revision,
+             e.review_status AS status, e.activity, e.city_key AS "cityKey", e.revision, e.mobile_report_id AS "mobileReportId",
+             CASE WHEN m.id IS NOT NULL THEN jsonb_build_object('project', m.project, 'community', m.community, 'pillar', m.pillar)
+             END AS "mobileSource",
              (SELECT public_map_summary FROM field_entry_review r WHERE r.field_entry_id = e.field_entry_id
                AND r.revision = e.revision AND r.decision = 'approved') AS "publicSummary",
              e.latitude, e.longitude, s.staff_name AS recorder,
@@ -78,6 +89,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
       FROM field_entry e
       JOIN project_or_business p USING (project_id)
       JOIN staff_user s ON s.staff_user_id = e.recorded_by_staff_id
+      LEFT JOIN mobile_field_reports m ON m.id = e.mobile_report_id
       WHERE e.deleted_at IS NULL AND ($1 = 'all' OR ($1 = 'pending' AND e.review_status = 'pending')
         OR ($1 = 'past' AND e.review_status IN ('approved', 'rejected')))
       ORDER BY (e.review_status = 'pending') DESC, ${reportOrders[sort]}
@@ -108,7 +120,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
                received_at AS "receivedAt", photo_count AS "photoCount", payload->>'notes' AS notes,
                payload->>'peopleServed' AS "peopleServed", payload->>'employees' AS employees,
                payload->>'hours' AS hours, payload->>'revenue' AS revenue
-        FROM mobile_field_reports WHERE review_status = 'pending'
+        FROM mobile_field_reports WHERE ${unlinkedMobile}
         ORDER BY received_at DESC, id DESC LIMIT $1 OFFSET $2
       `, [pageSize + 1, offset]),
       mobilePool.query(mobilePendingQuery),
@@ -118,6 +130,70 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
       pending: count.rows[0].pending,
       next: page.rows.length > pageSize ? offset + pageSize : null,
     });
+  });
+
+  router.post('/reports/mobile/:id/match', manageReports, async (req, res) => {
+    if (!mobilePool) return res.status(404).json({ error: 'mobile_review_unavailable' });
+    const { id } = req.params;
+    const { projectId, cityKey, pillarId } = req.body ?? {};
+    if (!/^[A-Za-z0-9_-]{8,100}$/.test(id) || !positiveId(projectId) || !positiveId(pillarId)) {
+      return res.status(400).json({ error: 'invalid_report_options' });
+    }
+
+    const client = await pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const { rows: [source] } = await client.query(`
+        SELECT recorder_sub, visit_date::text, entry_type, payload, photo_count, review_status
+        FROM mobile_field_reports WHERE id = $1 FOR UPDATE
+      `, [id]);
+      if (!source) return res.status(404).json({ error: 'mobile_report_not_found' });
+      const { rows: [existing] } = await client.query(
+        'SELECT field_entry_id AS id, revision, deleted_at FROM field_entry WHERE mobile_report_id = $1', [id],
+      );
+      if (existing?.deleted_at) return res.status(409).json({ error: 'report_unavailable_for_review' });
+      if (existing) return res.json({ id: existing.id, revision: existing.revision });
+      if (source.review_status !== 'pending') return res.status(409).json({ error: 'report_unavailable_for_review' });
+      if (source.photo_count || source.entry_type === 'Story') {
+        return res.status(422).json({ error: 'mobile_evidence_unavailable' });
+      }
+      const type = source.entry_type.toLowerCase();
+      const { rows: metricOptions } = await client.query(`
+        SELECT metric_name, metric_type_id AS id FROM metric_type
+        JOIN entry_type_metric USING (metric_type_id) WHERE entry_type = $1
+      `, [type]);
+      const metrics = [];
+      for (const [key, name] of Object.entries(mobileMetrics)) {
+        const raw = source.payload[key];
+        if (raw == null || raw === '') continue;
+        const option = metricOptions.find((item) => item.metric_name === name);
+        if (!option || !/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(raw) || Number(raw) > 9999999999.99) {
+          return res.status(422).json({ error: 'mobile_measurement_unavailable', field: key });
+        }
+        metrics.push({ id: option.id, value: Number(raw) });
+      }
+      const report = reportInput({
+        projectId, cityKey, categoryIds: [pillarId], type, metrics, activity: '', note: source.payload.notes ?? '',
+        date: source.visit_date, clientEntryId: randomUUID(),
+      }, true);
+      if (!report) return res.status(400).json({ error: 'invalid_report_options' });
+      const result = await writeFieldReport(client, report, source.recorder_sub, undefined, (db, row) =>
+        createStaffAuditStore(db).record({
+          requestId: randomUUID(), actorId: getVerifiedStaff(res).staffId, surface: 'admin',
+          action: 'report.mobile_match', targetType: 'field_entry', targetId: String(row.id), outcome: 'allowed',
+        }), id);
+      if (result.error) return res.status(result.status).json({ error: result.error });
+      await client.query('COMMIT');
+      committed = true;
+      return res.status(result.status).json(result.row);
+    } finally {
+      try {
+        if (!committed) await client.query('ROLLBACK');
+      } finally {
+        client.release();
+      }
+    }
   });
 
   router.get('/reports/options', readReports, async (_req, res) => res.json(await reportOptions(pool)));
