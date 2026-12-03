@@ -1,5 +1,12 @@
 # Status
 
+## Final public site audit (requirements, image truth & copy polish) — December 3, 2026
+
+Completed the final pre-presentation audit on `feature/final-public-audit` (from `main` `ede65f9`, verified live on `https://intex.3-08.is404.net` with HTTP→HTTPS redirect and active security headers):
+- **Requirements gaps filled:** Added hidden-until-populated `/accountability` (`AccountabilityPage.jsx`, editable summary + 3 document slots in Admin), added editable 3-path `"Ways to connect"` (`Get involved`: `?type=donor`, `/university-projects`/`?type=university`, `?type=business`) on `/contact` with zero donation asks, and added editable hidden-when-empty Board/Leadership, Legal Registration, and Confirmed Partners fields on `/about`.
+- **Image truth & consent hygiene:** Audited every public image visually and by binary/git provenance (zero AI-generated location photos); removed `founders.webp` and `education.webp` (containing identifiable children) from `APPROVED_BANNER_OPTIONS` and flagged them in `docs/IMAGE_CREDITS.md`; added verified adult SR&C slide photos (`wash-tank-884.webp`, `block-crew-884.webp`) to the approved banner library; fixed a 12px right-edge `vw` seam on capped banners.
+- **Copy polish:** Fixed hero headline and `<title>` to parallel, accurate `"School fees, clean water, and first jobs for families in the Solomon Islands."`, fixed `"schools"` → `"school fees"`, tightened About education bullets, and kept the locked Home intro and mission statement byte-for-byte unchanged.
+
 ## User-testing feedback fixes, humanized copy & admin editability — December 3, 2026
 
 Completed Parts A, B, and C on `feature/feedback-fixes-and-editability` (from `main` `5b5170f`):
