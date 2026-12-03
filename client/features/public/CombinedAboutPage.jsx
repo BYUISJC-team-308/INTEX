@@ -267,55 +267,6 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
       {updatesSection}
       {stories}
 
-      <section id="sr-trust" className="srca-about__section" aria-labelledby="transparency-heading">
-        <div className="srca-about__inner">
-          <p className="srca-about__eyebrow">Results and accountability</p>
-          <h2 id="transparency-heading">{content('about.transparency.2')}</h2>
-          <p>{content('about.transparency.3')}</p>
-          {metrics.metrics.length > 0 && (
-            <>
-              <div className="srca-about__results">
-                {metrics.metrics.map((metric) => (
-                  <div key={metric.key}>
-                    <strong>{formatMetricValue(metric.value, metric.suffix)}</strong>
-                    <span>{metric.title}</span>
-                    {metric.label && <small>{metric.label}</small>}
-                  </div>
-                ))}
-              </div>
-              <p className="srca-about__note">As of {metrics.asOf} · Source: {metrics.source}</p>
-            </>
-          )}
-          <div className="srca-about__account">
-            <div>
-              <h3>How we serve</h3>
-              <p>{content('about.transparency.6')}</p>
-            </div>
-            <div>
-              <h3>How we are accountable</h3>
-              {content('about.transparency.legal-details').trim() && (
-                <details>
-                  <summary>Legal status and governance</summary>
-                  <p>{content('about.transparency.legal-details')}</p>
-                  {content('about.transparency.14').trim() && <p>{content('about.transparency.14')}</p>}
-                </details>
-              )}
-              <details>
-                <summary>Funding and partners</summary>
-                <p>{content('about.transparency.10')}</p>
-                {content('about.transparency.partners').trim() && <p>{content('about.transparency.partners')}</p>}
-              </details>
-              <details>
-                <summary>Reports and verified results</summary>
-                <p>Approved field entries supply live results and stories.</p>
-                {content('about.transparency.13').trim() && <p>{content('about.transparency.13')}</p>}
-                {content('about.transparency.15').trim() && <p>{content('about.transparency.15')}</p>}
-              </details>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section id="sr-contact" className="srca-about__section srca-about__cta" aria-labelledby="contact-callout-heading">
         <div className="srca-about__inner">
           <p className="srca-about__eyebrow">Get involved</p>
