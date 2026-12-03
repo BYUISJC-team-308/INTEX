@@ -1,5 +1,9 @@
 # Status
 
+## Admin Overview Custom OKR creator — December 3, 2026
+
+Draft PR #87 restores manual creation and editing when shared key results load but approved-report options do not. Automatic tracking still waits for those options. This branch has not merged or deployed; teammate review and hosted acceptance remain.
+
 ## Admin release integration — December 3, 2026
 
 This branch integrates the Overview, Website Content, CRM, Stories, and Field Reports fixes previously staged in PRs #115–#119. It adds explicit Overview loading and failure states, consistent staff timestamps, keyboard access to the scrollable CRM table, and request feedback for donor update drafts. The runbook now reflects the publishing and restore flow, CRM search and related contacts, and past report filters. Shared page history requires migration 029. Hosted story storage still depends on the existing runtime configuration. Independent staff acceptance is tracked separately under M28.

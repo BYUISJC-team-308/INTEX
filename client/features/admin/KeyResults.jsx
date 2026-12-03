@@ -3,8 +3,10 @@ import { staffJsonHeaders } from './staffRequests.js';
 
 function ResultForm({ result, options, busy, save, close }) {
   const [mode, setMode] = useState(result?.id && result.manualValue === null ? 'automatic' : 'manual');
+  const automaticUnavailable = mode === 'automatic' && !options;
   return <form className="admin-form admin-okr-form" onSubmit={(event) => {
     event.preventDefault();
+    if (automaticUnavailable) return;
     save(Object.fromEntries(new FormData(event.currentTarget)), result);
   }}>
     <h4>{result?.id ? 'Edit key result' : 'Add a key result'}</h4>
@@ -13,10 +15,10 @@ function ResultForm({ result, options, busy, save, close }) {
       <label>Key result<input name="title" defaultValue={result?.title} maxLength={150} required /></label>
       <label>Target<input type="number" name="target" min="0.01" step="0.01" defaultValue={result?.target} required /></label>
       <label>Tracking method<select name="mode" value={mode} onChange={(event) => setMode(event.target.value)}>
-        <option value="manual">Enter progress manually</option><option value="automatic">Use approved field reports</option>
+        <option value="manual">Enter progress manually</option><option value="automatic" disabled={!options}>Use approved field reports</option>
       </select></label>
       {mode === 'manual' ? <label>Current progress<input name="manualValue" type="number" min="0" step="0.01"
-        defaultValue={result?.manualValue ?? '0'} required /></label> : <>
+        defaultValue={result?.manualValue ?? '0'} required /></label> : options && <>
         <label>Measure<select name="metricId" defaultValue={result?.metricId ?? ''}><option value="">Count approved reports</option>
           {options.metrics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select></label>
         <label>Project<select name="projectId" defaultValue={result?.projectId ?? ''}><option value="">All projects</option>
@@ -25,14 +27,15 @@ function ResultForm({ result, options, busy, save, close }) {
         <label>End date<input name="endsOn" type="date" defaultValue={result?.endsOn} required /></label>
       </>}
     </div>
-    <div className="admin-actions"><button className="admin-primary" disabled={busy}>Save key result</button>
+    {automaticUnavailable && <p role="status">Approved field report options are unavailable. Try again before saving automatic progress.</p>}
+    <div className="admin-actions"><button className="admin-primary" disabled={busy || automaticUnavailable}>Save key result</button>
       <button type="button" disabled={busy} onClick={close}>Cancel</button></div>
   </form>;
 }
 
 export function KeyResults({ canManage, csrfToken }) {
-  const [results, setResults] = useState(null);
-  const [options, setOptions] = useState(null);
+  const [results, setResults] = useState();
+  const [options, setOptions] = useState();
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,11 +45,12 @@ export function KeyResults({ canManage, csrfToken }) {
     fetch('/api/admin/okrs', { signal: controller.signal })
       .then((response) => { if (!response.ok) throw new Error(); return response.json(); })
       .then((data) => { if (!controller.signal.aborted) setResults(data.results); })
-      .catch(() => { if (!controller.signal.aborted) setMessage('Shared key results are unavailable.'); });
+      .catch(() => { if (!controller.signal.aborted) setResults(null); });
     if (canManage) {
       fetch('/api/admin/reports/options', { signal: controller.signal })
-        .then((response) => response.ok ? response.json() : null)
-        .then((data) => { if (!controller.signal.aborted) setOptions(data); }).catch(() => {});
+        .then((response) => { if (!response.ok) throw new Error(); return response.json(); })
+        .then((data) => { if (!controller.signal.aborted) setOptions(data); })
+        .catch(() => { if (!controller.signal.aborted) setOptions(null); });
     }
     return () => controller.abort();
   }, [canManage, reload]);
@@ -75,10 +79,15 @@ export function KeyResults({ canManage, csrfToken }) {
   return <section className="admin-panel admin-okra" aria-labelledby="okr-title">
     <div className="admin-panel-heading"><div><h3 id="okr-title">Objectives &amp; key results</h3>
       <p>Track progress manually or from verified reports.</p></div>
-      {canManage && options && !editing && <button className="admin-primary" type="button" onClick={() => setEditing({})}>Add key result</button>}
+      {canManage && results && !editing && <button className="admin-primary" type="button" onClick={() => setEditing({})}>Add key result</button>}
     </div>
-    {(message || !results) && <p role="status">{message || 'Loading key results…'}</p>}
-    {editing && options && <ResultForm key={editing.id ?? 'new'} result={editing} options={options} busy={busy}
+    {(message || results === undefined) && <p role="status">{message || 'Loading key results…'}</p>}
+    {results === null && <p role="status">Shared key results are unavailable.</p>}
+    {canManage && results && options === null && <p role="status">
+      Approved field report options are unavailable. You can still track progress manually.{' '}
+      <button type="button" onClick={() => setReload((value) => value + 1)}>Retry report options</button>
+    </p>}
+    {canManage && results && editing && <ResultForm key={editing.id ?? 'new'} result={editing} options={options} busy={busy}
       save={save} close={() => setEditing(null)} />}
     {results?.length === 0 && !editing && <p>No key results yet.</p>}
     {Object.entries(groups).map(([objective, items]) => <section className="admin-okr-group" key={objective}>
@@ -88,7 +97,7 @@ export function KeyResults({ canManage, csrfToken }) {
         <progress aria-label={item.title} value={Math.min(Number(item.progress), Number(item.target))} max={item.target} />
         <small>{item.manualValue !== null ? 'Manually tracked'
           : [item.metricName ?? 'Approved report count', item.projectName, item.startsOn + ' to ' + item.endsOn].filter(Boolean).join(' · ')}</small>
-        {canManage && options && !editing && <button type="button" onClick={() => setEditing(item)}>Edit key result</button>}
+        {canManage && !editing && <button type="button" onClick={() => setEditing(item)}>Edit key result</button>}
       </article>)}</div>
     </section>)}
   </section>;
