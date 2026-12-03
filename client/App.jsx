@@ -38,10 +38,6 @@ export function App() {
       <a className="src-brand" href="/admin" aria-label="Staff workspace home">
         <img className="src-brand__logo" src="/assets/brand/logo.svg" alt="Solomon Rise &amp; Care Association" width="216" height="46" />
       </a>
-      <nav aria-label="Site navigation">
-        <a href="/">Public website</a>
-        <a href="/admin" aria-current="page">Staff workspace</a>
-      </nav>
     </header>
     <main id="main">
       <Suspense fallback={<p className="section" role="status">Loading staff access…</p>}>

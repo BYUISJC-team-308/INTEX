@@ -127,11 +127,9 @@ export default function StaffSignIn() {
         </>}
         <div className="admin-actions">
           <button className="admin-primary" disabled={busy}>{mfaRequired ? 'Verify code' : 'Sign in'}</button>
-          {mfaRequired ? <button type="button" disabled={busy} onClick={() => act('sign-out', {})}>Cancel</button>
-            : <a href="/">Cancel</a>}
+          {mfaRequired && <button type="button" disabled={busy} onClick={() => act('sign-out', {})}>Cancel</button>}
         </div>
       </form>}
-      <p className="admin-public-link">Looking for the public website? <a href="/">Visit SRCA’s public site</a>.</p>
     </section>
   </div>;
 }
