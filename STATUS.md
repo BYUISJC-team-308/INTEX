@@ -1,5 +1,9 @@
 # Status
 
+## Admin release integration — December 3, 2026
+
+This branch integrates the Overview, Website Content, CRM, Stories, and Field Reports fixes previously staged in PRs #115–#119. It adds explicit Overview loading and failure states, consistent staff timestamps, keyboard access to the scrollable CRM table, and request feedback for donor update drafts. The runbook now reflects the publishing and restore flow, CRM search and related contacts, and past report filters. Shared page history requires migration 029. Hosted story storage still depends on the existing runtime configuration. Independent staff acceptance is tracked separately under M28.
+
 ## Priority 5 Field Reports — December 3, 2026
 
 On `fix/field-reports-priority-five`, rejection asks for confirmation, Past reports can show approved or rejected records separately, and report details show submission time alongside the visit date. Headline results require the same story consent as the map and pillar activity. A disposable PostgreSQL rehearsal verified creation, edits, an attached image, separate consent records, approval, rejection, bulk approval, removal, public projections and a private report-linked story draft. Hosted read-only checks found one pending staff report, two unmatched Android submissions and three approved reports. Hosted write acceptance remains pending. Bryce owns M22 and Lot reviews it.

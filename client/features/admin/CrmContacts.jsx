@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
 import { CrmAiPanel } from './CrmAiPanel.jsx';
+import { staffDateTime as dates } from './staffDates.js';
 
 const endpoint = '/api/admin/crm';
-const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal' });
 const label = (type) => type[0].toUpperCase() + type.slice(1);
 const responseChannels = { email: 'Email', phone: 'Phone', other: 'Other' };
 
@@ -474,7 +474,7 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
       </details>}
       {(message || !contacts) && <p role="status">{message || (directory ? 'Loading contacts…' : 'Loading contact…')}</p>}
       {contacts?.length === 0 && <p>{directory ? 'No contacts match these filters.' : 'This contact could not be found.'}</p>}
-      {directory && contacts?.length > 0 && <div className="crm-directory-scroll">
+      {directory && contacts?.length > 0 && <div className="crm-directory-scroll" role="region" aria-label="Contact directory results" tabIndex={0}>
         <table className="crm-directory-table">
           <thead><tr><th scope="col">Contact</th><th scope="col">Relationship</th><th scope="col">Owner</th><th scope="col">Follow-up</th></tr></thead>
           <tbody>{contacts.map((item) => <tr key={item.id}>

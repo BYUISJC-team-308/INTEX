@@ -77,7 +77,7 @@ export function KeyResults({ canManage, csrfToken }) {
       <p>Track progress manually or from verified reports.</p></div>
       {canManage && options && !editing && <button className="admin-primary" type="button" onClick={() => setEditing({})}>Add key result</button>}
     </div>
-    {message && <p role="status">{message}</p>}
+    {(message || !results) && <p role="status">{message || 'Loading key results…'}</p>}
     {editing && options && <ResultForm key={editing.id ?? 'new'} result={editing} options={options} busy={busy}
       save={save} close={() => setEditing(null)} />}
     {results?.length === 0 && !editing && <p>No key results yet.</p>}

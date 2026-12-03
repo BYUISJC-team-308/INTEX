@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { contentVersions, versionLimit } from './contentPreviewStore.js';
-
-const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+import { staffDateTime as dates } from './staffDates.js';
 
 export function ContentHistory({ saved, versions, previewUrl, pageLabel, canEdit, busy, onRestore }) {
   const [viewing, setViewing] = useState(null);
@@ -14,7 +13,7 @@ export function ContentHistory({ saved, versions, previewUrl, pageLabel, canEdit
 
   return <section className="admin-panel content-history" aria-labelledby="content-history-title">
     <h3 id="content-history-title">Version history</h3>
-    {versions ? <p>Latest published page versions. Restoring replaces the public page content and records another version.</p> : <>
+    {versions ? <p>Latest published page versions. Times are shown in Solomon Islands time. Restoring replaces the public page content and records another version.</p> : <>
       <p>Saved page edits and homepage posts appear here. Restoring replaces the whole website preview and keeps the current version in history.</p>
       <p>Up to {versionLimit} versions are kept in this browser, depending on storage space. Versions omit content whose consent was withdrawn.</p>
     </>}

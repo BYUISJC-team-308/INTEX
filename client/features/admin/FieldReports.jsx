@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
 import { staffJsonHeaders } from './staffRequests.js';
 import { ReviewQueueButton } from './ReviewQueueButton.jsx';
+import { staffDate, staffDateTime } from './staffDates.js';
 
 const endpoint = '/api/admin/reports';
 const typeLabels = { visit: 'Visit', 'people served': 'People served', 'business metrics': 'Business metrics', story: 'Story' };
@@ -9,9 +10,6 @@ const labels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' 
 const dayInSolomonIslands = () => new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(new Date());
-const submissionTime = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal',
-});
 
 function ConsentForm({ report, busy, onRecord }) {
   const [minor, setMinor] = useState(false);
@@ -153,7 +151,7 @@ function MobileReportQueue({ page, offset, loading, onPage, options, canReview, 
       </summary>
       <p><strong>Mobile report ID</strong> {report.id}</p>
       <p><strong>Community / location</strong> {report.community} · <strong>Impact pillar</strong> {report.pillar}</p>
-      <p><strong>Synced</strong> {new Date(report.receivedAt).toLocaleString(undefined, { timeZone: 'Pacific/Guadalcanal' })} (Solomon Islands time)</p>
+      <p><strong>Synced</strong> {staffDateTime.format(new Date(report.receivedAt))} (Solomon Islands time)</p>
       {report.notes && <p><strong>Visit notes</strong> {report.notes}</p>}
       {Object.entries(mobileMeasurements).map(([key, label]) => report[key] && <p key={key}><strong>{label}</strong> {report[key]}</p>)}
       {report.photoCount > 0 ? <p>Approval is on hold until the {report.photoCount} photo(s) and their consent records are available.</p>
@@ -443,12 +441,12 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           }} />}
         <details className="admin-detail" id={'staff-report-' + report.id}>
         <summary>
-          <span><strong>{report.activity || report.project}</strong><small>{typeLabels[report.type]} · {report.date}</small></span>
+          <span><strong>{report.activity || report.project}</strong><small>{typeLabels[report.type]} · <time dateTime={report.date}>{staffDate.format(new Date(report.date))}</time></small></span>
           <span className={report.status === 'pending' ? 'admin-pill admin-pill-pending' : 'admin-pill'}>{labels[report.status]}</span>
         </summary>
         <p><strong>Project</strong> {report.project} · <strong>Recorded by</strong> {report.recorder}</p>
         {report.submittedAt && <p><strong>Submitted</strong>{' '}
-          <time dateTime={report.submittedAt}>{submissionTime.format(new Date(report.submittedAt))}</time> Solomon Islands time</p>}
+          <time dateTime={report.submittedAt}>{staffDateTime.format(new Date(report.submittedAt))}</time> Solomon Islands time</p>}
         {report.mobileSource && <p><strong>Android submission</strong> {report.mobileReportId}<br />
           {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}</p>}
         <p><strong>Location</strong> {location(report) ?? 'Field GPS'} · {Number(report.latitude)}, {Number(report.longitude)}</p>
@@ -470,9 +468,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
             (item.guardianConsent ? ' (consent recorded)' : ' (consent missing)'))}
           {' · '}{item.photoId ? `Photo #${item.photoId}` : 'Whole report'}{' · '}
           {item.withdrawnAt ? 'Withdrawn' : item.given ? 'Consent recorded' : 'Consent missing'}
-          {item.consentedAt && (' · ' + new Intl.DateTimeFormat('sv-SE', {
-            timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit',
-          }).format(new Date(item.consentedAt)))}
+          {item.consentedAt && (' · ' + staffDate.format(new Date(item.consentedAt)))}
           {queue.canAdd && item.given && !item.withdrawnAt && <button type="button" disabled={busy} onClick={() => {
             if (window.confirm('Withdraw this consent and remove the associated report from public results?')) {
               send('POST', `/${report.id}/consents/${item.id}/withdraw`, {}, 'Consent withdrawn.');
