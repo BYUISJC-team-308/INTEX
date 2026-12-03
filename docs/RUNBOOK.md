@@ -99,7 +99,7 @@ In **CRM → Contact directory**, search by name or primary email and combine th
 
 ### Editorial images
 
-Use an existing approved library image or click an editorial image in the preview to reach its upload field. The editor prepares a bounded JPEG and requires recorded photo permission, including guardian consent when needed. With migration 033, approved uploads are stored in PostgreSQL and become public after draft approval. Use **Withdraw photo consent** to remove a published upload from current content and saved history.
+Use an existing approved library image or click an editorial image in the preview to reach its upload field. The editor prepares a bounded JPEG and requires recorded photo permission, including guardian consent when needed. With migration 035, approved uploads are stored in PostgreSQL and become public after draft approval. Use **Withdraw photo consent** to remove a published upload from current content and saved history.
 
 ### Checking security headers on production
 

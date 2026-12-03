@@ -12,7 +12,7 @@ Implemented the full team fix list (`H1–H4`, `A1–A9`, `B1`, `U1`, `C1–C4`,
 
 ## Website editor draft review and photo uploads — December 3, 2026
 
-The Website Content preview has a right-click formatting menu, replacement image controls, and named drafts with independent previews, change comparisons, and selection-based approval. The four fictional drafts are in a separate loopback preview. Shared use requires migration 033 and an authorized hosted verification.
+The Website Content preview has a right-click formatting menu, replacement image controls, and named drafts with independent previews, change comparisons, and selection-based approval. The four fictional drafts are in a separate loopback preview. Shared use requires migration 035 and a signed-in hosted verification.
 
 Page draft comparisons now expand in place. The local review queue contains two drafts each for About, Businesses, and University Projects. A disposable PostgreSQL test verified private drafts, administrator-only publication, and rubric validation.
 

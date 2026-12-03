@@ -13,7 +13,7 @@
 
 ## Named page drafts and editorial image uploads
 
-Website Content saves each submitted edit as a named draft. Admins preview drafts individually and review selected IDs in one revision-checked transaction. Overlapping drafts with different values need separate approval. Migration 033 adds the queue and photo permission records. Existing drafts remain available for review as a single earlier submission.
+Website Content saves each submitted edit as a named draft. Admins preview drafts individually and review selected IDs in one revision-checked transaction. Overlapping drafts with different values need separate approval. Migration 035 adds the queue and photo permission records. Existing drafts remain available for review as a single earlier submission.
 
 Editorial image uploads use bounded JPEGs with recorded permission and retain the existing asset as a default. Only approved uploads reach the public content feed. Withdrawal clears the image from current content, queued changes and history.
 
