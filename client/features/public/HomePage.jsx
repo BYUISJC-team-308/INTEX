@@ -128,18 +128,18 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const metricByKey = new Map(activeMetrics.map((metric) => [metric.key, metric]));
   const pillarRows = [
     {
-      type: 'education',
-      title: content("home.home-pillars.4"),
-      summary: content("home.home-pillars.5"),
-      href: content("home.home-pillars.8"),
-      metric: metricByKey.get('children_supported') || null,
-    },
-    {
       type: 'water',
       title: content("home.home-pillars.9"),
       summary: content("home.home-pillars.10"),
       href: content("home.home-pillars.13"),
       metric: metricByKey.get('wash_stations') || null,
+    },
+    {
+      type: 'education',
+      title: content("home.home-pillars.4"),
+      summary: content("home.home-pillars.5"),
+      href: content("home.home-pillars.8"),
+      metric: metricByKey.get('children_supported') || null,
     },
     {
       type: 'jobs',
