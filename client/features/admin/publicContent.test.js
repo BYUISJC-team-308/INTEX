@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { APPROVED_BANNER_OPTIONS } from '../../../server/lib/website-fields.js';
 import { editablePublicContent, publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { isPreviewLink, pageDraftIssue, publishPageDraft } from './contentPreviewStore.js';
@@ -15,6 +16,7 @@ const PUBLIC_RENDERERS = [
   'BusinessesPage',
   'UniversityBoardPages',
   'ContactPage',
+  'AccountabilityPage',
   'PrivacyPage',
   'CreditsPage',
   'PublicLayout',
@@ -24,7 +26,7 @@ const PUBLIC_RENDERERS = [
 test('the editor has one catalog for all public routes and unique field IDs', () => {
   assert.deepEqual(
     Object.values(publicRoutes).map(({ path }) => path),
-    ['/', '/about', '/our-work', '/businesses', '/university-projects', '/contact', '/privacy', '/credits']
+    ['/', '/about', '/our-work', '/businesses', '/university-projects', '/contact', '/accountability', '/privacy', '/credits']
   );
   assert.equal(catalog.length, ids.size);
   for (const page of Object.keys(publicRoutes)) assert.ok(publicContent[page]);
@@ -126,6 +128,20 @@ test('public footer omits staff links and robots.txt does not advertise /admin o
   const robots = readFileSync(new URL('../../public/robots.txt', import.meta.url), 'utf8');
   assert.doesNotMatch(robots, /\/admin/i);
   assert.doesNotMatch(robots, /\/field/i);
+});
+
+test('approved banner selector excludes photos of children, and public headlines are parallel and accurate', () => {
+  const bannerPaths = APPROVED_BANNER_OPTIONS.map((item) => item.value);
+  for (const excluded of ['/assets/about/founders.webp', '/assets/about/education.webp', 'children-community']) {
+    assert.ok(!bannerPaths.some((value) => value.includes(excluded)), `Excluded child photo ${excluded} must not appear in banner selector`);
+  }
+
+  const byId = new Map(catalog.map((f) => [f.id, f.value]));
+  assert.equal(byId.get('home.home-hero.2'), 'School fees, clean water, and first jobs for families in the Solomon Islands.');
+  assert.doesNotMatch(byId.get('home.closing-callout.2'), /\bour schools\b/i);
+  assert.doesNotMatch(byId.get('about.meta.description'), /\bin schools\b/i);
+  assert.equal(byId.get('accountability.money.body'), '');
+  assert.equal(byId.get('accountability.docs.1-title'), '');
 });
 
 test('editable buttons accept safe paths and HTTPS but not script or network-path URLs', () => {

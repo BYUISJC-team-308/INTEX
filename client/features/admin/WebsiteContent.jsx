@@ -22,9 +22,12 @@ const groupNames = {
   jobs: 'Job creation', 'business-profiles': 'Business profiles',
   'businesses-intro': 'Businesses introduction', 'university-intro': 'University board & deadlines',
   contact: 'Contact intro & named contact',
+  paths: 'Ways to connect (Get involved)',
+  money: 'Where funds go summary',
+  docs: 'Annual reports & governance documents',
   policy: 'Privacy policy text & contact',
   'credits-intro': 'Photo credits introduction',
-  intro: 'Navigation accessibility', header: 'Header', footer: 'Footer', identity: 'Mission statement & organization',
+  intro: 'Page introduction & accessibility', header: 'Header', footer: 'Footer', identity: 'Mission statement & organization',
   'impact-map': 'Impact map & Honiara base pin',
 };
 const pageChoices = { ...publicRoutes, shared: { label: 'Header, footer & mission' } };

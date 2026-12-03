@@ -945,6 +945,34 @@ html.src-public-active body {
   user-select: none;
 }
 
+/* Lightweight Get Involved 3-path strip on Contact (no boxes, clean rules) */
+.src-paths-row {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.src-path-item h3 {
+  font-size: clamp(1.08rem, 1.5vw, 1.2rem);
+  margin-bottom: 0.35rem;
+}
+
+.src-path-item p {
+  margin: 0 0 0.35rem;
+}
+
+.src-path-item__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .src-paths-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
 /* Closing soft CTA band */
 .src-cta-band__inner {
   display: block;

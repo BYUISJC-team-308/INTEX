@@ -23,6 +23,9 @@ const previewSections = {
   'businesses-intro': '[aria-labelledby="businesses-heading"]',
   'university-intro': '[aria-labelledby="university-board-heading"]',
   contact: '[aria-labelledby="contact-heading"]',
+  paths: '[aria-labelledby="get-involved-paths-heading"]',
+  money: '[aria-label="Accountability details"]',
+  docs: '[aria-label="Accountability details"]',
   policy: '[aria-labelledby="privacy-heading"]',
   'credits-intro': '[aria-labelledby="credits-heading"]',
   banner: '.src-banner',
@@ -182,7 +185,7 @@ export default function ContentPreview() {
             : <p>This story is unavailable in this preview.</p>}
         </div></section>
       </PublicLayout> : <PublicPage currentPath={publicRoutes[page].path} locationKey={page} navigate={navigate}
-        stories={visiblePosts} selectedStoryId={selectedStoryId} />}
+        stories={visiblePosts} selectedStoryId={selectedStoryId} allowHiddenPages />}
     </PublicContentProvider>
   </div>;
 }

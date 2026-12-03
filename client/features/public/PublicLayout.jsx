@@ -1,5 +1,6 @@
 import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
+import { hasAccountabilityContent } from './AccountabilityPage.jsx';
 
 const NAV_ITEMS = [
   { path: '/', field: 'shared.header.nav-home' },
@@ -309,10 +310,10 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             <div>
               <p className="src-footer__heading">{content("shared.footer.3")}</p>
               <ul className="src-footer__list">
-                {content("shared.footer.4").trim() && (
+                {hasAccountabilityContent(content) && (
                   <li>
-                    <a href="/about#sr-trust" onClick={(e) => handleLinkClick(e, '/about#sr-trust')}>
-                      {content("shared.footer.4")}
+                    <a href="/accountability" onClick={(e) => handleLinkClick(e, '/accountability')}>
+                      {content("shared.footer.4").trim() || 'Accountability'}
                     </a>
                   </li>
                 )}
