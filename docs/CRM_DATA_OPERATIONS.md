@@ -22,6 +22,9 @@ separate follow-ups. This card covers CRM maintenance, with field, consent, univ
 using their own workflows. Review the workbook and ERD change with the data owner before updating course artifacts.
 
 The follow-up queue includes each unanswered inquiry regardless of its contact's relationship status.
+The contact directory shows follow-up counts separately from relationship and owner. Opening a contact
+shows one inquiry at a time, with reply and response logging actions together. Expand Filters in the
+directory to change the inquiry type, relationship, pillar, or owner filters.
 Opening a mail or phone app and copying the address are local actions. A verified editor or admin must
 save a response to record it. Existing first-response timestamps remain valid where the staff member and
 channel were previously unrecorded.

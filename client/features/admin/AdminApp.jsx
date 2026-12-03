@@ -112,14 +112,13 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
     {section === 'crm' && (preview ? <CrmPreview /> : <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
       <nav className="crm-views" aria-label="CRM views">
-        <a className="crm-button" href="#crm" aria-current={!crmDirectory ? 'page' : undefined}
+        <a className="crm-button" href="#crm" aria-current={!crmDirectory && !contactId ? 'page' : undefined}
           onClick={() => setHandoff(null)}>Follow-up queue</a>
         <a className="crm-button" href="#crm/contacts" aria-current={crmDirectory ? 'page' : undefined}
           onClick={() => setHandoff(null)}>Contact directory</a>
       </nav>
       {crmDirectory || contactId
-        ? <CrmContacts key={inquiryId ? `${contactId}/${inquiryId}` : contactId ?? 'directory'}
-          contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
+        ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
     </>)}
     {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
