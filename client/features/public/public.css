@@ -266,13 +266,19 @@ html.src-public-active body {
    -------------------------------------------------------------------------- */
 .src-site h1,
 .src-site h2,
-.src-site h3 {
+.src-site h3,
+.src-site h4 {
   font-family: var(--font-serif);
   font-weight: 700;
   line-height: 1.18;
   letter-spacing: -0.015em;
   color: var(--color-navy);
-  margin-block: 0 var(--space-2);
+  margin-block: 0 var(--heading-gap);
+  text-wrap: balance;
+}
+
+.src-site [id] {
+  scroll-margin-top: 5.5rem;
 }
 
 .src-site h1 {
@@ -332,7 +338,8 @@ html.src-public-active body {
 }
 
 .src-prose p {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 1em;
+  text-wrap: pretty;
   max-width: 68ch;
 }
 

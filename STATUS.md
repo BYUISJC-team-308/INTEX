@@ -1,5 +1,11 @@
 # Status
 
+## Team Fix List and Final Visual-Friction Pass — December 3, 2026
+
+> **Before launch:** **Replace sample posts with real updates before launch.** (Admins can remove all four seeded sample updates in one click from `/admin#updates` → **Remove all sample posts**.)
+
+Implemented the full team fix list (`H1–H4`, `A1–A9`, `B1`, `U1`, `C1–C4`, `N1`) and Section 8 visual-friction pass on `feature/team-fix-list-and-friction-pass` (branched from `origin/main` `8bdad05`). Full per-item evidence, photo inventory, spacing token deltas, sample post texts, and SR and C confirmation items are recorded in [docs/PROGRESS_SUMMARY.md](docs/PROGRESS_SUMMARY.md). Additive migration `db/migrations/031_admin_management_and_updates.sql` is ready for release application (routes fall back cleanly before migration install).
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 Added `DELETE /api/admin/staff/:id` (`createStaffRemover`) and the **Remove access** button in `StaffInvites.jsx` (`Admin -> Staff accounts`). Removing a member revokes all active PostgreSQL `staff_session` records, clears `auth_subject` and `access_role` while preserving historical `staff_user_id` attribution, logs a `staff.remove` audit event, blocks self-removal and last-admin removal, and calls Cognito `AdminDisableUser` + `AdminUserGlobalSignOut`. Unit and route tests pass.
