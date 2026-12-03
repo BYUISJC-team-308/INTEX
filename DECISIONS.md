@@ -1,5 +1,11 @@
 # Decisions
 
+## Staff Workspace UX Round 2: Profile Popover Overflow, Super Admin Role Picker & Red Removal Banner — December 3, 2026
+
+- Changed `.admin-home .admin-intro` to `overflow: visible; z-index: 20` (with `border-radius: inherit` on `::before`) so the header profile popover renders unclipped above the navigation bar.
+- Extended `createStaffInviter` (`POST /api/admin/staff`) and `createStaffMemberUpdater` (`PATCH /api/admin/staff/:id`) to support `super_admin` when `actorIsSuperAdmin` is true (`403 super_admin_protected` otherwise), and replaced the native `<select>` in `StaffInvites.jsx` with a color-coded `RoleSelector` (green Staff, blue Admin, purple Super Admin).
+- Added a red `.staff-toast--danger` variant for staff removal confirmations while preserving the **Click here to undo** action.
+
 ## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
 
 - `/api/staff/session` now returns the signed-in member's `name`, `email`, and `isSuperAdmin` alongside `role` and `staffId` so the Admin header displays a compact initials/privilege profile pill with **Sign out** tucked inside a click menu (`StaffSignIn.jsx`).
