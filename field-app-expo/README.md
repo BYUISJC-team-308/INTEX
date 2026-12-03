@@ -50,4 +50,11 @@ Copy `.env.example` to `.env.local` and fill in the Cognito values. Leave the AP
 
 Staff sign-in requires a development or standalone Android build because Expo Go uses a temporary callback URL. Report sync requires an HTTPS API URL. Report submission also requires an approved database role and membership in the `field-staff` or `field-admins` Cognito group. Existing local reports are not uploaded automatically; staff must queue each older report explicitly.
 
+## Android preview checks
+
+- Set `EXPO_PUBLIC_M20_MANUAL_SYNC=true` for the internal reconnect test. Sign in, save a fictional report, and select **Queue this report to sync** on its card. The selection survives an offline restart and sends when the phone reconnects. The card shows the report ID and the API response status. The fictional `TEST - Android inbox PR 97` report also offers a same-ID retry after it syncs.
+- Set `EXPO_PUBLIC_CHECK_EMAIL_MFA=true` to display whether the sign-in and refreshed sessions contain the expected MFA claims and Cognito scope. The check displays only claim presence.
+
+Leave both settings unset for regular builds.
+
 Connectivity research and its current product implications are in [`docs/connectivity-research.md`](docs/connectivity-research.md).

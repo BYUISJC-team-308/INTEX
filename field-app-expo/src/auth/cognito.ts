@@ -12,7 +12,33 @@ export const apiUrl = /^https:\/\//i.test(configuredApiUrl) ? configuredApiUrl :
 const refreshTokenKey = 'srca.auth.refresh';
 const accessTokenKey = 'srca.auth.access';
 const accessExpiryKey = 'srca.auth.access-expiry';
-export const authScopes = ['openid', 'email', 'aws.cognito.signin.user.admin'];
+const cognitoUserScope = 'aws.cognito.signin.user.admin';
+export const authScopes = ['openid', 'email', cognitoUserScope];
+export const checkEmailMfa = process.env.EXPO_PUBLIC_CHECK_EMAIL_MFA === 'true';
+
+export function describeEmailMfa(accessToken: string) {
+  try {
+    const encoded = accessToken.split('.')[1];
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    let value = 0;
+    let bits = 0;
+    let decoded = '';
+    for (const character of encoded) {
+      value = (value << 6) | alphabet.indexOf(character);
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        decoded += String.fromCharCode((value >> bits) & 255);
+      }
+    }
+    const payload: { amr?: unknown; scope?: unknown } = JSON.parse(decoded);
+    const methods = Array.isArray(payload.amr) ? payload.amr : [];
+    const hasUserScope = typeof payload.scope === 'string' && payload.scope.split(' ').includes(cognitoUserScope);
+    return `pwd ${methods.includes('pwd') ? 'yes' : 'no'}, email_otp ${methods.includes('email_otp') ? 'yes' : 'no'}, mfa ${methods.includes('mfa') ? 'yes' : 'no'}, Cognito admin scope ${hasUserScope ? 'yes' : 'no'}`;
+  } catch {
+    return 'Could not read the sign-in claims';
+  }
+}
 
 export const isAuthConfigured = Boolean(cognitoUserPoolId && cognitoClientId && cognitoDomain);
 export const cognitoIssuer = `https://cognito-idp.${cognitoRegion}.amazonaws.com/${cognitoUserPoolId || `${cognitoRegion}_not_configured`}`;
@@ -50,13 +76,17 @@ export async function getStaffAccessToken(discovery: AuthSession.DiscoveryDocume
   }
 
   try {
-    const refreshed = await AuthSession.refreshAsync({ clientId: cognitoClientId, refreshToken, scopes: authScopes }, discovery);
-    await saveTokenResponse(refreshed, refreshToken);
-    return refreshed.accessToken;
+    return await refreshStaffAccessToken(discovery, refreshToken);
   } catch {
     await clearStoredTokens();
     return null;
   }
+}
+
+export async function refreshStaffAccessToken(discovery: AuthSession.DiscoveryDocument, refreshToken: string) {
+  const refreshed = await AuthSession.refreshAsync({ clientId: cognitoClientId, refreshToken, scopes: authScopes }, discovery);
+  await saveTokenResponse(refreshed, refreshToken);
+  return refreshed.accessToken;
 }
 
 export async function clearStoredTokens() {

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   authRedirectUri,
   authScopes,
+  checkEmailMfa,
+  describeEmailMfa,
+  refreshStaffAccessToken,
   cognitoClientId,
   cognitoDiscovery,
   cognitoIssuer,
@@ -32,6 +35,7 @@ export function useStaffAuth() {
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [emailMfaCheck, setEmailMfaCheck] = useState<string | null>(null);
   const responseError = response?.type === 'success'
     && (!response.params.code || !request?.codeVerifier)
     ? 'Sign-in did not finish. Please try again.'
@@ -77,6 +81,12 @@ export function useStaffAuth() {
       }, discovery);
       if (!tokens.accessToken || !tokens.refreshToken) throw new Error('The sign-in service did not return a complete session.');
       await saveTokenResponse(tokens);
+      if (checkEmailMfa) {
+        const fresh = describeEmailMfa(tokens.accessToken);
+        const refreshed = await refreshStaffAccessToken(discovery, tokens.refreshToken)
+          .then(describeEmailMfa, () => 'Token refresh failed');
+        if (active) setEmailMfaCheck(`New sign-in: ${fresh}\nAfter refresh: ${refreshed}`);
+      }
       if (active) {
         setIsSignedIn(true);
         setError(null);
@@ -113,9 +123,10 @@ export function useStaffAuth() {
     await revokeAndClearTokens(discovery);
     setIsSignedIn(false);
     setError(null);
+    setEmailMfaCheck(null);
   }, [discovery]);
 
   const getAccessToken = useCallback(() => getStaffAccessToken(discovery), [discovery]);
 
-  return { isSignedIn, isLoading, error: visibleError, signIn, signOut, getAccessToken, isConfigured: isAuthConfigured };
+  return { isSignedIn, isLoading, error: visibleError, signIn, signOut, getAccessToken, isConfigured: isAuthConfigured, emailMfaCheck };
 }
