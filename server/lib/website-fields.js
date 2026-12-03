@@ -68,7 +68,7 @@ export const publicContent = {
     ],
     "home-metrics": [
       { id: "home.home-metrics.1", label: "Section label", kind: "text", value: "Program totals" },
-      { id: "home.home-metrics.2", label: "Section heading", kind: "text", value: "What the Honiara team has built so far" },
+      { id: "home.home-metrics.2", label: "Section heading", kind: "text", value: "What our team has built so far" },
       { id: "home.home-metrics.3", label: "Approved field-report note", kind: "text", value: "These totals come from approved field reports reviewed by our Honiara staff." },
       { id: "home.home-metrics.4", label: "Program baseline note", kind: "text", value: "These program totals are reported directly by our Honiara staff." },
       { id: "home.home-metrics.5", label: "As-of prefix", kind: "text", value: "As of " },
