@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import * as Network from 'expo-network';
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
+import SyncStorage from 'expo-sqlite/kv-store';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,13 +19,16 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { apiUrl } from '@/auth/cognito';
+import { apiUrl, checkEmailMfa } from '@/auth/cognito';
 import { useStaffAuth } from '@/auth/useStaffAuth';
 import { colors, radius, size, spacing, type } from '@/theme';
 
 type EntryType = 'Visit' | 'People served' | 'Business metrics' | 'Story';
 type ReviewStatus = 'pending' | 'approved' | 'rejected';
 type SyncStatus = 'pending' | 'syncing' | 'synced' | 'local-only';
+const previewManualSync = process.env.EXPO_PUBLIC_M20_MANUAL_SYNC === 'true';
+const inboxTestProject = 'TEST - Android inbox PR 97';
+const previewQueueKey = 'srca.preview.approved-report';
 type PhotosStatus = 'pending' | 'uploaded' | 'none' | 'local-only';
 type Pillar = 'Education' | 'Basic human needs' | 'Job creation' | 'Community development' | 'Other' | '';
 type Photo = { uri: string; fileName: string | null };
@@ -157,7 +161,7 @@ function Choice({
 
 export default function FieldReportScreen() {
   const db = useSQLiteContext();
-  const { isSignedIn, isLoading: isAuthLoading, error: authError, signIn, signOut, getAccessToken, isConfigured } = useStaffAuth();
+  const { isSignedIn, isLoading: isAuthLoading, error: authError, signIn, signOut, getAccessToken, isConfigured, emailMfaCheck } = useStaffAuth();
   const [project, setProject] = useState('');
   const [community, setCommunity] = useState('');
   const [visitDate, setVisitDate] = useState(today());
@@ -177,6 +181,8 @@ export default function FieldReportScreen() {
   const [isLocating, setIsLocating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [syncResult, setSyncResult] = useState<{ reportId: string; text: string } | null>(null);
+  const [previewQueuedReportId, setPreviewQueuedReportId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
   const syncInProgress = useRef(false);
   const requiresConsent = photos.length > 0 || entryType === 'Story';
@@ -202,32 +208,61 @@ export default function FieldReportScreen() {
     return () => { active = false; };
   }, [db]);
 
-  const syncPendingReports = useCallback(async () => {
+  const syncPendingReports = useCallback(async (selectedReportId = '') => {
     if (!isSignedIn || !apiUrl || syncInProgress.current) return;
+    let reportId = selectedReportId;
+    const showResult = (text: string) => {
+      if (reportId) setSyncResult({ reportId, text });
+    };
     syncInProgress.current = true;
-    setIsSyncing(true);
+    let step = 'checking staff sign-in';
     let synced = 0;
     let message: { tone: 'error' | 'info'; text: string } | null = null;
 
     try {
+      if (previewManualSync && !reportId) {
+        reportId = await SyncStorage.getItemAsync(previewQueueKey) || '';
+        if (!reportId) return;
+      }
+      setIsSyncing(true);
+      if (reportId) setFeedback(null);
       const accessToken = await getAccessToken();
       if (!accessToken) {
         message = { tone: 'info', text: 'Your sign-in expired. Sign in again to sync saved reports.' };
+        showResult('No current staff access token. Sign in again while online.');
         return;
       }
+      step = 'reading the local report queue';
       const queued = await db.getAllAsync<StoredReportRow>(
-        "SELECT id, project, community, visit_date AS visitDate, pillar, entry_type AS entryType, created_at AS createdAt, payload, sync_status AS syncStatus, photos_status AS photosStatus FROM field_reports WHERE sync_status IN ('pending', 'syncing') ORDER BY created_at ASC"
+        `SELECT id, project, community, visit_date AS visitDate, pillar, entry_type AS entryType,
+                created_at AS createdAt, payload, sync_status AS syncStatus, photos_status AS photosStatus
+         FROM field_reports
+         WHERE (sync_status IN ('pending', 'syncing')
+           OR (? <> '' AND sync_status = 'local-only')
+           OR (sync_status = 'synced' AND id = ? AND project = ?))
+           AND (? = '' OR id = ?)
+         ORDER BY created_at ASC`,
+        reportId, reportId, previewManualSync ? inboxTestProject : '', reportId, reportId
       );
+      if (reportId && !queued.length) showResult('This report is no longer queued. Check its status on this card.');
 
       for (const report of queued) {
-        await db.runAsync("UPDATE field_reports SET sync_status = 'syncing' WHERE id = ?", report.id);
+        step = 'reading the saved test report';
+        const replaying = report.syncStatus === 'synced';
+        if (!replaying) {
+          await db.runAsync("UPDATE field_reports SET sync_status = 'syncing' WHERE id = ?", report.id);
+        }
         const localPayload = JSON.parse(report.payload) as Record<string, unknown>;
         const localPhotoUris = Array.isArray(localPayload.photoUris) ? localPayload.photoUris : [];
         const payload = { ...localPayload };
         delete payload.photoUris;
         delete payload.recorder;
-        const response = await fetch(`${apiUrl}/api/field/reports`, {
+        step = 'contacting the Oregon API';
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        const { response, result } = await fetch(`${apiUrl}/api/field/reports`, {
           method: 'POST',
+          signal: controller.signal,
           headers: {
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
@@ -244,10 +279,22 @@ export default function FieldReportScreen() {
             photoCount: localPhotoUris.length,
             payload,
           }),
-        });
-        const result = await response.json().catch(() => ({})) as { report?: { id?: string }; error?: string };
+        }).then(async (response) => ({
+          response,
+          result: await response.json().catch(() => ({})) as { report?: { id?: string }; duplicate?: boolean; error?: string },
+        })).finally(() => clearTimeout(timeout));
+        if (reportId) {
+          const errorCode = typeof result.error === 'string' && /^[a-z][a-z0-9_]{0,47}$/.test(result.error)
+            ? ` (${result.error})` : '';
+          const accepted = response.ok && result.report?.id === report.id;
+          if (!accepted) {
+            showResult(`${replaying ? 'Retry failed' : 'Report still queued'}. HTTP ${response.status}${errorCode}.`);
+          }
+        }
         if (!response.ok || result.report?.id !== report.id) {
-          await db.runAsync("UPDATE field_reports SET sync_status = 'pending' WHERE id = ?", report.id);
+          if (!replaying) {
+            await db.runAsync("UPDATE field_reports SET sync_status = 'pending' WHERE id = ?", report.id);
+          }
           if (response.status === 403) {
             message = { tone: 'error', text: 'This staff account is not assigned field-report access. Ask an administrator to add the field staff role.' };
           } else if (response.status === 401) {
@@ -259,15 +306,24 @@ export default function FieldReportScreen() {
           }
           break;
         }
-        await db.runAsync(
-          "UPDATE field_reports SET sync_status = 'synced', photos_status = ?, synced_at = ? WHERE id = ?",
-          localPhotoUris.length ? 'pending' : 'none', Date.now(), report.id,
-        );
-        synced += 1;
+        step = 'saving the server receipt on this phone';
+        if (!replaying) {
+          await db.runAsync(
+            "UPDATE field_reports SET sync_status = 'synced', photos_status = ?, synced_at = ? WHERE id = ?",
+            localPhotoUris.length ? 'pending' : 'none', Date.now(), report.id,
+          );
+          synced += 1;
+        }
+        if (previewManualSync && await SyncStorage.getItemAsync(previewQueueKey) === report.id) {
+          await SyncStorage.removeItemAsync(previewQueueKey);
+          setPreviewQueuedReportId(null);
+        }
+        showResult(`${result.duplicate ? 'Existing report confirmed' : 'Report received'}. HTTP ${response.status}.`);
       }
     } catch {
       await db.runAsync("UPDATE field_reports SET sync_status = 'pending' WHERE sync_status = 'syncing'").catch(() => {});
       message = { tone: 'info', text: 'Could not reach the team server. Reports remain saved on this phone and will retry when connected.' };
+      showResult(`Sync stopped while ${step}. The report is still saved on this phone.`);
     } finally {
       await refreshReports().catch(() => {});
       syncInProgress.current = false;
@@ -278,7 +334,21 @@ export default function FieldReportScreen() {
   }, [db, getAccessToken, isSignedIn, refreshReports]);
 
   useEffect(() => {
-    if (isSignedIn) void syncPendingReports();
+    if (!previewManualSync) return;
+    let active = true;
+    void SyncStorage.getItemAsync(previewQueueKey).then((id) => {
+      if (active) setPreviewQueuedReportId(id);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    let active = true;
+    void Network.getNetworkStateAsync().then((state) => {
+      if (active && state.isConnected && state.isInternetReachable !== false) void syncPendingReports();
+    }).catch(() => {});
+    return () => { active = false; };
   }, [isSignedIn, syncPendingReports]);
 
   useEffect(() => {
@@ -286,7 +356,10 @@ export default function FieldReportScreen() {
       if (state.isConnected && state.isInternetReachable !== false) void syncPendingReports();
     });
     const appStateSubscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void syncPendingReports();
+      if (state !== 'active') return;
+      void Network.getNetworkStateAsync().then((network) => {
+        if (network.isConnected && network.isInternetReachable !== false) void syncPendingReports();
+      }).catch(() => {});
     });
     return () => {
       networkSubscription.remove();
@@ -298,6 +371,19 @@ export default function FieldReportScreen() {
     await db.runAsync("UPDATE field_reports SET sync_status = 'pending' WHERE id = ? AND sync_status = 'local-only'", id);
     await refreshReports();
     void syncPendingReports();
+  };
+
+  const approvePreviewReport = async (reportId: string) => {
+    try {
+      await SyncStorage.setItemAsync(previewQueueKey, reportId);
+      setPreviewQueuedReportId(reportId);
+      setSyncResult({ reportId, text: 'Queued for automatic sync when connected.' });
+    } catch {
+      setSyncResult({ reportId, text: 'Could not queue this report. It is still saved on this phone.' });
+      return;
+    }
+    const network = await Network.getNetworkStateAsync().catch(() => null);
+    if (network?.isConnected && network.isInternetReachable !== false) void syncPendingReports();
   };
 
   const photoNames = useMemo(() => photos.map((photo, index) => photo.fileName || `Photo ${index + 1}`), [photos]);
@@ -420,7 +506,7 @@ export default function FieldReportScreen() {
           <Text style={styles.eyebrow} selectable>SOLOMON RISE & CARE</Text>
           <Text style={styles.title} selectable>New field report</Text>
           <Text style={styles.introText} selectable>Capture a visit, impact metric, or story while you’re on site.</Text>
-          <Text style={styles.introText} selectable>App updates · Preview 01</Text>
+          <Text style={styles.introText} selectable>{previewManualSync ? 'Preview · Queue a saved report' : checkEmailMfa ? 'Preview · sign-in and scope check' : 'App updates · Preview 01'}</Text>
           <View style={styles.localNotice}><View style={styles.statusDot} /><Text style={styles.localNoticeText}>Offline-ready · saves on this device</Text></View>
           <View style={styles.accountRow}>
             <View style={styles.accountCopy}>
@@ -437,6 +523,7 @@ export default function FieldReportScreen() {
             </Pressable>
           </View>
           {authError ? <Text style={styles.authError} selectable>{authError}</Text> : null}
+          {emailMfaCheck ? <Text style={styles.accountDetail} selectable>{emailMfaCheck}</Text> : null}
         </View>
 
         <View style={styles.formCard}>
@@ -519,10 +606,17 @@ export default function FieldReportScreen() {
               <Text style={styles.reportMeta} selectable>{report.entryType} · {report.community} · {report.visitDate}</Text>
               <Text style={styles.reportReview} selectable>{reviewStatusLabel[report.reviewStatus]}</Text>
               {report.photosStatus === 'pending' || report.photosStatus === 'local-only' ? <Text style={styles.reportMeta} selectable>Photos still on this phone</Text> : null}
+              {previewManualSync && previewQueuedReportId === report.id && report.syncStatus !== 'synced' ? <Text style={styles.reportMeta} selectable>Queued for automatic sync</Text> : null}
+              {previewManualSync && syncResult?.reportId === report.id ? <Text style={styles.feedbackText} selectable accessibilityLiveRegion="polite">{syncResult.text} Report ID: {report.id}</Text> : null}
             </View>
             <View style={styles.reportActions}>
               <Text style={styles.reportStatus} selectable>{report.syncStatus === 'synced' ? 'In team database' : report.syncStatus === 'syncing' ? 'Syncing' : report.syncStatus === 'pending' ? 'Waiting to sync' : 'On this phone'}</Text>
-              {report.syncStatus === 'local-only' ? <Pressable style={({ pressed }) => [styles.queueButton, pressed && styles.pressedSurface]} onPress={() => void queueOldReport(report.id)} accessibilityRole="button"><Text style={styles.queueButtonText}>Queue to send</Text></Pressable> : null}
+              {previewManualSync && isSignedIn && (report.syncStatus !== 'synced' || report.project === inboxTestProject) ? (
+                <Pressable style={[styles.queueButton, isSyncing && styles.buttonDisabled]} onPress={() => void (report.syncStatus === 'synced' ? syncPendingReports(report.id) : approvePreviewReport(report.id))} disabled={isSyncing} accessibilityRole="button">
+                  <Text style={styles.queueButtonText}>{report.syncStatus === 'synced' ? 'Retry same report' : previewQueuedReportId === report.id ? 'Retry queued report' : 'Queue this report to sync'}</Text>
+                </Pressable>
+              ) : null}
+              {!previewManualSync && report.syncStatus === 'local-only' ? <Pressable style={({ pressed }) => [styles.queueButton, pressed && styles.pressedSurface]} onPress={() => void queueOldReport(report.id)} accessibilityRole="button"><Text style={styles.queueButtonText}>Queue to send</Text></Pressable> : null}
             </View>
           </View>
         )) : <Text style={styles.emptyQueue} selectable>Your saved field notes will appear here.</Text>}
