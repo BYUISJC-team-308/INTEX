@@ -36,7 +36,7 @@ The existing preview APK received the [Preview 01 update](https://expo.dev/accou
 - Saves signed-in reports to local SQLite and sends their details on reconnect. Saved reports can be searched and filtered by visit date or location. Rows saved by older builds without a recorded owner stay on the device and are excluded from account-scoped sync.
 - Sign in with a configured Cognito user pool, app client, hosted domain, and staff account. Report sync also needs a configured HTTPS API URL.
 - New entries start with a local `pending` review status; approval and rejection require the staff review workflow.
-- Copies selected photos to app storage during save. The API receives report details and the photo count. Image transfer and consent review remain deferred, so evidence-bearing reports stay on hold in the staff inbox.
+- Copies photos to app storage, then sends bounded review copies after the report receipt. After a disconnect the app asks which photos arrived and resumes with the missing files. The original staff account can also sync photos still present on its device for previously submitted reports.
 
 ## Design system
 

@@ -97,6 +97,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
              CASE WHEN m.id IS NOT NULL THEN jsonb_build_object('project', m.project, 'community', m.community, 'pillar', m.pillar)
              END AS "mobileSource",
              m.payload->>'otherPillar' AS "submittedOtherPillar", m.payload->'coordinates' AS "submittedCoordinates",
+             ARRAY(SELECT position FROM mobile_report_photo WHERE report_id = m.id ORDER BY position) AS "mobilePhotos",
              m.photo_count AS "mobilePhotoCount", m.payload->'consent' = 'true'::jsonb AS "mobileConsent",
              (SELECT public_map_summary FROM field_entry_review r WHERE r.field_entry_id = e.field_entry_id
                AND r.revision = e.revision AND r.decision = 'approved') AS "publicSummary",
@@ -146,7 +147,8 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
       mobilePool.query(`
         SELECT id, project, community, pillar, visit_date::text AS "visitDate", entry_type AS "entryType",
                payload->>'otherPillar' AS "otherPillar", payload->'coordinates' AS coordinates,
-               received_at AS "receivedAt", review_status AS status, photo_count AS "photoCount",
+               received_at AS "receivedAt", review_status AS status, photo_count AS "photoCount", expects_photo_upload AS "expectsPhotos",
+               ARRAY(SELECT position FROM mobile_report_photo WHERE report_id = mobile_field_reports.id ORDER BY position) AS "mobilePhotos",
                payload->'consent' = 'true'::jsonb AS consent, payload->>'notes' AS notes,
                payload->'staffReview'->>'reason' AS "denialReason",
                payload->>'peopleServed' AS "peopleServed", payload->>'employees' AS employees,
@@ -208,7 +210,8 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
     try {
       await client.query('BEGIN');
       const { rows: [source] } = await client.query(`
-        SELECT recorder_sub, project, community, pillar, visit_date::text, entry_type, payload, photo_count, review_status
+        SELECT recorder_sub, project, community, pillar, visit_date::text, entry_type, payload, photo_count, review_status, expects_photo_upload,
+               (SELECT count(*) FROM mobile_report_photo WHERE report_id = $1)::integer AS uploaded
         FROM mobile_field_reports WHERE id = $1 FOR UPDATE
       `, [id]);
       if (!source) return res.status(404).json({ error: 'mobile_report_not_found' });
@@ -219,6 +222,9 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
         return res.status(409).json({ error: 'report_unavailable_for_review' });
       }
       if (existing) return res.json({ id: existing.id, revision: existing.revision });
+      if (decision !== 'rejected' && source.expects_photo_upload && source.uploaded < source.photo_count) {
+        return res.status(409).json({ error: 'photos_still_syncing' });
+      }
       if (source.review_status !== 'pending') return res.status(409).json({ error: 'report_unavailable_for_review' });
       if (decision === 'rejected') return await reviewOriginal();
       if ((source.photo_count || source.entry_type === 'Story') && source.payload.consent !== true) {
@@ -299,6 +305,20 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
     `);
     if (rows.length > 5000) return res.status(422).json({ error: 'review_in_pages' });
     return res.json({ reports: rows });
+  });
+  router.get('/reports/mobile/:id/photos/:position', manageReports, async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (!/^[1-4]$/.test(req.params.position)) return res.status(404).end();
+    const { rows } = await pool.query(`
+      SELECT p.media_type, p.image_bytes FROM mobile_report_photo p
+      JOIN mobile_field_reports m ON m.id = p.report_id
+      WHERE p.report_id = $1 AND p.position = $2 AND m.payload->'consent' = 'true'::jsonb
+        AND NOT EXISTS (SELECT 1 FROM field_entry e WHERE e.mobile_report_id = m.id AND
+          (e.deleted_at IS NOT NULL OR EXISTS (SELECT 1 FROM entry_person_consent c
+            WHERE c.field_entry_id = e.field_entry_id AND c.withdrawn_at IS NOT NULL)))
+    `, [req.params.id, Number(req.params.position)]);
+    if (!rows.length) return res.status(404).end();
+    return res.set('X-Content-Type-Options', 'nosniff').type(rows[0].media_type).send(rows[0].image_bytes);
   });
   router.get('/reports/:id/photos/:photoId', readReports, async (req, res) => {
     const id = Number(req.params.id);

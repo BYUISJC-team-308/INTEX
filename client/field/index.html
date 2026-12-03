@@ -23,8 +23,18 @@
     <section class="intro" aria-labelledby="title">
       <h1 id="title">SRCA Field Notes</h1>
       <p id="accountStatus" role="status">Checking staff access…</p>
-      <p><a href="https://github.com/BYUISJC-team-308/INTEX/releases/download/field-notes-android-preview/field-notes-android.apk">Download for Android (.apk)</a></p>
-      <p class="muted">Staff testing preview. Use test data only. Open the downloaded file on your Android phone, then sign in to Field Notes with your staff account.</p>
+      <p><a class="android-download primary" href="https://github.com/BYUISJC-team-308/INTEX/releases/download/field-notes-android-preview/field-notes-android.apk">Download Field Notes for Android (.apk)</a></p>
+      <p class="muted">Staff testing preview. Use test data only.</p>
+      <details class="android-install">
+        <summary>How to install on your Android phone</summary>
+        <ol>
+          <li>Open this page on your Android phone and tap <strong>Download Field Notes for Android (.apk)</strong>.</li>
+          <li>When the download finishes, tap <strong>Open</strong> in the download notification. You can also open <strong>Files</strong>, choose <strong>Downloads</strong>, and tap <strong>field-notes-android.apk</strong>.</li>
+          <li>If Android asks for permission to install from this source, tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong> for the browser or Files app you used, then go back to the installer.</li>
+          <li>Tap <strong>Install</strong> (or <strong>Update</strong> if you already have Field Notes), then <strong>Open</strong>. Sign in with your staff account while connected to the internet.</li>
+          <li>If you allowed installs for this source, you can turn that permission off again in Settings under <strong>Install unknown apps</strong>.</li>
+        </ol>
+      </details>
       <button type="button" id="install" hidden>Install Field Notes</button>
     </section>
     <div class="workspace" id="workspace" hidden>
@@ -54,7 +64,7 @@
           <label class="check"><input type="checkbox" name="consent"><span></span></label>
           <label data-label="storyNames" hidden><textarea name="storyNames" maxlength="600" rows="2"></textarea></label>
           <label data-label="photos"><input type="file" name="photos" accept="image/*" multiple aria-describedby="photoHint" disabled></label>
-          <p class="muted" id="photoHint">Confirm permission first. Up to four photos stay on this device.</p>
+          <p class="muted" id="photoHint">Confirm permission first. Up to four photos sync with your report for admin review.</p>
           <div id="photoList"></div>
         </fieldset>
         <button type="submit" class="primary">Save field report</button>

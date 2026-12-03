@@ -133,7 +133,7 @@ function renderReports() {
       text('span', report.synced ? `In staff review · ${report.reviewStatus} · ${report.id}`
         : report.blocked ? 'Saved on this device · contact staff support for this report' : 'Saved on this device · waiting to sync'),
     );
-    if (report.photoCount) item.append(text('span', 'Photos are stored on this device.'));
+    if (report.photoCount) item.append(text('span', report.photosSynced ? 'Photos synced for admin review.' : 'Photos waiting to sync.'));
     return item;
   }));
 }
@@ -297,14 +297,14 @@ async function syncReports() {
   const { staffId, csrfToken } = account;
   syncing = true;
   try {
-    const waiting = (await storage.forOwner(staffId)).filter((report) => !report.synced && !report.blocked);
+    const waiting = (await storage.forOwner(staffId)).filter((report) => !report.blocked && (!report.synced || (report.photoCount && !report.photosSynced)));
     for (const report of waiting) {
       if (account?.staffId !== staffId) break;
       const { photos: localPhotos, ...data } = report;
       const response = await fetch('/api/field/web/reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, photoSync: true }),
         signal: AbortSignal.timeout(12000),
       });
       if (response.status === 401 || response.status === 403) {
@@ -315,7 +315,21 @@ async function syncReports() {
       if (response.ok) {
         const result = await response.json();
         if (result.report?.id !== report.id) break;
-        await storage.save({ ...report, synced: true, reviewStatus: result.report.review_status ?? 'pending' });
+        let complete = true;
+        const uploaded = result.report.uploaded ?? [];
+        for (let index = 0; index < report.photoCount; index++) {
+          if (uploaded.includes(index + 1)) continue;
+          const blob = localPhotos?.[index];
+          if (!blob || account?.staffId !== staffId) { complete = false; break; }
+          try {
+            const upload = await fetch('/api/field/web/reports/' + report.id + '/photos/' + (index + 1), {
+              method: 'PUT', headers: { 'Content-Type': blob.type, 'X-CSRF-Token': csrfToken },
+              body: blob, signal: AbortSignal.timeout(45000),
+            });
+            if (!upload.ok) { complete = false; break; }
+          } catch { complete = false; break; }
+        }
+        await storage.save({ ...report, synced: true, photosSynced: complete, reviewStatus: result.report.review_status ?? 'pending' });
       } else {
         await storage.save({ ...report, blocked: true });
       }
