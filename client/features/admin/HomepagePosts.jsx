@@ -278,7 +278,7 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
       const target = postDestinations[postDestination(item.draft?.value ?? item.published)];
       return <div className="content-post-row" key={item.id}>
         <p><strong>{item.draft?.value?.title || item.published?.title || 'Untitled draft'}</strong> <span className="admin-pill">{target.label}</span>
-          {' · '}{item.draft ? 'Draft awaiting review' : shared ? 'Published' : 'Published in preview'}</p>
+          {' '}<span className={`admin-pill post-status--${item.draft ? 'draft' : 'published'}`}>{item.draft ? 'Draft' : 'Published'}</span></p>
         <div className="admin-actions">
           <button type="button" disabled={busy || dirty} onClick={() => edit(item)}>Edit post</button>
           {canPublish && (item.draft || (!shared && item.published)) && <button type="button"

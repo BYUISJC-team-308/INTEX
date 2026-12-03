@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readApprovedVisitMetric } from './public-field-reports.js';
+import { ORG_SHORT_NAME } from './org-brand.js';
 
 test('public overview totals only approved, consent-safe reports and dates the latest measure', async () => {
   let calls = 0;
@@ -23,7 +24,7 @@ test('public overview totals only approved, consent-safe reports and dates the l
   });
   assert.equal(calls, 2);
   assert.deepEqual(result, {
-    status: 'published', asOf: '2026-12-02', source: 'Reviewed SRCA field reports',
+    status: 'published', asOf: '2026-12-02', source: `Reviewed ${ORG_SHORT_NAME} field reports`,
     metrics: [
       { key: 'field-visits', title: 'Verified field visits', value: 2 },
       { key: 'people-served', title: 'People served', value: 12 },

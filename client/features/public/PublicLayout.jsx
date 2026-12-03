@@ -9,8 +9,11 @@ const NAV_ITEMS = [
   { path: '/university-projects', field: 'shared.header.nav-university' },
 ];
 
+// H3 & H4: Footer excludes Businesses, University projects (already in main nav),
+// and internal staff links (/admin, /field).
 const FOOTER_EXPLORE_ITEMS = [
-  ...NAV_ITEMS,
+  { path: '/', field: 'shared.header.nav-home' },
+  { path: '/about', field: 'shared.header.nav-about' },
   { path: '/contact', field: 'shared.header.nav-contact' },
 ];
 
@@ -141,15 +144,15 @@ export function SoftCtaBand({
   onNavigate,
 }) {
   return (
-    <section className="src-band src-band--navy src-cta-band" aria-labelledby="closing-cta-heading">
+    <section className="src-band src-band--green src-cta-band" aria-labelledby="closing-cta-heading">
       <div className="src-container src-cta-band__inner" data-reveal="">
         <div className="src-measure">
           {eyebrow && <p className="src-eyebrow">{eyebrow}</p>}
           <h2 id="closing-cta-heading">{heading}</h2>
           <p className="src-lead">{body}</p>
           <div className="src-actions">
-            <a className="src-btn src-btn--light" href={href} onClick={(e) => onNavigate(e, href)}>
-              {buttonLabel}
+            <a className="src-btn src-cta-band__btn" href={href} onClick={(e) => onNavigate(e, href)}>
+              {buttonLabel} <span aria-hidden="true">→</span>
             </a>
           </div>
         </div>
@@ -158,7 +161,7 @@ export function SoftCtaBand({
   );
 }
 
-export function PublicLayout({ currentPath, onNavigate, children }) {
+export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = false, children }) {
   const content = usePublicContent();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -305,6 +308,13 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
                     </a>
                   </li>
                 ))}
+                {hasPublishedUpdates && (
+                  <li>
+                    <a href="/updates" onClick={(e) => handleLinkClick(e, '/updates')}>
+                      Updates
+                    </a>
+                  </li>
+                )}
               </ul>
             </div>
 

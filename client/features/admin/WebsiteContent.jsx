@@ -4,6 +4,7 @@ import { businessProfileNames, editablePublicContent, homeIntroBody, homeIntroBo
 import { publicRoutes } from '../public/publicRoutes.js';
 import { usesLocalStoryPreview } from '../public/demoStories.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
+import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { HomepagePosts } from './HomepagePosts.jsx';
 import { QueueNotification } from './QueueNotification.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
@@ -11,19 +12,21 @@ import { PageDraftQueue } from './PageDraftQueue.jsx';
 import { mergeDraftChanges, namedPageDraftIssue } from '../../../server/lib/website-drafts.js';
 import { listPageDrafts, loadContentPreview, nextContentVersion, previewKey, restoredContentVersion, reviewLocalPageDrafts, saveContentPreview } from './contentPreviewStore.js';
 import { staffJsonHeaders } from './staffRequests.js';
+import { PHOTO_LIBRARY } from '../../../server/lib/photo-library.js';
 import './website-content.css';
 
 const groupNames = {
   meta: 'Page title & search description',
   banner: 'Page header backdrop',
   'home-hero': 'Homepage opening section', 'home-intro': 'Who we are', 'home-metrics': 'Program baseline and results copy',
-  'home-pillars': 'Three ways we help families', 'job-first': 'A job first, then a business',
+  'home-pillars': 'Three ways we help families', 'home-band': 'Wide photo band', 'job-first': 'A job first, then a business',
   'who-we-serve': 'Who we serve', teasers: 'Businesses & university links', 'closing-callout': 'Closing call to action',
   'about-title-card': 'About title card', about: 'Who runs the work', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
-  founders: 'Our people & founders', transparency: 'Who we serve & accountability', 'about-focus': 'Our focus',
+  founders: 'Our people & founders', updates: 'Recent updates heading', transparency: 'Who we serve & accountability', 'about-focus': 'Our focus',
   work: 'What we do introduction', education: 'Education', water: 'Clean water and shelter',
   jobs: 'Job creation', 'business-profiles': 'Business profiles',
   'businesses-intro': 'Businesses introduction', 'university-intro': 'University board & deadlines',
+  'updates-intro': 'Updates introduction',
   contact: 'Contact intro & named contact',
   paths: 'Ways to connect (Get involved)',
   money: 'Where funds go summary',
@@ -117,7 +120,7 @@ function EditPhoto({ field, value, permission, change, onWithdraw }) {
   const setPermission = (name, next) => change(value, { ...permission, [name]: next });
   return <fieldset className="content-photo-fields" disabled={pending}>
     <legend>{field.label}</legend>
-    {value && <img src={value} alt="Selected sample" />}
+    {value && <img src={value} alt="Selected photo" />}
     <label>Upload replacement image<input type="file" data-editor-field={field.id} accept="image/jpeg,image/png,image/webp" onChange={choose} /></label>
     {pending && <p role="status">Preparing photo…</p>}
     {error && <p role="alert">{error}</p>}
@@ -610,6 +613,12 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         </select>
       </label>
       <h3 ref={editorHeading} tabIndex={-1}>Edit {groupNames[section] ?? section}</h3>
+      {(section === 'updates' || page === 'updates') && (
+        <p className="admin-feedback">
+          Recent update posts (titles, dates, cover photos, and body text) are created and edited in the{' '}
+          <AdminNavigationButton to="#updates">Updates</AdminNavigationButton> tab.
+        </p>
+      )}
       <fieldset className="editor-form-fields" disabled={!canEdit || saving || checkingShared}>
         {fields.map((field) => {
           const value = working[field.id] ?? (field.id === homeIntroBodyId
@@ -659,5 +668,25 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       </form>
     </div>}
     </section>
+    <details className="admin-panel" style={{ marginTop: '1rem' }}>
+      <summary><strong>Photo library &amp; consent status ({PHOTO_LIBRARY.length} photos)</strong></summary>
+      <p style={{ marginTop: '0.5rem' }}>
+        Photos showing identifiable children stay blocked from public pages until guardian consent is recorded.
+      </p>
+      <div className="admin-rows">
+        {PHOTO_LIBRARY.map((photo) => (
+          <div className="content-post-row" key={photo.id}>
+            <div>
+              <strong>{photo.label}</strong>{' '}
+              <span className="admin-badge">{photo.consentStatus}</span>
+              {photo.containsChildren && photo.consentStatus !== 'confirmed' && (
+                <span className="admin-badge">Guardian consent not recorded</span>
+              )}
+              <p><small>{photo.src} · {photo.width}×{photo.height} · {photo.consentNote}</small></p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
   </div>;
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
 
@@ -149,7 +150,7 @@ export function UniversityBoardPage({ onNavigate, editorialProblems }) {
 
             {hasSamples && (
               <div className="src-sample-banner" role="note">
-                <strong>Sample projects shown for preview.</strong> Replace with real SR&amp;C-approved problems before launch. Sample records are excluded from production publishing.
+                <strong>Sample projects shown for preview.</strong> Replace with real {ORG_SHORT_NAME}-approved problems before launch. Sample records are excluded from production publishing.
               </div>
             )}
 
@@ -193,15 +194,8 @@ export function UniversityBoardPage({ onNavigate, editorialProblems }) {
             {!state.loading && !state.error && state.projects.length === 0 && !editorialProblems && (
               <div className="src-measure" style={{ marginTop: 'var(--space-2)' }}>
                 <p>
-                  There are no open university projects posted right now. If your university class or student team would like to work with SR&amp;C, send us a note and we will let you know when new problems open.
+                  There are no open university projects posted right now. If your university class or student team would like to work with {ORG_SHORT_NAME}, send us a note below and we will let you know when new problems open.
                 </p>
-                <a
-                  className="src-link"
-                  href="/contact?type=university&from=university-projects"
-                  onClick={(e) => onNavigate(e, '/contact?type=university&from=university-projects')}
-                >
-                  Contact our team as a university group →
-                </a>
               </div>
             )}
 
@@ -398,7 +392,7 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
 
           {project.isSample && (
           <div className="src-sample-banner" role="note">
-            <strong>Sample project:</strong> This is a preview problem grounded in SR&amp;C’s documented context. Real SR&amp;C-approved problems replace sample records in production.
+            <strong>Sample project:</strong> This is a preview problem grounded in {ORG_SHORT_NAME}’s documented context. Real {ORG_SHORT_NAME}-approved problems replace sample records in production.
           </div>
         )}
 
@@ -424,7 +418,7 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
 
         {project.srCSupport && (
           <div className="src-detail-section src-prose">
-            <h2>What SR&amp;C can provide</h2>
+            <h2>What {ORG_SHORT_NAME} can provide</h2>
             <p>{project.srCSupport}</p>
           </div>
         )}
@@ -449,8 +443,22 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
           </div>
         )}
 
-        <div className="src-actions" style={{ marginTop: 'var(--space-4)' }}>
-          {project.status === 'open' && (
+        {project.publicRubric?.criteria?.length > 0 && (
+          <div className="src-detail-section src-prose">
+            <h2>How we review applications</h2>
+            {project.publicRubric.description && <p>{project.publicRubric.description}</p>}
+            <ul>
+              {project.publicRubric.criteria.map((criterion, idx) => (
+                <li key={criterion.name || idx}>
+                  <strong>{criterion.name}</strong> (up to {criterion.maxPoints} points): {criterion.description}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {project.status === 'open' && (
+          <div className="src-actions" style={{ marginTop: 'var(--space-4)' }}>
             <a
               className="src-btn src-btn--primary"
               href={`/university-projects/apply?project=${encodeURIComponent(project.slug)}`}
@@ -460,19 +468,19 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
             >
               Apply for this project
             </a>
-          )}
-          <a
-            className="src-link"
-            href={`/contact?type=university&from=university-${encodeURIComponent(project.slug)}`}
-            onClick={(e) =>
-              onNavigate(e, `/contact?type=university&from=university-${encodeURIComponent(project.slug)}`)
-            }
-          >
-            Ask a question via contact →
-          </a>
-        </div>
+          </div>
+        )}
       </div>
       </section>
+
+      <SoftCtaBand
+        eyebrow="University teams"
+        heading="Have a question before applying?"
+        body="Write to our team in Honiara if your class or student group wants to discuss this problem before submitting an application."
+        buttonLabel="Get in contact"
+        href={`/contact?type=university&from=university-${encodeURIComponent(project.slug)}`}
+        onNavigate={onNavigate}
+      />
     </>
   );
 }
@@ -567,7 +575,7 @@ export function UniversityApplyPage({ onNavigate }) {
       next.local_fit = 'Explain how your solution works on a cheap phone with little data.';
     }
     if (!current.consent_contact) {
-      next.consent_contact = 'Confirm that SR&C may contact your team about this application.';
+      next.consent_contact = `Confirm that ${ORG_SHORT_NAME} may contact your team about this application.`;
     }
     return next;
   };
@@ -708,18 +716,10 @@ export function UniversityApplyPage({ onNavigate }) {
       />
 
       <section className="src-band src-band--cream" aria-label="Student team application form">
-        <div className="src-container src-contact-grid">
-          <div className="src-prose">
-            <p className="src-muted">
-              Applications are reviewed by our Honiara and partner review team using a shared rubric before funding milestones are agreed.
-            </p>
-            {applyMetaParts.length > 0 && (
-              <p className="src-small src-muted">
-                {applyMetaParts[0]}
-                {applyMetaParts[1] && <> · {applyMetaParts[1]}</>}
-              </p>
-            )}
-          </div>
+        <div className="src-container src-contact-wrap">
+          <p className="src-muted" style={{ marginTop: 0, marginBottom: 'var(--space-3)' }}>
+            Applications are reviewed by our Honiara and partner review team using a shared rubric before funding milestones are agreed.
+          </p>
 
         <div>
           {submitState === 'success' ? (
@@ -1146,7 +1146,7 @@ export function UniversityApplyPage({ onNavigate }) {
                 </div>
 
                 <p className="src-small src-muted" style={{ margin: 0 }}>
-                  SR&amp;C staff reviewers will read your application and contact details. Please leave out sensitive personal data.
+                  {ORG_SHORT_NAME} staff reviewers will read your application and contact details. Please leave out sensitive personal data.
                 </p>
 
                 <div className="src-actions">

@@ -7,6 +7,8 @@
 // Business profiles below contain truthful client-pending pilot summaries with
 // `null` for every unconfirmed start date, employee count, and financial figure.
 
+import { ORG_SHORT_NAME } from './org-brand.js';
+
 export const BUSINESS_STAGE_ORDER = ['exploring', 'planning', 'pilot_active', 'operating'];
 
 export const BUSINESS_STAGES = {
@@ -29,7 +31,7 @@ export const BUSINESS_STAGES = {
     label: 'Pilot running',
     stageNumber: 3,
     stageTotal: 4,
-    description: 'Six-month SR&C-owned pilot in operation.',
+    description: `Six-month ${ORG_SHORT_NAME}-owned pilot in operation.`,
   },
   operating: {
     code: 'operating',
@@ -54,13 +56,13 @@ export const SEEDED_BUSINESSES = [
     status: 'planning',
     pillar: 'Job creation',
     summary:
-      "A small shop in Honiara led by the SR&C women's team. Location search outside the hotels (such as Pematina Plaza or the port) is underway, with rent quotes and a financial forecast in progress.",
+      `A small shop in Honiara led by the ${ORG_SHORT_NAME} women's team. Location search outside the hotels (such as Pematina Plaza or the port) is underway, with rent quotes and a financial forecast in progress.`,
     locationDescription: 'Honiara (location being finalized)',
     startDate: null,
     employeesCount: null,
     employeesAsOf: null,
     howItWorks:
-      'SR&C owns and runs this six-month pilot so local women can hold a steady first job, learn daily shop operations, and build work experience before running a business of their own.',
+      `${ORG_SHORT_NAME} owns and runs this six-month pilot so local women can hold a steady first job, learn daily shop operations, and build work experience before running a business of their own.`,
     monthlyRevenueSbd: null,
     monthlyCostsSbd: null,
     financialsAsOf: null,
@@ -220,7 +222,7 @@ export function buildSelfSustainingProgress({
           monthlyRevenueSbd: Number(monthlyRevenueSbd),
           monthlyCostsSbd: Number(monthlyCostsSbd),
           asOf: financialsAsOf,
-          source: financialsSource || 'Approved SR&C field reports',
+          source: financialsSource || `Approved ${ORG_SHORT_NAME} field reports`,
         }
       : null,
   };

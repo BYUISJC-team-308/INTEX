@@ -1,6 +1,7 @@
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
 import { sanitizeInquiryForAi } from './ai-inquiry-input.js';
 import { prepareReplyDraft, prepareTriageProposal } from './ai-inquiry-proposals.js';
+import { ORG_SHORT_NAME } from './org-brand.js';
 
 export const DEFAULT_BEDROCK_MODEL_ID = 'mistral.mistral-large-2402-v1:0';
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -171,7 +172,7 @@ export function createAiService({ provider } = {}) {
       const sanitized = sanitizeInquiryForAi(record);
       const raw = await provider.complete({
         system: [
-          'Classify SRCA supporter inquiries from privacy-safe category labels only.',
+          `Classify ${ORG_SHORT_NAME} supporter inquiries from privacy-safe category labels only.`,
           'Respond ONLY with a single raw JSON object (no markdown, no explanation) with these exact keys and allowed values:',
           '{"type":"donor"|"funder"|"university"|"business"|"volunteer/mentor"|"other",',
           '"pillars":("Education"|"Basic Human Needs"|"Job Creation")[],',
@@ -196,7 +197,7 @@ export function createAiService({ provider } = {}) {
       const sanitized = sanitizeInquiryForAi(record);
       const raw = await provider.complete({
         system: [
-          'Draft a polite, concise, non-committal SRCA staff reply from privacy-safe category labels only.',
+          `Draft a polite, concise, non-committal ${ORG_SHORT_NAME} staff reply from privacy-safe category labels only.`,
           'Do not include any URLs, websites, or email addresses. Keep text concise and plain.',
           'Respond ONLY with a single raw JSON object (no markdown, no explanation): {"text":"..."}.',
         ].join(' '),
@@ -224,7 +225,7 @@ export function createAiService({ provider } = {}) {
       const sources = sanitizeNewsletterSources(entries);
       const raw = await provider.complete({
         system: [
-          'Draft a short SRCA donor update using ONLY the provided approved entries.',
+          `Draft a short ${ORG_SHORT_NAME} donor update using ONLY the provided approved entries.`,
           'Cite every entry used by including its id in sourceIds.',
           'Respond ONLY with a single raw JSON object (no markdown, no explanation): {"text":"...","sourceIds":["..."]}.',
         ].join(' '),

@@ -436,7 +436,7 @@ export default function FieldReportScreen() {
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.intro}>
           <Text style={styles.eyebrow} selectable>SOLOMON RISE & CARE</Text>
-          <Text style={styles.title} selectable>SRCA Field Notes</Text>
+          <Text style={styles.title} selectable>SR&C Field Notes</Text>
           <Text style={styles.introText} selectable>Capture a visit, impact metric, or story while you’re on site.</Text>
           <View style={styles.localNotice}><View style={styles.statusDot} /><Text style={styles.localNoticeText}>{online ? 'Online' : 'Offline'}</Text></View>
           <View style={styles.accountRow}>

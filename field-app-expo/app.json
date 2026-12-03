@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "SRCA Field Notes",
+    "name": "SR&C Field Notes",
     "slug": "field-app-expo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -42,13 +42,13 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "SRCA uses your location to record the field visit when you choose to add coordinates."
+          "locationWhenInUsePermission": "SR&C uses your location to record the field visit when you choose to add coordinates."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "SRCA uses selected photos to document field visits."
+          "photosPermission": "SR&C uses selected photos to document field visits."
         }
       ],
       "expo-secure-store"

@@ -1,5 +1,16 @@
 # Decisions
 
+## December 3, 2026 — Use SR&C as the displayed organization shorthand
+
+- Use `SR&C` in public, staff, and Field Notes UI. Keep lowercase internal storage keys and CSS identifiers stable. Normalize saved website copy after deployment so previously published text matches the source.
+
+## Team Fix List, Shared Short-Name Constant, Admin Management (Migration 034), and Visual-Friction Pass — December 3, 2026
+
+- **Single organization short-name constant (`N1`, `server/lib/org-brand.js`):** Centralized `ORG_SHORT_NAME = 'SR and C'` (flagging the team note conflict between `"SR and C"`, `"SC&A"`, and the client deck's `"SR&C"`) with idempotent PostgreSQL migration script `scripts/update-org-short-name.js` and an automated test blocking deprecated variants across public, admin, and Expo field app UI strings while keeping internal identifiers unchanged.
+- **Photo library & consent enforcement (`H1`, `H2`, `A1`, `A4`, `server/lib/photo-library.js`):** Added the client-approved outdoor community hero photo (`/assets/home/hero-outdoor-group.jpg`, focal `center 60%`), Home community/family photos, and cropped crew-at-work update photo (`/assets/home/job-crew-work.webp`, focal `center 36%`) to the central photo library; standardized uniform `4:3` rounded crops on About and kept unconsented `founders.webp` and `education.webp` blocked publicly in Admin until written guardian consent is recorded.
+- **Additive migration `034_admin_management_and_updates.sql` (`B1`, `U1`, `A7`):** Added ordering/archiving/versioning to `business`, normalized 3NF `review_rubric` + `review_rubric_item` tables attached to `university_problem` (with opt-in `show_rubric_publicly`, default `FALSE`), and `website_update` + `website_update_version` tables with 4 flagged evergreen `is_sample = true` updates, admin-only one-click sample removal, consent/alt-text publish gates, and dynamic `/sitemap.xml`.
+- **Contact C1–C4, Link Cleanup & Visual-Friction Pass:** Centered and widened Contact and University application forms (`56rem`), removed redundant cross-page links while keeping unified green bottom Contact CTA boxes (`#23633E`, zero footer top border), removed stacked map padding/divider gaps, applied uniform green left accents to all Recent Updates, aligned `organization_role` requiredness across form and CRM intake (`server/lib/crm-intake.js`, `crm-contacts.js`), and tightened shared vertical rhythm.
+
 ## Named page drafts and editorial image uploads
 
 Website Content saves each submitted edit as a named draft. Admins preview drafts individually and review selected IDs in one revision-checked transaction. Overlapping drafts with different values need separate approval. Migration 033 adds the queue and photo permission records. Existing drafts remain available for review as a single earlier submission.
@@ -10,7 +21,7 @@ Editorial image uploads use bounded JPEGs with recorded permission and retain th
 
 Use the existing staff story workflow for blog posts, business posts, and university problem briefs. The saved destination determines which page receives the publication, and older stories default to About. University briefs carry a public evaluation rubric and use the existing post review permissions. The separate university application workflow continues to manage project applications and reviewer scores.
 
-Make a post selects a destination at creation. Edit posts manages saved work, and post review uses the same queue controls as page review. Post approvals and discards validate every selected revision and commit together. Discarding a draft leaves its published version in place. Editors can delete their own unpublished drafts. Admins control published posts.
+Make a post selects a destination at creation. Edit posts manages saved work, and post review uses the same queue controls as page review. Post approvals and discards validate every selected revision and commit together. Discarding a draft leaves its published version in place. Editors can delete their own unpublished drafts. Admins control published posts. The separate Updates manager continues to control the Updates archive and its About section.
 
 ## Staff Workspace UX Round 2: Profile Popover Overflow, Super Admin Role Picker & Red Removal Banner — December 3, 2026
 
@@ -81,7 +92,6 @@ Serve the team’s installable PWA at `/field/` as a small entry point with a de
 Staff can enter local project and community names when they are offline. Reviewers still match those names to the canonical records. Capture GPS automatically when the device has already granted access. Staff can request GPS from the form or enter their community if GPS is unavailable. Keep precise submitted GPS in staff review and use the matched city center for the public map. Apply migration 032 to allow business hours in review.
 
 Capture permission before selecting a photo and record names against each photo or story. Keep image files on the device. The December 3 product scope defers resumable transfer. Record the remaining acceptance gaps on the live field cards when evidence is available.
-
 
 ## Admin-Only Staff Access Removal — December 3, 2026
 

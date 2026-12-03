@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PublicPage } from '../public/PublicApp.jsx';
 import { PublicContentProvider } from '../public/PublicContent.jsx';
 import { PublicLayout } from '../public/PublicLayout.jsx';
+import { usePublishedUpdates } from '../public/UpdatesPages.jsx';
 import { StoryArticle } from '../public/Stories.jsx';
 import { businessProfileNames, editablePublicContent, publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
@@ -24,6 +25,7 @@ const previewSections = {
   'businesses-intro': '[aria-labelledby="businesses-heading"]',
   ...Object.fromEntries(Object.keys(businessProfileNames).map((slug) => [slug, '[aria-labelledby="business-detail-heading"]'])),
   'university-projects': '#sr-university',
+  updates: '#sr-updates', 'updates-intro': '[aria-labelledby="updates-heading"]',
   'university-intro': '[aria-labelledby="university-board-heading"]',
   contact: '[aria-labelledby="contact-heading"]',
   paths: '[aria-labelledby="get-involved-paths-heading"]',
@@ -146,6 +148,7 @@ export default function ContentPreview() {
   const [selectedStoryId, setSelectedStoryId] = useState(null);
   const [preview, setPreview] = useState(loadContentPreview);
   const [liveEdit, setLiveEdit] = useState(null);
+  const updates = usePublishedUpdates(page);
   const [canView, setCanView] = useState(null);
   const [reportAccess, setReportAccess] = useState({});
   const [shared, setShared] = useState(null);
@@ -297,7 +300,7 @@ export default function ContentPreview() {
             : <p>This story is unavailable in this preview.</p>}
         </div></section>
       </PublicLayout> : <PublicPage currentPath={page === 'businesses' && businessSlug ? `/businesses/${businessSlug}` : publicRoutes[page].path} locationKey={page} navigate={navigate}
-        stories={visiblePosts} selectedStoryId={selectedStoryId} allowHiddenPages />}
+        stories={visiblePosts} updates={updates} selectedStoryId={selectedStoryId} allowHiddenPages />}
     </PublicContentProvider>
   </div>;
 }

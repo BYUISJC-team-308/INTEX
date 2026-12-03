@@ -145,3 +145,6 @@
   border: 1px solid #d1dbd2; border-radius: .85rem; background: #f8faf7;
   box-shadow: 0 9px 24px rgb(17 37 68 / 6%);
 }
+
+.content-post-row .post-status--published { color: #123f78; background: #dbeafe; }
+.content-post-row .post-status--draft { color: #633c00; background: #fef3b9; }

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { AdminApp } from './AdminApp.jsx';
 import AdminPreview from './AdminPreview.jsx';
 import { readStaffSession, staffJsonHeaders } from './staffRequests.js';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 
 const errorMessages = {
   invalid_credentials: 'Check your email and password.',
@@ -175,8 +176,8 @@ export default function StaffSignIn({ onHeaderChange }) {
         </div>
       </form>}
       {!mfaRequired && <div className="admin-welcome-help">
-        <p><strong>Need staff access?</strong> Ask your organization’s admin or super admin to send you an invitation.</p>
-        <p>Looking for the public website? <AdminNavigationButton to="/">Visit the SRCA site</AdminNavigationButton>.</p>
+        <p><strong>Need access.</strong> Please reach out to one of your organization's leaders to send you an invitation.</p>
+        <p>Looking for the public website? <AdminNavigationButton to="/">Visit the {ORG_SHORT_NAME} site</AdminNavigationButton>.</p>
       </div>}
     </section>
   </div>;

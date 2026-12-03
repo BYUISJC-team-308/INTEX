@@ -29,7 +29,7 @@ export function App() {
     : path === '/field' || path.startsWith('/field/') ? 'field' : 'public';
 
   // The PWA has its own entry point and offline shell. Keep staff navigation on /admin.
-  if (area === 'field') return <main className="section"><a href="/field/">Open SRCA Field Notes</a></main>;
+  if (area === 'field') return <main className="section"><a href="/field/">Open SR&C Field Notes</a></main>;
   if (area === 'public') {
     return <PublicApp />;
   }
