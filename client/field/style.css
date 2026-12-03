@@ -16,7 +16,6 @@ body { margin: 0; }
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.25rem; padding: .75rem max(1rem, calc((100% - 73rem) / 2)); border-bottom: 1px solid var(--line); }
 .top img { display: block; max-width: 100%; height: auto; }
 .account, .location { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
-#connection { display: inline-block; padding: .3rem .7rem; background: #e4ebe1; border: 1px solid var(--line); border-radius: .25rem; }
 .account-link { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .8rem; border: 1px solid #5e7469; border-radius: .25rem; background: #e4ebe1; font-weight: 700; text-decoration: none; }
 .account-link:hover { background: #d3e2d5; }
 a { color: var(--forest); }
