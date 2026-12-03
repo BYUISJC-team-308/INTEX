@@ -132,6 +132,9 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 - `GET /api/admin/crm/contacts` returns a recent list of at most 50 contact records and their latest inquiry.
   The existing server role guard requires a verified admin, editor, or viewer session. The preview role
   selector does not grant API access.
+- `POST /api/admin/crm/contacts/search` accepts the same directory filters and a literal, case-insensitive
+  `search` term for the contact's name or primary email. The browser sends the search term in JSON to
+  keep it out of request URLs. The active directory export applies the same search and filters.
 - For a local integration rehearsal, load the IS 402 setup into a disposable PostgreSQL database and apply
   `db/migrations/003_inquiry_retry_key.sql`. Point `INTEX_CRM_TEST_DATABASE_URL` at it and run
   `node --test server/routes/crm.test.js`. `createApp({ crm: { pool, intakeEnabled: true, verifyStaff } })`

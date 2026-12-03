@@ -1,5 +1,9 @@
 # Decisions
 
+## M13, M14, S4, S5 and C3 CRM acceptance — December 3, 2026
+
+Search active or archived contacts by literal name or primary email, combine the search with the existing filters, and apply it to admin CSV exports of the active directory. Send search terms in a JSON request. Expose the existing role-protected related-contact operations on contact records. Use the established reversible archive for contact removal and retain inquiry history. Overdue tracking continues to use weekdays in Solomon Islands time pending the client holiday calendar.
+
 ## M15 and M16 page editor — December 3, 2026
 
 Publish confirmation precedes the shared page write. Store page snapshots and restores alongside the existing revision and audit transaction, starting with the publication present when migration 029 is installed. The About image picker uses the reviewed asset library. The three current business profiles accept editorial summary and narrative overrides through shared drafts. Approved business measurements and report-derived results continue to come from their respective data sources.

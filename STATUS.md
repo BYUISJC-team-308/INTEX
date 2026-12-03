@@ -1,5 +1,9 @@
 # Status
 
+## Priority 3 CRM and Contacts — December 3, 2026
+
+On `fix/crm-priority-three`, contact search and related contacts are available in the CRM. The local PostgreSQL browser rehearsal submitted two fictional inquiries to one contact, logged one response, verified notes, assignment, five statuses, manual creation and editing, and archived and restored the contact with its inquiries intact. Filtered CSV contained one test row and one export audit event. Hosted read-only checks verified directory and queue navigation, an existing test inquiry, filters and signed-out denial. The browser blocked external mail-app handoff, so the workflow checks verified link destinations and manual logging. Bryce owns this slice and Lot reviews it.
+
 ## M15 and M16 page editor — December 3, 2026
 
 On `fix/website-content-priority-two`, the editor adds a shared About image picker, business profile copy, a University Projects section on About, a publication confirmation, and shared page history and restore. A disposable PostgreSQL rehearsal verified private drafts across sign-in and reload, signed-out publication, historical preview, rollback, and the stale-save error. Hosted checks used transient edits in the preview and discarded them. Hosted publishing and shared history still need release acceptance. Lot reviews the PR and coordinates migration 029.
