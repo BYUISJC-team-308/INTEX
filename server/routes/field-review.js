@@ -69,6 +69,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
     const reports = await pool.query(`
       SELECT e.field_entry_id AS id, p.project_name AS project, e.project_id AS "projectId",
              e.entry_date::text AS date, e.entry_type AS type, e.note,
+             coalesce(m.received_at, e.recorded_at) AS "submittedAt",
              e.review_status AS status, e.activity, e.city_key AS "cityKey", e.revision, e.mobile_report_id AS "mobileReportId",
              CASE WHEN m.id IS NOT NULL THEN jsonb_build_object('project', m.project, 'community', m.community, 'pillar', m.pillar)
              END AS "mobileSource",

@@ -86,6 +86,8 @@ neither and continues to return the existing closed response for private routes.
 - `GET /api/admin/reports` returns up to 50 reports, with pending first, plus a full pending count, server-calculated
   permissions, metrics, photo IDs, and consent records. The staff API can show source GPS for mobile records.
   The approved and rejected views use the same pagination and sorting as the combined Past reports list.
+  The details show the visit date and the submission timestamp separately. Matched Android reports use
+  the original sync time for the submission timestamp.
   `GET /api/admin/reports/options` supplies the catalog of projects, categories, report types, metrics, and cities.
 - Editors and admins can `POST /api/admin/reports` with an ID for deduplication, project, type, date, activity,
   city, one or more categories, metrics, and notes. The server assigns coordinates from the city catalog, resolves

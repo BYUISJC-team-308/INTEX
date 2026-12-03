@@ -2,7 +2,7 @@
 
 ## Priority 5 Field Reports — December 3, 2026
 
-On `fix/field-reports-priority-five`, rejection asks for confirmation, Past reports can show approved or rejected records separately, and headline results require the same story consent as the map and pillar activity. A disposable PostgreSQL rehearsal verified creation, edits, an attached image, separate consent records, approval, rejection, bulk approval, removal, public projections and a private report-linked story draft. Hosted read-only checks found one pending staff report, two unmatched Android submissions and three approved reports. Hosted write acceptance remains pending. Bryce owns M22 and Lot reviews it.
+On `fix/field-reports-priority-five`, rejection asks for confirmation, Past reports can show approved or rejected records separately, and report details show submission time alongside the visit date. Headline results require the same story consent as the map and pillar activity. A disposable PostgreSQL rehearsal verified creation, edits, an attached image, separate consent records, approval, rejection, bulk approval, removal, public projections and a private report-linked story draft. Hosted read-only checks found one pending staff report, two unmatched Android submissions and three approved reports. Hosted write acceptance remains pending. Bryce owns M22 and Lot reviews it.
 
 ## Priority 4 Stories and Photo Management — December 3, 2026
 

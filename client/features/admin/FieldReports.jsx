@@ -9,6 +9,9 @@ const labels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' 
 const dayInSolomonIslands = () => new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(new Date());
+const submissionTime = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal',
+});
 
 function ConsentForm({ report, busy, onRecord }) {
   const [minor, setMinor] = useState(false);
@@ -444,6 +447,8 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           <span className={report.status === 'pending' ? 'admin-pill admin-pill-pending' : 'admin-pill'}>{labels[report.status]}</span>
         </summary>
         <p><strong>Project</strong> {report.project} · <strong>Recorded by</strong> {report.recorder}</p>
+        {report.submittedAt && <p><strong>Submitted</strong>{' '}
+          <time dateTime={report.submittedAt}>{submissionTime.format(new Date(report.submittedAt))}</time> Solomon Islands time</p>}
         {report.mobileSource && <p><strong>Android submission</strong> {report.mobileReportId}<br />
           {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}</p>}
         <p><strong>Location</strong> {location(report) ?? 'Field GPS'} · {Number(report.latitude)}, {Number(report.longitude)}</p>
