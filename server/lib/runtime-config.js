@@ -5,7 +5,7 @@ import { createMobileStaffVerifier } from './mobile-staff.js';
 import { createStaffLoginRateLimiter } from './staff-login-rate-limit.js';
 import { createStaffOauthStore } from './staff-oauth.js';
 import { createStaffSessionStore } from './staff-session.js';
-import { createStaffInviter, createStaffRemover } from './staff-invites.js';
+import { createStaffInviter, createStaffRemover, createStaffRoleUpdater } from './staff-invites.js';
 import { createAiService, createBedrockAiProvider } from './ai-provider.js';
 import { createInquirySesTransport } from './inquiry-ses.js';
 
@@ -85,6 +85,7 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
       pool,
       invite: createStaffInviter({ pool, userPoolId: env.COGNITO_USER_POOL_ID }),
       remove: createStaffRemover({ pool, userPoolId: env.COGNITO_USER_POOL_ID }),
+      updateRole: createStaffRoleUpdater({ pool }),
     };
   }
 

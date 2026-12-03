@@ -1,5 +1,9 @@
 # Status
 
+## Staff Role Toggle & Re-Invite Support — December 3, 2026
+
+Added `PATCH /api/admin/staff/:id/role` (`createStaffRoleUpdater`) and **Make admin** / **Set as staff** buttons in `StaffInvites.jsx` (`Admin -> Staff accounts`), plus re-invite support in `createStaffInviter` when a previously removed `staff_user` row has `auth_subject IS NULL`. Unit and route tests pass.
+
 ## Live Stories activation and CRM migration 030 — December 3, 2026
 
 Lot verified `intex-r12-production` was Ready/Green at main version `8bdad05`, with staff authentication enabled, migration 021 present, and an empty `website_story` table. He applied `db/migrations/030_crm_secondary_email.sql` to `intex-postgres-r12` through SSM command `1c1f4375-3f3a-4c67-9d30-3bbf223cb363`; the resulting `supporter.secondary_email` column is `varchar(254)`. In the live CRM, a synthetic secondary email saved on test supporter 4, appeared after reload, and was cleared; the database confirmed it is null again.

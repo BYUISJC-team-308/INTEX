@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 
-export function createStaffInviteRouter(pool, verifyStaff, invite, { remove } = {}) {
+export function createStaffInviteRouter(pool, verifyStaff, invite, { remove, updateRole } = {}) {
   if (typeof verifyStaff !== 'function' || typeof invite !== 'function') {
     throw new TypeError('Verified staff and an invitation service are required');
   }
@@ -53,6 +53,30 @@ export function createStaffInviteRouter(pool, verifyStaff, invite, { remove } = 
     } catch (error) {
       console.error('Staff removal failed:', error.name || 'unknown_error');
       return res.status(503).json({ error: 'staff_removal_unavailable' });
+    }
+  });
+  router.patch('/:id/role', async (req, res) => {
+    if (typeof updateRole !== 'function') {
+      return res.status(503).json({ error: 'staff_role_update_unavailable' });
+    }
+    if (!/^[1-9]\d*$/.test(req.params.id ?? '')) {
+      return res.status(400).json({ error: 'invalid_staff_member' });
+    }
+    try {
+      const result = await updateRole({
+        staffUserId: Number(req.params.id),
+        role: req.body?.role,
+        actorId: getVerifiedStaff(res).staffId,
+      });
+      if (result.error === 'not_found') return res.status(404).json(result);
+      if (result.error === 'cannot_change_own_role' || result.error === 'last_admin') {
+        return res.status(409).json(result);
+      }
+      if (result.error) return res.status(400).json(result);
+      return res.json({ member: result });
+    } catch (error) {
+      console.error('Staff role update failed:', error.name || 'unknown_error');
+      return res.status(503).json({ error: 'staff_role_update_unavailable' });
     }
   });
   return router;

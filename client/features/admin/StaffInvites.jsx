@@ -7,16 +7,20 @@ export function StaffInvites({ csrfToken }) {
   const [busy, setBusy] = useState(false);
   const [available, setAvailable] = useState(null);
 
+  async function loadTeam(signal) {
+    const response = await fetch('/api/admin/staff', { signal, cache: 'no-store' });
+    if (response.status === 503) { setAvailable(false); return; }
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    setStaff(data.staff);
+    setAvailable(true);
+  }
+
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/admin/staff', { signal: controller.signal, cache: 'no-store' })
-      .then(async response => {
-        if (response.status === 503) { setAvailable(false); return null; }
-        if (!response.ok) throw new Error();
-        return response.json();
-      })
-      .then(data => { if (data) { setStaff(data.staff); setAvailable(true); } })
-      .catch(() => { if (!controller.signal.aborted) setNotice('Staff accounts could not be loaded.'); });
+    loadTeam(controller.signal).catch(() => {
+      if (!controller.signal.aborted) setNotice('Staff accounts could not be loaded.');
+    });
     return () => controller.abort();
   }, []);
 
@@ -35,12 +39,43 @@ export function StaffInvites({ csrfToken }) {
             'The invitation could not be completed. Ask the administrator to check before retrying.');
         return;
       }
-      setStaff(previous => [...previous, { ...result.invitation,
-        role: result.invitation.role === 'staff' ? 'editor' : 'admin' }]);
+      await loadTeam().catch(() => {
+        setStaff(previous => [...previous, { ...result.invitation,
+          role: result.invitation.role === 'staff' ? 'editor' : 'admin' }]);
+      });
       setNotice(`Invitation sent to ${result.invitation.email}.`);
       form.reset();
     } catch {
       setNotice('The invitation could not be completed. Ask the administrator to check before retrying.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleRole(person) {
+    if (!person?.id || person.isYou) return;
+    const nextRole = person.role === 'admin' ? 'editor' : 'admin';
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch(`/api/admin/staff/${person.id}/role`, {
+        method: 'PATCH',
+        headers: staffJsonHeaders(csrfToken),
+        body: JSON.stringify({ role: nextRole }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setNotice(result.error === 'cannot_change_own_role' ? 'You cannot change your own active admin role.'
+          : result.error === 'last_admin' ? 'At least one active admin must remain.'
+            : 'That staff role could not be updated.');
+        return;
+      }
+      setStaff((previous) => previous.map((item) => (
+        item.id === person.id ? { ...item, role: result.member.role } : item
+      )));
+      setNotice(`Updated ${person.email} to ${result.member.role === 'admin' ? 'admin' : 'staff (editor)'}.`);
+    } catch {
+      setNotice('That staff role could not be updated.');
     } finally {
       setBusy(false);
     }
@@ -101,14 +136,24 @@ export function StaffInvites({ csrfToken }) {
                 {person.isYou && <small> (You)</small>}
               </span>
               {!person.isYou && person.id && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => removeMember(person)}
-                  aria-label={`Remove access for ${person.name}`}
-                >
-                  Remove access
-                </button>
+                <span className="admin-actions" style={{ marginTop: 0 }}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => toggleRole(person)}
+                    aria-label={person.role === 'admin' ? `Set ${person.name} to staff` : `Promote ${person.name} to admin`}
+                  >
+                    {person.role === 'admin' ? 'Set as staff' : 'Make admin'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => removeMember(person)}
+                    aria-label={`Remove access for ${person.name}`}
+                  >
+                    Remove access
+                  </button>
+                </span>
               )}
             </li>
           ))}
