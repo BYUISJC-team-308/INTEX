@@ -1645,7 +1645,7 @@ html.src-public-active body {
 
 @media (min-width: 1080px) {
   .src-metrics-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   }
 
   .src-context-grid {
