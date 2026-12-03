@@ -307,10 +307,10 @@ Alongside school fees, our team helps families who have no household income with
 Because of that lesson, ${ORG_SHORT_NAME} now starts with a job first, then a business. As of November 2026, ${ORG_SHORT_NAME} program data records 110 local employees working on our crews and programs.
 
 We are also setting up two six-month pilot businesses that ${ORG_SHORT_NAME} owns and runs: a café and shave ice shop led by our women's team (with location search, rent quotes, and a forecast underway), and farming and gardens raising chickens, pigs, and crops for local markets.`,
-    coverImageUrl: '/assets/banners/businesses-cafe-844.webp',
-    coverImageAlt: 'Local team members seated around a wooden café table during a planning meeting in Honiara',
-    coverImageCaption: 'Team members meeting in Honiara to plan local workplace operations.',
-    coverImageFocal: 'center 42%',
+    coverImageUrl: '/assets/home/job-crew-work.webp',
+    coverImageAlt: 'Four team members mixing concrete with shovels beside a newly poured concrete slab in the Solomon Islands',
+    coverImageCaption: 'Local crew members mixing concrete beside a new foundation slab.',
+    coverImageFocal: 'center 36%',
     coverImageConsentStatus: 'confirmed',
     status: 'published',
     isSample: true,
