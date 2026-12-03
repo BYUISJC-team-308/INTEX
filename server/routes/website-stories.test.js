@@ -9,6 +9,21 @@ import { setVerifiedStaff } from '../lib/staff-access.js';
 
 const connectionString = process.env.INTEX_STORY_TEST_DATABASE_URL;
 
+test('disabled story storage reports its status without caching it', async (t) => {
+  const server = createApp().listen(0, '127.0.0.1');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const [publicFeed, adminStories] = await Promise.all([
+    fetch(base + '/api/public/stories'), fetch(base + '/api/admin/stories'),
+  ]);
+  assert.equal(publicFeed.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await publicFeed.json(), { available: false });
+  assert.equal(adminStories.status, 503);
+  assert.equal(adminStories.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await adminStories.json(), { error: 'story_storage_not_configured' });
+});
+
 test('shared stories keep drafts and consent private, and publish one current version', {
   skip: !connectionString && 'Use a disposable PostgreSQL database with migration 021.',
 }, async (t) => {
@@ -40,10 +55,12 @@ test('shared stories keep drafts and consent private, and publish one current ve
   // Use the existing source image marker sequence as a small JPEG boundary fixture.
   const bytes = Buffer.concat([jpeg.subarray(0, 32), jpeg.subarray(-2)]);
   const src = 'data:image/jpeg;base64,' + bytes.toString('base64');
-  const consent = [{ id: randomUUID(), person: 'Test subject', giver: 'Private guardian', date: '2025-01-01',
+  const consent = [{ id: randomUUID(), person: 'Test author', giver: 'Private story approver', date: '2025-01-01',
+    isMinor: false, guardianConfirmed: false }];
+  const photoConsent = [{ id: randomUUID(), person: 'Test subject', giver: 'Private guardian', date: '2025-01-02',
     isMinor: true, guardianConfirmed: false }];
   const story = { title: 'Test story', body: 'Initial story', location: 'Auki', beneficiaries: 'Students', consent,
-    images: [{ id: photoId, src, alt: 'Test photo', consent }] };
+    images: [{ id: photoId, src, alt: 'Test photo', consent: photoConsent }] };
   const call = (route, actor, method = 'GET', data) => fetch(base + route, {
     method, headers: { 'Content-Type': 'application/json', ...(actor && { 'x-test-actor': actor }) },
     body: data === undefined ? undefined : JSON.stringify(data),
@@ -58,10 +75,13 @@ test('shared stories keep drafts and consent private, and publish one current ve
   assert.equal((await call(path + '/draft', 'story-other')).status, 403);
   assert.equal((await call(path + '/draft', 'story-other', 'PUT', { revision: 1, story })).status, 404);
   assert.equal((await (await call(api, 'story-other')).json()).stories.some((record) => record.id === id), false);
-  assert.equal((await (await call(path + '/draft', 'story-admin')).json()).story.title, story.title);
+  const privateDraft = (await (await call(path + '/draft', 'story-admin')).json()).story;
+  assert.equal(privateDraft.title, story.title);
+  assert.deepEqual(privateDraft.consent, consent);
+  assert.deepEqual(privateDraft.images[0].consent, photoConsent);
   assert.equal((await call(path + '/publish', 'story-editor', 'POST', { revision: 1 })).status, 403);
   assert.equal((await call(path + '/publish', 'story-admin', 'POST', { revision: 1 })).status, 400);
-  consent[0].guardianConfirmed = true;
+  photoConsent[0].guardianConfirmed = true;
   assert.equal((await call(path + '/draft', 'story-editor', 'PUT', { revision: 1, story })).status, 200);
   assert.equal((await call(path + '/publish', 'story-admin', 'POST', { revision: 1 })).status, 409);
   assert.equal((await call(path + '/publish', 'story-admin', 'POST', { revision: 2 })).status, 200);
@@ -70,18 +90,24 @@ test('shared stories keep drafts and consent private, and publish one current ve
   assert.equal(published.title, story.title);
   assert.equal(published.consent, undefined);
   assert.equal(JSON.stringify(published).includes('Private guardian'), false);
-  assert.deepEqual(Buffer.from(await (await call(photoRoute)).arrayBuffer()), bytes);
+  assert.equal(JSON.stringify(published).includes('Private story approver'), false);
+  const image = await call(photoRoute);
+  assert.equal(image.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes);
   assert.equal((await call(path + '/draft', 'story-admin', 'PUT', { revision: 3, story: { ...story, body: 'Private revision' } })).status, 200);
   assert.equal((await feed()).stories.find((record) => record.id === id).post.body, 'Initial story');
   assert.equal((await call(path + '/photos/' + photoId + '/withdraw', 'story-admin', 'POST', { revision: 4 })).status, 200);
   assert.equal((await call(photoRoute)).status, 404);
+  assert.deepEqual((await feed()).stories.find((record) => record.id === id).post.images, []);
   assert.deepEqual((await (await call(path + '/draft', 'story-admin')).json()).story.images, []);
-  assert.equal((await call(path, 'story-admin', 'DELETE', { revision: 5 })).status, 200);
+  assert.equal((await call(path, 'story-admin', 'DELETE', { revision: 5, withdrawal: true })).status, 200);
   assert.equal((await feed()).stories.some((record) => record.id === id), false);
+  assert.equal((await call(path + '/publish', 'story-admin', 'POST', { revision: 5 })).status, 409);
   const audit = await pool.query(`
     SELECT event->>'action' AS action FROM staff_audit_event
     WHERE event->>'targetId'=$1 ORDER BY occurred_at
   `, [id]);
   assert.equal(audit.rows.filter(({ action }) => action === 'website.story_published').length, 1);
   assert.equal(audit.rows.some(({ action }) => action === 'website.story_photo_consent_withdrawn'), true);
+  assert.equal(audit.rows.some(({ action }) => action === 'website.story_consent_withdrawn'), true);
 });

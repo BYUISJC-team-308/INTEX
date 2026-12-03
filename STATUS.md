@@ -1,13 +1,143 @@
 # Status
 
-## Admin Overview Custom OKR creator — December 2, 2026
+## Admin Overview Custom OKR creator — December 3, 2026
 
-PR #48 introduced the creator as **Add key result**. Keep shared key results on the existing
-staff API and expose manual create and edit when the OKR data loads, even if field-report options
-are unavailable. Automatic tracking still uses the original approved-report filters. The local
-staff rehearsal verified manual creation and editing during a simulated options outage, automatic
-tracking after recovery, and read-only staff access. PostgreSQL regression, documentation checks,
-and the production build passed. Next: teammate review before any production release.
+Draft PR #87 restores manual creation and editing when shared key results load but approved-report options do not. Automatic tracking still waits for those options. This branch has not merged or deployed; teammate review and hosted acceptance remain.
+
+## Admin release integration — December 3, 2026
+
+This branch integrates the Overview, Website Content, CRM, Stories, and Field Reports fixes previously staged in PRs #115–#119. It adds explicit Overview loading and failure states, consistent staff timestamps, keyboard access to the scrollable CRM table, and request feedback for donor update drafts. The runbook now reflects the publishing and restore flow, CRM search and related contacts, and past report filters. Shared page history requires migration 029. Hosted story storage still depends on the existing runtime configuration. Independent staff acceptance is tracked separately under M28.
+
+## Priority 5 Field Reports — December 3, 2026
+
+On `fix/field-reports-priority-five`, rejection asks for confirmation, Past reports can show approved or rejected records separately, and report details show submission time alongside the visit date. Headline results require the same story consent as the map and pillar activity. A disposable PostgreSQL rehearsal verified creation, edits, an attached image, separate consent records, approval, rejection, bulk approval, removal, public projections and a private report-linked story draft. Hosted read-only checks found one pending staff report, two unmatched Android submissions and three approved reports. Hosted write acceptance remains pending. Bryce owns M22 and Lot reviews it.
+
+## Priority 4 Stories and Photo Management — December 3, 2026
+
+On `fix/stories-priority-four`, the editor reports disabled shared storage and the public feed clears stale results on a failed refresh. The local PostgreSQL browser rehearsal verified a staff draft, an admin's private preview, independently recorded story and photo permission, the child guardian gate, publication to Home and About, a four-card homepage limit, and photo and story withdrawal. Both withdrawn direct story links showed unavailable and the old photo URL returned 404. The hosted feed still returns `available: false` and the admin API reports `story_storage_not_configured`; the R12 install notes record migration 021. Lot reviews and coordinates any authorized runtime activation and hosted acceptance.
+
+## Priority 3 CRM and Contacts — December 3, 2026
+
+On `fix/crm-priority-three`, contact search and related contacts are available in the CRM. The local PostgreSQL browser rehearsal submitted two fictional inquiries to one contact, logged one response, verified notes, assignment, five statuses, manual creation and editing, and archived and restored the contact with its inquiries intact. Filtered CSV contained one test row and one export audit event. Hosted read-only checks verified directory and queue navigation, an existing test inquiry, filters and signed-out denial. The browser blocked external mail-app handoff, so the workflow checks verified link destinations and manual logging. Bryce owns this slice and Lot reviews it.
+
+## M15 and M16 page editor — December 3, 2026
+
+On `fix/website-content-priority-two`, the editor adds a shared About image picker, business profile copy, a University Projects section on About, a publication confirmation, and shared page history and restore. A disposable PostgreSQL rehearsal verified private drafts across sign-in and reload, signed-out publication, historical preview, rollback, and the stale-save error. Hosted checks used transient edits in the preview and discarded them. Hosted publishing and shared history still need release acceptance. Lot reviews the PR and coordinates migration 029.
+
+## R11 and M14 dashboard — December 3, 2026
+
+On `fix/admin-priority-one`, Overview shows the database-backed unanswered inquiry total. The signed-in workspace shows an availability message when shared field review fails. In the local PostgreSQL browser rehearsal, one approval changed the report counts from 1 pending and 0 approved to 0 pending and 1 approved. The Contact form raised the inquiry count from 3 to 4. The hosted reports metric returned 401 while signed out, and the hosted map loaded OpenStreetMap tiles. Hosted signed-in acceptance requires an enrolled staff session. Bryce owns the R11 evidence and Lot reviews it.
+
+## Final public site audit (requirements, image truth & copy polish) — December 3, 2026
+
+Completed the final pre-presentation audit on `feature/final-public-audit` (from `main` `ede65f9`, verified live on `https://intex.3-08.is404.net` with HTTP→HTTPS redirect and active security headers):
+- **Requirements gaps filled:** Added hidden-until-populated `/accountability` (`AccountabilityPage.jsx`, editable summary + 3 document slots in Admin), added editable 3-path `"Ways to connect"` (`Get involved`: `?type=donor`, `/university-projects`/`?type=university`, `?type=business`) on `/contact` with zero donation asks, and added editable hidden-when-empty Board/Leadership, Legal Registration, and Confirmed Partners fields on `/about`.
+- **Image truth & consent hygiene:** Audited every public image visually and by binary/git provenance (zero AI-generated location photos); removed `founders.webp` and `education.webp` (containing identifiable children) from `APPROVED_BANNER_OPTIONS` and flagged them in `docs/IMAGE_CREDITS.md`; added verified adult SR&C slide photos (`wash-tank-884.webp`, `block-crew-884.webp`) to the approved banner library; fixed a 12px right-edge `vw` seam on capped banners.
+- **Copy polish:** Fixed hero headline and `<title>` to parallel, accurate `"School fees, clean water, and first jobs for families in the Solomon Islands."`, fixed `"schools"` → `"school fees"`, tightened About education bullets, and kept the locked Home intro and mission statement byte-for-byte unchanged.
+
+## User-testing feedback fixes, humanized copy & admin editability — December 3, 2026
+
+Completed Parts A, B, and C on `feature/feedback-fixes-and-editability` (from `main` `5b5170f`):
+- **Part A (verified & fixed):** Removed all bracketed `[ALL_CAPS]` placeholders and `"coming soon"` strings publicly (with regression tests); added plain-English `/privacy` policy (draft for SR&C & instructor review, not legal advice) and fixed Contact's active vs unavailable intro; removed `/admin` & `/field` links from public footer and `robots.txt` (documented in `docs/RUNBOOK.md`) with `X-Robots-Tag: noindex, nofollow` + `<meta name="robots">`; added Express security headers (`server/lib/security-headers.js`) with `trust proxy` and `security-headers.test.js`; updated `ImpactMap` and `HomePage` so empty sections hide cleanly (with editable city-level Honiara base pin and honestly labeled SR&C program baseline totals when field reports are absent); fixed `useHeroVideo.js` to select one single format (`.webm` or `.mp4`). Confirmed Cognito Email-OTP MFA, PostgreSQL sign-in rate limiting, and `HttpOnly; Secure; SameSite=Strict` cookies are already active on `/admin` login.
+- **Part B (humanized wording):** Replaced abstract headlines (`"Opportunity, with dignity."` → `"School, clean water, and a first job for families in the Solomon Islands."`) and wired per-page `<title>` and `<meta name="description">` to the content system while keeping the locked Home intro and mission statement verbatim.
+- **Part C (admin Website Content editability):** Expanded `server/lib/website-fields.js`, `WebsiteContent.jsx`, and `ContentPreview.jsx` with per-page SEO metadata, approved banner image library selectors (avoiding ephemeral Elastic Beanstalk disk uploads; S3 upload follow-up documented in `docs/RUNBOOK.md`), focal point & scrim selectors, `/privacy` & `/credits` tabs, Honiara map base pin, program baseline totals, and optional empty-hides-element fields — all persisted through the existing PostgreSQL draft/publish/role/audit workflow with zero schema changes.
+
+## Public site redundancy purge, Home trim, UI cleanup & PageBanner — December 3, 2026
+
+Completed the polish-and-edit pass on `feature/page-backdrops-and-cleanup` branched from `main` (`507a780`):
+- **Redundancy purge & Home trim:** Removed Home's duplicated mission blockquote, verbose white pillar cards, `"What we learned"` box, `"Plainly stated"` box, and teaser paragraphs (trimming Home from 571 to ~220 visible words with the locked intro intact); removed About's duplicated 3-business accordion and legacy `UniversityProjects.jsx` widget; removed the redundant `"Contact"` link from the top nav bar in favor of the `"Get in contact"` button.
+- **UI cleanup & shared PageBanner:** Standardized section spacing and cream base background, removed dead `.src-model-card`/`.src-who-strip` CSS, added a two-column overview on University Projects, and added `PageBanner` across Businesses (SR&C `cafe-team-meeting` WebP/JPEG capped at native width), University Projects (inline SVG Solomon Islands archipelago line-art map + 5-star motif), and Contact/Credits (intentional navy hibiscus-and-star watermark fallback). Left About's title card photo untouched and kept Home's `useHeroVideo` hook + `/assets/about/islands.webp` poster intact.
+- **Credits & safety:** Added `docs/IMAGE_CREDITS.md`, `client/features/public/imageCredits.js`, and `/credits` linked from the footer; excluded `children-community.jpg` (no guardian consent). Only one admin-side test line changed (`client/features/admin/publicContent.test.js` line 46, flagged for Bryce); zero server/DB files modified.
+
+## C9 30-Inquiry Bedrock Evaluation — December 2, 2026
+
+Ran [scripts/run-c9-eval.js](scripts/run-c9-eval.js) against all 30 synthetic, PII-free cases in `docs/ai-evaluation/cases.json` (`sha256: 0cac29cb4f6dc29c5577e72ce3809ca381c78b9783de0b0fd2faa8d56250b612`) using `mistral.ministral-3-8b-instruct` in `us-west-2` (saved in `docs/ai-evaluation/c9-bedrock-report.json`):
+- **Coverage:** 30/30 (`100%`) across all 5 fields
+- **Accuracy:** `spam` **100%** (2 TP, 28 TN, 0 FP, 0 FN), `pillars` **93.3%** (28/30), `type` **80.0%** (24/30), `ownerQueue` **80.0%** (24/30), `valueHint` **56.7%** (17/30).
+- **Limitations:** Synthetic balanced dataset (only 2 spam cases); `valueHint` (`interest` vs `unknown` vs `not-applicable`) has lower agreement without few-shot examples, reinforcing why C4 suggestions remain staff-overridable and never auto-assign or auto-send.
+- **Matched revised-fixture comparison:** After a consistency review removed unnatural “fictional” wording and clarified three value labels, Mistral 8B and Nova Lite each classified the same 30 cases under a shared prompt with no provider errors. Mistral scored type 25/30, pillars 26/30, value hint 21/30, spam 30/30, queue 24/30; Nova Lite scored 24/30, 24/30, 23/30, 30/30, 22/30 respectively. The [report, predictions, metadata and scores](https://docs.google.com/document/d/1Aftt45jn_z6Vkbd-KRYBIBO-HzFaWLn4/edit?usp=drivesdk&ouid=104669076618536681020&rtpof=true&sd=true) are in the shared Drive folder. These results are not directly comparable with the original-fixture Mistral percentages. Lot approved the revised expected labels and the report was attached to the Trello card on December 3; C9 moved to Done. Production quality is unproven.
+
+## AI Assistance Suite (S13, C4, C5, C6, C7, C8) — December 2, 2026
+
+Built the full-stack opt-in AI assistance suite (`INTEX_ENABLE_AI_ASSISTANCE`, default off):
+- **Migration `028_ai_assistance.sql`:** Added `ai_use_consent` columns to `inquiry` plus `ai_triage_proposal`, `ai_draft`, and `ai_approval` tables.
+- **Backend (`server/lib/ai-provider.js`, `server/lib/ai-store.js`, `server/routes/ai.js`):** Added Amazon Bedrock Runtime adapter with timeout/429/503 outage handling (`C8`), S13 inquiry/newsletter sanitizers, C4 triage proposal + override logging, C6 editable reply drafts, C5 approved-only donor update drafts with source links, and C7 `authorizeAiRelease` send/publish gates.
+- **Admin UI (`client/features/admin/CrmAiPanel.jsx`, `client/features/admin/AiNewsletterPanel.jsx`):** Added inquiry triage/reply review controls in CRM and admin-only donor update drafting/approval.
+- **Verification:** Unit/route tests (`server/lib/ai-provider.test.js`, `server/routes/ai.test.js`) and `vite build` pass; production `INTEX_ENABLE_AI_ASSISTANCE` is enabled with `mistral.ministral-3-8b-instruct` (`028_ai_assistance.sql` applied), and C5 reads approved `field_entry` sources.
+
+## C10 SES domain email & DNS authentication verified — December 2, 2026
+
+Configured custom `MAIL FROM` (`mail.intex.lotholmstead.com`) on SES identity `intex.lotholmstead.com` (`us-west-2`, production access enabled) and added `MX`, `TXT` SPF (`v=spf1 include:amazonses.com ~all`), and `TXT` DMARC (`_dmarc.intex.lotholmstead.com`) records in Cloudflare. Verified `1.1.1.1` DNS resolution, SES `VerificationStatus: SUCCESS`, `DkimStatus: SUCCESS`, and `MailFromDomainStatus: SUCCESS`, and sent a live test email from `noreply@intex.lotholmstead.com` to `lotstarr@gmail.com` (`MessageId: 010101a23a605bed-b05adbe6-4012-4e47-990c-5ae67471e482-000000`). Note: `intex.lotholmstead.com` is Lot's temporary demo domain; SRCA still owns no domain.
+
+## M27 runbook aligned with live production — December 2, 2026
+
+Updated [the operator runbook](docs/RUNBOOK.md) to reflect live `M11` Cognito Email-OTP login (`401` when signed out), live `M6`/`S12` public metrics and map, `M25` `staff_audit_event` (`022`), verified `S15` restore/cleanup, R12 ALB troubleshooting, and remaining limitations (`/api/field/*` `503`, `C10`/`S7` email domain, and SRCA budget/domain). Ready for Bryce's admin review and unfamiliar-teammate walkthrough to close out M27.
+
+## S7 inquiry notification integration — December 2, 2026
+
+S7 is Lot's live In progress card with Bryce as reviewer. This branch wires transactional acknowledgment enqueueing into saved Contact inquiries and staff-alert enqueueing into existing or later owner assignments. It adds an opt-in SES v2 sender, a polling worker, backoff, and migration `027` for next-attempt time and provider message IDs. A disposable PostgreSQL 16 end-to-end test passed: retrying an inquiry created one inquiry and one acknowledgment; assigning its owner created one staff alert; separately failed staff and submitter sends retained the inquiry and succeeded on retry. Unit tests also passed. No real email has been sent by this branch and the production flag remains off. Lot approved `intex.lotholmstead.com` as the sender domain. Public DNS currently exposes its three Easy DKIM CNAMEs, but no subdomain SPF or DMARC TXT; SES verification, instance-role permission, production migrations `023`/`027`, and controlled-recipient delivery still need AWS/DNS checks. AWS Core currently requires reauthentication. Keep S7 In progress until those checks and Bryce's review pass.
+
+## Fictional Android approval evidence — December 2, 2026
+
+Keep reports approved with the exact summary `Fictional test report` in staff history and exclude
+them from public map and impact data. This covers the existing live Android rehearsal entry
+and requires only an application deployment.
+
+## Android report approval — December 2, 2026
+
+Admins can match eligible Android submissions to existing field records and approve or reject
+them through the Field Reports review queue. The Android report ID stays visible after matching
+and in Past reports. A disposable PostgreSQL test covers concurrent matching, decisions and
+Android retries. Migration 026 is installed on production; deployment follows merge.
+
+## M6 & S12 live representative reports & public site — December 2, 2026
+
+Seeded 3 representative `project_or_business` rows (`Education Support (Representative)`, `Clean Water & Housing Repair (Representative)`, `Small Business Training (Representative)`) in `intex-postgres-r12` and submitted 3 representative field reports through the authenticated `/admin` workflow on `https://intex.3-08.is404.net/admin` (Cognito Email-OTP). Approved the Honiara (4 hours, 24 people served) and Gizo (6 hours, 35 people served) visits while leaving the Auki visit (3 hours, 15 people served) as `Pending`. Verified live on `https://intex.3-08.is404.net/` that `/api/public/overview` reports `status: "published"`, `asOf: "2026-12-02"`, `2` verified field visits, `59` people served, and `10 hours` logged, and `/api/public/map` shows only `Gizo, Western Province` and `Honiara` (with Auki excluded). Moved **M6** and **S12** to `Done` on Trello (`16` cards in `Done`) after Matthew and Bryce reviewed.
+
+## M25 live audit verification and CRM coverage — December 2, 2026
+
+Read-only Oregon PostgreSQL inspection confirmed migration `022`'s generated audit columns and found two earlier `staff.invite` events. A fictional production CRM contact (`supporter_id=4`) was created and edited, and an admin CSV export was requested. PostgreSQL readback found `crm.contact_create`, `crm.contact_update`, and `crm.export` events and the edited contact row. Signed-out GET contacts, POST export, and forged-role PATCH contact returned 401. The older CRM assignment/status, note, draft, additional-contact, and response mutations still lacked audit records on `main`; this branch adds transaction-bound audit writes and a rollback/role test. M25 stays In progress pending deployment verification of those routes, live expired-session and role checks, and Bryce's threat-model review.
+
+## Android submissions in admin field review — December 2, 2026
+
+Prepared an admin inbox for pending Android submissions under Reports awaiting review (M20/M22).
+The inbox shows the original mobile ID, project, community, visit date, notes and submitted
+measurements. It opens when mobile sync and staff field review are both configured. The web form
+uses the Android visit-details sequence while preserving existing project, location and metric
+validation. A disposable PostgreSQL rehearsal verified submit/retry, staff-only read and the
+combined pending count. Next: run one fictional Android visit with Jacob and agree project/location mapping
+with Jacob and Lot before moving mobile entries into the approval workflow.
+
+## CRM inquiry replies and contact directory — December 2, 2026
+
+The directory shows one row per contact and separates relationship status from follow-up status.
+Filters open on demand. The contact view opens one inquiry with its message, reply link and response
+logging controls. Contact edits, inquiry metadata, notes and other inquiries open separately.
+In the local staff rehearsal, a repeat submission matched the existing contact, appeared in the
+follow-up queue, and left it after a simulated email response. Answered persisted on reload while
+the contact stayed New. No mail delivery was exercised.
+
+## Home hero looping video backdrop — December 2, 2026
+
+Added progressive looping video backdrop support to the Home hero on `feature/home-hero-video` (`client/features/public/HomePage.jsx`, `useHeroVideo.js`, `useHeroVideo.test.js`, `hero-video.css`, `config.js`, and `client/public/media/README.md`) and merged in `feature/businesses-and-university-board` so both features live together on top of `main`. No video binaries are committed; teammates drop compressed `hero.webm`, `hero.mp4`, `hero-sm.mp4`, `hero-poster.webp`, and `hero-poster.jpg` into `client/public/media/` (or swap `HERO_VIDEO` in `config.js` to S3/CloudFront URLs).
+
+## Our Businesses and University Project Board — December 2, 2026
+
+Added public pages and full-stack foundation for **Our Businesses** (`/businesses`, `/businesses/:slug`) and the **University Project Board** (`/university-projects`, `/university-projects/:slug`, `/university-projects/apply`), plus two plain-text Home teasers, 5-item primary navigation, updated `sitemap.xml`, and Website Content catalog entries.
+
+- **Built & tested:** 3NF migrations (`024_businesses.sql`, `025_university_board_extended.sql`), seed script (`db/seeds/001_businesses_and_university_samples.sql`), schema doc ([docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md](docs/BUSINESSES_AND_UNIVERSITY_SCHEMA.md)), public Businesses API (`server/routes/businesses.js`), extended University Board public/staff APIs (`server/routes/university.js`, `server/lib/university-application.js`) with rate limiting (`429`), retry-key idempotency, timing/honeypot checks, sample exclusion in production, S7 notification hook, and additive extended-detail/status controls in `client/features/admin/UniversityBoard.jsx`.
+- **Schema-only / pending rollout:** Applying migrations `024`–`025` to R12 RDS alongside the R8 base schema, enabling production `university` intake with shared PostgreSQL rate limiting, and connecting per-business markers to `ImpactMap` (currently town-grouped via `/api/public/map`). Bryce's existing `UniversityBoard.jsx` rubric scoring and `UniversityMilestones.jsx` milestone/funding tracking remain intact; normalized per-reviewer `university_application_score` UI is schema-ready for future multi-reviewer scoring.
+- **Client confirmation still needed:** Real SR&C-approved university problems (replacing the 3 flagged sample projects before launch), `[FUNDING_RANGE]`, `[APPLICATION_DEADLINE]`, per-project SR&C support/milestones, `[APPLICATION_RESPONSE_TIME]`, and confirmed business start dates, headcounts, locations, and consented workplace photos.
+
+## Team merge instructions — December 2, 2026
+
+Simplified `AGENTS.md` and the linked PR/startup/deployment guidance. Teammates with repository write access may merge their own ready PRs or enable auto-merge after the required `check` job passes, regardless of changed file type. The prior separate Lot approval and manual-merge rule is retired; AWS account access is still separate. This instruction change does not alter GitHub branch protection.
+
+## Admin-approved staff invitation activation — December 2, 2026
+
+[PR #89](https://github.com/BYUISJC-team-308/INTEX/pull/89) merged as `12b565c`; its main checks and Beanstalk deployment passed. With Lot's approval, `intex-eb-instance-role` received inline policy `intex-staff-invites` permitting only Cognito `AdminCreateUser` and `AdminAddUserToGroup` on pool `us-west-2_R3bK8iICf`. IAM simulation allowed those actions and denied `AdminDeleteUser`. `intex-r12-production` is `Ready`/`Green` with `INTEX_ENABLE_STAFF_INVITES=true`. Live `/admin`, `/api/health`, and `/api/db-health` returned 200, while unsigned `/api/admin/staff` returned 401. [PR #91](https://github.com/BYUISJC-team-308/INTEX/pull/91) fixed the invitation form's loading state and deployed successfully.
+
+The first authenticated staff invitation to `lotholmstead@gmail.com` succeeded and its email arrived. The account entered the field group and completed its password change, but the first two callbacks failed because Cognito had not activated `EMAIL_OTP`. After an operator enabled it for this account, a fresh password-plus-email-code sign-in reached the staff workspace. The Staff accounts menu was absent and a direct signed-in list request returned `forbidden`; the field app also opened. With Lot's approval, `AdminSetUserMFAPreference` was added to the same pool-scoped role policy for automatic email MFA activation on future invitations. IAM simulation allowed the three intended actions and denied `AdminDeleteUser`. [PR #93](https://github.com/BYUISJC-team-308/INTEX/pull/93) passed its main run and deployed commit `d5107e8` to `intex-r12-production` (`Ready`/`Green`); `/admin`, `/api/health`, and `/api/db-health` returned 200, and anonymous staff listing returned 401. A second new-user test to `holmsteadlot@gmail.com` then succeeded: Cognito showed preferred `EMAIL_OTP` and `field-staff` membership without repair, Lot reached the staff workspace and field app, and direct signed-in staff listing returned `forbidden`. See [staff invitations](docs/STAFF_INVITATIONS.md).
 
 ## R12 deployment collision fix — December 2, 2026
 
@@ -31,7 +161,7 @@ Lot reported completing a real password-plus-email-code staff sign-in after all 
 
 ## C9 evaluation fixtures — December 2, 2026
 
-Prepared 30 wholly synthetic inquiry examples, proposed C4 labels, C6 reply-review goals, and a scoring module that separates coverage from accuracy and exposes spam errors. No AI model has been run and no accuracy is claimed. Bryce must review labels and rubric; C4/C6 implementations, their predictions, and human draft review remain before C9 can be accepted. The S13 allowlist excludes message text, so content-based evaluation also requires a separately reviewed safe-summary contract. The live C9 description and current review owner were not available in this session.
+The original 30 synthetic cases and scorer were prepared before live AI routes existed. See the current C9 results above. Lot took over label review and approved the revised expected labels on December 3. The live C4/C6 opt-in routes use S13's category-only input; no live inquiry message text is sent. Human review of C6 reply quality is separate from these classification scores.
 
 ## Live R9, S6, and M11 runtime verification — December 2, 2026
 
@@ -509,3 +639,6 @@ Built the four-page public website front-end foundation for Solomon Rise & Care 
 # M20 Android report sync
 
 Prepared the shared backend intake, migration, access guard and retry handling. Use migration 020 to avoid conflicts with CRM migrations 017–019. Submission requires email MFA, a field group and an editor or admin database role. Activation in Oregon, staff mapping, live email MFA claim verification and a real Android-to-PostgreSQL test are pending. The current class endpoint stays closed.
+# Staff invitation preparation — December 2, 2026
+
+Created the [Product Backlog card](https://trello.com/c/Dv7XszsC) for admin-approved staff and admin accounts. The new opt-in server route, Cognito invitation service, audit write and hosted admin form are on `feature/admin-approved-staff-invites`. Local tests and build pass. The live feature remains off pending Bryce/Jacob review, Lot's approval of the Beanstalk role's Cognito permissions, and a real email/MFA acceptance test. See [the activation guide](docs/STAFF_INVITATIONS.md).

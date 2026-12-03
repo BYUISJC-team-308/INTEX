@@ -15,13 +15,17 @@
 .srca-about__hero-content p:not(.srca-about__eyebrow){max-width:590px}
 .srca-about__hero .srca-about__eyebrow,.srca-about__context .srca-about__eyebrow,.srca-about__cta .srca-about__eyebrow{color:var(--about-gold)}
 .srca-about__menu{display:flex;align-items:center;gap:1.4rem;padding:1rem 5%;background:var(--about-sand);flex-wrap:wrap;font-size:.85rem}
-.srca-about__section{padding:3.75rem 6%;scroll-margin-top:5.5rem}
+.srca-about__section{padding:clamp(2.75rem,5.5vw,4.25rem) 6%;scroll-margin-top:5.5rem}
+.srca-about__section p{max-width:68ch}
+.srca-about__businesses-link{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--about-sand)}
+.srca-about__businesses-link a{font-weight:700;color:var(--about-green)}
 .srca-about__split,.srca-about__account{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5rem;align-items:center}
-.srca-about__split>img{width:100%;height:330px;object-fit:cover}
+.srca-about__split>img,.srca-about__split>div>img{width:100%;height:330px;object-fit:cover;display:block}
 .srca-about blockquote{font:italic clamp(1.35rem,2.4vw,1.65rem)/1.5 Georgia,serif;color:var(--about-green);margin:1.25rem 0 0}
 .srca-about__people{background:var(--about-sand)}
 .srca-about__people img{object-position:center 35%}
 .srca-about__context{background:var(--about-navy);color:var(--about-cream)}
+.src-site .srca-about__context h2,.src-site .srca-about__context h3{color:var(--about-cream)}
 .srca-about__stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem;margin-top:2.2rem}
 .srca-about__stats strong{display:block;font-size:clamp(2.1rem,7vw,4.25rem);font-weight:800;line-height:1.1;color:var(--about-gold)}
 .srca-about__stats span{display:block;font-size:.85rem;margin-top:.65rem}
@@ -48,5 +52,6 @@
 .srca-about__results strong{display:block;color:var(--about-green);font-size:clamp(2rem,5vw,3.5rem);line-height:1.1}
 .srca-about__results span,.srca-about__results small{display:block}
 .srca-about__cta{text-align:center;background:var(--about-green);color:var(--about-cream)}
+.src-site .srca-about__cta h2,.src-site .srca-about__cta p{color:var(--about-cream);margin-inline:auto}
 .srca-about__cta a{display:inline-block;border:1px solid currentColor;padding:.65rem 1.4rem;margin-top:1rem;text-decoration:none}
 @media(max-width:650px){.srca-about__split,.srca-about__account{grid-template-columns:1fr}.srca-about__hero{min-height:420px}.srca-about__split>img{height:280px}.srca-about__stats{gap:.7rem}.srca-about__section{padding:2.5rem 6%}}

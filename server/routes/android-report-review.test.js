@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import pg from 'pg';
+import { createApp } from '../index.js';
+import { setVerifiedStaff } from '../lib/staff-access.js';
+
+const connectionString = process.env.INTEX_ANDROID_REVIEW_TEST_DATABASE_URL;
+
+test('an Android report enters staff review once and its decision is returned on phone retry', {
+  skip: !connectionString && 'Use a disposable local PostgreSQL database with reference data and migrations through 026.',
+}, async (t) => {
+  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
+  const pool = new pg.Pool({ connectionString });
+  const suffix = randomUUID();
+  const recorder = 'android-test-' + suffix;
+  let role;
+  const server = createApp({
+    fieldReview: {
+      pool,
+      verifyStaff(_req, res, next) {
+        if (role) setVerifiedStaff(res, { staffId: 'admin-ui-fixture', role, sessionActive: true, mfaComplete: true });
+        next();
+      },
+    },
+    mobileReports: {
+      pool,
+      verifyIdentity: async () => ({ subject: recorder, sessionActive: true, mfaComplete: true }),
+    },
+  }).listen(0, '127.0.0.1');
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await pool.end();
+  });
+  await once(server, 'listening');
+  await pool.query(`
+    INSERT INTO staff_user (staff_email, staff_name, staff_role, auth_subject, access_role)
+    VALUES ($1, 'Android Recorder', 'Field Officer', $2, 'editor')
+  `, [recorder + '@example.test', recorder]);
+  const { rows: [project] } = await pool.query(`
+    INSERT INTO project_or_business (project_name, entity_kind, pillar_id)
+    SELECT $1, 'Project', pillar_id FROM pillar WHERE pillar_name = 'Education'
+    RETURNING project_id AS "projectId", pillar_id AS "pillarId"
+  `, ['Fictional Android Project ' + suffix]);
+  const mapping = { ...project, cityKey: 'honiara' };
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const request = (route, body, method = body ? 'POST' : 'GET') => fetch(base + '/api/' + route, {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const admin = (route = '', body, method) => request('admin/reports' + route, body, method);
+  const sync = (body) => request('field/reports', body);
+  const visit = {
+    id: suffix, project: 'Fictional project from phone', community: 'Fictional community',
+    pillar: 'Education', visitDate: '2026-12-02', entryType: 'Visit', createdAt: Date.now(), photoCount: 0,
+    payload: { notes: 'Private Android fixture ' + suffix, hours: '2.50', coordinates: { latitude: 1, longitude: 2 } },
+  };
+  const match = (id, values = mapping) => admin('/mobile/' + id + '/match', values);
+  assert.equal((await sync(visit)).status, 201);
+  assert.equal((await match(visit.id)).status, 401);
+  role = 'viewer';
+  assert.equal((await match(visit.id)).status, 403);
+  assert.ok((await (await admin('/mobile')).json()).reports.some(({ id }) => id === visit.id));
+  role = 'editor';
+  assert.equal((await match(visit.id)).status, 403);
+
+  role = 'admin';
+  assert.equal((await match(visit.id, { ...mapping, cityKey: 'unlisted' })).status, 400);
+  const attempts = await Promise.all([match(visit.id), match(visit.id)]);
+  assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 201]);
+  const [first, second] = await Promise.all(attempts.map((response) => response.json()));
+  assert.deepEqual(first, second);
+  const queue = await (await admin('?view=pending')).json();
+  const linked = queue.reports.filter((report) => report.mobileReportId === visit.id);
+  assert.equal(linked.length, 1);
+  assert.deepEqual([linked[0].id, linked[0].status, linked[0].recorder, linked[0].cityKey, linked[0].activity, linked[0].note],
+    [first.id, 'pending', 'Android Recorder', 'honiara', null, visit.payload.notes]);
+  assert.notEqual(Number(linked[0].latitude), visit.payload.coordinates.latitude);
+  assert.deepEqual(linked[0].mobileSource, { project: visit.project, community: visit.community, pillar: visit.pillar });
+  const { rows: [received] } = await pool.query('SELECT received_at FROM mobile_field_reports WHERE id=$1', [visit.id]);
+  assert.equal(linked[0].submittedAt, received.received_at.toISOString());
+  assert.deepEqual(linked[0].categoryIds, [project.pillarId]);
+  assert.deepEqual(linked[0].metrics.map(({ value }) => value), [2.5]);
+  assert.ok(!(await (await admin('/mobile')).json()).reports.some(({ id }) => id === visit.id));
+  const review = (decision) => admin('/' + first.id + '/review', { decision, revision: first.revision });
+  role = 'editor';
+  assert.equal((await review('approved')).status, 403);
+  role = 'admin';
+  assert.equal((await review('approved')).status, 200);
+  assert.equal((await review('rejected')).status, 409);
+  const retry = await sync(visit);
+  assert.equal(retry.status, 200);
+  const replay = await retry.json();
+  assert.equal(replay.duplicate, true);
+  assert.equal(replay.report.id, visit.id);
+  assert.equal(replay.report.review_status, 'approved');
+  assert.equal((await (await admin('?view=past')).json()).reports.filter((report) => report.mobileReportId === visit.id
+    && report.status === 'approved').length, 1);
+  assert.ok(!(await (await request('public/map')).text()).includes(suffix));
+  const { rows: [audit] } = await pool.query(`
+    SELECT count(*)::int AS matches FROM staff_audit_event WHERE action = 'report.mobile_match' AND target_id = $1
+  `, [String(first.id)]);
+  assert.equal(audit.matches, 1);
+
+  for (const decision of ['approved', 'rejected']) {
+    const otherVisit = { ...visit, id: randomUUID() };
+    assert.equal((await sync(otherVisit)).status, 201);
+    const response = await match(otherVisit.id);
+    assert.equal(response.status, 201);
+    const { id, revision } = await response.json();
+    const result = decision === 'approved'
+      ? await admin('/review-batch', { reports: [{ id, revision }] })
+      : await admin('/' + id + '/review', { decision, revision });
+    assert.equal(result.status, 200);
+    assert.equal((await (await sync(otherVisit)).json()).report.review_status, decision);
+  }
+
+  const publicImpact = () => Promise.all(['overview', 'map', 'pillars'].map(async (surface) => {
+    const response = await request('public/' + surface);
+    assert.equal(response.status, 200);
+    return response.json();
+  }));
+  const impactBeforeTest = await publicImpact();
+  assert.ok(impactBeforeTest[0].metrics.find((metric) => metric.key === 'field-visits').value > 0);
+  const fictionalVisit = { ...visit, id: randomUUID(), project: 'Fictional approval check' };
+  assert.equal((await sync(fictionalVisit)).status, 201);
+  const fictionalMatch = await match(fictionalVisit.id);
+  assert.equal(fictionalMatch.status, 201);
+  const fictional = await fictionalMatch.json();
+  assert.equal((await admin('/' + fictional.id + '/review', {
+    decision: 'approved', revision: fictional.revision, publicMapSummary: 'Fictional test report',
+  })).status, 200);
+  const past = await (await admin('?view=past')).json();
+  assert.ok(past.reports.some((report) => report.mobileReportId === fictionalVisit.id && report.status === 'approved'));
+  assert.equal((await (await sync(fictionalVisit)).json()).report.review_status, 'approved');
+  assert.deepEqual(await publicImpact(), impactBeforeTest);
+
+  const photo = {
+    ...visit, id: randomUUID(), photoCount: 1, payload: { ...visit.payload, consent: true, peopleNames: 'Fictional person' },
+  };
+  const story = { ...photo, id: randomUUID(), photoCount: 0, entryType: 'Story' };
+  const incompatible = { ...visit, id: randomUUID(), entryType: 'Business metrics' };
+  for (const report of [photo, story, incompatible]) {
+    assert.equal((await sync(report)).status, 201);
+    assert.equal((await match(report.id)).status, 422);
+  }
+  assert.equal((await (await admin('/mobile')).json()).reports.filter(({ id }) =>
+    [photo.id, story.id, incompatible.id].includes(id)).length, 3);
+});

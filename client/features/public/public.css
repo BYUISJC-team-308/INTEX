@@ -55,7 +55,7 @@
 
 .src-photo-replacement { display: block; width: 100%; object-fit: cover; }
 
-/* TODO [SELF_HOSTED_FONTS]: Drop Latin WOFF2 subsets into /client/public/assets/fonts/
+/* Optional self-hosted WOFF2 fonts: drop Latin WOFF2 subsets into /client/public/assets/fonts/
    and uncomment these @font-face rules so fonts load with zero third-party CDN calls.
 @font-face {
   font-family: 'Source Serif 4';
@@ -224,7 +224,7 @@ html.src-public-active body {
 }
 
 .src-band {
-  padding-block: clamp(3rem, 6.5vw, 5.25rem);
+  padding-block: clamp(2.75rem, 5.5vw, 4.25rem);
 }
 
 .src-band--cream {
@@ -241,7 +241,11 @@ html.src-public-active body {
 }
 
 .src-band--tight {
-  padding-block: clamp(2rem, 4.5vw, 3.25rem);
+  padding-block: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+.src-band--ruled {
+  border-top: 1px solid var(--color-border);
 }
 
 .src-main {
@@ -553,9 +557,22 @@ html.src-public-active body {
   color: var(--color-green-700);
 }
 
-.src-nav__cta {
+.src-nav__cta,
+.src-site .src-nav-panel .src-nav__cta {
   margin-top: var(--space-2);
   width: 100%;
+  background-color: var(--color-navy);
+  color: var(--color-surface);
+}
+
+.src-site .src-nav-panel .src-nav__cta:hover {
+  background-color: var(--color-navy-700);
+  color: var(--color-surface);
+}
+
+.src-site .src-nav-panel .src-nav__cta[aria-current="page"] {
+  background-color: var(--color-green-700);
+  color: var(--color-surface);
 }
 
 /* --------------------------------------------------------------------------
@@ -832,71 +849,137 @@ html.src-public-active body {
   color: rgba(245, 241, 230, 0.78);
 }
 
-/* Pillar cards */
-.src-pillars-grid {
+/* Home locked intro (narrow readable column, no box) */
+.src-home-intro {
+  max-width: 65ch;
+  font-size: clamp(1.06rem, 1.35vw, 1.18rem);
+  line-height: 1.72;
+}
+
+.src-home-intro strong {
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+/* Compact three-pillar links (no cards, no repeated paragraphs) */
+.src-pillars-compact {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
   display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
+  gap: 0;
+  border-top: 1px solid var(--color-border);
 }
 
-.src-pillar-card {
-  display: flex;
-  flex-direction: column;
+.src-pillar-row {
+  border-bottom: 1px solid var(--color-border);
 }
 
-.src-pillar-card__icon {
+.src-pillar-row__link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 1.15rem;
+  color: var(--color-navy);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.src-pillar-row__link:hover .src-pillar-row__title,
+.src-pillar-row__link:focus-visible .src-pillar-row__title {
+  color: var(--color-green-700);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.src-pillar-row__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3rem;
-  height: 3rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: var(--radius-md);
   background-color: var(--color-surface-2);
   color: var(--color-navy);
-  margin-bottom: var(--space-2);
+  flex: none;
 }
 
-.src-pillar-card__stat {
-  margin: 0 0 var(--space-1);
+.src-pillar-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.src-pillar-row__title {
   font-family: var(--font-serif);
-  font-size: 1.25rem;
+  font-size: clamp(1.12rem, 1.7vw, 1.3rem);
   font-weight: 700;
+  color: var(--color-navy);
+}
+
+.src-pillar-row__meta {
+  font-size: 0.94rem;
+  color: var(--color-text-muted);
+}
+
+.src-pillar-row__arrow {
+  font-size: 1.15rem;
+  font-weight: 600;
   color: var(--color-green-700);
 }
 
-.src-pillar-card__foot {
-  margin-top: auto;
+/* Quiet single-line links row on Home */
+.src-quiet-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
   padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
 }
 
-/* Highlighted "job first, then a business" band */
-.src-model-card {
+.src-quiet-links__sep {
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+/* Lightweight Get Involved 3-path strip on Contact (no boxes, clean rules) */
+.src-paths-row {
   display: grid;
   gap: var(--space-3);
-  align-items: center;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-inline-start: 5px solid var(--color-gold);
-  border-radius: var(--radius-lg);
-  padding: clamp(1.5rem, 3.5vw, 2.75rem);
-  box-shadow: var(--shadow-card);
 }
 
-.src-who-strip {
-  display: grid;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-3);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+.src-path-item h3 {
+  font-size: clamp(1.08rem, 1.5vw, 1.2rem);
+  margin-bottom: 0.35rem;
+}
+
+.src-path-item p {
+  margin: 0 0 0.35rem;
+}
+
+.src-path-item__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .src-paths-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
 }
 
 /* Closing soft CTA band */
 .src-cta-band__inner {
-  display: grid;
-  gap: var(--space-3);
-  align-items: center;
+  display: block;
+}
+
+.src-cta-band__inner .src-lead {
+  margin-bottom: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -1332,17 +1415,25 @@ html.src-public-active body {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .src-pillars-grid,
   .src-subcards-grid,
   .src-steps-grid,
   .src-pilots-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .src-model-card,
-  .src-who-strip,
-  .src-cta-band__inner {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .src-pillars-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 var(--space-4);
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .src-pillar-row {
+    border-bottom: 0;
+  }
+
+  .src-pillar-row__link {
+    padding-block: 1.35rem;
   }
 
   .src-goals-grid,
@@ -1392,7 +1483,8 @@ html.src-public-active body {
     gap: 0.25rem;
   }
 
-  .src-nav__cta {
+  .src-nav__cta,
+  .src-site .src-nav-panel .src-nav__cta {
     margin-top: 0;
     width: auto;
   }

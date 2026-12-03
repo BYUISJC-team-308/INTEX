@@ -1,21 +1,33 @@
-# S7 notification handoff (preparation)
+# S7 inquiry acknowledgments and staff alerts
 
-November 30, 2026. S7 is Lot's live Sprint Backlog card, with Bryce as reviewer. This branch prepares two minimal message templates and stable message keys. Tests use an in-memory mock transport. **No message is sent, queued, or configured for delivery.**
+Lot owns [S7](https://trello.com/c/zEasXJZI); Bryce reviews it. This document describes the implementation and its production gate. The feature is opt-in and is not live until the final checks below pass.
 
-## Trigger and message rules
+## Flow and privacy
 
-- Generate the plan only **after** the inquiry row and its assigned staff owner are durably saved. Matthew's M12 form, Bryce's M13/M14 inquiry store and S4 assignment supply those facts. An unpersisted or failed inquiry must not trigger an acknowledgment.
-- Send one acknowledgment to the submitter and one alert to the assigned staff member. The staff alert says to sign in and review the inquiry; neither message includes free text, beneficiary names, photos, exact locations, or other sensitive details.
-- Stable keys (`inquiry ID + message kind + staff ID`) identify each intended delivery. A durable outbox and provider result must use these keys to avoid creating another logical notification on a browser retry. Stable keys alone do **not** guarantee exactly-once email delivery; a provider may accept a message just before the worker crashes. Decide provider idempotency and recovery behavior before sending.
-- Persist per-message state such as pending, accepted, failed, retry count and last safe error. Retry transient failures with backoff; keep the inquiry even if mail fails. Never log message bodies or credentials. Confirm what happens when staff assignment changes after an alert.
+1. A successful `POST /api/inquiries` saves the inquiry and queues one acknowledgment in the same PostgreSQL transaction. If the contact already has an authenticated staff owner, it also queues that owner's alert. An inquiry retry reuses the original row and does not enqueue another logical message.
+2. A later CRM owner assignment queues alerts for that contact's unanswered inquiries that were created with S7 enabled, in the same transaction as the assignment and its audit record. Older inquiries are not backfilled. Reassigning to the same owner does not create duplicates. Assigning a new owner creates a new owner-specific alert.
+3. `inquiry_notification_outbox` stores only recipient addresses and fixed, minimal templates. The staff alert directs the owner to the protected CRM. It contains no inquiry message, beneficiary details, location, or photos.
+4. Each Beanstalk instance may run the polling worker. PostgreSQL claims prevent concurrent workers from sending the same row. SES acceptance stores a provider message ID; failures store a safe error code and retry after exponential backoff, up to five attempts. If SES accepts a message just before a worker crashes, it may be sent again after the stale claim expires. Delivery is at least once, not exactly once.
 
-## External gate
+Migration `023_inquiry_notification_outbox.sql` creates the base outbox. Migration `027_inquiry_notification_delivery.sql` adds retry scheduling and provider message IDs. Apply both in numbered order before enabling the feature.
 
-Lot owns the AWS account. The class website hostname `intex.3-08.is404.net` is live, but SRCA has **no domain it owns for email**. C10's sender domain, DNS control and SPF/DKIM/DMARC verification are not complete. Choose a mail provider and test only with controlled recipients after the domain and sender are verified. Production/provider/billable changes require explicit approval under [team instructions](../AGENTS.md).
+## Production configuration
 
-## Evidence needed before S7 acceptance
+The runtime requires existing `INTEX_ENABLE_CRM_INTAKE=true` and a valid `INQUIRY_RATE_LIMIT_KEY`. Only after the checks below, set these Beanstalk environment values:
 
-1. Submit a test inquiry through the real M12 route. Verify the inquiry and assigned staff owner persist once, even across retries.
-2. Verify both intended messages arrive at controlled test recipients with the authenticated sender and no sensitive body content. Record safe delivery IDs/status, not personal contents.
-3. Simulate submitter and staff delivery failures separately. Verify status/retry behavior and that the inquiry remains in the database without duplicate logical messages.
-4. Have Bryce review the workflow, then record the deployed commit, provider/domain checks and test evidence. Mock transport tests in this branch are preparation only.
+```text
+INTEX_ENABLE_INQUIRY_NOTIFICATIONS=true
+INQUIRY_SENDER_DOMAIN=intex.lotholmstead.com
+INQUIRY_FROM_EMAIL=contact@intex.lotholmstead.com
+AWS_REGION=us-west-2
+```
+
+The chosen address must be verified by SES in Oregon and match the configured domain. The Beanstalk instance role needs scoped `ses:SendEmail` permission for that identity. No AWS keys belong in app environment variables, the repository, or the browser. If configuration is incomplete, the app fails at startup; if the outbox migration is absent, intake fails closed instead of claiming an inquiry was acknowledged.
+
+Lot approved `intex.lotholmstead.com` as the project sender on December 2, 2026. Public DNS has the three Easy DKIM CNAMEs documented in [Cognito staff setup](COGNITO_STAFF_SETUP.md). As of this check, subdomain SPF and DMARC TXT records were not visible. Verify SES identity status and aligned authentication, set up any needed custom MAIL FROM/DNS records, and confirm controlled Gmail/inbox delivery before enabling production sends. This is also the C10 domain-email gate.
+
+## Verification and handoff
+
+The local disposable PostgreSQL test is `INTEX_S7_TEST_DATABASE_URL=... node --test server/routes/s7-notifications.test.js`. It exercises a new inquiry, retry, owner assignment, separate submitter/staff send failures, retry, non-sensitive bodies, and final outbox rows. Unit tests cover safe templates, SES command shape and error sanitization.
+
+For live acceptance, Bryce and Lot should submit a clearly labeled controlled test inquiry through Contact, then assign it to a controlled Staff account. Read back one inquiry and two outbox rows, check the SES provider IDs and both inboxes, and confirm the messages contain only the fixed templates. Replay the submission and assignment to confirm no extra logical rows. Test each destination's failure and retry in an isolated environment; do not deliberately send a real supporter's mail to a failing address. Record the deployed commit, migration check, DNS/SES evidence, and Bryce's review on the card. Keep S7 In progress until the live delivery checks pass.

@@ -22,7 +22,7 @@ The [R8 PostgreSQL handoff](db/bootstrap/README.md) includes the base schema, lo
 
 The public site includes an [impact map shell and proposed data contract](docs/PUBLIC_MAP_CONTRACT.md). It shows no project markers until the approved, consent-safe database projection is integrated and reviewed.
 
-The [S7 notification handoff](docs/INQUIRY_NOTIFICATIONS.md) describes safe acknowledgment/staff-alert templates and the persistence, domain, and delivery checks still needed before email can be sent.
+The [S7 notification handoff](docs/INQUIRY_NOTIFICATIONS.md) describes the transactional outbox, SES worker, and domain and delivery gates before production email is enabled.
 
 The [S6 inquiry protection contract](docs/INQUIRY_PROTECTION_CONTRACT.md) defines the proposed contact email key, separate inquiry retry key, and remaining form/database/rate-limit integration checks.
 
@@ -37,6 +37,8 @@ The [R12 VPC template](infra/vpc-foundation.json), [network verification guide](
 The [S14 build/configure/buy comparison](docs/BUILD_CONFIGURE_BUY.md) records provisional CRM, site-management and email options and the client decisions needed before committing to providers.
 
 The [M11 staff access contract](docs/STAFF_ACCESS_CONTRACT.md) describes the tested server-side role helper and the remaining login/MFA integration; staff and field APIs remain closed.
+
+The [staff invitation guide](docs/STAFF_INVITATIONS.md) describes the admin-only invitation flow, its opt-in runtime flag and the AWS permission gate.
 
 See the [optional AI service and approval draft](docs/AI_SERVICE_AND_APPROVAL_DRAFT.md) for the proposed human review, privacy, cost, and manual fallback gates.
 

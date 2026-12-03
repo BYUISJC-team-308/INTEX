@@ -1,6 +1,7 @@
 import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { API_ENDPOINT } from './config.js';
+import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 
 const INQUIRY_TYPES = [
   { value: 'donor', label: 'Individual supporter' },
@@ -110,6 +111,7 @@ export function ContactPage({ onNavigate }) {
     message: '',
     newsletter_opt_in: false,
     consent_contact: false,
+    ai_use_consent: false,
     source_page: initialRef.current.source_page,
     website_url: '', // Honeypot field — must stay empty
   }));
@@ -263,6 +265,7 @@ export function ContactPage({ onNavigate }) {
       message: String(formData.get('message') || '').trim(),
       newsletter_opt_in: Boolean(formData.get('newsletter_opt_in')),
       consent_contact: Boolean(formData.get('consent_contact')),
+      ai_use_consent: Boolean(formData.get('ai_use_consent')),
       source_page: String(formData.get('source_page') || 'contact'),
       website_url: values.website_url,
     };
@@ -298,21 +301,109 @@ export function ContactPage({ onNavigate }) {
     }
   };
 
+  const selectInquiryPath = (event, typeValue) => {
+    event.preventDefault();
+    const nextUrl = `/contact?type=${encodeURIComponent(typeValue)}&from=get-involved`;
+    window.history.replaceState(null, '', nextUrl);
+    setValues((prev) => ({
+      ...prev,
+      inquiry_type: typeValue,
+      source_page: 'get-involved',
+    }));
+    const field = document.getElementById('field-inquiry_type');
+    if (field) {
+      field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field.focus();
+    }
+  };
+
   const errorEntries = Object.entries(errors).filter(([, message]) => Boolean(message));
+  const namedContact = content("contact.contact.named-contact").trim();
+  const banner = resolveBannerProps(content, 'contact', {
+    image: 'graphic:brand-watermark',
+    focal: 'center 50%',
+    scrim: 'soft',
+  });
 
   return (
     <>
-      <section className="src-band src-band--cream" aria-labelledby="contact-heading">
-        <div className="src-container src-contact-grid">
-          {/* Left column: warm intro & named contact placeholder */}
-          <div>
-            <p className="src-eyebrow">{content("contact.contact.1")}</p>
-            <h1 id="contact-heading">{content("contact.contact.2")}</h1>
-            <p className="src-lead">{content("contact.contact.3")}</p>
-            <div className="src-prose">
-              <p>{content("contact.contact.4")}</p>
+      <PageBanner
+        headingId="contact-heading"
+        eyebrow={content("contact.contact.1")}
+        title={content("contact.contact.2")}
+        subtitle={content("contact.contact.3")}
+        {...banner}
+      />
+
+      {/* Lightweight Get Involved paths (donors/supporters, universities, businesses) */}
+      <section className="src-band src-band--cream src-band--tight" aria-labelledby="get-involved-paths-heading">
+        <div className="src-container">
+          <h2 id="get-involved-paths-heading" className="src-sr-only">{content("contact.paths.heading")}</h2>
+          <div className="src-paths-row">
+            <div className="src-path-item">
+              <h3>{content("contact.paths.donor-title")}</h3>
+              <p className="src-muted src-small">{content("contact.paths.donor-body")}</p>
+              <a
+                className="src-link"
+                href="/contact?type=donor&from=get-involved"
+                onClick={(e) => selectInquiryPath(e, 'donor')}
+              >
+                {content("contact.paths.donor-cta")} →
+              </a>
             </div>
 
+            <div className="src-path-item">
+              <h3>{content("contact.paths.university-title")}</h3>
+              <p className="src-muted src-small">{content("contact.paths.university-body")}</p>
+              <div className="src-path-item__links">
+                <a
+                  className="src-link"
+                  href="/university-projects"
+                  onClick={(e) => onNavigate(e, '/university-projects')}
+                >
+                  {content("contact.paths.university-cta")} →
+                </a>
+                <a
+                  className="src-link"
+                  href="/contact?type=university&from=get-involved"
+                  onClick={(e) => selectInquiryPath(e, 'university')}
+                >
+                  Ask a question →
+                </a>
+              </div>
+            </div>
+
+            <div className="src-path-item">
+              <h3>{content("contact.paths.business-title")}</h3>
+              <p className="src-muted src-small">{content("contact.paths.business-body")}</p>
+              <a
+                className="src-link"
+                href="/contact?type=business&from=get-involved"
+                onClick={(e) => selectInquiryPath(e, 'business')}
+              >
+                {content("contact.paths.business-cta")} →
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="src-band src-band--cream src-band--ruled" aria-label="Contact form">
+        <div className="src-container src-contact-grid">
+          {/* Left column: warm intro & context matching live intake status */}
+          <div className="src-prose">
+            <p>{intakeAvailable ? content("contact.contact.4") : content("contact.contact.6")}</p>
+            {namedContact && <p><strong>Team contact:</strong> {namedContact}</p>}
+            <p className="src-small src-muted">
+              Read how we handle messages on our{' '}
+              <a
+                className="src-link"
+                href="/privacy"
+                onClick={(e) => onNavigate(e, '/privacy')}
+              >
+                privacy policy
+              </a>.
+            </p>
           </div>
 
           {/* Right column: inquiry form or confirmation state */}
@@ -358,6 +449,7 @@ export function ContactPage({ onNavigate }) {
                         ...prev,
                         message: '',
                         consent_contact: false,
+                        ai_use_consent: false,
                       }));
                       setErrors({});
                       setTouched({});
@@ -824,9 +916,34 @@ export function ContactPage({ onNavigate }) {
                     )}
                   </div>
 
+                  {/* 14. Optional AI-use consent (S13) */}
+                  <div className="src-field">
+                    <label className="src-check">
+                      <input
+                        id="field-ai_use_consent"
+                        type="checkbox"
+                        name="ai_use_consent"
+                        checked={values.ai_use_consent}
+                        onChange={handleChange('ai_use_consent')}
+                      />
+                      <span>
+                        I consent to Solomon Rise &amp; Care Association using privacy-safe category
+                        labels (no personal details or message text) with AI assistance to help
+                        route and draft a reply. <span className="src-muted">(Optional)</span>
+                      </span>
+                    </label>
+                  </div>
+
                   <p className="src-small src-muted" style={{ margin: 0 }}>
                     We collect only the details you enter here so our team can respond to your note.
-                    We do not sell or share contact details. <span>Privacy policy (coming soon).</span>
+                    We do not sell or share contact details.{' '}
+                    <a
+                      className="src-link"
+                      href="/privacy"
+                      onClick={(e) => onNavigate(e, '/privacy')}
+                    >
+                      Read our privacy policy
+                    </a>.
                   </p>
 
                   <div>

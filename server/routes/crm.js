@@ -5,9 +5,10 @@ import { createAuditEvent } from '../lib/audit-event.js';
 import { contactCsv, contactDetails, crmFilters, identifier, inquiryTypes, listContacts, listInquiryFollowUps, responseChannels, statuses } from '../lib/crm-contacts.js';
 import { parseInquiry, saveInquiry } from '../lib/crm-intake.js';
 import { normalizeInquiryEmail, normalizeInquiryRetryKey } from '../lib/inquiry-protection.js';
+import { createInquiryNotificationOutbox } from '../lib/inquiry-outbox.js';
 import { createCrmMaintenanceRouter } from './crm-maintenance.js';
 
-export function createInquiryRouter(pool, rateLimiter) {
+export function createInquiryRouter(pool, rateLimiter, { notificationsEnabled = false } = {}) {
   if (typeof rateLimiter?.consume !== 'function') {
     throw new TypeError('Public inquiry intake requires a shared rate limiter');
   }
@@ -36,7 +37,7 @@ export function createInquiryRouter(pool, rateLimiter) {
       return res.status(400).json({ error: 'invalid_inquiry' });
     }
     try {
-      const saved = await saveInquiry(pool, inquiry, key);
+      const saved = await saveInquiry(pool, inquiry, key, { notificationsEnabled });
       if (!saved) return res.status(409).json({ error: 'inquiry_retry_conflict' });
       return res.status(saved.replay ? 200 : 201).json({ received: true });
     } catch {
@@ -47,10 +48,31 @@ export function createInquiryRouter(pool, rateLimiter) {
   return router;
 }
 
-export function createCrmRouter(pool, verifyStaff) {
+export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = false } = {}) {
   const router = Router();
   const read = requireStaffRoles('admin', 'editor', 'viewer');
   const edit = requireStaffRoles('admin', 'editor');
+  async function auditedWrite(res, action, targetType, targetId, sql, values, afterWrite) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query(sql, values);
+      if (result.rowCount) {
+        if (afterWrite) await afterWrite(client, result);
+        const event = createAuditEvent({ requestId: randomUUID(), actorId: getVerifiedStaff(res).staffId,
+          surface: 'admin', action, targetType, targetId: String(targetId), outcome: 'allowed' });
+        await client.query('INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
+          [event.requestId, event.occurredAt, event]);
+      }
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
   router.use(verifyStaff);
   router.use(createCrmMaintenanceRouter(pool));
   router.get('/options', read, async (_req, res) => {
@@ -62,22 +84,25 @@ export function createCrmRouter(pool, verifyStaff) {
     res.json({ owners: owners.rows, pillars: pillars.rows, statuses, types: inquiryTypes,
       canEdit: role !== 'viewer', canExport: role === 'admin' });
   });
-  router.get('/contacts', read, async (req, res) => {
-    const filters = crmFilters(req.query);
-    const offset = req.query.offset === undefined ? 0 : identifier(req.query.offset);
-    const contactId = req.query.contactId === undefined ? null : identifier(req.query.contactId);
-    if (!filters || offset === null || (req.query.contactId !== undefined && !contactId)) {
+  async function sendContacts(query, res) {
+    const filters = crmFilters(query);
+    const offset = query.offset === undefined ? 0 : identifier(query.offset);
+    const contactId = query.contactId === undefined ? null : identifier(query.contactId);
+    if (!filters || offset === null || (query.contactId !== undefined && !contactId)) {
       return res.status(400).json({ error: 'invalid_filters' });
     }
-    if (req.query.archived !== undefined && !['yes', 'no'].includes(req.query.archived)) {
+    if (query.archived !== undefined && !['yes', 'no'].includes(query.archived)) {
       return res.status(400).json({ error: 'invalid_filters' });
     }
-    const contacts = await listContacts(pool, filters, 51, offset, contactId, req.query.archived === 'yes');
+    const contacts = await listContacts(pool, filters, 51, offset, contactId, query.archived === 'yes');
     return res.json({ contacts: contacts.slice(0, 50), next: contacts.length > 50 ? offset + 50 : null });
-  });
+  }
+  router.get('/contacts', read, (req, res) => sendContacts({ ...req.query, search: '' }, res));
+  // Use a JSON body for search terms so names and email addresses stay out of request URLs.
+  router.post('/contacts/search', read, (req, res) => sendContacts(req.body ?? {}, res));
   router.get('/inquiries/new', read, async (_req, res) => {
     const { rows } = await pool.query(`
-      SELECT * FROM (
+      SELECT contacts.*, sum(count) OVER ()::integer AS awaiting FROM (
         SELECT DISTINCT ON (s.supporter_id) i.inquiry_id AS id, s.supporter_id AS "contactId", s.full_name AS name,
           i.inquiry_type AS type, i.submitted_at AS "submittedAt",
           count(*) OVER (PARTITION BY s.supporter_id)::integer AS count
@@ -86,7 +111,8 @@ export function createCrmRouter(pool, verifyStaff) {
         ORDER BY s.supporter_id, i.submitted_at DESC, i.inquiry_id DESC
       ) contacts ORDER BY "submittedAt" DESC, id DESC LIMIT 5
     `);
-    return res.json({ inquiries: rows });
+    // Count every unanswered inquiry before limiting the preview to five contacts.
+    return res.json({ awaiting: rows[0]?.awaiting ?? 0, inquiries: rows.map(({ awaiting, ...inquiry }) => inquiry) });
   });
   router.get('/inquiries/follow-up', read, async (req, res) => {
     const { view = 'all' } = req.query;
@@ -124,19 +150,35 @@ export function createCrmRouter(pool, verifyStaff) {
     if (!id || !identifier(revision) || !statuses.includes(status) || (ownerId !== null && !identifier(ownerId))) {
       return res.status(400).json({ error: 'invalid_contact' });
     }
-    const result = await pool.query(`
+    const result = await auditedWrite(res, 'crm.contact_update', 'supporter', id, `
       UPDATE supporter SET owner_staff_id = $3, crm_status = $4, crm_revision = crm_revision + 1
       WHERE supporter_id = $1 AND crm_revision = $2 AND ($3::int IS NULL OR owner_staff_id = $3 OR EXISTS (
         SELECT 1 FROM staff_user WHERE staff_user_id = $3 AND auth_subject IS NOT NULL
       )) RETURNING crm_revision AS revision
-    `, [id, revision, ownerId, status]);
+    `, [id, revision, ownerId, status], notificationsEnabled && ownerId ? async (client) => {
+      const { rows: [owner] } = await client.query(`
+        SELECT staff_user_id AS id, staff_email AS email FROM staff_user
+        WHERE staff_user_id = $1 AND auth_subject IS NOT NULL AND access_role IS NOT NULL
+      `, [ownerId]);
+      if (!owner) return;
+      const { rows: inquiries } = await client.query(`
+        SELECT i.inquiry_id AS id FROM inquiry i
+        JOIN inquiry_notification_outbox ack ON ack.inquiry_id = i.inquiry_id::text
+          AND ack.kind = 'acknowledgment'
+        WHERE i.supporter_id = $1 AND i.first_staff_response_at IS NULL
+      `, [id]);
+      const outbox = createInquiryNotificationOutbox(client);
+      for (const inquiry of inquiries) await outbox.enqueueStaffAlert({
+        inquiryId: String(inquiry.id), assignedStaffId: String(owner.id), assignedStaffEmail: owner.email,
+      });
+    } : null);
     return result.rowCount ? res.json(result.rows[0]) : res.status(409).json({ error: 'contact_changed' });
   });
   router.post('/contacts/:id/notes', edit, async (req, res) => {
     const id = identifier(req.params.id);
     const text = boundedText(req.body?.text, 4000);
     if (!id || !text) return res.status(400).json({ error: 'invalid_note' });
-    const { rowCount } = await pool.query(`
+    const { rowCount } = await auditedWrite(res, 'crm.note_create', 'supporter', id, `
       INSERT INTO supporter_note (supporter_id, author_staff_id, note_text)
       SELECT s.supporter_id, staff.staff_user_id, $3 FROM supporter s CROSS JOIN staff_user staff
       WHERE s.supporter_id = $1 AND staff.auth_subject = $2
@@ -159,7 +201,7 @@ export function createCrmRouter(pool, verifyStaff) {
     const id = identifier(req.params.id);
     const text = boundedText(req.body?.text, 4000);
     if (!id || !text) return res.status(400).json({ error: 'invalid_note' });
-    const { rowCount } = await pool.query(`
+    const { rowCount } = await auditedWrite(res, 'crm.note_draft_create', 'supporter', id, `
       INSERT INTO crm_note_draft (supporter_id, author_staff_id, note_text)
       SELECT c.supporter_id, s.staff_user_id, $3 FROM supporter c CROSS JOIN staff_user s
       WHERE c.supporter_id = $1 AND s.auth_subject = $2
@@ -170,7 +212,7 @@ export function createCrmRouter(pool, verifyStaff) {
     const id = identifier(req.params.id);
     const draftId = identifier(req.params.draftId);
     if (!id || !draftId) return res.status(400).json({ error: 'invalid_note' });
-    const { rowCount } = await pool.query(`
+    const { rowCount } = await auditedWrite(res, 'crm.note_draft_approve', 'supporter', id, `
       WITH applied AS (
         UPDATE crm_note_draft d SET applied_by_staff_id = s.staff_user_id, applied_at = statement_timestamp()
         FROM staff_user s WHERE d.supporter_id = $1 AND d.draft_id = $2 AND d.applied_at IS NULL
@@ -189,7 +231,7 @@ export function createCrmRouter(pool, verifyStaff) {
       || (phone !== '' && !boundedText(phone, 30)) || (role !== '' && !boundedText(role, 120))) {
       return res.status(400).json({ error: 'invalid_additional_contact' });
     }
-    const { rowCount } = await pool.query(`
+    const { rowCount } = await auditedWrite(res, 'crm.additional_contact_create', 'supporter', id, `
       INSERT INTO supporter_contact (supporter_id, contact_name, contact_email, contact_phone, contact_role)
       SELECT supporter_id, $2, $3, $4, $5 FROM supporter WHERE supporter_id = $1
     `, [id, name.trim(), canonicalEmail, phone.trim() || null, role.trim() || null]);
@@ -202,18 +244,21 @@ export function createCrmRouter(pool, verifyStaff) {
     if (!id || !inquiryId || !responseChannels.includes(channel)) {
       return res.status(400).json({ error: 'invalid_inquiry' });
     }
-    const { rowCount } = await pool.query(`
+    const { rowCount } = await auditedWrite(res, 'crm.inquiry_responded', 'inquiry', inquiryId, `
       UPDATE inquiry i SET
-        first_staff_response_at = coalesce(i.first_staff_response_at, statement_timestamp()),
-        first_staff_response_by = CASE WHEN i.first_staff_response_at IS NULL
-          THEN staff.staff_user_id ELSE i.first_staff_response_by END,
-        first_staff_response_channel = CASE WHEN i.first_staff_response_at IS NULL
-          THEN $4 ELSE i.first_staff_response_channel END
+        first_staff_response_at = statement_timestamp(),
+        first_staff_response_by = staff.staff_user_id,
+        first_staff_response_channel = $4
       FROM staff_user staff
       WHERE i.supporter_id = $1 AND i.inquiry_id = $2 AND staff.auth_subject = $3
-        AND i.submitted_at <= statement_timestamp()
+        AND i.submitted_at <= statement_timestamp() AND i.first_staff_response_at IS NULL
     `, [id, inquiryId, getVerifiedStaff(res).staffId, channel]);
-    return rowCount ? res.status(204).end() : res.status(404).json({ error: 'inquiry_not_found' });
+    if (rowCount) return res.status(204).end();
+    const existing = await pool.query(`
+      SELECT 1 FROM inquiry WHERE supporter_id = $1 AND inquiry_id = $2
+        AND first_staff_response_at IS NOT NULL
+    `, [id, inquiryId]);
+    return existing.rowCount ? res.status(204).end() : res.status(404).json({ error: 'inquiry_not_found' });
   });
   return router;
 }

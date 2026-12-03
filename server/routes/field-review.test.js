@@ -65,6 +65,8 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.deepEqual(report.metrics, feature.metrics);
   assert.equal(report.activity, feature.activity);
   assert.equal(report.date, feature.date);
+  const { rows: [recorded] } = await pool.query('SELECT recorded_at FROM field_entry WHERE field_entry_id=$1', [id]);
+  assert.equal(report.submittedAt, recorded.recorded_at.toISOString());
   assert.deepEqual((await map()).entries, []);
   assert.deepEqual((await pillars()).pillars, {});
   const staffMetric = await send('GET', '/metrics');
@@ -153,7 +155,21 @@ test('field reports persist through creation, review, edits and deletion with ro
   const rejected = await send('POST', '', { ...feature, cityKey: 'gizo', clientEntryId: randomUUID() }).then((res) => res.json());
   assert.equal((await approveAnother(rejected, undefined, 'rejected')).status, 200);
   assert.equal((await overview()).metrics.find((metric) => metric.key === 'hours-logged').value, 5);
-  const story = await send('POST', '', { ...feature, type: 'story', cityKey: 'gizo', metrics: [], clientEntryId: randomUUID() })
+  const approvedQueue = await send('GET', '?view=approved').then((res) => res.json());
+  const rejectedQueue = await send('GET', '?view=rejected').then((res) => res.json());
+  assert.deepEqual(new Set(approvedQueue.reports.map(({ id }) => id)), new Set([another.id, sameCity.id]));
+  assert.deepEqual(rejectedQueue.reports.map(({ id }) => id), [rejected.id]);
+  const impactBeforeUnconsentedStory = await Promise.all([overview(), map(), pillars()]);
+  const { metrics } = await send('GET', '/options').then((res) => res.json());
+  const peopleServed = metrics.find(({ name }) => name === 'People Served').id;
+  const unconsentedStory = await send('POST', '', {
+    ...feature, type: 'story', cityKey: 'gizo', activity: 'Unconsented fictional story',
+    metrics: [{ id: peopleServed, value: 7 }], clientEntryId: randomUUID(),
+  }).then((res) => res.json());
+  assert.equal((await approveAnother(unconsentedStory, 'Unconsented fictional story')).status, 200);
+  assert.deepEqual(await Promise.all([overview(), map(), pillars()]), impactBeforeUnconsentedStory);
+
+  const story = await send('POST', '', { ...feature, type: 'story', cityKey: 'gizo', metrics: [{ id: peopleServed, value: 3 }], clientEntryId: randomUUID() })
     .then((res) => res.json());
   const photo = (await pool.query("INSERT INTO entry_photo (field_entry_id, photo_url) VALUES ($1, 'sample-story.png') RETURNING photo_id", [story.id])).rows[0];
   const consent = { person: 'Fictional participant', minor: true, guardian: '', guardianConsent: false, given: true, date: '2026-11-29' };
@@ -163,6 +179,7 @@ test('field reports persist through creation, review, edits and deletion with ro
     guardian: 'Fictional guardian', guardianConsent: true })).status, 201);
   assert.equal((await send('POST', consentRoute, { ...consent, minor: false, photoId: null })).status, 201);
   assert.equal((await approveAnother(story, 'Community education story.')).status, 200);
+  assert.equal((await overview()).metrics.find((metric) => metric.key === 'people-served').value, 3);
   assert.ok((await map()).entries.some((entry) => entry.id === 'gizo'));
   const storyReport = (await queue()).reports.find((record) => record.id === story.id);
   const grant = storyReport.consents.find((record) => record.photoId === photo.photo_id);
@@ -170,6 +187,7 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal((await send('POST', consentRoute + '/' + grant.id + '/withdraw', {})).status, 204);
   role = 'admin';
   assert.ok(!(await pillars()).pillars.education.some((item) => item.summary === 'Community education story.'));
+  assert.ok(!(await overview()).metrics.some((metric) => metric.key === 'people-served'));
   const grouped = await map();
   assert.equal(grouped.entries.length, 1);
   assert.deepEqual(grouped.entries[0].activities.map((item) => item.summary), ['Serviced a water pump.', 'Repaired a well.']);
@@ -180,4 +198,19 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.deepEqual((await overview()).metrics, []);
   assert.deepEqual((await map()).entries, []);
   assert.deepEqual((await pillars()).pillars, {});
+
+  const items = await Promise.all(['Batch fixture A', 'Batch fixture B'].map(async (activity) => {
+    const response = await send('POST', '', { ...feature, activity, clientEntryId: randomUUID() });
+    assert.equal(response.status, 201);
+    const { id, revision } = await response.json();
+    return { id, revision };
+  }));
+  const staleBatch = await send('POST', '/review-batch', { reports: [items[0], { ...items[1], revision: items[1].revision + 1 }] });
+  assert.equal(staleBatch.status, 409);
+  const ids = new Set(items.map(({ id }) => id));
+  assert.deepEqual((await queue()).reports.filter(({ id }) => ids.has(id)).map(({ status }) => status), ['pending', 'pending']);
+  const reviewed = await send('POST', '/review-batch', { reports: items });
+  assert.equal(reviewed.status, 200);
+  assert.deepEqual(await reviewed.json(), { approved: 2 });
+  assert.deepEqual((await queue()).reports.filter(({ id }) => ids.has(id)).map(({ status }) => status), ['approved', 'approved']);
 });

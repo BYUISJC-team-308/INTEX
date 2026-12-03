@@ -59,6 +59,10 @@ test('refuses staff routes without staff auth enabled', () => {
     () => createRuntimeAppOptions({ INTEX_ENABLE_WEBSITE_STORIES: 'true' }, { getDatabase: () => mockPool }),
     /INTEX_ENABLE_STAFF_AUTH=true is required/,
   );
+  assert.throws(
+    () => createRuntimeAppOptions({ INTEX_ENABLE_STAFF_INVITES: 'true' }, { getDatabase: () => mockPool }),
+    /INTEX_ENABLE_STAFF_AUTH=true is required/,
+  );
 });
 
 test('rejects partial or non-HTTPS staff auth configuration', () => {
@@ -124,4 +128,12 @@ test('mounts opted-in website pages alongside the other staff routes', async (t)
   const response = await fetch(base + '/api/admin/site-content');
   assert.equal(response.status, 401);
   assert.equal(createRuntimeAppOptions(validStaffEnv, { getDatabase: () => mockPool }).websiteContent, undefined);
+});
+
+test('staff invitations remain off until explicitly enabled with staff authentication', () => {
+  assert.equal(createRuntimeAppOptions(validStaffEnv, { getDatabase: () => mockPool }).staffInvites, undefined);
+  const options = createRuntimeAppOptions({ ...validStaffEnv, INTEX_ENABLE_STAFF_INVITES: 'true' },
+    { getDatabase: () => mockPool });
+  assert.equal(options.staffInvites.pool, mockPool);
+  assert.equal(typeof options.staffInvites.invite, 'function');
 });

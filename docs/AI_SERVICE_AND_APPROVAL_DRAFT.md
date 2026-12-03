@@ -1,34 +1,40 @@
-# C7/C8 AI approval and operating plan (draft)
+# C7/C8 AI approval and operating documentation
 
-Prepared December 2, 2026 for Lot and Bryce's review. C7 and C8 are Could Have cards in the live Sprint Backlog, assigned to Lot with Bryce reviewing. These safeguards are required **if** the team selects AI assistance. This document is a proposal and no provider, IAM permission, production flag, or billable inference has been enabled.
+Updated December 2, 2026 to reflect the live production configuration on `intex-r12-production` (`us-west-2`) and merged implementation in [PR #107](https://github.com/BYUISJC-team-308/INTEX/pull/107) and [PR #108](https://github.com/BYUISJC-team-308/INTEX/pull/108).
 
-## Proposed narrow scope and service
+A separate C9 synthetic-only comparison used Nova Lite through existing student credentials on December 2. It did not read live inquiries, change the production model or IAM policy, or alter this operating plan. Its [report](https://docs.google.com/document/d/1Aftt45jn_z6Vkbd-KRYBIBO-HzFaWLn4/edit?usp=drivesdk&ouid=104669076618536681020&rtpof=true&sd=true) is exploratory evidence, not a production-quality claim.
 
-A later AI feature could suggest inquiry categories (C4) or editable reply text (C6) inside the authenticated CRM, after its input contract is approved. **Do not** send messages or publish public content from a model callback. C5 newsletters remain on hold because the board and FigJam scope conflict. A proposed service is Amazon Bedrock on-demand in `us-west-2`, so the backend could use its existing AWS environment without putting a provider key in the browser. Final model selection requires C9's 30-sample evaluation, client approval of AI use, an AWS price readback, and separate approval for any IAM/billable setup.
+## Live service, scope, and IAM boundary
 
-The merged S13 sanitizer's current outbound contract is only `schema`, `inquiryType`, `pillars`, and `supportTypes`, each drawn from strict labels. It requires contact consent and separate, current AI-use consent. No message text, names, email addresses, beneficiary data, location, photos, tokens, or database credentials may go to a model. Treat model output as an untrusted suggestion. The server must verify consent again at invocation and store only the minimum needed for a draft; withdrawal stops new calls. This is design intent, not evidence that live inquiries currently have an AI-consent field or that any provider request has been sent. The current labels alone cannot support content-based triage or personalized replies; those uses need a separately reviewed safe-summary contract before C4/C6 can use real inquiry text.
+- **Provider & Model:** Amazon Bedrock Runtime (`@aws-sdk/client-bedrock-runtime`, `ConverseCommand`) in `us-west-2` using `mistral.ministral-3-8b-instruct` (`AI_BEDROCK_MODEL_ID=mistral.ministral-3-8b-instruct`, `INTEX_ENABLE_AI_ASSISTANCE=true`).
+- **IAM Permission:** `intex-eb-instance-role` has inline policy `intex-bedrock-invoke` granting `bedrock:InvokeModel` solely on `arn:aws:bedrock:us-west-2::foundation-model/mistral.ministral-3-8b-instruct`. No browser-side API keys exist.
+- **Data Sent (S13 Boundary):**
+  - Inquiry triage (`C4`) and reply drafting (`C6`) use `sanitizeInquiryForAi` (`server/lib/ai-inquiry-input.js`), sending only `{ schema, inquiryType, pillars, supportTypes }`. Requires both `contact_consent = true` and separate opt-in `ai_use_consent = true` (`db/migrations/028_ai_assistance.sql`). Personal names, emails, phone numbers, free-text inquiry messages, locations, and photos are never sent.
+  - Donor update drafting (`C5`, admin-only) uses `sanitizeNewsletterSources` (`server/lib/ai-provider.js`), sending only approved, non-withdrawn summaries with redacted contact strings and internal source IDs.
 
-Before using Bedrock, verify model availability and the account's data-retention setting in the chosen Region. AWS documents that retention can be set per Region and may inherit a model default; do not assume zero retention without checking the account setting ([AWS data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)).
+## Cost model and monthly assumptions
 
-## Cost model, not a budget approval
+AWS Bedrock on-demand text inference is billed per 1M input and output tokens. Using AWS Bedrock Oregon (`us-west-2`) reference pricing for `Mistral 8B` (`$0.15` / 1M input tokens, `$0.15` / 1M output tokens — [AWS Bedrock pricing](https://aws.amazon.com/bedrock/pricing/)):
 
-AWS lists on-demand text inference by input and output tokens. For a **price illustration**, its Bedrock pricing page lists Mistral 8B 3.0 in US West (Oregon) at **$0.15 per 1 million input tokens and $0.15 per 1 million output tokens** ([AWS Bedrock pricing](https://aws.amazon.com/bedrock/pricing/), checked December 2, 2026). This is a comparator, **not** a chosen or tested model.
-
-| Assumption | Illustration |
+| Assumption | Estimate |
 | --- | ---: |
-| Suggestions per month | 1,000 |
-| Input / output tokens per suggestion | 1,000 / 500 |
-| Monthly input / output tokens | 1,000,000 / 500,000 |
-| Estimated model inference | $0.15 + $0.075 = **$0.225/month** |
+| Suggestions per month (triage + drafts) | 1,000 |
+| Avg input / output tokens per suggestion | 350 / 200 |
+| Monthly input / output tokens | 350,000 / 200,000 |
+| Estimated monthly model inference | $0.0525 + $0.030 = **$0.08/month** |
 
-Actual cost = `(input tokens / 1,000,000 × current input rate) + (output tokens / 1,000,000 × current output rate)`, summed for all calls, retries, models, and Regions. Real prompts, output lengths, evaluation runs, logs, storage, and any network charges could change the bill. Before activation, record the selected model's current Oregon rates, a measured token sample, a monthly request ceiling, a spend alert, and the SRCA-approved operating budget. The existing AWS alert is not an SRCA budget.
+*(Even at a conservative 1,000 input / 500 output tokens per request, 1,000 requests/month is **$0.225/month**.)*
 
 ## Human approval contract (C7)
 
-`server/lib/ai-approval.js` prepares a version- and content-bound approval from a verified staff session. It allows editors/admins to approve inquiry replies and admins to approve public content. `authorizeAiRelease` rejects missing, revoked, stale, edited, or mismatched approval. It does **not** send or publish. A future CRM route must load the draft and approval from trusted PostgreSQL rows, require current MFA/session and CSRF, persist the human approval and audit event atomically, then call the gate immediately before an external send or publish. Never accept an approval object from the browser. Re-editing a draft requires new approval. The actual outbound path must be tested for bypasses before C7 can be marked Done.
+`server/lib/ai-approval.js` and `server/lib/ai-store.js` persist every AI draft in `ai_draft` (`status = 'pending_review'`) and bind human approval in `ai_approval` to `(draft_id, revision, content_hash)`:
+- Editors/admins may approve `inquiry_reply` drafts; only `admin` may draft, approve, or publish `public_content` drafts.
+- Any edit to a draft (`PATCH /api/admin/ai/drafts/:draftId`) increments `revision`, resets `status = 'pending_review'`, and revokes prior approvals.
+- Outbound SES sends (`/send`) and newsletter publication (`/publish`) call `authorizeAiRelease` inside a PostgreSQL transaction against trusted rows. Automated bypass tests in `server/routes/ai.test.js` verify `409 approval_required` and `403 forbidden` enforcement.
 
 ## Outage and manual fallback (C8)
 
-If the provider is disabled, times out, returns 429/503, or fails privacy validation, show “AI suggestion unavailable” and keep the existing manual CRM queue and reply editor usable. Do not change inquiry assignment, lose a staff draft, send a partial AI reply, or publish any model text. A staff member can classify the inquiry and compose a reply manually. Do not automatically retry a send or publish when service returns; any AI suggestion remains a draft requiring fresh human review. AWS distinguishes 429 quota throttling from 503 temporary capacity and recommends bounded retries with backoff for eligible inference requests ([AWS error guidance](https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html)); the team should keep those retries outside the manual workflow.
-
-**Required acceptance simulation:** with a fake provider that throws and another that times out, open a synthetic inquiry in the CRM, preserve a manually edited reply through reload, confirm no external send/publication occurred, and record the request ID, reviewer, status, and screenshots. This has **not** been run against a wired provider or CRM UI yet; C8 remains open. Bryce should review the manual fallback and C7 release gate before C4/C6 integration.
+`createBedrockAiProvider` enforces an `8000ms` timeout (`AbortSignal.timeout`) and classifies timeouts, `429` throttling, `503` unavailability, and malformed JSON into `AiProviderError` (`ai_timeout`, `ai_rate_limited`, `ai_unavailable`, `ai_invalid_response`):
+- `/api/admin/ai/*` returns **`503 { error, manualFallback: true }`** without mutating `inquiry`, `supporter`, or `ai_draft` rows.
+- `CrmAiPanel.jsx` and `AiNewsletterPanel.jsx` display *"AI suggestion unavailable. Continue with the manual CRM workflow."* while keeping all manual CRM assignment, note, and `Log response` controls usable.
+- Verified in `server/lib/ai-provider.test.js` (timeout & 429 classification) and `server/routes/ai.test.js` (`C8 outage returns 503 manualFallback without mutating drafts or sending emails`).

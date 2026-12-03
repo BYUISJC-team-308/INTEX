@@ -6,6 +6,10 @@ import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
 import { KeyResults } from './KeyResults.jsx';
+import { StaffInvites } from './StaffInvites.jsx';
+import { AiNewsletterPanel } from './AiNewsletterPanel.jsx';
+import { staffDate } from './staffDates.js';
+import { QueueNotification } from './QueueNotification.jsx';
 import './admin.css';
 
 const sections = [
@@ -13,6 +17,7 @@ const sections = [
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
   ['crm', 'CRM'],
+  ['staff', 'Staff accounts'],
 ];
 
 const reports = [
@@ -32,21 +37,24 @@ function getRoute() {
   };
 }
 
-const inquiryDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'Pacific/Guadalcanal' });
+async function loadOverviewCard(url, signal, setResult) {
+  try {
+    const response = await fetch(url, { signal });
+    const result = response.ok ? await response.json() : null;
+    if (!signal.aborted) setResult(result);
+  } catch {
+    if (!signal.aborted) setResult(null);
+  }
+}
 
 function Overview({ isAdmin, csrfToken }) {
-  const [metrics, setMetrics] = useState(null);
-  const [inquiries, setInquiries] = useState(null);
+  const [metrics, setMetrics] = useState();
+  const [inquiryQueue, setInquiryQueue] = useState();
   useEffect(() => {
     const controller = new AbortController();
     // Read only the counts here so the overview never fetches staff notes or consent records.
-    fetch('/api/admin/reports/metrics', { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : null)
-      .then((counts) => { if (!controller.signal.aborted) setMetrics(counts); })
-      .catch(() => {});
-    fetch('/api/admin/crm/inquiries/new', { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : null)
-      .then((result) => { if (!controller.signal.aborted && result) setInquiries(result.inquiries); }).catch(() => {});
+    loadOverviewCard('/api/admin/reports/metrics', controller.signal, setMetrics);
+    loadOverviewCard('/api/admin/crm/inquiries/new', controller.signal, setInquiryQueue);
     return () => controller.abort();
   }, []);
   return <>
@@ -56,18 +64,34 @@ function Overview({ isAdmin, csrfToken }) {
     </div>
     <div className="admin-two-column admin-overview-grid">
       <section className="admin-panel admin-queue-card">
-        <div className="admin-panel-heading"><h3>Reports awaiting review</h3><a className="admin-card-link" href="#field-reports">View reports <span aria-hidden="true">→</span></a></div>
+        <div className="admin-panel-heading">
+          <h3>Reports awaiting review</h3>
+          <QueueNotification as="a" className="admin-card-link" href="#field-reports" count={metrics?.pending}>
+            View reports <span aria-hidden="true">→</span>
+          </QueueNotification>
+        </div>
         {metrics ? <p className="admin-overview-stat"><strong>{metrics.pending}</strong> pending <span>{metrics.approved} approved</span></p>
-          : <p>Staff report totals are unavailable until verified access is connected.</p>}
+          : <p role="status">{metrics === undefined ? 'Loading report totals…' : 'Report totals are unavailable. Refresh this page to try again.'}</p>}
+        {metrics?.mobileUnavailable && <p>Mobile reports are temporarily unavailable.</p>}
       </section>
       <section className="admin-panel">
-        <div className="admin-panel-heading"><h3>Inquiries awaiting reply</h3><a className="admin-card-link" href="#crm">Open follow-up queue <span aria-hidden="true">→</span></a></div>
-        {!inquiries && <p>Inquiries are available when the shared CRM is connected.</p>}
-        {inquiries?.length === 0 && <p>No inquiries are awaiting a reply.</p>}
+        <div className="admin-panel-heading">
+          <h3>Inquiries awaiting reply</h3>
+          <QueueNotification as="a" className="admin-card-link" href="#crm" count={inquiryQueue?.awaiting} countLabel="unanswered">
+            Open follow-up queue <span aria-hidden="true">→</span>
+          </QueueNotification>
+        </div>
+        {!inquiryQueue && <p role="status">{inquiryQueue === undefined ? 'Loading inquiries…' : 'The follow-up queue is unavailable. Refresh this page to try again.'}</p>}
+        {inquiryQueue?.awaiting === 0 && <p>No inquiries are awaiting a reply.</p>}
+        {inquiryQueue?.awaiting > 0 && <p className="admin-overview-stat"><strong>{inquiryQueue.awaiting}</strong> awaiting reply</p>}
         <div className="admin-rows">
-          {inquiries?.map((inquiry) => <a className="admin-inquiry-link" href={`#crm/${inquiry.contactId}/${inquiry.id}`} key={inquiry.id}>
-            <span><strong>{inquiry.name}</strong><small>{inquiry.count > 1 ? `${inquiry.count} awaiting reply` : `${inquiry.type} inquiry`}</small></span>
-            <time dateTime={inquiry.submittedAt}>{inquiryDate.format(new Date(inquiry.submittedAt))}</time>
+          {inquiryQueue?.inquiries.map((inquiry) => <a className="admin-inquiry-link" href={`#crm/${inquiry.contactId}/${inquiry.id}`} key={inquiry.id}>
+            <span><strong>{inquiry.name}</strong><small>
+              {inquiry.count > 1
+                ? <QueueNotification as="span" count={inquiry.count} countLabel="unanswered">Awaiting reply</QueueNotification>
+                : `${inquiry.type} inquiry`}
+            </small></span>
+            <time dateTime={inquiry.submittedAt}>{staffDate.format(new Date(inquiry.submittedAt))}</time>
           </a>)}
         </div>
       </section>
@@ -98,27 +122,28 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">
-      {sections.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setHandoff(null)}
+      {sections.filter(([id]) => id !== 'staff' || (isAdmin && !preview && !rehearsal)).map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setHandoff(null)}
         aria-current={section === id ? 'location' : undefined}>{label}</a>)}
     </nav>
     {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
-    {section === 'field-reports' && <FieldReports samples={reports} csrfToken={csrfToken} onPost={preparePost} />}
+    {section === 'field-reports' && <FieldReports samples={preview ? reports : undefined} csrfToken={csrfToken} onPost={preparePost} />}
     {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
       allowLocalPagePreview={preview || rehearsal}
       refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.data} />}
     {section === 'crm' && (preview ? <CrmPreview /> : <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
       <nav className="crm-views" aria-label="CRM views">
-        <a className="crm-button" href="#crm" aria-current={!crmDirectory ? 'page' : undefined}
+        <a className="crm-button" href="#crm" aria-current={!crmDirectory && !contactId ? 'page' : undefined}
           onClick={() => setHandoff(null)}>Follow-up queue</a>
         <a className="crm-button" href="#crm/contacts" aria-current={crmDirectory ? 'page' : undefined}
           onClick={() => setHandoff(null)}>Contact directory</a>
       </nav>
       {crmDirectory || contactId
-        ? <CrmContacts key={inquiryId ? `${contactId}/${inquiryId}` : contactId ?? 'directory'}
-          contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
+        ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
+      {isAdmin && <AiNewsletterPanel csrfToken={csrfToken} />}
     </>)}
     {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
+    {section === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
   </section>;
 }

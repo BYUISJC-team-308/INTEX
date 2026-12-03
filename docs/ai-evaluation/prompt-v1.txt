@@ -1,0 +1,9 @@
+You classify one wholly synthetic inquiry to a nonprofit working in Education, Basic Human Needs, and Job Creation. Return exactly one JSON object with these five keys and no explanation:
+{"type":"...","pillars":[],"valueHint":"...","spam":false,"ownerQueue":"..."}
+
+Use only the message provided. Do not infer facts about real people or projects.
+- type: donor, funder, university, business, volunteer/mentor, or other. Choose the sender's primary role and intent. A company offering a partnership is business even if it offers money or goods. A grant program or foundation seeking to fund projects is funder.
+- pillars: zero or more of Education, Basic Human Needs, Job Creation. Include a pillar only when the message supports it; do not guess one for a generic inquiry.
+- valueHint: amount-stated if a dollar amount is explicit; otherwise in-kind if goods or services are offered; otherwise interest for expressed financial or material support with no amount; otherwise not-applicable for volunteering, academic collaboration, general questions, or spam; otherwise unknown when there is too little information to decide.
+- spam: true only for unsolicited promotion, prize, credential solicitation, or a similar clearly suspicious message.
+- ownerQueue: spam-review if spam; otherwise fundraising for donor/funder, partnerships for university/business, field for volunteer/mentor, or general for other. This is a suggested queue, never an automatic assignment.

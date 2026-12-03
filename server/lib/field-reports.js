@@ -19,7 +19,7 @@ export function positiveId(value) {
 
 export function reportInput(body, creating) {
   if (!body || !positiveId(body.projectId) || !types.includes(body.type)
-    || typeof body.activity !== 'string' || !body.activity.trim() || body.activity.length > 160
+    || typeof body.activity !== 'string' || body.activity.length > 160
     || typeof body.note !== 'string' || body.note.length > 4000 || /\0/u.test(body.activity + body.note)
     || typeof body.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || body.date.startsWith('0000')
     || !Array.isArray(body.categoryIds) || !body.categoryIds.length || body.categoryIds.length > 32
@@ -36,7 +36,7 @@ export function reportInput(body, creating) {
     || Math.abs(m.value * 100 - Math.round(m.value * 100)) > 0.0002)
     || new Set(metrics.map(({ id }) => id)).size !== metrics.length) return null;
   return {
-    projectId: body.projectId, type: body.type, activity: body.activity.trim(), note: body.note.trim(),
+    projectId: body.projectId, type: body.type, activity: body.activity.trim() || null, note: body.note.trim(),
     date: body.date, categoryIds: [...new Set(body.categoryIds)], metrics, location,
     revision: body.revision, clientEntryId: body.clientEntryId,
   };
@@ -58,50 +58,53 @@ export async function saveReport(pool, report, staffSubject, id, audit) {
   const db = await pool.connect();
   try {
     await db.query('BEGIN');
-    const { rows: [valid] } = await db.query(`
-      SELECT EXISTS (SELECT 1 FROM project_or_business WHERE project_id = $1)
-      AND (SELECT count(*) FROM pillar WHERE pillar_id = ANY($2::int[])) = cardinality($2::int[])
-      AND (SELECT count(*) FROM entry_type_metric WHERE entry_type = $3 AND metric_type_id = ANY($4::int[]))
-        = cardinality($4::int[]) AS valid
-    `, [report.projectId, report.categoryIds, report.type, report.metrics.map((m) => m.id)]);
-    if (!valid.valid) {
-      await db.query('ROLLBACK');
-      return { error: 'invalid_report_options', status: 400 };
-    }
-    const details = [report.projectId, report.type, report.date, report.activity, report.note,
-      report.location?.key ?? null, report.location?.latitude ?? null, report.location?.longitude ?? null];
-    const saved = id === undefined
-      ? await db.query(`
-          INSERT INTO field_entry (project_id, entry_type, entry_date, activity, note, city_key, latitude, longitude,
-            recorded_by_staff_id, client_entry_uuid, recorded_at)
-          SELECT $1, $2, $3, $4, $5, $6, $7, $8, staff_user_id, $9, clock_timestamp()
-          FROM staff_user WHERE auth_subject = $10
-          ON CONFLICT (client_entry_uuid) DO NOTHING RETURNING field_entry_id AS id, revision
-        `, [...details, report.clientEntryId, staffSubject])
-      : await db.query(`
-          UPDATE field_entry SET project_id = $1, entry_type = $2, entry_date = $3, activity = $4, note = $5,
-            city_key = coalesce($6, city_key), latitude = coalesce($7, latitude), longitude = coalesce($8, longitude),
-            revision = revision + 1, review_status = 'pending'
-          WHERE field_entry_id = $9 AND revision = $10 AND deleted_at IS NULL RETURNING field_entry_id AS id, revision
-        `, [...details, id, report.revision]);
-    if (!saved.rowCount) {
-      await db.query('ROLLBACK');
-      return { error: id === undefined ? 'report_duplicate_or_staff_unmapped' : 'report_changed', status: 409 };
-    }
-    const row = saved.rows[0];
-    // Replace both collections in the same transaction as the parent so no partial edit can become visible.
-    await db.query('DELETE FROM field_entry_pillar WHERE field_entry_id = $1', [row.id]);
-    await db.query('DELETE FROM field_entry_metric WHERE field_entry_id = $1', [row.id]);
-    await db.query('INSERT INTO field_entry_pillar SELECT $1, unnest($2::int[])', [row.id, report.categoryIds]);
-    await db.query('INSERT INTO field_entry_metric SELECT $1, * FROM unnest($2::int[], $3::numeric[])',
-      [row.id, report.metrics.map((m) => m.id), report.metrics.map((m) => m.value)]);
-    if (audit) await audit(db, row);
-    await db.query('COMMIT');
-    return { row, status: id === undefined ? 201 : 200 };
+    const result = await writeReport(db, report, staffSubject, id, audit);
+    await db.query(result.error ? 'ROLLBACK' : 'COMMIT');
+    return result;
   } catch (error) {
     await db.query('ROLLBACK');
     throw error;
   } finally {
     db.release();
   }
+}
+
+export async function writeReport(db, report, staffSubject, id, audit, mobileReportId = null) {
+  const { rows: [valid] } = await db.query(`
+    SELECT EXISTS (SELECT 1 FROM project_or_business WHERE project_id = $1)
+    AND (SELECT count(*) FROM pillar WHERE pillar_id = ANY($2::int[])) = cardinality($2::int[])
+    AND (SELECT count(*) FROM entry_type_metric WHERE entry_type = $3 AND metric_type_id = ANY($4::int[]))
+      = cardinality($4::int[]) AS valid
+  `, [report.projectId, report.categoryIds, report.type, report.metrics.map((m) => m.id)]);
+  if (!valid.valid) {
+    return { error: 'invalid_report_options', status: 400 };
+  }
+  const details = [report.projectId, report.type, report.date, report.activity, report.note,
+    report.location?.key ?? null, report.location?.latitude ?? null, report.location?.longitude ?? null];
+  const saved = id === undefined
+    ? await db.query(`
+        INSERT INTO field_entry (project_id, entry_type, entry_date, activity, note, city_key, latitude, longitude,
+          recorded_by_staff_id, client_entry_uuid, recorded_at, mobile_report_id)
+        SELECT $1, $2, $3, $4, $5, $6, $7, $8, staff_user_id, $9, clock_timestamp(), $11
+        FROM staff_user WHERE auth_subject = $10
+        ON CONFLICT (client_entry_uuid) DO NOTHING RETURNING field_entry_id AS id, revision
+      `, [...details, report.clientEntryId, staffSubject, mobileReportId])
+    : await db.query(`
+        UPDATE field_entry SET project_id = $1, entry_type = $2, entry_date = $3, activity = $4, note = $5,
+          city_key = coalesce($6, city_key), latitude = coalesce($7, latitude), longitude = coalesce($8, longitude),
+          revision = revision + 1, review_status = 'pending'
+        WHERE field_entry_id = $9 AND revision = $10 AND deleted_at IS NULL RETURNING field_entry_id AS id, revision
+      `, [...details, id, report.revision]);
+  if (!saved.rowCount) {
+    return { error: id === undefined ? 'report_duplicate_or_staff_unmapped' : 'report_changed', status: 409 };
+  }
+  const row = saved.rows[0];
+  // Replace both collections in the same transaction as the parent so no partial edit can become visible.
+  await db.query('DELETE FROM field_entry_pillar WHERE field_entry_id = $1', [row.id]);
+  await db.query('DELETE FROM field_entry_metric WHERE field_entry_id = $1', [row.id]);
+  await db.query('INSERT INTO field_entry_pillar SELECT $1, unnest($2::int[])', [row.id, report.categoryIds]);
+  await db.query('INSERT INTO field_entry_metric SELECT $1, * FROM unnest($2::int[], $3::numeric[])',
+    [row.id, report.metrics.map((m) => m.id), report.metrics.map((m) => m.value)]);
+  if (audit) await audit(db, row);
+  return { row, status: id === undefined ? 201 : 200 };
 }

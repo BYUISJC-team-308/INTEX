@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ReviewQueueButton } from './ReviewQueueButton.jsx';
+import { QueueNotification } from './QueueNotification.jsx';
+import { staffDate as dueDate } from './staffDates.js';
 
 const views = [
   ['mine', 'My inquiries'],
   ['unassigned', 'Unassigned'],
   ['overdue', 'Overdue'],
 ];
-const dueDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'Pacific/Guadalcanal' });
 
 export function CrmFollowUps() {
   const [query, setQuery] = useState({ view: 'all', offset: 0 });
@@ -42,8 +42,8 @@ export function CrmFollowUps() {
   return <section className="admin-panel admin-directory" aria-labelledby="crm-follow-up-heading">
     <h3 id="crm-follow-up-heading">Follow-up queue</h3>
     <div className="admin-subnav" role="group" aria-label="Follow-up queue filters">
-      <ReviewQueueButton count={awaiting} countLabel="unanswered" aria-pressed={view === 'all'}
-        onClick={() => load('all')}>All awaiting reply</ReviewQueueButton>
+      <QueueNotification count={awaiting} countLabel="unanswered" aria-pressed={view === 'all'}
+        onClick={() => load('all')}>All awaiting reply</QueueNotification>
       {views.map(([id, label]) => <button type="button" key={id} aria-pressed={view === id}
         onClick={() => load(id)}>{label}</button>)}
     </div>

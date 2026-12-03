@@ -81,7 +81,7 @@ export function KeyResults({ canManage, csrfToken }) {
       <p>Track progress manually or from verified reports.</p></div>
       {canManage && results && !editing && <button className="admin-primary" type="button" onClick={() => setEditing({})}>Add key result</button>}
     </div>
-    {message && <p role="status">{message}</p>}
+    {(message || results === undefined) && <p role="status">{message || 'Loading key results…'}</p>}
     {results === null && <p role="status">Shared key results are unavailable.</p>}
     {canManage && results && options === null && <p role="status">
       Approved field report options are unavailable. You can still track progress manually.{' '}
