@@ -40,6 +40,14 @@ function parseJsonObject(text) {
     }
     return parsed;
   } catch {
+    // Some models emit raw newlines inside JSON string values. Normalize them and retry.
+    try {
+      const normalized = candidate.replace(/\r?\n/g, '\\n');
+      const parsed = JSON.parse(normalized);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    } catch {
+      // Fall through to AiProviderError.
+    }
     throw new AiProviderError('ai_invalid_response', 'AI response was not valid JSON');
   }
 }
@@ -158,38 +166,67 @@ export function createAiService({ provider } = {}) {
     async suggestTriage(record) {
       const sanitized = sanitizeInquiryForAi(record);
       const raw = await provider.complete({
-        system: 'You classify SRCA supporter inquiries from privacy-safe category labels only. Respond with strict JSON: {"type": string, "pillars": string[], "valueHint": string, "spam": boolean, "ownerQueue": string}.',
+        system: [
+          'Classify SRCA supporter inquiries from privacy-safe category labels only.',
+          'Respond ONLY with a single raw JSON object (no markdown, no explanation) with these exact keys and allowed values:',
+          '{"type":"donor"|"funder"|"university"|"business"|"volunteer/mentor"|"other",',
+          '"pillars":("Education"|"Basic Human Needs"|"Job Creation")[],',
+          '"valueHint":"amount-stated"|"in-kind"|"interest"|"not-applicable"|"unknown",',
+          '"spam":boolean,',
+          '"ownerQueue":"fundraising"|"partnerships"|"field"|"general"|"spam-review"}.',
+          'Rules: donor/funder->fundraising, university/business->partnerships, volunteer/mentor->field, spam->spam-review, other->general.',
+        ].join(' '),
         user: JSON.stringify(sanitized),
       });
-      return {
-        modelId,
-        inputSchema: sanitized.schema,
-        proposal: prepareTriageProposal(record, raw),
-      };
+      try {
+        return {
+          modelId,
+          inputSchema: sanitized.schema,
+          proposal: prepareTriageProposal(record, raw),
+        };
+      } catch {
+        throw new AiProviderError('ai_invalid_response', 'AI triage response did not match allowed labels');
+      }
     },
     async draftInquiryReply(record, { id, revision }) {
       const sanitized = sanitizeInquiryForAi(record);
       const raw = await provider.complete({
-        system: 'You draft a polite, concise, non-committal SRCA staff reply from privacy-safe category labels only. Do not include URLs or email addresses. Respond with strict JSON: {"text": string}.',
+        system: [
+          'Draft a polite, concise, non-committal SRCA staff reply from privacy-safe category labels only.',
+          'Do not include URLs, links, or email addresses. Keep text on a single JSON string.',
+          'Respond ONLY with a single raw JSON object (no markdown, no explanation): {"text":"..."}.',
+        ].join(' '),
         user: JSON.stringify(sanitized),
       });
-      return {
-        modelId,
-        inputSchema: sanitized.schema,
-        draft: prepareReplyDraft(record, raw, { id, revision }),
-      };
+      try {
+        return {
+          modelId,
+          inputSchema: sanitized.schema,
+          draft: prepareReplyDraft(record, raw, { id, revision }),
+        };
+      } catch {
+        throw new AiProviderError('ai_invalid_response', 'AI reply draft failed safety validation');
+      }
     },
     async draftNewsletter(entries, { id, revision, periodLabel = 'Recent approved updates' }) {
       const sources = sanitizeNewsletterSources(entries);
       const raw = await provider.complete({
-        system: 'You draft an SRCA donor update using ONLY the provided approved entries. Cite every figure by referencing entry IDs in sourceIds. Respond with strict JSON: {"text": string, "sourceIds": string[]}.',
+        system: [
+          'Draft a short SRCA donor update using ONLY the provided approved entries.',
+          'Cite every entry used by including its id in sourceIds.',
+          'Respond ONLY with a single raw JSON object (no markdown, no explanation): {"text":"...","sourceIds":["..."]}.',
+        ].join(' '),
         user: JSON.stringify({ periodLabel: cleanSnippet(periodLabel, 80), approvedEntries: sources }),
       });
-      return {
-        modelId,
-        sources,
-        draft: prepareNewsletterDraft(sources, raw, { id, revision }),
-      };
+      try {
+        return {
+          modelId,
+          sources,
+          draft: prepareNewsletterDraft(sources, raw, { id, revision }),
+        };
+      } catch {
+        throw new AiProviderError('ai_invalid_response', 'AI donor update failed source citation validation');
+      }
     },
   };
 }
