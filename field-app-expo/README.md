@@ -1,6 +1,6 @@
 # SRCA Field Notes — Expo
 
-This is the Android-first Expo field reporting prototype, owned by Jacob Irish. The shared web field app runs at `/field/`. Use demo data for this Android preview.
+This is the Android-first Expo field reporting prototype, owned by Jacob Irish. The website's `/field/` page provides the Android download and installation steps; report entry happens in the Android app. Use demo data for this Android preview.
 
 ## Open in VS Code
 

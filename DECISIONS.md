@@ -1,5 +1,9 @@
 # Decisions
 
+## Field Notes browser landing — December 3, 2026
+
+Serve `/field/` as the same Android download and installation page for signed-in and signed-out visitors. Keep its Admin workspace link at `/admin`, where the existing session determines whether the workspace or welcome screen appears. Retire the browser report form and unregister its service worker without clearing browser report storage; existing browser drafts may need manual recovery. Android report capture and sync remain in the native app.
+
 ## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
 
 - `/api/staff/session` now returns the signed-in member's `name`, `email`, and `isSuperAdmin` alongside `role` and `staffId` so the Admin header displays a compact initials/privilege profile pill with **Sign out** tucked inside a click menu (`StaffSignIn.jsx`).
