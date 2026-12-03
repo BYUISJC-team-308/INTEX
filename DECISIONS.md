@@ -1,5 +1,9 @@
 # Decisions
 
+## December 3, 2026 — Use SR&C as the displayed organization shorthand
+
+- Use `SR&C` in public, staff, and Field Notes UI. Keep lowercase internal storage keys and CSS identifiers stable. Normalize saved website copy after deployment so previously published text matches the source.
+
 ## Team Fix List, Shared Short-Name Constant, Admin Management (Migration 034), and Visual-Friction Pass — December 3, 2026
 
 - **Single organization short-name constant (`N1`, `server/lib/org-brand.js`):** Centralized `ORG_SHORT_NAME = 'SR and C'` (flagging the team note conflict between `"SR and C"`, `"SC&A"`, and the client deck's `"SR&C"`) with idempotent PostgreSQL migration script `scripts/update-org-short-name.js` and an automated test blocking deprecated variants across public, admin, and Expo field app UI strings while keeping internal identifiers unchanged.
