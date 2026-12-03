@@ -1,5 +1,11 @@
 # Decisions
 
+## Staff Workspace UX Round 2: Profile Popover Overflow, Super Admin Role Picker & Red Removal Banner — December 3, 2026
+
+- Changed `.admin-home .admin-intro` to `overflow: visible; z-index: 20` (with `border-radius: inherit` on `::before`) so the header profile popover renders unclipped above the navigation bar.
+- Extended `createStaffInviter` (`POST /api/admin/staff`) and `createStaffMemberUpdater` (`PATCH /api/admin/staff/:id`) to support `super_admin` when `actorIsSuperAdmin` is true (`403 super_admin_protected` otherwise), and replaced the native `<select>` in `StaffInvites.jsx` with a color-coded `RoleSelector` (green Staff, blue Admin, purple Super Admin).
+- Added a red `.staff-toast--danger` variant for staff removal confirmations while preserving the **Click here to undo** action.
+
 ## Field Notes browser landing — December 3, 2026
 
 Serve `/field/` as the same Android download and installation page for signed-in and signed-out visitors. Keep its Admin workspace link at `/admin`, where the existing session determines whether the workspace or welcome screen appears. Retire the browser report form and unregister its service worker without clearing browser report storage; existing browser drafts may need manual recovery. Android report capture and sync remain in the native app.

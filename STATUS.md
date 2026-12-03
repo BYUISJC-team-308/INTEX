@@ -1,5 +1,9 @@
 # Status
 
+## Staff Workspace UX Round 2: Profile Popover Overflow, Super Admin Role Picker & Red Removal Banner — December 3, 2026
+
+Unclipped the `.admin-profile-popover` dropdown in `admin.css`, added Super Admin invitation/promotion/demotion support guarded by `actorIsSuperAdmin` in `server/lib/staff-invites.js` and `server/routes/staff-invites.js`, replaced the native `<select>` in `StaffInvites.jsx` with a color-coded `RoleSelector` (green Staff, blue Admin, purple Super Admin), and styled the removal toast banner in red (`.staff-toast--danger`). Unit/route tests (`126 pass, 0 fail, 12 skipped`) and `vite build` pass.
+
 ## Field Notes browser landing — December 3, 2026
 
 The `/field/` page now shows Android download and installation content for every visitor. It no longer mounts a browser field-report form or changes with staff session state. Its Admin workspace button links to `/admin`. The old browser service worker unregisters on a visit to the new page; browser-saved drafts remain on the device but are not accessible from this landing page. Android app reporting is unchanged.

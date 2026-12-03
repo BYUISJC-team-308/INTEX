@@ -189,3 +189,45 @@ test('only a verified admin can restore a recently removed staff member', async 
   const json = await ok.json();
   assert.equal(json.member.email, 'restored@example.org');
 });
+
+test('only a super admin can invite another super admin', async t => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/admin/staff', createStaffInviteRouter(
+    { query: async () => ({ rows: [] }) },
+    (req, res, next) => {
+      if (req.headers.authorization) setVerifiedStaff(res, {
+        staffId: 'admin-sub-1',
+        role: req.headers.authorization,
+        isSuperAdmin: req.headers['x-super'] === 'true',
+        sessionActive: true,
+        mfaComplete: true,
+      });
+      next();
+    },
+    async ({ email, name, role, actorIsSuperAdmin }) => {
+      if (role === 'super_admin' && !actorIsSuperAdmin) return { error: 'super_admin_protected' };
+      return { email, name, role, isSuperAdmin: role === 'super_admin' };
+    },
+  ));
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}/api/admin/staff`;
+  const body = JSON.stringify({ email: 'super@example.org', name: 'Super User', role: 'super_admin' });
+
+  assert.equal((await fetch(url, {
+    method: 'POST',
+    headers: { authorization: 'admin', 'content-type': 'application/json' },
+    body,
+  })).status, 403);
+
+  const ok = await fetch(url, {
+    method: 'POST',
+    headers: { authorization: 'admin', 'x-super': 'true', 'content-type': 'application/json' },
+    body,
+  });
+  assert.equal(ok.status, 201);
+  const json = await ok.json();
+  assert.equal(json.invitation.isSuperAdmin, true);
+});
