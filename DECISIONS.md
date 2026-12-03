@@ -1,5 +1,12 @@
 # Decisions
 
+## AI Inquiry Triage, Reply Drafts, Donor Updates & Safeguards (S13, C4–C8) — December 2, 2026
+
+- Implemented the opt-in AI assistance suite behind `INTEX_ENABLE_AI_ASSISTANCE=true` (`server/routes/ai.js`, `server/lib/ai-provider.js`, `server/lib/ai-store.js`, `db/migrations/028_ai_assistance.sql`), keeping production AI disabled until Bryce/SRCA approve Bedrock activation and cost/budget limits.
+- **S13 Privacy Boundary:** `ai_use_consent` is stored separately from `contact_consent` on `inquiry` (`028_ai_assistance.sql`). Only fixed category labels (`sanitizeInquiryForAi`) or approved, consented field/story summaries (`sanitizeNewsletterSources`) may be sent to Amazon Bedrock; pending/withdrawn items and PII are blocked.
+- **C7 Human Approval Gate:** All AI drafts (`inquiry_reply` and `public_content`) are stored as `pending_review`. Editing a draft increments its `revision` and revokes any prior `ai_approval`. Outbound SES reply sending and newsletter publication both require `authorizeAiRelease` against trusted PostgreSQL rows.
+- **C8 Outage Fallback:** Bedrock timeouts, 429s, and 503s return `503 { error, manualFallback: true }` without mutating inquiries or drafts, preserving the manual CRM workflow.
+
 ## C10 SES DNS & MAIL FROM verified — December 2, 2026
 
 - Verified `intex.lotholmstead.com` in SES `us-west-2` with DKIM, custom `MAIL FROM` (`mail.intex.lotholmstead.com`), SPF (`v=spf1 include:amazonses.com ~all`), and DMARC (`_dmarc.intex.lotholmstead.com`) in Cloudflare, plus a live SES test email (`010101a23a605bed-b05adbe6-4012-4e47-990c-5ae67471e482-000000`). Keep `intex.lotholmstead.com` documented as a temporary team demo sender until SRCA owns a domain.

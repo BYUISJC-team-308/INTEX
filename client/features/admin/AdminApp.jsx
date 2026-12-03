@@ -7,6 +7,7 @@ import { FieldReports } from './FieldReports.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
 import { KeyResults } from './KeyResults.jsx';
 import { StaffInvites } from './StaffInvites.jsx';
+import { AiNewsletterPanel } from './AiNewsletterPanel.jsx';
 import './admin.css';
 
 const sections = [
@@ -120,6 +121,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {crmDirectory || contactId
         ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
+      {isAdmin && <AiNewsletterPanel csrfToken={csrfToken} />}
     </>)}
     {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
     {section === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}

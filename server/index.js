@@ -22,12 +22,13 @@ import { createStaffSessionRouter } from './routes/staff-session.js';
 import { createStaffInviteRouter } from './routes/staff-invites.js';
 import { createWebsiteContentRouter, readPublishedContent } from './routes/website-content.js';
 import { createPublicStoryRouter, createWebsiteStoryRouter } from './routes/website-stories.js';
+import { createAiRouter } from './routes/ai.js';
 import { createRuntimeAppOptions } from './lib/runtime-config.js';
 import { startInquiryNotificationWorker } from './lib/inquiry-worker.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm, businesses, university, staffAuth, staffInvites, staffRehearsal, healthPool, websiteContent, websiteStories, mobileReports } = {}) {
+export function createApp({ fieldReview, crm, businesses, university, staffAuth, staffInvites, staffRehearsal, healthPool, websiteContent, websiteStories, mobileReports, aiAssistant } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -88,6 +89,13 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
   if (crm && (verifyStaff || crm.verifyStaff)) {
     app.use('/api/admin/crm', createCrmRouter(crm.pool, verifyStaff || crm.verifyStaff,
       { notificationsEnabled: crm.notificationsEnabled }));
+  }
+  if (aiAssistant && (verifyStaff || aiAssistant.verifyStaff)) {
+    app.use('/api/admin/ai', createAiRouter(aiAssistant.pool, verifyStaff || aiAssistant.verifyStaff, {
+      aiService: aiAssistant.aiService,
+      sendEmail: aiAssistant.sendEmail,
+      enabled: aiAssistant.enabled,
+    }));
   }
   app.use('/api/public/businesses', createPublicBusinessesRouter(businesses));
   const verifyUniversity = university && (verifyStaff || university.verifyStaff);

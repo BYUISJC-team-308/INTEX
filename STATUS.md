@@ -1,5 +1,13 @@
 # Status
 
+## AI Assistance Suite (S13, C4, C5, C6, C7, C8) — December 2, 2026
+
+Built the full-stack opt-in AI assistance suite (`INTEX_ENABLE_AI_ASSISTANCE`, default off):
+- **Migration `028_ai_assistance.sql`:** Added `ai_use_consent` columns to `inquiry` plus `ai_triage_proposal`, `ai_draft`, and `ai_approval` tables.
+- **Backend (`server/lib/ai-provider.js`, `server/lib/ai-store.js`, `server/routes/ai.js`):** Added Amazon Bedrock Runtime adapter with timeout/429/503 outage handling (`C8`), S13 inquiry/newsletter sanitizers, C4 triage proposal + override logging, C6 editable reply drafts, C5 approved-only donor update drafts with source links, and C7 `authorizeAiRelease` send/publish gates.
+- **Admin UI (`client/features/admin/CrmAiPanel.jsx`, `client/features/admin/AiNewsletterPanel.jsx`):** Added inquiry triage/reply review controls in CRM and admin-only donor update drafting/approval.
+- **Verification:** Unit/route tests (`server/lib/ai-provider.test.js`, `server/routes/ai.test.js`) and `vite build` pass; production `INTEX_ENABLE_AI_ASSISTANCE` remains off pending Bryce's review, migration `028` rollout, and Bedrock IAM/budget approval.
+
 ## C10 SES domain email & DNS authentication verified — December 2, 2026
 
 Configured custom `MAIL FROM` (`mail.intex.lotholmstead.com`) on SES identity `intex.lotholmstead.com` (`us-west-2`, production access enabled) and added `MX`, `TXT` SPF (`v=spf1 include:amazonses.com ~all`), and `TXT` DMARC (`_dmarc.intex.lotholmstead.com`) records in Cloudflare. Verified `1.1.1.1` DNS resolution, SES `VerificationStatus: SUCCESS`, `DkimStatus: SUCCESS`, and `MailFromDomainStatus: SUCCESS`, and sent a live test email from `noreply@intex.lotholmstead.com` to `lotstarr@gmail.com` (`MessageId: 010101a23a605bed-b05adbe6-4012-4e47-990c-5ae67471e482-000000`). Note: `intex.lotholmstead.com` is Lot's temporary demo domain; SRCA still owns no domain.

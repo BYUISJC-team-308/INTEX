@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
+import { CrmAiPanel } from './CrmAiPanel.jsx';
 
 const endpoint = '/api/admin/crm';
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal' });
@@ -197,6 +198,8 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
     {!selectedInquiry && <p>{inquiryId ? 'This inquiry could not be found.' : 'No inquiries yet.'}</p>}
     {selectedInquiry && <InquiryCard inquiry={selectedInquiry} profile={profile} directEdit={directEdit} busy={busy}
       onLog={(channel) => save('POST', '/inquiries/' + selectedInquiry.id + '/responded', { channel })} />}
+    {selectedInquiry && <CrmAiPanel inquiryId={selectedInquiry.id} canEdit={directEdit} csrfToken={csrfToken}
+      onSent={() => { setReload((n) => n + 1); onChange(); }} />}
     {otherInquiries.length > 0 && <details className="crm-disclosure">
       <summary><strong>{selectedInquiry ? 'Other inquiries' : 'Inquiry history'}</strong><small>{otherInquiries.length}</small></summary>
       <ul className="admin-rows crm-inquiry-history">
