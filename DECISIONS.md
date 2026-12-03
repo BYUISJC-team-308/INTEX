@@ -1,5 +1,9 @@
 # Decisions
 
+## M22 field report review — December 3, 2026
+
+Use the existing Past reports list with separate Approved and Rejected filters. Confirm rejection before changing the report status. Apply the existing whole-report consent rule for story entries to headline totals as well as the map and pillar activity. Keep report-to-story handoffs in the private draft workflow.
+
 ## M15, M16 and S8 story acceptance — December 3, 2026
 
 Show disabled shared story publishing in the hosted editor and keep browser-only drafts in the local preview. Render text-only stories without example photos. On a failed public-feed recheck, clear previously loaded stories because their current publication status is unknown. Shared story storage remains an explicit, authenticated runtime setting.

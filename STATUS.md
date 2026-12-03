@@ -1,5 +1,9 @@
 # Status
 
+## Priority 5 Field Reports — December 3, 2026
+
+On `fix/field-reports-priority-five`, rejection asks for confirmation, Past reports can show approved or rejected records separately, and headline results require the same story consent as the map and pillar activity. A disposable PostgreSQL rehearsal verified creation, edits, an attached image, separate consent records, approval, rejection, bulk approval, removal, public projections and a private report-linked story draft. Hosted read-only checks found one pending staff report, two unmatched Android submissions and three approved reports. Hosted write acceptance remains pending. Bryce owns M22 and Lot reviews it.
+
 ## Priority 4 Stories and Photo Management — December 3, 2026
 
 On `fix/stories-priority-four`, the editor reports disabled shared storage and the public feed clears stale results on a failed refresh. The local PostgreSQL browser rehearsal verified a staff draft, an admin's private preview, independently recorded story and photo permission, the child guardian gate, publication to Home and About, a four-card homepage limit, and photo and story withdrawal. Both withdrawn direct story links showed unavailable and the old photo URL returned 404. The hosted feed still returns `available: false` and the admin API reports `story_storage_not_configured`; the R12 install notes record migration 021. Lot reviews and coordinates any authorized runtime activation and hosted acceptance.
