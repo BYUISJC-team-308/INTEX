@@ -22,4 +22,4 @@ The frozen [prompt v1](prompt-v1.txt) defines the five prediction fields. Type f
 
 ## Review decision
 
-Proposed labels are internally consistent under the stated rubric and suitable for a **synthetic-only exploratory benchmark**. Lot's explicit label sign-off remains to be recorded. This review does not approve sending real inquiry text to an AI service or satisfy the production S13 safe-summary gate.
+Lot approved the revised expected labels on December 3, 2026, after reviewing this rubric and the 30 cases. The labels are suitable as evaluation truth for this **synthetic-only exploratory benchmark**. This owner review is not independent blind adjudication and does not approve sending real inquiry text to an AI service or satisfy the production S13 safe-summary gate.

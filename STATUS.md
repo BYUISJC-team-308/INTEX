@@ -51,7 +51,7 @@ Ran [scripts/run-c9-eval.js](scripts/run-c9-eval.js) against all 30 synthetic, P
 - **Coverage:** 30/30 (`100%`) across all 5 fields
 - **Accuracy:** `spam` **100%** (2 TP, 28 TN, 0 FP, 0 FN), `pillars` **93.3%** (28/30), `type` **80.0%** (24/30), `ownerQueue` **80.0%** (24/30), `valueHint` **56.7%** (17/30).
 - **Limitations:** Synthetic balanced dataset (only 2 spam cases); `valueHint` (`interest` vs `unknown` vs `not-applicable`) has lower agreement without few-shot examples, reinforcing why C4 suggestions remain staff-overridable and never auto-assign or auto-send.
-- **Matched revised-fixture comparison:** After a consistency review removed unnatural “fictional” wording and clarified three value labels, Mistral 8B and Nova Lite each classified the same 30 cases under a shared prompt with no provider errors. Mistral scored type 25/30, pillars 26/30, value hint 21/30, spam 30/30, queue 24/30; Nova Lite scored 24/30, 24/30, 23/30, 30/30, 22/30 respectively. The [report, predictions, metadata and scores](https://docs.google.com/document/d/1Aftt45jn_z6Vkbd-KRYBIBO-HzFaWLn4/edit?usp=drivesdk&ouid=104669076618536681020&rtpof=true&sd=true) are in the shared Drive folder. These results are not directly comparable with the original-fixture Mistral percentages. The C9 card is now In progress and names Lot as owner without Bryce as reviewer; Lot's explicit label sign-off remains open.
+- **Matched revised-fixture comparison:** After a consistency review removed unnatural “fictional” wording and clarified three value labels, Mistral 8B and Nova Lite each classified the same 30 cases under a shared prompt with no provider errors. Mistral scored type 25/30, pillars 26/30, value hint 21/30, spam 30/30, queue 24/30; Nova Lite scored 24/30, 24/30, 23/30, 30/30, 22/30 respectively. The [report, predictions, metadata and scores](https://docs.google.com/document/d/1Aftt45jn_z6Vkbd-KRYBIBO-HzFaWLn4/edit?usp=drivesdk&ouid=104669076618536681020&rtpof=true&sd=true) are in the shared Drive folder. These results are not directly comparable with the original-fixture Mistral percentages. Lot approved the revised expected labels on December 3; C9's test evidence is complete, while the Trello card remains In progress pending the report link and status update. Production quality is unproven.
 
 ## AI Assistance Suite (S13, C4, C5, C6, C7, C8) — December 2, 2026
 
@@ -157,7 +157,7 @@ Lot reported completing a real password-plus-email-code staff sign-in after all 
 
 ## C9 evaluation fixtures — December 2, 2026
 
-The original 30 synthetic cases and scorer were prepared before live AI routes existed. See the current C9 results above. Lot asked to take over label review; Codex prepared a consistency and realism review, but Lot's explicit label sign-off remains. The live C4/C6 opt-in routes use S13's category-only input; no live inquiry message text is sent. Human review of C6 reply quality is separate from these classification scores.
+The original 30 synthetic cases and scorer were prepared before live AI routes existed. See the current C9 results above. Lot took over label review and approved the revised expected labels on December 3. The live C4/C6 opt-in routes use S13's category-only input; no live inquiry message text is sent. Human review of C6 reply quality is separate from these classification scores.
 
 ## Live R9, S6, and M11 runtime verification — December 2, 2026
 
