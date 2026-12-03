@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
 import { staffJsonHeaders } from './staffRequests.js';
-import { ReviewQueueButton } from './ReviewQueueButton.jsx';
+import { QueueNotification } from './QueueNotification.jsx';
 import { staffDate, staffDateTime } from './staffDates.js';
 
 const endpoint = '/api/admin/reports';
@@ -378,8 +378,8 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         onClick={() => { setForm({}); setMessage(''); }}>Add report</button>}
     </div>
     <div className="admin-subnav" aria-label="Report queues">
-      <ReviewQueueButton count={queue || mobileQueue ? (queue?.pending ?? 0) + (mobileQueue?.pending ?? 0) : undefined} aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
-        onClick={() => changeList('pending')}>Reports awaiting review</ReviewQueueButton>
+      <QueueNotification count={queue || mobileQueue ? (queue?.pending ?? 0) + (mobileQueue?.pending ?? 0) : undefined} aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
+        onClick={() => changeList('pending')}>Reports awaiting review</QueueNotification>
       <button type="button" aria-pressed={!isPending} disabled={!isPending || Boolean(form || approval)}
         onClick={() => changeList('past')}>Past reports</button>
       {showMobileQueue && <button type="button" disabled={busy || loading || mobileLoading || Boolean(form || approval)}
