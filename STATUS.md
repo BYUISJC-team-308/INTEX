@@ -1,5 +1,15 @@
 # Status
 
+## Android submissions in admin field review — December 2, 2026
+
+Prepared an admin inbox for pending Android submissions under Reports awaiting review (M20/M22).
+The inbox shows the original mobile ID, project, community, visit date, notes and submitted
+measurements. It opens when mobile sync and staff field review are both configured. The web form
+uses the Android visit-details sequence while preserving existing project, location and metric
+validation. A disposable PostgreSQL rehearsal verified submit/retry, staff-only read and the
+combined pending count. Next: run one fictional Android visit with Jacob and agree project/location mapping
+with Jacob and Lot before moving mobile entries into the approval workflow.
+
 ## CRM inquiry replies and contact directory — December 2, 2026
 
 The directory shows one row per contact and separates relationship status from follow-up status.

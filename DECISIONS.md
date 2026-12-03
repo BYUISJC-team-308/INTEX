@@ -1,5 +1,13 @@
 # Decisions
 
+## December 2, 2026 — Surface pending Android reports in staff review
+
+- Use the guarded mobile sync table as the source for a read-only inbox in Reports awaiting review.
+  Keep the original mobile ID for finding and verifying a submission after a retry.
+- The existing field-entry workflow handles approval, consent and publication. Mobile project and
+  community values are free text and require an agreed mapping to the normalized review data
+  before mobile entries can enter that workflow. Report metrics include both pending queues.
+
 ## Progressive Home hero looping video backdrop — December 2, 2026
 
 - Add a full-bleed progressive video backdrop to the Home hero (`HomePage.jsx`, `useHeroVideo.js`, `hero-video.css`, `HERO_VIDEO` in `client/features/public/config.js`) without committing multi-megabyte video files to Git.

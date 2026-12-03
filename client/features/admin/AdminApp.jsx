@@ -61,6 +61,7 @@ function Overview({ isAdmin, csrfToken }) {
         <div className="admin-panel-heading"><h3>Reports awaiting review</h3><a className="admin-card-link" href="#field-reports">View reports <span aria-hidden="true">→</span></a></div>
         {metrics ? <p className="admin-overview-stat"><strong>{metrics.pending}</strong> pending <span>{metrics.approved} approved</span></p>
           : <p>Staff report totals are unavailable until verified access is connected.</p>}
+        {metrics?.mobileUnavailable && <p>Mobile reports are temporarily unavailable.</p>}
       </section>
       <section className="admin-panel">
         <div className="admin-panel-heading"><h3>Inquiries awaiting reply</h3><a className="admin-card-link" href="#crm">Open follow-up queue <span aria-hidden="true">→</span></a></div>

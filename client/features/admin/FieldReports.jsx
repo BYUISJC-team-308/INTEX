@@ -4,7 +4,7 @@ import { staffJsonHeaders } from './staffRequests.js';
 import { ReviewQueueButton } from './ReviewQueueButton.jsx';
 
 const endpoint = '/api/admin/reports';
-const typeLabels = { visit: 'Project visit', 'people served': 'People served', 'business metrics': 'Business metrics', story: 'Story' };
+const typeLabels = { visit: 'Visit', 'people served': 'People served', 'business metrics': 'Business metrics', story: 'Story' };
 const labels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
 const dayInSolomonIslands = () => new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -57,7 +57,7 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
   function submit(event) {
     event.preventDefault();
     if (!values.categoryIds.length) {
-      setError('Choose at least one category.');
+      setError('Choose at least one impact pillar.');
       return;
     }
     setError('');
@@ -86,7 +86,24 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
           {options.projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>
-      <label>Report type
+      <label>Community / location
+        <select required={!report} value={values.cityKey} onChange={(event) => update('cityKey', event.target.value)}>
+          <option value="">{report ? 'Keep recorded GPS coordinates' : 'Choose a city or town'}</option>
+          {options.cities.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+        </select>
+      </label>
+      {city && <p>City-center coordinates <strong>{city.latitude}, {city.longitude}</strong></p>}
+      <label>Date of visit
+        <input type="date" required value={values.date} onChange={(event) => update('date', event.target.value)} />
+      </label>
+      <fieldset className="editor-form-fields">
+        <legend>Impact pillars</legend>
+        {options.categories.map(({ id, name }) => <label className="editor-check" key={id}>
+          <input type="checkbox" checked={values.categoryIds.includes(id)} onChange={(event) => update('categoryIds',
+            event.target.checked ? [...values.categoryIds, id] : values.categoryIds.filter((category) => category !== id))} /> {name}
+        </label>)}
+      </fieldset>
+      <label>Entry type
         <select value={values.type} onChange={(event) => update('type', event.target.value)}>
           {options.types.map((type) => <option key={type} value={type}>{typeLabels[type]}</option>)}
         </select>
@@ -94,23 +111,6 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
       <label>Activity or installation
         <input required maxLength={160} value={values.activity} onChange={(event) => update('activity', event.target.value)} />
       </label>
-      <label>Report date
-        <input type="date" required value={values.date} onChange={(event) => update('date', event.target.value)} />
-      </label>
-      <label>City or town
-        <select required={!report} value={values.cityKey} onChange={(event) => update('cityKey', event.target.value)}>
-          <option value="">{report ? 'Keep recorded GPS coordinates' : 'Choose a city or town'}</option>
-          {options.cities.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
-        </select>
-      </label>
-      {city && <p>City-center coordinates <strong>{city.latitude}, {city.longitude}</strong></p>}
-      <fieldset className="editor-form-fields">
-        <legend>Categories</legend>
-        {options.categories.map(({ id, name }) => <label className="editor-check" key={id}>
-          <input type="checkbox" checked={values.categoryIds.includes(id)} onChange={(event) => update('categoryIds',
-            event.target.checked ? [...values.categoryIds, id] : values.categoryIds.filter((category) => category !== id))} /> {name}
-        </label>)}
-      </fieldset>
       {applicable.length > 0 && <fieldset className="editor-form-fields">
         <legend>Measurements (optional)</legend>
         {applicable.map(({ id, name, unit }) => <label key={id}>{name} ({unit})
@@ -118,7 +118,7 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
             onChange={(event) => update('metrics', { ...values.metrics, [id]: event.target.value })} />
         </label>)}
       </fieldset>}
-      <label>Notes
+      <label>Visit notes
         <textarea rows="3" maxLength={4000} value={values.note} onChange={(event) => update('note', event.target.value)} />
       </label>
       <div className="admin-actions">
@@ -127,6 +127,39 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
       </div>
     </fieldset>
   </form>;
+}
+
+function MobileReportQueue({ page, offset, loading, onPage }) {
+  if (page === null) return <p role="status">Mobile reports could not load. Use Refresh reports to try again.</p>;
+  if (!page || (!page.pending && !offset)) return null;
+
+  const measurements = [
+    ['peopleServed', 'People served'],
+    ['employees', 'Employees / jobs'],
+    ['hours', 'Work hours created'],
+    ['revenue', 'Monthly revenue (SBD)'],
+  ];
+
+  return <section className="admin-panel" aria-labelledby="mobile-report-heading">
+    <h3 id="mobile-report-heading">Reports from the mobile app</h3>
+    <p>These submissions are awaiting a project and location match before approval.</p>
+    {page.reports.map((report) => <details className="admin-detail" key={report.id}>
+      <summary>
+        <span><strong>{report.project}</strong><small>{report.entryType} · {report.visitDate}</small></span>
+        <span className="admin-pill admin-pill-pending">Pending</span>
+      </summary>
+      <p><strong>Mobile report ID</strong> {report.id}</p>
+      <p><strong>Community / location</strong> {report.community} · <strong>Impact pillar</strong> {report.pillar}</p>
+      <p><strong>Synced</strong> {new Date(report.receivedAt).toLocaleString(undefined, { timeZone: 'Pacific/Guadalcanal' })} (Solomon Islands time)</p>
+      {report.notes && <p><strong>Visit notes</strong> {report.notes}</p>}
+      {measurements.map(([key, label]) => report[key] && <p key={key}><strong>{label}</strong> {report[key]}</p>)}
+      {report.photoCount > 0 && <p>{report.photoCount} photo(s) recorded on the phone. Files have not synced.</p>}
+    </details>)}
+    {(offset > 0 || page.next !== null) && <div className="admin-actions">
+      <button type="button" disabled={loading || offset === 0} onClick={() => onPage(Math.max(0, offset - 25))}>Previous mobile reports</button>
+      <button type="button" disabled={loading || page.next === null} onClick={() => onPage(page.next)}>More mobile reports</button>
+    </div>}
+  </section>;
 }
 
 export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
@@ -140,6 +173,9 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   const [view, setView] = useState('pending');
   const [sort, setSort] = useState('recent');
   const [offset, setOffset] = useState(0);
+  const [mobileOffset, setMobileOffset] = useState(0);
+  const [mobileQueue, setMobileQueue] = useState();
+  const [mobileLoading, setMobileLoading] = useState(true);
   const [selected, setSelected] = useState([]);
   const [wholeQueue, setWholeQueue] = useState(null);
 
@@ -170,6 +206,21 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
     return () => controller.abort();
   }, [reload, view, sort, offset]);
 
+  useEffect(() => {
+    if (view !== 'pending') return;
+    const controller = new AbortController();
+    setMobileLoading(true);
+    fetch(endpoint + '/mobile?' + new URLSearchParams({ offset: mobileOffset }), { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('Mobile report queue unavailable');
+        return response.json();
+      })
+      .then((page) => { if (!controller.signal.aborted) setMobileQueue(page); })
+      .catch(() => { if (!controller.signal.aborted) setMobileQueue(null); })
+      .finally(() => { if (!controller.signal.aborted) setMobileLoading(false); });
+    return () => controller.abort();
+  }, [mobileOffset, reload, view]);
+
   function changeList(nextView, nextSort = 'recent', nextOffset = 0) {
     setLoading(true);
     setSelected([]);
@@ -177,6 +228,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
     setView(nextView);
     setSort(nextSort);
     setOffset(nextOffset);
+    if (nextView === 'pending') setMobileOffset(0);
   }
 
   async function send(method, route, body, success) {
@@ -220,6 +272,8 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   const options = data?.options;
   const location = (report) => options.cities.find(({ key }) => key === report.cityKey)?.name;
   const selectedCount = wholeQueue?.length ?? selected.length;
+  const showMobileQueue = view === 'pending' && Boolean(queue || mobileQueue?.pending);
+  const emptyMessage = view === 'past' ? 'No past reports yet.' : 'No web reports are waiting for review.';
 
   async function selectQueue() {
     setBusy(true);
@@ -274,16 +328,27 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         onClick={() => { setForm({}); setMessage(''); }}>Add report</button>}
     </div>
     <div className="admin-subnav" aria-label="Report queues">
-      <ReviewQueueButton count={queue?.pending} aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
+      <ReviewQueueButton count={queue || mobileQueue ? (queue?.pending ?? 0) + (mobileQueue?.pending ?? 0) : undefined} aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
         onClick={() => changeList('pending')}>Reports awaiting review</ReviewQueueButton>
       <button type="button" aria-pressed={view === 'past'} disabled={view === 'past' || Boolean(form || approval)}
         onClick={() => changeList('past')}>Past reports</button>
+      {showMobileQueue && <button type="button" disabled={busy || loading || mobileLoading || Boolean(form || approval)}
+        onClick={() => {
+          setLoading(true);
+          setSelected([]);
+          setWholeQueue(null);
+          setOffset(0);
+          setMobileOffset(0);
+          setReload((value) => value + 1);
+        }}>Refresh reports</button>}
     </div>
     {message && <p role="status" className="admin-feedback">{message}</p>}
     {queue && form && <ReportForm key={form.report?.id ?? 'new'} report={form.report}
       initialDraft={form.report ? null : initialDraft} options={options} busy={busy}
       onCancel={() => setForm(null)} onSave={(body) => send(form.report ? 'PATCH' : 'POST',
         form.report ? '/' + form.report.id : '', body, 'Report saved as Pending.')} />}
+    {showMobileQueue && <MobileReportQueue page={mobileQueue} offset={mobileOffset}
+      loading={mobileLoading} onPage={setMobileOffset} />}
     {loading ? <p role="status">Loading field reports…</p> : queue ? <section className="admin-panel" aria-label="Staff field reports">
       <div className="admin-panel-heading">
         <h3>{view === 'pending' ? 'Reports awaiting review' : 'Past reports'}</h3>
@@ -295,7 +360,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       {view === 'pending' && queue.canReview && queue.reports.length > 0 && <div className="admin-actions admin-bulk">
         <label><input type="checkbox" checked={queue.reports.every(({ id }) => selected.includes(id))} disabled={busy || Boolean(form || approval)}
           onChange={(event) => { setWholeQueue(null); setSelected(event.target.checked ? queue.reports.map(({ id }) => id) : []); }} />
-          {queue.next !== null || offset ? 'Select all on this page' : 'Select all reports'}</label>
+          {queue.next !== null || offset ? 'Select all on this page' : 'Select all web reports'}</label>
         {queue.pending > 50 && !wholeQueue && <button type="button" disabled={busy || Boolean(form || approval)}
           onClick={selectQueue}>Select all {queue.pending} pending reports</button>}
         <button className="admin-primary" type="button" disabled={!selectedCount || busy || Boolean(form || approval)} onClick={() => {
@@ -304,7 +369,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           send('POST', '/review-batch', { reports: items }, `${selectedCount} reports approved.`);
         }}>Approve selected ({selectedCount})</button>
       </div>}
-      {!queue.reports.length && <p>{view === 'pending' ? 'You’re all caught up. No reports are waiting.' : 'No past reports yet.'}</p>}
+      {!queue.reports.length && <p>{emptyMessage}</p>}
       {queue.reports.map((report) => <div className="admin-report-row" key={report.id}>
         {view === 'pending' && queue.canReview && <input className="admin-report-checkbox" type="checkbox"
           aria-label={`Select ${report.activity || report.project} (report ${report.id})`} disabled={busy || Boolean(form || approval)}
