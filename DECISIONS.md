@@ -18,7 +18,7 @@
 
 ## Public and staff navigation — December 3, 2026
 
-Keep the public website at `/` and staff workspace at `/admin` with separate navigation. The staff header links to the public site and staff workspace; Android installation guidance belongs in the signed-in Overview instead of a browser Field App link. Do not publish a QR code until the team records a stable, approved APK install URL.
+Keep the public website at `/` and staff workspace at `/admin` with separate navigation. The staff logo links within `/admin`; the workspace and sign-in page do not link to the public website. Android installation guidance belongs in the signed-in Overview instead of a browser Field App link. Do not publish a QR code until the team records a stable, approved APK install URL.
 
 
 ## Shared Field Notes form and browser entry point — December 3, 2026

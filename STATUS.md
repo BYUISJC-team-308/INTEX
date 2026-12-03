@@ -16,7 +16,7 @@ Lot set `INTEX_ENABLE_WEBSITE_STORIES=true` on the same Beanstalk environment. I
 
 ## Public and staff navigation — December 3, 2026
 
-The staff shell now keeps its brand link in the workspace, labels the public destination clearly, and omits the browser Field App link. The staff sign-in identifies its audience and provides a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. An approved APK URL is still needed before a direct download or QR code can be offered.
+The staff shell keeps its brand link in the workspace and omits links to the public website and browser Field App. The staff sign-in identifies its audience without a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. An approved APK URL is still needed before a direct download or QR code can be offered.
 
 
 ## Field Notes requirements and form parity — December 3, 2026

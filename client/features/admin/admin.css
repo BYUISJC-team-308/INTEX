@@ -186,7 +186,6 @@
   color: #fff; font-weight: 700; text-decoration: none;
 }
 .admin-sign-in-link:hover { background: var(--color-navy-700); color: #fff; }
-.admin-public-link { margin-top: 1.5rem !important; padding-top: 1rem; border-top: 1px solid var(--admin-border); }
 
 .app-shell--admin { background: radial-gradient(ellipse at 85% 0%, #e3ebe5, transparent 52%), var(--color-bg); }
 .admin-home { --admin-border: #d8dfd8; --admin-muted: #4c606c; }
