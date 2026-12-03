@@ -1,5 +1,14 @@
 # Status
 
+## CRM inquiry replies and contact directory — December 2, 2026
+
+The directory shows one row per contact and separates relationship status from follow-up status.
+Filters open on demand. The contact view opens one inquiry with its message, reply link and response
+logging controls. Contact edits, inquiry metadata, notes and other inquiries open separately.
+In the local staff rehearsal, a repeat submission matched the existing contact, appeared in the
+follow-up queue, and left it after a simulated email response. Answered persisted on reload while
+the contact stayed New. No mail delivery was exercised.
+
 ## Home hero looping video backdrop — December 2, 2026
 
 Added progressive looping video backdrop support to the Home hero on `feature/home-hero-video` (`client/features/public/HomePage.jsx`, `useHeroVideo.js`, `useHeroVideo.test.js`, `hero-video.css`, `config.js`, and `client/public/media/README.md`) and merged in `feature/businesses-and-university-board` so both features live together on top of `main`. No video binaries are committed; teammates drop compressed `hero.webm`, `hero.mp4`, `hero-sm.mp4`, `hero-poster.webp`, and `hero-poster.jpg` into `client/public/media/` (or swap `HERO_VIDEO` in `config.js` to S3/CloudFront URLs).

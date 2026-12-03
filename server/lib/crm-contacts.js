@@ -42,11 +42,13 @@ export async function listContacts(pool, filters, limit, offset = 0, contactId =
            s.owner_staff_id AS "ownerId", owner.staff_name AS owner, s.crm_revision AS revision, s.archived_at AS "archivedAt",
            i.submitted_at AS "latestInquiryAt", i.message AS "latestMessage",
            coalesce(i.inquiry_count, 0) AS "inquiryCount",
+           coalesce(i.unanswered_count, 0) AS "unansweredCount",
            coalesce(i.overdue_count, 0) AS "overdueCount"
     FROM supporter s
     LEFT JOIN staff_user owner ON owner.staff_user_id = s.owner_staff_id
     LEFT JOIN LATERAL (
       SELECT submitted_at, message, count(*) OVER ()::integer AS inquiry_count,
+             count(*) FILTER (WHERE first_staff_response_at IS NULL) OVER ()::integer AS unanswered_count,
              count(*) FILTER (WHERE first_staff_response_at IS NULL AND
                statement_timestamp() >= inquiry_due_at(submitted_at)) OVER ()::integer AS overdue_count
       FROM inquiry WHERE supporter_id = s.supporter_id
