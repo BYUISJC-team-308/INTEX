@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PublicPage } from '../public/PublicApp.jsx';
 import { PublicContentProvider } from '../public/PublicContent.jsx';
 import { PublicLayout } from '../public/PublicLayout.jsx';
 import { StoryArticle } from '../public/Stories.jsx';
-import { businessProfileNames, publicContent } from '../public/publicContent.js';
+import { businessProfileNames, editablePublicContent, publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { readStaffSession } from './staffRequests.js';
 import { contentVersions, isPreviewLink, loadContentPreview, previewKey } from './contentPreviewStore.js';
@@ -14,7 +14,7 @@ const previewSections = {
   'home-metrics': '[aria-labelledby="home-metrics-heading"]', 'home-pillars': '[aria-labelledby="home-pillars-heading"]',
   'job-first': '[aria-labelledby="job-first-heading"]', 'who-we-serve': '[aria-labelledby="who-we-serve-heading"]',
   teasers: '[aria-labelledby="home-teasers-heading"]',
-  'closing-callout': '.src-cta-band', 'impact-map': '#impact-map',
+  'closing-callout': '.src-cta-band, #sr-contact', 'impact-map': '#impact-map',
   'about-title-card': '[aria-labelledby="about-heading"]', about: '#sr-story',
   'mission-goals': '#sr-story', context: '[aria-labelledby="context-heading"]',
   founders: '[aria-labelledby="founders-heading"]', transparency: '[aria-labelledby="transparency-heading"]',
@@ -26,14 +26,89 @@ const previewSections = {
   'university-intro': '[aria-labelledby="university-board-heading"]',
   contact: '[aria-labelledby="contact-heading"]',
   paths: '[aria-labelledby="get-involved-paths-heading"]',
-  money: '[aria-label="Accountability details"]',
-  docs: '[aria-label="Accountability details"]',
-  policy: '[aria-labelledby="privacy-heading"]',
+  money: '[aria-label="Accountability details"] .src-prose',
+  docs: '[aria-label="Accountability details"] div:has(> .src-credits-list)',
+  policy: '[aria-labelledby="privacy-heading"], [aria-label="Privacy policy details"]',
   'credits-intro': '[aria-labelledby="credits-heading"]',
   banner: '.src-banner',
   meta: '.src-header',
-  intro: '.src-header', header: '.src-header', footer: '.src-footer', identity: '.src-footer',
+  header: '.src-header', footer: '.src-footer', identity: '.src-footer__grid > :first-child',
 };
+
+function previewSectionSelector(page, section) {
+  if (section === 'intro') return page === 'shared' ? '.src-skip-link' : '[aria-labelledby="accountability-heading"]';
+  return previewSections[section];
+}
+
+function observeEditableSections(root, page, isSharedPage, businessSlug) {
+  const pages = isSharedPage ? ['shared'] : page === 'about' || page === 'work'
+    ? ['about', 'work', 'shared'] : [page, 'shared'];
+  const targets = pages.flatMap((key) => Object.keys(editablePublicContent[key]).flatMap((section) => {
+    let selector = previewSectionSelector(key, section);
+    if (key === 'businesses' && Object.hasOwn(businessProfileNames, section) && section !== businessSlug) {
+      selector = `.src-catalog-card:has(a[href="/businesses/${section}"])`;
+    }
+    // The banner image/layout and its copy are separate editor sections.
+    if (section === 'policy') {
+      selector = '.src-banner[aria-labelledby="privacy-heading"] .src-banner__copy, [aria-label="Privacy policy details"]';
+    } else if (selector?.startsWith('[aria-labelledby=')) {
+      selector = `${selector}:not(.src-banner), ${selector} .src-banner__copy`;
+    }
+    return selector && section !== 'meta' ? [{ page: key, section, selector }] : [];
+  }));
+  const regions = new Map();
+
+  function refresh() {
+    const next = new Map();
+    for (const target of targets) {
+      root.querySelectorAll(target.selector).forEach((element) => {
+        if (!next.has(element)) next.set(element, target);
+      });
+    }
+    for (const [element, { addedTabStop }] of regions) {
+      if (next.has(element)) continue;
+      element.classList.remove('editor-preview-target');
+      if (addedTabStop) element.removeAttribute('tabindex');
+      regions.delete(element);
+    }
+    for (const [element, target] of next) {
+      if (regions.has(element)) continue;
+      const addedTabStop = !element.matches('a[href], [tabindex]');
+      if (addedTabStop) element.tabIndex = 0;
+      element.classList.add('editor-preview-target');
+      regions.set(element, { ...target, addedTabStop });
+    }
+  }
+
+  function select(event) {
+    if (!(event.target instanceof Element) || event.defaultPrevented) return;
+    const region = event.target.closest('.editor-preview-target');
+    if (event.type === 'keydown' && (event.target !== region || !['Enter', ' '].includes(event.key))) return;
+    if (event.target.closest('button, input, select, textarea, summary, .leaflet-container')) return;
+    const target = regions.get(region);
+    if (!target) return;
+    event.preventDefault();
+    event.stopPropagation();
+    window.parent.postMessage({
+      type: 'content-editor-select-section', page: target.page, section: target.section,
+    }, window.location.origin);
+  }
+
+  refresh();
+  const observer = new MutationObserver(refresh);
+  observer.observe(root, { childList: true, subtree: true });
+  root.addEventListener('click', select, true);
+  root.addEventListener('keydown', select, true);
+  return () => {
+    observer.disconnect();
+    root.removeEventListener('click', select, true);
+    root.removeEventListener('keydown', select, true);
+    for (const [element, { addedTabStop }] of regions) {
+      element.classList.remove('editor-preview-target');
+      if (addedTabStop) element.removeAttribute('tabindex');
+    }
+  };
+}
 
 export default function ContentPreview() {
   const params = new URLSearchParams(window.location.search);
@@ -56,6 +131,7 @@ export default function ContentPreview() {
   const [reportAccess, setReportAccess] = useState({});
   const [shared, setShared] = useState(null);
   const [databaseDraft, setDatabaseDraft] = useState(null);
+  const previewRoot = useRef(null);
   const content = versionId && !sharedMode ? contentVersions(preview).find(({ id }) => id === versionId)?.snapshot : preview;
   const posts = (content?.posts ?? []).map((entry) => ({
     id: entry.id, post: entry.id === postDraftId ? entry.draft?.value : entry.published,
@@ -123,7 +199,7 @@ export default function ContentPreview() {
       if (event.origin !== window.location.origin || event.source !== window.parent
         || event.data?.type !== 'content-editor-preview') return;
       setLiveEdit({
-        section: Object.hasOwn(previewSections, event.data.section) ? event.data.section : null,
+        section: event.data.section,
         working: event.data.working ?? {},
       });
     }
@@ -134,15 +210,21 @@ export default function ContentPreview() {
 
   const activeSection = liveEdit?.section;
   useEffect(() => {
-    if (!activeSection) return;
-    const target = document.querySelector(previewSections[activeSection]);
+    if (!activeSection || (activeSection !== 'intro' && !Object.hasOwn(previewSections, activeSection))) return;
+    const selector = previewSectionSelector(chosen === 'shared' ? 'shared' : page, activeSection);
+    const target = previewRoot.current?.querySelector(selector);
     if (!target) return;
     target.classList.add('editor-preview-outline');
     const header = document.querySelector('.src-header');
     const offset = target === header ? 0 : (header?.getBoundingClientRect().height ?? 0) + 8;
     window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - offset, behavior: 'instant' });
     return () => target.classList.remove('editor-preview-outline');
-  }, [activeSection, page, canView, shared]);
+  }, [activeSection, chosen, page, canView, shared]);
+
+  useEffect(() => {
+    if (!live || articleId || !previewRoot.current) return;
+    return observeEditableSections(previewRoot.current, page, chosen === 'shared', businessSlug);
+  }, [live, articleId, page, chosen, businessSlug, canView, shared]);
 
   function navigate(event, href) {
     event?.preventDefault();
@@ -180,7 +262,7 @@ export default function ContentPreview() {
   const visiblePosts = sharedMode ? [] : posts.filter(({ post }) => !post.sourceReportId || reportAccess[post.sourceReportId]);
   const article = sharedStory ? databaseDraft : visiblePosts.find(({ id }) => id === articleId)?.post;
 
-  return <div className={live ? 'content-render-preview content-render-preview--live' : 'content-render-preview'}>
+  return <div ref={previewRoot} className={live ? 'content-render-preview content-render-preview--live' : 'content-render-preview'}>
     {!live && (showPageDrafts || postDraftId) && <p role="status">Draft preview · Sample changes awaiting publication</p>}
     {publishedPostId && !postDraftId && <p role="status">Published in this browser’s preview</p>}
     <PublicContentProvider changes={changes}>

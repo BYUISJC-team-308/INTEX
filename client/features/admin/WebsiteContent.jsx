@@ -58,17 +58,20 @@ function LinkDestination({ field, value, onChange }) {
   </label>;
 }
 
-function PageEditorPreview({ url, section, label, working, openPreview, previewDisabled }) {
+function PageEditorPreview({ url, section, label, working, openPreview, previewDisabled, onSelectSection }) {
   const frame = useRef(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     function receive(event) {
-      if (event.origin === window.location.origin && event.source === frame.current?.contentWindow
-        && event.data?.type === 'content-editor-ready') setReady(true);
+      if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
+      if (event.data?.type === 'content-editor-ready') setReady(true);
+      if (event.data?.type === 'content-editor-select-section') {
+        onSelectSection(event.data.page, event.data.section);
+      }
     }
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
-  }, []);
+  }, [onSelectSection]);
   useEffect(() => {
     if (ready) frame.current?.contentWindow?.postMessage({
       type: 'content-editor-preview', section, working,
@@ -80,6 +83,7 @@ function PageEditorPreview({ url, section, label, working, openPreview, previewD
       <div><strong>Editing preview</strong><span>{label}</span></div>
       <button type="button" disabled={previewDisabled} onClick={openPreview}>View page preview</button>
     </div>
+    <p className="editor-preview-instruction">Select a section in the preview to jump to its editing controls.</p>
     <iframe ref={frame} title={label + ' editing preview'} className="content-page-preview"
       src={url + '&live=1'} />
   </div>;
@@ -140,6 +144,8 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const [localPagePreview, setLocalPagePreview] = useState(false);
   const [sharedPosts, setSharedPosts] = useState(undefined);
   const [storyError, setStoryError] = useState('');
+  const [previewSelection, setPreviewSelection] = useState(null);
+  const editorHeading = useRef(null);
   const canPublish = canPublishWebsite(role);
   const canEdit = canPublish && (Boolean(shared) || localPagePreview);
   const groups = editablePublicContent[page];
@@ -147,7 +153,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const pending = Object.keys(working).length > 0;
   const sharedVersions = shared?.versions?.length ? shared.versions : null;
   const editing = pending || postEditing;
-  const previewUrl = '/admin/content-preview?page=' + (page === 'shared' ? 'home' : page)
+  const previewUrl = '/admin/content-preview?page=' + page
     + (page === 'businesses' && Object.hasOwn(businessProfileNames, section) ? '&profile=' + section : '')
     + (shared ? '&shared=1&revision=' + shared.revision : '');
   const draft = shared ? Object.fromEntries(Object.entries(shared.drafts).map(([id, value]) => [id, { value }]))
@@ -158,6 +164,27 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       .map((field) => ({ ...field, pageLabel: pageChoices[pageKey].label })));
   const pageLabel = pageChoices[page].label;
   const postDraftCount = (sharedPosts === null ? saved.posts : sharedPosts ?? []).filter((item) => item.draft).length;
+
+  useEffect(() => {
+    if (!previewSelection) return;
+    const heading = editorHeading.current;
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'nearest' });
+  }, [previewSelection]);
+
+  function selectFromPreview(nextPage, nextSection) {
+    if (!Object.hasOwn(editablePublicContent, nextPage)
+      || !Object.hasOwn(editablePublicContent[nextPage], nextSection)
+      || saving || checkingShared) return;
+    if (pending && (nextPage !== page || nextSection !== section)) {
+      setNotice('Save or discard your changes before opening another section from the preview.');
+      return;
+    }
+    setPage(nextPage);
+    setSection(nextSection);
+    setNotice('');
+    setPreviewSelection({ page: nextPage, section: nextSection });
+  }
 
   async function readStories(signal) {
     const response = await fetch('/api/admin/stories', { signal, cache: 'no-store' });
@@ -481,14 +508,15 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     {canEdit && mode === 'edit' && <div className="content-editor-workspace">
       <PageEditorPreview key={previewUrl} url={previewUrl} section={section}
         label={groupNames[section] ?? section} working={working}
-        previewDisabled={editing || saving || checkingShared} openPreview={() => setMode('preview')} />
+        previewDisabled={editing || saving || checkingShared} openPreview={() => setMode('preview')}
+        onSelectSection={selectFromPreview} />
       <form className="admin-panel admin-form content-fields" onSubmit={save}>
       <label>Page section
         <select value={section} disabled={pending || saving} onChange={(event) => { setSection(event.target.value); setNotice(''); }}>
           {Object.keys(groups).map((key) => <option key={key} value={key}>{groupNames[key] ?? key}</option>)}
         </select>
       </label>
-      <h3>Edit {groupNames[section] ?? section}</h3>
+      <h3 ref={editorHeading} tabIndex={-1}>Edit {groupNames[section] ?? section}</h3>
       <fieldset className="editor-form-fields" disabled={!canEdit || saving || checkingShared}>
         {fields.map((field) => {
           const value = working[field.id] ?? draft[field.id]?.value ?? currentChanges[field.id] ?? field.value;
