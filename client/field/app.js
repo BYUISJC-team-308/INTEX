@@ -60,7 +60,6 @@ function showAccount() {
   byId('connection').textContent = navigator.onLine ? 'Online' : 'Offline';
   byId('workspace').hidden = !canRecord;
   byId('signOut').hidden = !canRecord;
-  byId('signIn').hidden = canRecord;
   byId('accountStatus').textContent = canRecord
     ? (account.csrfToken ? 'Staff signed in' : 'Offline access · saved reports will send after sign-in is verified')
     : !checkedAccount ? 'Checking staff access…'

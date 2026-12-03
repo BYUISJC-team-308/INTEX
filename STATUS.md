@@ -1,12 +1,16 @@
 # Status
 
+## Field Notes return link — December 3, 2026
+
+The `/field/` header now keeps an Admin workspace link visible after sign-in. It leads back to `/admin`, completing navigation in both directions. Verify it on the deployed HTTPS page after the PR check and deployment pass.
+
 ## One-click Field Reports review — December 3, 2026
 
 Approving or denying a report opens Past reports after the decision is saved. The PostgreSQL rehearsal covered automatic matching, private approval of unmatched submissions, denial without a reason, and status on phone retries. This change uses the existing schema.
 
 ## Staff header Field app link — December 3, 2026
 
-Restored a top-level Field app link on `/admin`, pointing to the existing `/field/` Field Notes app. The staff header retains its Staff admin tab and does not add a public-site link. Verify the link on the deployed HTTPS page after the PR check and deployment pass.
+The signed-out `/admin` welcome header offers one Download the field app link to the stable Android preview APK. The Staff admin and Field app tabs appear only after sign-in. The public-site link stays in the signed-out welcome content rather than the header. Verify the conditional header on the deployed HTTPS page after the PR check and deployment pass.
 
 ## Staff welcome screen — December 3, 2026
 
