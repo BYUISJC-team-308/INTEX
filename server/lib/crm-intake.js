@@ -24,7 +24,9 @@ function readOptions(values, options) {
 
 export function parseInquiry(body) {
   if (!body || !types.has(body.inquiry_type) || body.consent_contact !== true
-    || typeof body.newsletter_opt_in !== 'boolean' || readText(body.website_url, 255)) throw new TypeError();
+    || typeof body.newsletter_opt_in !== 'boolean'
+    || (body.ai_use_consent !== undefined && typeof body.ai_use_consent !== 'boolean')
+    || readText(body.website_url, 255)) throw new TypeError();
   const email = normalizeInquiryEmail(body.email);
   if (!email || !/^[^\s@]+@[^\s@]+$/u.test(email)) throw new TypeError();
   const type = body.inquiry_type;
@@ -47,6 +49,7 @@ export function parseInquiry(body) {
     support: readOptions(body.support_types, support),
     message: readText(body.message, 4000, true),
     newsletter: body.newsletter_opt_in,
+    aiUseConsent: body.ai_use_consent === true,
     source: readText(body.source_page, 255, true),
   };
 }
@@ -92,9 +95,10 @@ export async function saveInquiry(pool, inquiry, retryKey, { notificationsEnable
     }
     const { rows: [{ inquiry_id: id }] } = await db.query(`
       INSERT INTO inquiry (supporter_id, organization_id, role_title, inquiry_type, message, contact_consent,
+        ai_use_consent, ai_use_consent_granted_at,
         source_page, retry_key, request_fingerprint, newsletter_requested, submitted_at)
-      VALUES ($1, $2, $3, $4, $5, true, $6, $7, $8, $9, clock_timestamp()) RETURNING inquiry_id
-    `, [person.supporter_id, organization, inquiry.role, inquiry.type, inquiry.message, inquiry.source,
+      VALUES ($1, $2, $3, $4, $5, true, $6, CASE WHEN $6 THEN clock_timestamp() ELSE NULL END, $7, $8, $9, $10, clock_timestamp()) RETURNING inquiry_id
+    `, [person.supporter_id, organization, inquiry.role, inquiry.type, inquiry.message, Boolean(inquiry.aiUseConsent), inquiry.source,
       retryKey, fingerprint, inquiry.newsletter]);
     const selectedPillars = await db.query(`
       INSERT INTO inquiry_pillar SELECT $1, pillar_id FROM pillar WHERE pillar_name = ANY($2::text[])
