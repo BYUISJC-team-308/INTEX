@@ -1,5 +1,9 @@
 # Status
 
+## Field Notes browser landing — December 3, 2026
+
+The `/field/` page now shows Android download and installation content for every visitor. It no longer mounts a browser field-report form or changes with staff session state. Its Admin workspace button links to `/admin`. The old browser service worker unregisters on a visit to the new page; browser-saved drafts remain on the device but are not accessible from this landing page. Android app reporting is unchanged.
+
 ## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
 
 Updated the Admin header (`StaffSignIn.jsx`) to show a clickable initials + privilege profile pill with Sign out inside its menu, moved team invitations into a **+ Invite member** modal (`StaffInvites.jsx`), removed redundant helper text, enlarged the **Current team** heading, and added a 3-second top-of-screen green banner with **Click here to undo** (`POST /api/admin/staff/:id/restore`). Tests and `vite build` pass.
