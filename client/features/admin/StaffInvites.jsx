@@ -40,8 +40,7 @@ export function StaffInvites({ csrfToken }) {
         return;
       }
       await loadTeam().catch(() => {
-        setStaff(previous => [...previous, { ...result.invitation,
-          role: result.invitation.role === 'staff' ? 'editor' : 'admin' }]);
+        setStaff(previous => [...previous, result.invitation]);
       });
       setNotice(`Invitation sent to ${result.invitation.email}.`);
       form.reset();
@@ -132,7 +131,7 @@ export function StaffInvites({ csrfToken }) {
           {staff.map(person => (
             <li key={person.id ?? person.email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', padding: '0.4rem 0' }}>
               <span>
-                <strong>{person.name}</strong> · {person.email} · <span className="admin-pill">{person.role}</span>
+                <strong>{person.name}</strong> · {person.email} · <span className="admin-pill">{person.role === 'admin' ? 'Admin' : 'Staff'}</span>
                 {person.isYou && <small> (You)</small>}
               </span>
               {!person.isYou && person.id && (

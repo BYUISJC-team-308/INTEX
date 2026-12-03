@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
 
 const TYPES = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 'other'];
@@ -12,6 +12,8 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
   const [notice, setNotice] = useState('');
   const [draftEdits, setDraftEdits] = useState({});
   const [overrideOpen, setOverrideOpen] = useState(null);
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
 
   async function load() {
     try {
@@ -33,8 +35,8 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
   }
 
   useEffect(() => {
-    load();
-  }, [inquiryId]);
+    if (open) load();
+  }, [inquiryId, open]);
 
   async function postJson(path, body = {}, method = 'POST') {
     setBusy(true);
@@ -67,12 +69,12 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
   const latestDraft = state.replyDrafts?.[0] ?? null;
 
   return (
-    <details className="crm-disclosure">
-      <summary>
-        <strong>AI Assistance Tools</strong>
-        <small>{status?.enabled ? 'Amazon Bedrock active' : 'Manual fallback'}</small>
-      </summary>
-      <div className="crm-disclosure-body">
+    <>
+      <div className="admin-actions">
+        <button type="button" aria-expanded={open} aria-controls={panelId}
+          onClick={() => setOpen((previous) => !previous)}>AI assistance</button>
+      </div>
+      <section className="crm-disclosure-body" id={panelId} aria-label="AI assistance" hidden={!open}>
         <dl className="crm-inquiry-facts" style={{ marginBottom: '0.75rem' }}>
           <div>
             <dt>Privacy &amp; Consent Guardrail</dt>
@@ -91,7 +93,7 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
             <dd>If Bedrock is unavailable or times out, manual CRM triage and reply controls stay fully usable.</dd>
           </div>
         </dl>
-        {!status?.enabled && (
+        {status && !status.enabled && (
           <p>AI assistance is currently disabled in this environment. Use the manual CRM controls above.</p>
         )}
         {notice && <p role="status">{notice}</p>}
@@ -231,7 +233,7 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
             )}
           </div>
         )}
-      </div>
-    </details>
+      </section>
+    </>
   );
 }

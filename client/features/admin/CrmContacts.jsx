@@ -162,9 +162,7 @@ function InquiryCard({ inquiry, profile, directEdit, busy, onLog }) {
       {inquiry.respondedBy && ` · ${inquiry.respondedBy}`}
       {inquiry.responseChannel && ` · ${responseChannels[inquiry.responseChannel]}`}</p>
       : <p className="crm-inquiry-timing">Due {dates.format(new Date(inquiry.dueAt))} Solomon Islands time</p>}
-    <details className="crm-disclosure crm-inquiry-metadata">
-      <summary><strong>Inquiry details</strong></summary>
-      <div className="crm-disclosure-body">
+    <div>
         {inquiry.organization && <p>{[inquiry.organization, inquiry.roleTitle].filter(Boolean).join(' · ')}</p>}
         <dl className="crm-inquiry-facts">
           {inquiry.pillars.length > 0 && <div><dt>Pillars of interest</dt><dd>{inquiry.pillars.join(', ')}</dd></div>}
@@ -175,8 +173,7 @@ function InquiryCard({ inquiry, profile, directEdit, busy, onLog }) {
           {inquiry.sourcePage && <div><dt>Source page</dt><dd>{inquiry.sourcePage}</dd></div>}
           {inquiry.newsletterRequested && <div><dt>Newsletter</dt><dd>Opted in</dd></div>}
         </dl>
-      </div>
-    </details>
+    </div>
   </article>;
 }
 
@@ -187,6 +184,8 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
   const [notice, setNotice] = useState('');
   const [drafts, setDrafts] = useState([]);
   const [selectedInquiryId, setSelectedInquiryId] = useState(inquiryId);
+  const [editing, setEditing] = useState(false);
+  const editId = 'crm-edit-contact-' + contact.id;
   const directEdit = options.canEdit && (!helperMode || options.canExport);
   const loaded = Boolean(state.details);
   useEffect(() => {
@@ -256,32 +255,19 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
     {!selectedInquiry && <p>{inquiryId ? 'This inquiry could not be found.' : 'No inquiries yet.'}</p>}
     {selectedInquiry && <InquiryCard inquiry={selectedInquiry} profile={profile} directEdit={directEdit} busy={busy}
       onLog={(channel) => save('POST', '/inquiries/' + selectedInquiry.id + '/responded', { channel })} />}
-    {selectedInquiry && <CrmAiPanel inquiryId={selectedInquiry.id} canEdit={directEdit} csrfToken={csrfToken}
+    {selectedInquiry && <CrmAiPanel key={selectedInquiry.id} inquiryId={selectedInquiry.id} canEdit={directEdit} csrfToken={csrfToken}
       onSent={() => { setReload((n) => n + 1); onChange(); }} />}
-    {otherInquiries.length > 0 && <details className="crm-disclosure">
-      <summary><strong>{selectedInquiry ? 'Other inquiries' : 'Inquiry history'}</strong><small>{otherInquiries.length}</small></summary>
-      <ul className="admin-rows crm-inquiry-history">
-        {otherInquiries.map((inquiry) => <li key={inquiry.id}>
-          <a className="admin-inquiry-link" href={`#crm/${contact.id}/${inquiry.id}`}>
-            <span><strong>{label(inquiry.type)} inquiry</strong><small>{dates.format(new Date(inquiry.submittedAt))}</small></span>
-            <span className="admin-pill">{replyStatus(inquiry)}</span>
-          </a>
-        </li>)}
-      </ul>
-    </details>}
-    {directEdit && profile && <details className="crm-disclosure">
-      <summary><strong>Edit contact details</strong></summary>
-      <div className="crm-disclosure-body">
-        <form className="admin-form" key={profile.revision} onSubmit={(event) => submit(event, 'PATCH', '/profile',
+    {directEdit && <div className="admin-actions">
+      <button type="button" aria-expanded={editing} aria-controls={editId}
+        onClick={() => setEditing((previous) => !previous)}>Edit contact</button>
+    </div>}
+    <section className="crm-disclosure-body" id={editId} aria-label="Edit contact" hidden={!directEdit || !editing}>
+        {profile && directEdit && <form className="admin-form" key={profile.revision} onSubmit={(event) => submit(event, 'PATCH', '/profile',
           (fields) => ({ ...fields, revision: profile.revision }))}>
           <ProfileFields profile={profile} supportsSecondaryEmail={options.supportsSecondaryEmail} />
           <div className="admin-actions"><button type="submit" disabled={busy}>Save profile</button></div>
-        </form>
-      </div>
-    </details>}
-    {directEdit && <details className="crm-disclosure">
-      <summary><strong>Edit relationship or owner</strong></summary>
-      <div className="crm-disclosure-body">
+        </form>}
+        {directEdit && <>
         <form className="admin-form crm-assignment" key={'relationship-' + contact.revision} onSubmit={(event) => submit(event, 'PATCH', '',
           ({ status, owner }) => ({ status, ownerId: owner ? Number(owner) : null, revision: contact.revision }))}>
           <fieldset><legend>Relationship and assignment</legend>
@@ -305,11 +291,7 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
             save('PATCH', '/archive', { archived, revision: contact.revision });
           }
         }}>{contact.archivedAt ? 'Restore contact' : 'Archive contact'}</button>}
-      </div>
-    </details>}
-    <details className="crm-disclosure">
-      <summary><strong>Related contacts</strong><small>{relatedContacts.length}</small></summary>
-      <div className="crm-disclosure-body">
+        <h4>Related contacts</h4>
         {relatedContacts.length === 0 && <p>No related contacts yet.</p>}
         {relatedContacts.map((related) => <div key={related.id}>
           <p><strong>{related.name}</strong>{[related.role, related.email, related.phone].filter(Boolean).map((value) => ` · ${value}`)}</p>
@@ -333,11 +315,30 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
           <RelatedContactFields />
           <button type="submit" disabled={busy}>Add related contact</button>
         </form>}
-      </div>
-    </details>
+        </>}
+    </section>
+    {!directEdit && relatedContacts.length > 0 && <section aria-label="Related contacts">
+      <h4>Related contacts</h4>
+      {relatedContacts.map((related) => <p key={related.id}>
+        <strong>{related.name}</strong>{[related.role, related.email, related.phone].filter(Boolean).map((value) => ` · ${value}`)}
+      </p>)}
+    </section>}
     <details className="crm-disclosure" open={Boolean(helperMode)}>
-      <summary><strong>Staff notes</strong><small>{notes.length} {notes.length === 1 ? 'note' : 'notes'}</small></summary>
+      <summary><strong>History</strong><small>Previous inquiries and staff notes</small></summary>
       <div className="crm-disclosure-body">
+        {otherInquiries.length > 0 && <>
+          <h4>Previous inquiries</h4>
+          <ul className="admin-rows crm-inquiry-history">
+            {otherInquiries.map((inquiry) => <li key={inquiry.id}>
+              <a className="admin-inquiry-link" href={`#crm/${contact.id}/${inquiry.id}`}>
+                <span><strong>{label(inquiry.type)} inquiry</strong><small>{dates.format(new Date(inquiry.submittedAt))}</small></span>
+                <span className="admin-pill">{replyStatus(inquiry)}</span>
+              </a>
+            </li>)}
+          </ul>
+        </>}
+        <h4>Staff notes</h4>
+        {!notes.length && <p>No staff notes yet.</p>}
         {notes.map((note) => <div key={note.id}>
           <p><strong>{note.author}</strong> · {note.text}</p>
           {directEdit && (note.authoredByYou || options.canExport) && <details>
