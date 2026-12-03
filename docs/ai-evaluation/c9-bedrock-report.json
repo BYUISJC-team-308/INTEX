@@ -1,0 +1,58 @@
+{
+  "evaluatedAt": "2026-12-03T05:57:12.022Z",
+  "mode": "bedrock",
+  "model": "mistral.ministral-3-8b-instruct",
+  "promptVersion": "c9-v1",
+  "datasetSha256": "0cac29cb4f6dc29c5577e72ce3809ca381c78b9783de0b0fd2faa8d56250b612",
+  "caseCount": 30,
+  "predictionCount": 30,
+  "fields": {
+    "type": {
+      "correct": 24,
+      "attempted": 30,
+      "total": 30,
+      "coverage": 1,
+      "accuracyOnAttempted": 0.8,
+      "accuracyOnAllCases": 0.8
+    },
+    "pillars": {
+      "correct": 28,
+      "attempted": 30,
+      "total": 30,
+      "coverage": 1,
+      "accuracyOnAttempted": 0.9333333333333333,
+      "accuracyOnAllCases": 0.9333333333333333
+    },
+    "valueHint": {
+      "correct": 17,
+      "attempted": 30,
+      "total": 30,
+      "coverage": 1,
+      "accuracyOnAttempted": 0.5666666666666667,
+      "accuracyOnAllCases": 0.5666666666666667
+    },
+    "spam": {
+      "correct": 30,
+      "attempted": 30,
+      "total": 30,
+      "coverage": 1,
+      "accuracyOnAttempted": 1,
+      "accuracyOnAllCases": 1
+    },
+    "ownerQueue": {
+      "correct": 24,
+      "attempted": 30,
+      "total": 30,
+      "coverage": 1,
+      "accuracyOnAttempted": 0.8,
+      "accuracyOnAllCases": 0.8
+    }
+  },
+  "spamConfusion": {
+    "truePositive": 2,
+    "trueNegative": 28,
+    "falsePositive": 0,
+    "falseNegative": 0,
+    "unscored": 0
+  }
+}

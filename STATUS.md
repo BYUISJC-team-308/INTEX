@@ -1,5 +1,12 @@
 # Status
 
+## C9 30-Inquiry Bedrock Evaluation — December 2, 2026
+
+Ran [scripts/run-c9-eval.js](scripts/run-c9-eval.js) against all 30 synthetic, PII-free cases in `docs/ai-evaluation/cases.json` (`sha256: 0cac29cb4f6dc29c5577e72ce3809ca381c78b9783de0b0fd2faa8d56250b612`) using `mistral.ministral-3-8b-instruct` in `us-west-2` (saved in `docs/ai-evaluation/c9-bedrock-report.json`):
+- **Coverage:** 30/30 (`100%`) across all 5 fields
+- **Accuracy:** `spam` **100%** (2 TP, 28 TN, 0 FP, 0 FN), `pillars` **93.3%** (28/30), `type` **80.0%** (24/30), `ownerQueue` **80.0%** (24/30), `valueHint` **56.7%** (17/30).
+- **Limitations:** Synthetic balanced dataset (only 2 spam cases); `valueHint` (`interest` vs `unknown` vs `not-applicable`) has lower agreement without few-shot examples, reinforcing why C4 suggestions remain staff-overridable and never auto-assign or auto-send.
+
 ## AI Assistance Suite (S13, C4, C5, C6, C7, C8) — December 2, 2026
 
 Built the full-stack opt-in AI assistance suite (`INTEX_ENABLE_AI_ASSISTANCE`, default off):
