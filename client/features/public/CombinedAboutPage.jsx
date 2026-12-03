@@ -255,9 +255,6 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
                   className="srca-about__photo"
                 />
                 {content('work.jobs.11').trim() && <p className="srca-about__note"><PageCopy fieldId="work.jobs.11" /></p>}
-                <p className="srca-about__note">
-                  Photo: small business training. This image does not show a confirmed pilot workplace.
-                </p>
               </div>
               <div>
                 <span className="srca-about__number">03</span>
