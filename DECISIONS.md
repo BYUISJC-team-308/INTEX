@@ -1,5 +1,9 @@
 # Decisions
 
+## Staff header Field app link — December 3, 2026
+
+- Keep the public website separate from staff navigation. Restore a Field app tab beside Staff admin in the `/admin` header, linking to the dedicated `/field/` Field Notes web app. The Overview installation guidance remains available for Android users.
+
 ## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
 
 - Added `db/migrations/031_staff_super_admin.sql` (`staff_user.is_super_admin`) with backward-compatible `42703` fallbacks in `staff-identity.js` and `staff-invites.js` so login and team listing stay available during rollout.
