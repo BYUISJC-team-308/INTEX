@@ -11,17 +11,21 @@ import { staffJsonHeaders } from './staffRequests.js';
 import './website-content.css';
 
 const groupNames = {
-  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are', 'home-metrics': 'Impact in numbers',
-  'home-pillars': 'Where we focus', 'job-first': 'A job first, then a business',
-  'who-we-serve': 'Who we serve', teasers: 'Businesses & university teasers', 'closing-callout': 'Closing call to action',
-  'about-title-card': 'About title card', about: 'Who we are', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
-  founders: 'How SR&C began', transparency: 'Transparency', 'about-focus': 'Our focus',
-  work: 'Page introduction', education: 'Education', water: 'Clean water and shelter',
+  meta: 'Page title & search description',
+  banner: 'Page header backdrop',
+  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are (locked intro)', 'home-metrics': 'Program totals & impact numbers',
+  'home-pillars': 'Three ways we help families', 'job-first': 'A job first, then a business',
+  'who-we-serve': 'Who we serve', teasers: 'Businesses & university links', 'closing-callout': 'Closing call to action',
+  'about-title-card': 'About title card', about: 'Who runs the work', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
+  founders: 'Our people & founders', transparency: 'Who we serve & accountability', 'about-focus': 'Our focus',
+  work: 'What we do introduction', education: 'Education', water: 'Clean water and shelter',
   jobs: 'Job creation', 'business-profiles': 'Business profiles',
-  'businesses-intro': 'Businesses introduction', 'university-intro': 'University board introduction',
-  contact: 'Contact and inquiry status',
-  intro: 'Navigation accessibility', header: 'Header', footer: 'Footer', identity: 'Mission statement',
-  'impact-map': 'Impact map',
+  'businesses-intro': 'Businesses introduction', 'university-intro': 'University board & deadlines',
+  contact: 'Contact intro & named contact',
+  policy: 'Privacy policy text & contact',
+  'credits-intro': 'Photo credits introduction',
+  intro: 'Navigation accessibility', header: 'Header', footer: 'Footer', identity: 'Mission statement & organization',
+  'impact-map': 'Impact map & Honiara base pin',
 };
 const pageChoices = { ...publicRoutes, shared: { label: 'Header, footer & mission' } };
 
@@ -452,6 +456,19 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
           const value = working[field.id] ?? draft[field.id]?.value ?? currentChanges[field.id] ?? field.value;
           const update = (next) => setWorking((changes) => ({ ...changes, [field.id]: next }));
           if (field.kind === 'link') return <LinkDestination key={field.id} field={field} value={value} onChange={update} />;
+          if (Array.isArray(field.options) && field.options.length > 0) {
+            return <label key={field.id}>{field.label}
+              <select value={value} onChange={(event) => update(event.target.value)}>
+                {!field.options.some((opt) => opt.value === value) && value && (
+                  <option value={value}>Current value ({value})</option>
+                )}
+                {field.options.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+              {field.hint && <small className="admin-hint">{field.hint}</small>}
+            </label>;
+          }
           return field.kind === 'photo'
             ? <EditPhoto key={field.id} field={field} value={value} permission={Object.hasOwn(permissions, field.id) ? permissions[field.id]
                 : (draft[field.id] ? draft[field.id].permission : saved.photoPermissions?.[field.id])}
@@ -464,6 +481,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
                   : <input type={field.kind === 'count' ? 'number' : field.kind === 'date' ? 'date' : 'text'}
                       min={field.kind === 'count' ? 0 : undefined} max={field.kind === 'date' ? '9999-12-31' : undefined}
                       value={value} onChange={(event) => update(event.target.value)} />}
+                {field.hint && <small className="admin-hint">{field.hint}</small>}
               </label>;
         })}
       </fieldset>

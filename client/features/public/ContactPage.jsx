@@ -1,7 +1,7 @@
 import { usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { API_ENDPOINT } from './config.js';
-import { PageBanner } from './PageBanner.jsx';
+import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 
 const INQUIRY_TYPES = [
   { value: 'donor', label: 'Individual supporter' },
@@ -302,6 +302,12 @@ export function ContactPage({ onNavigate }) {
   };
 
   const errorEntries = Object.entries(errors).filter(([, message]) => Boolean(message));
+  const namedContact = content("contact.contact.named-contact").trim();
+  const banner = resolveBannerProps(content, 'contact', {
+    image: 'graphic:brand-watermark',
+    focal: 'center 50%',
+    scrim: 'soft',
+  });
 
   return (
     <>
@@ -310,15 +316,25 @@ export function ContactPage({ onNavigate }) {
         eyebrow={content("contact.contact.1")}
         title={content("contact.contact.2")}
         subtitle={content("contact.contact.3")}
-        graphic="brand-watermark"
-        scrim="soft"
+        {...banner}
       />
 
       <section className="src-band src-band--cream" aria-label="Contact form">
         <div className="src-container src-contact-grid">
-          {/* Left column: warm intro & context */}
+          {/* Left column: warm intro & context matching live intake status */}
           <div className="src-prose">
-            <p>{content("contact.contact.4")}</p>
+            <p>{intakeAvailable ? content("contact.contact.4") : content("contact.contact.6")}</p>
+            {namedContact && <p><strong>Team contact:</strong> {namedContact}</p>}
+            <p className="src-small src-muted">
+              Read how we handle messages on our{' '}
+              <a
+                className="src-link"
+                href="/privacy"
+                onClick={(e) => onNavigate(e, '/privacy')}
+              >
+                privacy policy
+              </a>.
+            </p>
           </div>
 
           {/* Right column: inquiry form or confirmation state */}
@@ -851,7 +867,14 @@ export function ContactPage({ onNavigate }) {
 
                   <p className="src-small src-muted" style={{ margin: 0 }}>
                     We collect only the details you enter here so our team can respond to your note.
-                    We do not sell or share contact details. <span>Privacy policy (coming soon).</span>
+                    We do not sell or share contact details.{' '}
+                    <a
+                      className="src-link"
+                      href="/privacy"
+                      onClick={(e) => onNavigate(e, '/privacy')}
+                    >
+                      Read our privacy policy
+                    </a>.
                   </p>
 
                   <div>

@@ -60,6 +60,55 @@ To repeat a restore test safely:
 
 Production account, permission, and billable infrastructure changes need authorized AWS access and a recorded cost/security impact under [team instructions](../AGENTS.md). Current services and ownership questions are tracked in the [M24 cost inventory](COSTS_AND_OWNERSHIP.md). SRCA has not set a monthly budget or acquired its own domain.
 
+## Staff portal access, Website Content editing, and security headers
+
+### Finding internal staff portals (omitted from the public footer)
+
+Staff portal links are intentionally omitted from the public footer and from `robots.txt` (both routes return `X-Robots-Tag: noindex, nofollow` and `<meta name="robots" content="noindex, nofollow">`). Staff should bookmark:
+
+- **Staff Admin Portal:** `https://intex.3-08.is404.net/admin`
+- **Field Reporting App:** `https://intex.3-08.is404.net/field`
+
+Hiding links only slows casual discovery; real access control is enforced by Cognito password + Email-OTP MFA (`us-west-2_R3bK8iICf`), PostgreSQL-backed login rate limiting (`server/routes/staff-login.js`, returning `429` + `Retry-After` on bursts), server-side `staff_user.access_role` checks, and `HttpOnly; Secure; SameSite=Strict` `__Host-intex_staff` session cookies. Future hardening option: restrict `/admin` at the edge with IP allowlisting or Cloudflare Access (not implemented in this pass).
+
+### What staff can edit in Admin → Website Content
+
+Admins edit drafts privately in `/admin#website-content`, preview changes, and publish to PostgreSQL (`website_page_publication`, audited in `staff_audit_event`). Editors can draft stories; viewers are read-only. Leaving optional fields blank hides their elements on the public site.
+
+| Public page | Editable in Admin → Website Content | Not editable here (and why) |
+| --- | --- | --- |
+| **Home (`/`)** | Page title & meta description, hero headline/supporting line/buttons/approved backdrop image/alt text, locked intro paragraphs, program baseline totals (`105`, `977`, `110`, `65`, `600+`) + as-of date/source, three compact pillar labels & links, Honiara map base pin (clearing hides map when zero approved reports exist), quiet links row, closing CTA | Live approved field-report metrics & map pins (come strictly from approved field reports via `/api/public/overview` & `/api/public/map`); hero video files (static `/media/` or CDN URLs in `config.js`) |
+| **About (`/about`)** | Page title & meta description, title card headline/intro/button/alt, Who runs the work, Solomon Islands context, optional founder names/bio/caption, who we serve, how needs are found, how it's run, optional accountability/governance/archive notes, pillar descriptions/optional captions/optional stories, closing CTA | Approved pillar activity feed & live results (derived from approved field reports) |
+| **Our Businesses (`/businesses`)** | Page title & meta description, banner image (approved image library), alt text, focal point, scrim strength, section intro & supporting note | Individual business status/headcounts/financials (managed via approved business data records) |
+| **University Projects (`/university-projects`)** | Page title & meta description, banner image/archipelago graphic, focal point, scrim, headline/intro/note, optional funding range, optional deadline, optional review window (empty = hidden) | Open problem records & student applications (managed in `/admin` University Board tab) |
+| **Contact (`/contact`)** | Page title & meta description, banner image/graphic, headline, lead, active intro, optional named staff contact (empty = hidden), unavailable fallback notice | Form validation, honeypot, rate limiting, and `ai_use_consent` safeguards (code-enforced) |
+| **Privacy Policy (`/privacy`)** | Page title & meta description, banner image/graphic, headline, subtitle, Last updated date, all policy sections, optional privacy contact email (falls back to Contact form when empty) | None (all text is editable; draft reviewed by SR&C/instructor before final legal use) |
+| **Photo Credits (`/credits`)** | Page title & meta description, banner image/graphic, headline, subtitle, optional additional attribution note | Structured file/license registry (`client/features/public/imageCredits.js` & `docs/IMAGE_CREDITS.md`) |
+| **Shared (Header, Footer & Mission)** | Mission statement, organization name/location/year, navigation labels, header CTA button, footer headings/labels (clearing optional Accountability hides it) | Staff/field links (intentionally absent from public footer) |
+
+### Images and future S3 upload follow-up
+
+Because Elastic Beanstalk instance disks are ephemeral, `/admin#website-content` uses an **approved image library selector** (`APPROVED_BANNER_OPTIONS` in `server/lib/website-fields.js`) backed by pre-optimized repository assets plus inline SVG graphics—persisted durably as safe strings in PostgreSQL. To add new photos today, optimize to WebP/JPEG (`<= 300 KB`), verify license/consent (never upload photos of children without recorded guardian consent), and add them to `client/public/assets/` + `APPROVED_BANNER_OPTIONS` + `docs/IMAGE_CREDITS.md`. **Future follow-up:** direct staff image uploads require a dedicated S3 bucket, least-privilege IAM upload policy, server-side resize/WebP compression, and mandatory consent-ID validation before publishing.
+
+### Checking security headers on production
+
+Express sets security headers in `server/lib/security-headers.js` (`trust proxy` enabled for ALB `X-Forwarded-Proto`):
+
+```bash
+curl -sI https://intex.3-08.is404.net/
+curl -sI https://intex.3-08.is404.net/admin
+curl -sI https://intex.3-08.is404.net/field
+```
+
+Expected headers:
+- `Strict-Transport-Security: max-age=15552000` (no `includeSubDomains` or `preload` on the shared class hostname)
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY` (`SAMEORIGIN` only on `/admin/content-preview` for the admin editor iframe)
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), payment=(), geolocation=()` (with `geolocation=(self)` on `/field*`)
+- `X-Robots-Tag: noindex, nofollow` on `/admin*`, `/field*`, `/api/admin*`, `/api/field*`, `/api/auth*`, `/api/staff*`
+- `Content-Security-Policy` (or `Content-Security-Policy-Report-Only` while verifying zero violations across public, admin, and field)
+
 ## Handoff check for M27
 
 - Bryce reviews the admin wording against implemented staff actions.

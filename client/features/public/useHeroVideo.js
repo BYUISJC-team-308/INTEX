@@ -33,8 +33,10 @@ export function shouldLoadHeroVideo({ config, reducedMotion, connection, userPau
 }
 
 /**
- * Choose the appropriate source list for the viewport width and codec support.
- * On <= 640px screens, use the smaller 480p file to save bandwidth; otherwise prefer VP9 WebM then H.264 MP4.
+ * Choose a single video source for the viewport width and codec support so the
+ * browser never requests both .webm and .mp4 formats.
+ * - On <= 640px screens: prefer 480p MP4, else desktop MP4, else WebM.
+ * - On > 640px screens: prefer VP9 WebM when supported, else H.264 MP4.
  */
 export function selectHeroVideoSources({ config, viewportWidth, canPlayWebm }) {
   const webm = nonEmpty(config?.webm);
@@ -47,14 +49,13 @@ export function selectHeroVideoSources({ config, viewportWidth, canPlayWebm }) {
     return webm && canPlayWebm ? [{ src: webm, type: 'video/webm; codecs="vp9"' }] : [];
   }
 
-  const sources = [];
   if (webm && canPlayWebm) {
-    sources.push({ src: webm, type: 'video/webm; codecs="vp9"' });
+    return [{ src: webm, type: 'video/webm; codecs="vp9"' }];
   }
   if (mp4) {
-    sources.push({ src: mp4, type: 'video/mp4' });
+    return [{ src: mp4, type: 'video/mp4' }];
   }
-  return sources;
+  return [];
 }
 
 /**
@@ -318,26 +319,15 @@ export function useHeroVideo({ heroRef, videoRef, config }) {
       });
       if (sources.length === 0) return;
 
-      // Clean any previous sources first for Strict Mode safety.
+      // Clean any previous sources first for Strict Mode safety, then set a
+      // single src once so the browser never fetches both .webm and .mp4.
       clearVideoSources(video);
       video.muted = true;
       video.defaultMuted = true;
       video.playsInline = true;
       video.loop = true;
-      video.preload = 'auto';
-
-      sources.forEach(({ src, type }, index) => {
-        const sourceEl = document.createElement('source');
-        sourceEl.src = src;
-        sourceEl.type = type;
-        // When the final fallback <source> fails to load, abort cleanly and keep the poster.
-        if (index === sources.length - 1) {
-          const onLastSourceError = () => abortVideo();
-          sourceEl.addEventListener('error', onLastSourceError);
-          sourceErrorCleanups.push(() => sourceEl.removeEventListener('error', onLastSourceError));
-        }
-        video.appendChild(sourceEl);
-      });
+      video.preload = 'metadata';
+      video.src = sources[0].src;
 
       video.addEventListener('playing', onPlaying);
       video.addEventListener('timeupdate', onTimeUpdate);

@@ -1,19 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { usePublicContent } from './PublicContent.jsx';
-import { PageBanner } from './PageBanner.jsx';
+import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { PhotoPlaceholder, SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
-
-const BUSINESSES_BANNER_IMAGE = {
-  src: '/assets/banners/businesses-cafe-844.jpg',
-  srcSet: '/assets/banners/businesses-cafe-800.jpg 800w, /assets/banners/businesses-cafe-844.jpg 844w',
-  webpSrcSet: '/assets/banners/businesses-cafe-800.webp 800w, /assets/banners/businesses-cafe-844.webp 844w',
-  sizes: '(min-width: 845px) 844px, 100vw',
-  width: 844,
-  height: 1245,
-  alt: '',
-  consentId: 'srca-client-approved',
-};
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 const MONEY_FORMAT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -66,6 +55,12 @@ export function BusinessesPage({ onNavigate }) {
     return () => controller.abort();
   }, []);
 
+  const banner = resolveBannerProps(content, 'businesses', {
+    image: '/assets/banners/businesses-cafe-844.webp',
+    focal: 'center 60%',
+    scrim: 'standard',
+  });
+
   return (
     <>
       <PageBanner
@@ -73,10 +68,7 @@ export function BusinessesPage({ onNavigate }) {
         eyebrow={content('businesses.businesses-intro.1')}
         title={content('businesses.businesses-intro.2')}
         subtitle={content('businesses.businesses-intro.3')}
-        image={BUSINESSES_BANNER_IMAGE}
-        objectPosition="center 60%"
-        scrim="standard"
-        capNativeWidth
+        {...banner}
       />
 
       <section className="src-band src-band--cream" aria-label="Business profiles">
@@ -156,6 +148,7 @@ export function BusinessesPage({ onNavigate }) {
 }
 
 export function BusinessDetailPage({ slug, onNavigate }) {
+  const content = usePublicContent();
   const [state, setState] = useState({ loading: true, notFound: false, error: false, business: null });
 
   useEffect(() => {
@@ -233,6 +226,12 @@ export function BusinessDetailPage({ slug, onNavigate }) {
   const formattedEmpAsOf = formatDate(business.employeesAsOf);
   const currentStageIndex = PROGRESS_STAGES.findIndex((item) => item.code === progress.stageCode);
 
+  const banner = resolveBannerProps(content, 'businesses', {
+    image: '/assets/banners/businesses-cafe-844.webp',
+    focal: 'center 60%',
+    scrim: 'strong',
+  });
+
   return (
     <>
       <PageBanner
@@ -249,10 +248,8 @@ export function BusinessDetailPage({ slug, onNavigate }) {
             ← Back to Our Businesses
           </a>
         }
-        image={BUSINESSES_BANNER_IMAGE}
-        objectPosition="center 60%"
+        {...banner}
         scrim="strong"
-        capNativeWidth
         compact
       />
 

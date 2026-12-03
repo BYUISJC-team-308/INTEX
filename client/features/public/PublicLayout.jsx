@@ -202,7 +202,7 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             onClick={(e) => handleLinkClick(e, '/')}
             aria-label="Solomon Rise and Care Association home"
           >
-            {/* [BRAND_LOGO_SVG]: Drop final logo file at client/public/assets/brand/logo.svg */}
+            {/* Final logo asset path: client/public/assets/brand/logo.svg */}
             {!logoFailed ? (
               <img
                 className="src-brand__logo"
@@ -309,25 +309,29 @@ export function PublicLayout({ currentPath, onNavigate, children }) {
             <div>
               <p className="src-footer__heading">{content("shared.footer.3")}</p>
               <ul className="src-footer__list">
+                {content("shared.footer.4").trim() && (
+                  <li>
+                    <a href="/about#sr-trust" onClick={(e) => handleLinkClick(e, '/about#sr-trust')}>
+                      {content("shared.footer.4")}
+                    </a>
+                  </li>
+                )}
                 <li>
-                  <span className="src-footer__soon">{content("shared.footer.4")}</span>
+                  <a href="/privacy" onClick={(e) => handleLinkClick(e, '/privacy')}>
+                    {content("shared.footer.5") || 'Privacy policy'}
+                  </a>
                 </li>
-                <li>
-                  <span className="src-footer__soon">{content("shared.footer.5")}</span>
-                </li>
-                <li>
-                  <span className="src-footer__soon">{content("shared.footer.6")}</span>
-                </li>
+                {content("home.map.base-summary").trim() && content("shared.footer.6").trim() && (
+                  <li>
+                    <a href="/#impact-map" onClick={(e) => handleLinkClick(e, '/#impact-map')}>
+                      {content("shared.footer.6")}
+                    </a>
+                  </li>
+                )}
                 <li>
                   <a href="/credits" onClick={(e) => handleLinkClick(e, '/credits')}>
                     Photo credits
                   </a>
-                </li>
-                <li>
-                  <a href="/admin">{content("shared.footer.7")}</a>
-                </li>
-                <li>
-                  <a href="/field">{content("shared.footer.8")}</a>
                 </li>
               </ul>
             </div>

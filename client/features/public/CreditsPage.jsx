@@ -1,16 +1,25 @@
 import React from 'react';
-import { PageBanner } from './PageBanner.jsx';
+import { usePublicContent } from './PublicContent.jsx';
+import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { IMAGE_CREDITS } from './imageCredits.js';
 
 export function CreditsPage({ onNavigate }) {
+  const content = usePublicContent();
+  const extraNote = content('credits.credits-intro.note').trim();
+  const banner = resolveBannerProps(content, 'credits', {
+    image: 'graphic:brand-watermark',
+    focal: 'center 50%',
+    scrim: 'soft',
+  });
+
   return (
     <>
       <PageBanner
         headingId="credits-heading"
-        eyebrow="Attribution"
-        title="Photo and graphic credits"
-        subtitle="Sources, permissions, and licensing notes for photography and graphics used on this site."
-        graphic="brand-watermark"
+        eyebrow={content('credits.credits-intro.eyebrow')}
+        title={content('credits.credits-intro.heading')}
+        subtitle={content('credits.credits-intro.subtitle')}
+        {...banner}
         compact
       />
 
@@ -21,6 +30,7 @@ export function CreditsPage({ onNavigate }) {
               Most photographs on this site were supplied directly by Solomon Rise &amp; Care Association.
               Where external geographic references or graphics are used, their source and license are listed below.
             </p>
+            {extraNote && <p className="src-muted">{extraNote}</p>}
           </div>
 
           <div className="src-credits-list">

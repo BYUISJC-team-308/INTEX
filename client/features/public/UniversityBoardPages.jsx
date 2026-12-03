@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { usePublicContent } from './PublicContent.jsx';
-import { PageBanner } from './PageBanner.jsx';
+import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
 
@@ -82,6 +82,16 @@ export function UniversityBoardPage({ onNavigate }) {
   }, [state.projects, pillarFilter, statusFilter]);
 
   const hasSamples = state.sampleMode || state.projects.some((item) => item.isSample);
+  const fundingRange = content('university.university-intro.funding-range').trim();
+  const globalDeadline = content('university.university-intro.deadline').trim();
+  const banner = resolveBannerProps(content, 'university', {
+    image: 'graphic:solomon-archipelago',
+    focal: 'center 50%',
+    scrim: 'soft',
+  });
+  const bannerMetaParts = [];
+  if (fundingRange) bannerMetaParts.push(<span key="f">Funding range: <strong>{fundingRange}</strong></span>);
+  if (globalDeadline) bannerMetaParts.push(<span key="d">Current application deadline: <strong>{globalDeadline}</strong></span>);
 
   return (
     <>
@@ -91,13 +101,14 @@ export function UniversityBoardPage({ onNavigate }) {
         title={content('university.university-intro.2')}
         subtitle={content('university.university-intro.3')}
         meta={
-          <>
-            Funding range: <strong>[FUNDING_RANGE]</strong> · Current application deadline:{' '}
-            <strong>[APPLICATION_DEADLINE]</strong>
-          </>
+          bannerMetaParts.length > 0 ? (
+            <>
+              {bannerMetaParts[0]}
+              {bannerMetaParts[1] && <> · {bannerMetaParts[1]}</>}
+            </>
+          ) : null
         }
-        graphic="solomon-archipelago"
-        scrim="soft"
+        {...banner}
       />
 
       <section className="src-band src-band--cream" aria-label="How university projects work">
@@ -202,7 +213,7 @@ export function UniversityBoardPage({ onNavigate }) {
               <div className="src-catalog-grid src-catalog-grid--three">
                 {visibleProjects.map((project) => {
                   const badge = statusBadge(project.status);
-                  const deadlineText = formatDate(project.deadline) || '[APPLICATION_DEADLINE]';
+                  const deadlineText = formatDate(project.deadline) || globalDeadline;
                   return (
                     <article className="src-card src-catalog-card" key={project.slug}>
                       <div className="src-meta-row">
@@ -213,7 +224,7 @@ export function UniversityBoardPage({ onNavigate }) {
                       </div>
                       <h3>{project.title}</h3>
                       <p className="src-small src-muted">
-                        {project.pillar} · Deadline: {deadlineText}
+                        {project.pillar}{deadlineText ? ` · Deadline: ${deadlineText}` : ''}
                       </p>
                       <p className="src-muted">{project.summary}</p>
                       {project.skillsWanted.length > 0 && (
@@ -256,6 +267,7 @@ export function UniversityBoardPage({ onNavigate }) {
 }
 
 export function UniversityProjectDetailPage({ slug, onNavigate }) {
+  const content = usePublicContent();
   const [state, setState] = useState({
     loading: true,
     notFound: false,
@@ -341,7 +353,13 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
 
   const project = state.project;
   const badge = statusBadge(project.status);
-  const deadlineText = formatDate(project.deadline) || '[APPLICATION_DEADLINE]';
+  const globalDeadline = content('university.university-intro.deadline').trim();
+  const deadlineText = formatDate(project.deadline) || globalDeadline;
+  const banner = resolveBannerProps(content, 'university', {
+    image: 'graphic:solomon-archipelago',
+    focal: 'center 50%',
+    scrim: 'soft',
+  });
 
   return (
     <>
@@ -350,7 +368,7 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
         eyebrow={project.pillar}
         title={project.title}
         subtitle={project.summary}
-        meta={`Deadline: ${deadlineText}`}
+        meta={deadlineText ? `Deadline: ${deadlineText}` : null}
         backLink={
           <a
             className="src-link"
@@ -360,8 +378,7 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
             ← Back to University Project Board
           </a>
         }
-        graphic="solomon-archipelago"
-        scrim="soft"
+        {...banner}
         compact
       />
 
@@ -373,13 +390,13 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
               <span className="src-badge src-badge--sample">Sample project</span>
             )}
             <span className="src-small src-muted">
-              {project.pillar} · Deadline: {deadlineText}
+              {project.pillar}{deadlineText ? ` · Deadline: ${deadlineText}` : ''}
             </span>
           </div>
 
           {project.isSample && (
           <div className="src-sample-banner" role="note">
-            <strong>Sample project:</strong> This is a placeholder problem grounded in SR&amp;C’s documented context. Real SR&amp;C-approved problems will replace sample records before launch.
+            <strong>Sample project:</strong> This is a preview problem grounded in SR&amp;C’s documented context. Real SR&amp;C-approved problems replace sample records in production.
           </div>
         )}
 
@@ -388,13 +405,12 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
           <p>{project.problemDescription}</p>
         </div>
 
-        <div className="src-detail-section src-prose">
-          <h2>What a good solution looks like</h2>
-          <p>
-            {project.desiredOutcome ||
-              '[DESIRED_OUTCOME_PLACEHOLDER]: Practical outcome details to be confirmed with our Honiara team.'}
-          </p>
-        </div>
+        {project.desiredOutcome && (
+          <div className="src-detail-section src-prose">
+            <h2>What a good solution looks like</h2>
+            <p>{project.desiredOutcome}</p>
+          </div>
+        )}
 
         <div className="src-detail-section src-prose">
           <h2>Operating constraints</h2>
@@ -404,21 +420,19 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
           </p>
         </div>
 
-        <div className="src-detail-section src-prose">
-          <h2>What SR&amp;C can provide</h2>
-          <p>
-            {project.srCSupport ||
-              '[SR_C_SUPPORT_PLACEHOLDER]: Local team contact, test feedback, and milestone funding range ([FUNDING_RANGE]) to be confirmed before launch.'}
-          </p>
-        </div>
+        {project.srCSupport && (
+          <div className="src-detail-section src-prose">
+            <h2>What SR&amp;C can provide</h2>
+            <p>{project.srCSupport}</p>
+          </div>
+        )}
 
-        <div className="src-detail-section src-prose">
-          <h2>Deliverables and milestones</h2>
-          <p className="src-milestones-text">
-            {project.milestonesOutline ||
-              '[MILESTONES_OUTLINE_PLACEHOLDER]: Agreed deliverables and check-in dates will be finalized with the selected team.'}
-          </p>
-        </div>
+        {project.milestonesOutline && (
+          <div className="src-detail-section src-prose">
+            <h2>Deliverables and milestones</h2>
+            <p className="src-milestones-text">{project.milestonesOutline}</p>
+          </div>
+        )}
 
         {project.skillsWanted.length > 0 && (
           <div className="src-detail-section">
@@ -462,6 +476,7 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
 }
 
 export function UniversityApplyPage({ onNavigate }) {
+  const content = usePublicContent();
   const initialProject = useMemo(() => {
     return new URLSearchParams(window.location.search).get('project') || '';
   }, []);
@@ -649,18 +664,32 @@ export function UniversityApplyPage({ onNavigate }) {
   };
 
   const errorEntries = Object.entries(errors).filter(([, msg]) => Boolean(msg));
+  const fundingRange = content('university.university-intro.funding-range').trim();
+  const globalDeadline = content('university.university-intro.deadline').trim();
+  const responseTime = content('university.university-intro.response-time').trim();
+  const banner = resolveBannerProps(content, 'university', {
+    image: 'graphic:solomon-archipelago',
+    focal: 'center 50%',
+    scrim: 'soft',
+  });
+  const applyMetaParts = [];
+  if (fundingRange) applyMetaParts.push(<span key="f">Funding range: <strong>{fundingRange}</strong></span>);
+  if (globalDeadline) applyMetaParts.push(<span key="d">Deadline: <strong>{globalDeadline}</strong></span>);
 
   return (
     <>
       <PageBanner
         headingId="university-apply-heading"
-        eyebrow="University project board"
+        eyebrow={content('university.university-intro.1')}
         title="Apply as a student team"
         subtitle="Tell us which problem your team wants to work on, who is on the team, and how your solution will hold up on a low-cost phone with little data."
         meta={
-          <>
-            Funding range: <strong>[FUNDING_RANGE]</strong> · Deadline: <strong>[APPLICATION_DEADLINE]</strong>
-          </>
+          applyMetaParts.length > 0 ? (
+            <>
+              {applyMetaParts[0]}
+              {applyMetaParts[1] && <> · {applyMetaParts[1]}</>}
+            </>
+          ) : null
         }
         backLink={
           <a
@@ -671,8 +700,7 @@ export function UniversityApplyPage({ onNavigate }) {
             ← Back to University Project Board
           </a>
         }
-        graphic="solomon-archipelago"
-        scrim="soft"
+        {...banner}
         compact
       />
 
@@ -682,9 +710,12 @@ export function UniversityApplyPage({ onNavigate }) {
             <p className="src-muted">
               Applications are reviewed by our Honiara and partner review team using a shared rubric before funding milestones are agreed.
             </p>
-            <p className="src-small src-muted">
-              Funding range: <strong>[FUNDING_RANGE]</strong> · Deadline: <strong>[APPLICATION_DEADLINE]</strong>
-            </p>
+            {applyMetaParts.length > 0 && (
+              <p className="src-small src-muted">
+                {applyMetaParts[0]}
+                {applyMetaParts[1] && <> · {applyMetaParts[1]}</>}
+              </p>
+            )}
           </div>
 
         <div>
@@ -702,9 +733,11 @@ export function UniversityApplyPage({ onNavigate }) {
                 Your application has been saved and routed to our reviewers. Someone from the Solomon Rise &amp; Care Association team will follow up at{' '}
                 <strong>{values.lead_email}</strong>.
               </p>
-              <p className="src-small src-muted">
-                Expected review window: [APPLICATION_RESPONSE_TIME].
-              </p>
+              {responseTime && (
+                <p className="src-small src-muted">
+                  Expected review window: {responseTime}.
+                </p>
+              )}
               <div className="src-actions">
                 <a
                   className="src-btn src-btn--primary"

@@ -23,6 +23,10 @@ const previewSections = {
   'businesses-intro': '[aria-labelledby="businesses-heading"]',
   'university-intro': '[aria-labelledby="university-board-heading"]',
   contact: '[aria-labelledby="contact-heading"]',
+  policy: '[aria-labelledby="privacy-heading"]',
+  'credits-intro': '[aria-labelledby="credits-heading"]',
+  banner: '.src-banner',
+  meta: '.src-header',
   intro: '.src-header', header: '.src-header', footer: '.src-footer', identity: '.src-footer',
 };
 
