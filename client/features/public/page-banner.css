@@ -54,12 +54,12 @@
   object-fit: cover;
 }
 
-/* Keep native ~844px SR&C slide photos crisp without upscaling on wide screens */
+/* Keep native ~844-884px SR&C slide photos crisp without upscaling on wide screens */
 @media (min-width: 845px) {
   .src-banner--capped-photo .src-banner__picture {
     left: auto;
     right: 0;
-    width: min(844px, 64vw);
+    width: min(884px, 66%);
     mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 18%, #000 38%);
     -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 18%, #000 38%);
   }

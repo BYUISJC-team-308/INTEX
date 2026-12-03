@@ -13,6 +13,7 @@ import {
 } from './UniversityBoardPages.jsx';
 import { CreditsPage } from './CreditsPage.jsx';
 import { PrivacyPage } from './PrivacyPage.jsx';
+import { AccountabilityPage, hasAccountabilityContent } from './AccountabilityPage.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
 import { PublicContentProvider, usePublicContent } from './PublicContent.jsx';
@@ -32,12 +33,14 @@ const ROUTE_META_KEYS = {
     titlePrefix: 'Apply — ',
   },
   '/contact': { titleKey: 'contact.meta.title', descriptionKey: 'contact.meta.description' },
+  '/accountability': { titleKey: 'accountability.meta.title', descriptionKey: 'accountability.meta.description' },
   '/privacy': { titleKey: 'privacy.meta.title', descriptionKey: 'privacy.meta.description' },
   '/credits': { titleKey: 'credits.meta.title', descriptionKey: 'credits.meta.description' },
 };
 
 function normalizePublicPath(pathname) {
   const path = pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
+  if (path === '/accountability') return '/accountability';
   if (path === '/privacy') return '/privacy';
   if (path === '/credits') return '/credits';
   if (path === '/university-projects/apply') return '/university-projects/apply';
@@ -68,18 +71,21 @@ function RouteDocumentMeta({ currentPath }) {
   return null;
 }
 
-export function PublicPage({ currentPath, locationKey, navigate, stories = [], selectedStoryId }) {
+export function PublicPage({ currentPath, locationKey, navigate, stories = [], selectedStoryId, allowHiddenPages = false }) {
+  const content = usePublicContent();
+  const accountabilityVisible = allowHiddenPages || hasAccountabilityContent(content);
+  const resolvedPath = currentPath === '/accountability' && !accountabilityVisible ? '/' : currentPath;
   const storySection = <StorySection posts={stories} selectedId={selectedStoryId} navigate={navigate}
-    archive={currentPath === '/about' || currentPath === '/our-work'} />;
-  const businessSlug = currentPath.startsWith('/businesses/') ? currentPath.slice('/businesses/'.length) : null;
-  const isUniversityApply = currentPath === '/university-projects/apply';
-  const universitySlug = !isUniversityApply && currentPath.startsWith('/university-projects/')
-    ? currentPath.slice('/university-projects/'.length)
+    archive={resolvedPath === '/about' || resolvedPath === '/our-work'} />;
+  const businessSlug = resolvedPath.startsWith('/businesses/') ? resolvedPath.slice('/businesses/'.length) : null;
+  const isUniversityApply = resolvedPath === '/university-projects/apply';
+  const universitySlug = !isUniversityApply && resolvedPath.startsWith('/university-projects/')
+    ? resolvedPath.slice('/university-projects/'.length)
     : null;
   const impactMapSection = <ImpactMap />;
-  return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
-    <RouteDocumentMeta currentPath={currentPath} />
-    {currentPath === '/' && (
+  return <PublicLayout currentPath={resolvedPath} onNavigate={navigate}>
+    <RouteDocumentMeta currentPath={resolvedPath} />
+    {resolvedPath === '/' && (
       <HomePage
         key={locationKey}
         onNavigate={navigate}
@@ -87,16 +93,17 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], s
         impactMap={impactMapSection}
       />
     )}
-    {(currentPath === '/about' || currentPath === '/our-work') &&
+    {(resolvedPath === '/about' || resolvedPath === '/our-work') &&
       <CombinedAboutPage key={locationKey} onNavigate={navigate} stories={storySection} />}
-    {currentPath === '/businesses' && <BusinessesPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/businesses' && <BusinessesPage key={locationKey} onNavigate={navigate} />}
     {businessSlug && <BusinessDetailPage key={locationKey} slug={businessSlug} onNavigate={navigate} />}
-    {currentPath === '/university-projects' && <UniversityBoardPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/university-projects' && <UniversityBoardPage key={locationKey} onNavigate={navigate} />}
     {isUniversityApply && <UniversityApplyPage key={locationKey} onNavigate={navigate} />}
     {universitySlug && <UniversityProjectDetailPage key={locationKey} slug={universitySlug} onNavigate={navigate} />}
-    {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/privacy' && <PrivacyPage key={locationKey} onNavigate={navigate} />}
-    {currentPath === '/credits' && <CreditsPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/accountability' && accountabilityVisible && <AccountabilityPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/privacy' && <PrivacyPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/credits' && <CreditsPage key={locationKey} onNavigate={navigate} />}
   </PublicLayout>;
 }
 

@@ -301,6 +301,22 @@ export function ContactPage({ onNavigate }) {
     }
   };
 
+  const selectInquiryPath = (event, typeValue) => {
+    event.preventDefault();
+    const nextUrl = `/contact?type=${encodeURIComponent(typeValue)}&from=get-involved`;
+    window.history.replaceState(null, '', nextUrl);
+    setValues((prev) => ({
+      ...prev,
+      inquiry_type: typeValue,
+      source_page: 'get-involved',
+    }));
+    const field = document.getElementById('field-inquiry_type');
+    if (field) {
+      field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field.focus();
+    }
+  };
+
   const errorEntries = Object.entries(errors).filter(([, message]) => Boolean(message));
   const namedContact = content("contact.contact.named-contact").trim();
   const banner = resolveBannerProps(content, 'contact', {
@@ -319,7 +335,60 @@ export function ContactPage({ onNavigate }) {
         {...banner}
       />
 
-      <section className="src-band src-band--cream" aria-label="Contact form">
+      {/* Lightweight Get Involved paths (donors/supporters, universities, businesses) */}
+      <section className="src-band src-band--cream src-band--tight" aria-labelledby="get-involved-paths-heading">
+        <div className="src-container">
+          <h2 id="get-involved-paths-heading" className="src-sr-only">{content("contact.paths.heading")}</h2>
+          <div className="src-paths-row">
+            <div className="src-path-item">
+              <h3>{content("contact.paths.donor-title")}</h3>
+              <p className="src-muted src-small">{content("contact.paths.donor-body")}</p>
+              <a
+                className="src-link"
+                href="/contact?type=donor&from=get-involved"
+                onClick={(e) => selectInquiryPath(e, 'donor')}
+              >
+                {content("contact.paths.donor-cta")} →
+              </a>
+            </div>
+
+            <div className="src-path-item">
+              <h3>{content("contact.paths.university-title")}</h3>
+              <p className="src-muted src-small">{content("contact.paths.university-body")}</p>
+              <div className="src-path-item__links">
+                <a
+                  className="src-link"
+                  href="/university-projects"
+                  onClick={(e) => onNavigate(e, '/university-projects')}
+                >
+                  {content("contact.paths.university-cta")} →
+                </a>
+                <a
+                  className="src-link"
+                  href="/contact?type=university&from=get-involved"
+                  onClick={(e) => selectInquiryPath(e, 'university')}
+                >
+                  Ask a question →
+                </a>
+              </div>
+            </div>
+
+            <div className="src-path-item">
+              <h3>{content("contact.paths.business-title")}</h3>
+              <p className="src-muted src-small">{content("contact.paths.business-body")}</p>
+              <a
+                className="src-link"
+                href="/contact?type=business&from=get-involved"
+                onClick={(e) => selectInquiryPath(e, 'business')}
+              >
+                {content("contact.paths.business-cta")} →
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="src-band src-band--cream src-band--ruled" aria-label="Contact form">
         <div className="src-container src-contact-grid">
           {/* Left column: warm intro & context matching live intake status */}
           <div className="src-prose">

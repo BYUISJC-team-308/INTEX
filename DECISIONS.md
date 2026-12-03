@@ -1,5 +1,12 @@
 # Decisions
 
+## Final public site audit: Accountability stub, Get involved paths, image consent hygiene, and copy polish — December 3, 2026
+
+- **Built-but-hidden Accountability page (`/accountability`):** Added `AccountabilityPage.jsx` with editable `"Where funds go"` summary and 3 document slots (`title`, `date`, safe `url`) in `server/lib/website-fields.js`. Both `/accountability` and its footer link stay completely hidden publicly until staff publish real content (`hasAccountabilityContent`), while admins can draft and preview it in `/admin#website-content`.
+- **Get involved paths on Contact:** Added a lightweight, admin-editable 3-path `"Ways to connect"` strip on `/contact` (Supporters & funders → `"Talk with us"` preselecting `?type=donor`; University student teams → `/university-projects` + `?type=university`; Businesses & organizations → `"Partner with us"` preselecting `?type=business`), with zero donation asks and no extra top-level nav item. Added hidden-when-empty Board/Leadership, Legal Registration, and Confirmed Partners fields on About.
+- **Image truth & child-consent hygiene:** Visually audited all 11 repository images and confirmed zero AI-generated place photos; removed `founders.webp` and `education.webp` (which contain identifiable children) from `APPROVED_BANNER_OPTIONS` and flagged them explicitly in `docs/IMAGE_CREDITS.md` and `PLACEHOLDERS.md` for SR&C guardian-consent confirmation. Added SR&C's verified adult `wash-tank-construction` and `block-laying-crew` slide photos to the approved banner library.
+- **Final copy polish:** Corrected hero headline and `<title>` to parallel, accurate phrasing (`"School fees, clean water, and first jobs for families in the Solomon Islands."`), replaced inaccurate `"schools"` references with `"school fees"`, and kept the locked Home intro and mission statement byte-for-byte unchanged.
+
 ## User-testing feedback fixes, humanized copy, security headers, and admin Website Content editability — December 3, 2026
 
 - **Zero public placeholders or "coming soon" apologies:** Cleared all bracketed all-caps tokens (`[FUNDING_RANGE]`, `[APPLICATION_DEADLINE]`, `[FOUNDER_NAMES]`, etc.) and `"coming soon"` strings from public renderers and content defaults; optional fields hide their elements cleanly when left empty in admin, enforced by automated tests in `client/features/admin/publicContent.test.js`.

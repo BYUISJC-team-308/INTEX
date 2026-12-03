@@ -72,6 +72,12 @@ export function CombinedAboutPage({ onNavigate, stories }) {
         {content('about.founders.8').trim() && <h3>{content('about.founders.8')}</h3>}
         <p>{content('about.founders.9')}</p>
         {content('about.founders.10').trim() && <p>{content('about.founders.10')}</p>}
+        {content('about.founders.board').trim() && (
+          <div>
+            <h3>Board and leadership</h3>
+            <p>{content('about.founders.board')}</p>
+          </div>
+        )}
         <p>{content('about.transparency.8')}</p>
       </div><div><PagePhoto name="founders" alt={content('about.founders.4')} />
         {content('about.founders.5').trim() && <p className="srca-about__note">{content('about.founders.5')}</p>}</div></div>
@@ -93,7 +99,7 @@ export function CombinedAboutPage({ onNavigate, stories }) {
         {content('work.education.17').trim() && <p className="srca-about__note">{content('work.education.17')}</p>}</div>
         <div><span className="srca-about__number">01</span><h2 id="education-heading">{content('work.education.2')}</h2>
           <p>{content('work.education.3')}</p><VerifiedActivity activities={pillars.education} />
-          <ul><li>School fees from Nursery through Form 7</li><li>Uniforms, books, and supplies for families in need</li><li>Mentoring and encouragement</li></ul>
+          <ul><li>School fees from Nursery through Form 7</li><li>Uniforms, books, and classroom supplies for families without household income</li><li>Ongoing mentoring for academic and spiritual growth</li></ul>
           {content('work.education.19').trim() && content('work.education.20').trim() && (
             <div className="srca-activity"><h3>{content('work.education.19')}</h3><p>{content('work.education.20')}</p></div>
           )}
@@ -142,9 +148,11 @@ export function CombinedAboutPage({ onNavigate, stories }) {
         <p className="srca-about__note">As of {metrics.asOf} · Source: {metrics.source}</p></>}
       <div className="srca-about__account"><div><h3>How we serve</h3><p>{content('about.transparency.6')}</p></div>
         <div><h3>How we are accountable</h3>
-          <details><summary>Legal status and governance</summary><p>The supplied company profile cites CT 134 of 2026 under the Charitable Trust Act. Registration documentation, board names, and roles need confirmation for publication.</p>{content('about.transparency.14').trim() && <p>{content('about.transparency.14')}</p>}</details>
-          <details><summary>Funding and partners</summary><p>{content('about.transparency.10')} Final partner descriptions and permissions remain to be confirmed.</p></details>
-          <details><summary>Reports and verified results</summary><p>Approved field entries supply results and stories.</p>{content('about.transparency.13').trim() && <p>{content('about.transparency.13')}</p>}{content('about.transparency.15').trim() && <p>{content('about.transparency.15')}</p>}</details>
+          {content('about.transparency.legal-details').trim() && (
+            <details><summary>Legal status and governance</summary><p>{content('about.transparency.legal-details')}</p>{content('about.transparency.14').trim() && <p>{content('about.transparency.14')}</p>}</details>
+          )}
+          <details><summary>Funding and partners</summary><p>{content('about.transparency.10')}</p>{content('about.transparency.partners').trim() && <p>{content('about.transparency.partners')}</p>}</details>
+          <details><summary>Reports and verified results</summary><p>Approved field entries supply live results and stories.</p>{content('about.transparency.13').trim() && <p>{content('about.transparency.13')}</p>}{content('about.transparency.15').trim() && <p>{content('about.transparency.15')}</p>}</details>
         </div></div>
     </section>
     <section id="sr-contact" className="srca-about__section srca-about__cta" aria-labelledby="contact-callout-heading">

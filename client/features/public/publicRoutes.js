@@ -5,6 +5,7 @@ export const publicRoutes = {
   businesses: { label: 'Businesses', path: '/businesses' },
   university: { label: 'University projects', path: '/university-projects' },
   contact: { label: 'Contact', path: '/contact' },
+  accountability: { label: 'Accountability', path: '/accountability' },
   privacy: { label: 'Privacy', path: '/privacy' },
   credits: { label: 'Photo credits', path: '/credits' },
 };

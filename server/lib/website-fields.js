@@ -3,9 +3,9 @@
 export const APPROVED_BANNER_OPTIONS = [
   { value: '/assets/about/islands.webp', label: 'Solomon Islands shoreline (SR&C photo)' },
   { value: '/assets/banners/businesses-cafe-844.webp', label: 'Honiara café team meeting (SR&C photo)' },
+  { value: '/assets/banners/wash-tank-884.webp', label: 'Local crew framing around a water tank (SR&C photo)' },
+  { value: '/assets/banners/block-crew-884.webp', label: 'Local crew laying concrete blocks (SR&C photo)' },
   { value: '/assets/about/team.webp', label: 'Honiara office team (SR&C photo)' },
-  { value: '/assets/about/founders.webp', label: 'Founders beside water tank (SR&C photo)' },
-  { value: '/assets/about/education.webp', label: 'Classroom learning activity (SR&C photo)' },
   { value: '/assets/about/water.webp', label: 'Home water tank installation (SR&C photo)' },
   { value: '/assets/about/jobs.webp', label: 'Small business training class (SR&C photo)' },
   { value: 'graphic:solomon-archipelago', label: 'Solomon Islands archipelago line-art map (graphic)' },
@@ -28,12 +28,12 @@ export const SCRIM_OPTIONS = [
 export const publicContent = {
   home: {
     "meta": [
-      { id: "home.meta.title", label: "Browser page title", kind: "text", hint: "Shown in browser tabs and search results (50–65 characters).", value: "Solomon Rise & Care | School, clean water, and first jobs in the Solomon Islands" },
-      { id: "home.meta.description", label: "Search description", kind: "multiline", hint: "Plain summary shown in search results (120–160 characters).", value: "Our local team in Honiara helps families in the Solomon Islands with school fees, clean water at home, safe repairs, and local jobs." },
+      { id: "home.meta.title", label: "Browser page title", kind: "text", hint: "Shown in browser tabs and search results (50–65 characters).", value: "Solomon Rise & Care | School fees, clean water, and first jobs in the Solomon Islands" },
+      { id: "home.meta.description", label: "Search description", kind: "multiline", hint: "Plain summary shown in search results (120–160 characters).", value: "Our local team in Honiara helps families in the Solomon Islands with school fees, clean water at home, safe repairs, and first jobs." },
     ],
     "home-hero": [
       { id: "home.home-hero.1", label: "Section label", kind: "text", hint: "Optional small label above the headline (leave blank to hide).", value: "" },
-      { id: "home.home-hero.2", label: "Page headline", kind: "text", hint: "Keep concrete and clear (under 80 characters).", value: "School, clean water, and a first job for families in the Solomon Islands." },
+      { id: "home.home-hero.2", label: "Page headline", kind: "text", hint: "Keep concrete and parallel (under 80 characters).", value: "School fees, clean water, and first jobs for families in the Solomon Islands." },
       { id: "home.home-hero.3", label: "Supporting line", kind: "multiline", hint: "One plain sentence explaining what the Honiara team does.", value: "Our local team in Honiara pays school fees, builds home water stations, repairs houses, and runs small local workplaces." },
       { id: "home.home-hero.4", label: "Primary button label", kind: "text", value: "How we work" },
       { id: "home.home-hero.5", label: "Primary button destination", kind: "link", value: "/about" },
@@ -116,7 +116,7 @@ export const publicContent = {
     ],
     "closing-callout": [
       { id: "home.closing-callout.1", label: "Callout heading", kind: "text", value: "Talk with our team." },
-      { id: "home.closing-callout.2", label: "Callout text", kind: "multiline", value: "Write to our team in Honiara if you have questions about our schools, water stations, or local work crews." },
+      { id: "home.closing-callout.2", label: "Callout text", kind: "multiline", value: "Write to our team in Honiara if you have questions about school fees, home water stations, or local work crews." },
       { id: "home.closing-callout.3", label: "Callout button", kind: "text", value: "Get in contact" },
       { id: "home.closing-callout.4", label: "Callout destination", kind: "link", value: "/contact?from=home" },
     ],
@@ -132,7 +132,7 @@ export const publicContent = {
   about: {
     "meta": [
       { id: "about.meta.title", label: "Browser page title", kind: "text", value: "About Us | Solomon Rise & Care Association in Honiara" },
-      { id: "about.meta.description", label: "Search description", kind: "multiline", value: "Who runs Solomon Rise & Care in Honiara, how families are helped, and our work in schools, clean water, home repairs, and local jobs." },
+      { id: "about.meta.description", label: "Search description", kind: "multiline", value: "Who runs Solomon Rise & Care in Honiara, how families are helped, and our work with school fees, clean water, home repairs, and local jobs." },
     ],
     "about-title-card": [
       { id: "about.title-card.label", label: "Label above the headline", kind: "text", value: "Honiara · Solomon Islands · Since 2025" },
@@ -205,6 +205,7 @@ export const publicContent = {
       { id: "about.founders.9", label: "Team summary", kind: "multiline", value: "A local team in Honiara carries the work forward day to day, funded mainly by Orchard Charities to date." },
       { id: "about.founders.10", label: "Founder bio (optional)", kind: "multiline", hint: "Leave empty until SR&C provides an approved biography.", value: "" },
       { id: "about.founders.11", label: "Additional founder quote (optional)", kind: "text", value: "" },
+      { id: "about.founders.board", label: "Board and leadership (optional)", kind: "multiline", hint: "List confirmed board members and roles; leave empty to hide.", value: "" },
     ],
     "transparency": [
       { id: "about.transparency.1", label: "Section label", kind: "text", value: "Accountability" },
@@ -217,6 +218,8 @@ export const publicContent = {
       { id: "about.transparency.8", label: "How needs are found", kind: "multiline", value: "Local Church leaders, Relief Society sisters, and ministering visits identify the families most in need, so support goes to people their own neighbors know personally." },
       { id: "about.transparency.9", label: "Heading", kind: "text", value: "How it is run" },
       { id: "about.transparency.10", label: "How it is run and funded", kind: "multiline", value: "A local team in Honiara runs the work day to day. We have been funded mainly by Orchard Charities so far, and we plan to broaden our supporter base over time and generate revenue through SR&C-owned businesses." },
+      { id: "about.transparency.legal-details", label: "Verified legal registration details (optional)", kind: "multiline", hint: "Leave empty to hide until registration documents are confirmed.", value: "" },
+      { id: "about.transparency.partners", label: "Confirmed partners list (optional)", kind: "multiline", hint: "Leave empty to hide until partner permissions are confirmed (do not list exploratory talks).", value: "" },
       { id: "about.transparency.11", label: "Text", kind: "text", value: "Published reports" },
       { id: "about.transparency.12", label: "Paragraph", kind: "text", value: "" },
       { id: "about.transparency.13", label: "Accountability report note (optional)", kind: "text", hint: "Leave empty to hide.", value: "" },
@@ -392,7 +395,7 @@ export const publicContent = {
   contact: {
     "meta": [
       { id: "contact.meta.title", label: "Browser page title", kind: "text", value: "Contact | Send a Note — Solomon Rise & Care Association" },
-      { id: "contact.meta.description", label: "Search description", kind: "multiline", value: "Send a note to the Solomon Rise & Care Association team in Honiara about schools, water stations, local jobs, or university projects." },
+      { id: "contact.meta.description", label: "Search description", kind: "multiline", value: "Send a note to the Solomon Rise & Care Association team in Honiara about school fees, water stations, local jobs, or university projects." },
     ],
     "banner": [
       { id: "contact.banner.image", label: "Banner image or graphic", kind: "text", options: APPROVED_BANNER_OPTIONS, value: "graphic:brand-watermark" },
@@ -400,14 +403,58 @@ export const publicContent = {
       { id: "contact.banner.focal", label: "Image focal point", kind: "text", options: FOCAL_POINT_OPTIONS, value: "center 50%" },
       { id: "contact.banner.scrim", label: "Scrim contrast", kind: "text", options: SCRIM_OPTIONS, value: "soft" },
     ],
+    "paths": [
+      { id: "contact.paths.heading", label: "Paths section heading", kind: "text", value: "Ways to connect" },
+      { id: "contact.paths.donor-title", label: "Supporters path title", kind: "text", value: "Supporters and funders" },
+      { id: "contact.paths.donor-body", label: "Supporters path summary", kind: "text", value: "Ask questions about our work in Honiara or start a conversation with our team." },
+      { id: "contact.paths.donor-cta", label: "Supporters link label", kind: "text", value: "Talk with us" },
+      { id: "contact.paths.university-title", label: "University path title", kind: "text", value: "University student teams" },
+      { id: "contact.paths.university-body", label: "University path summary", kind: "text", value: "Browse open local problems or send a question about a student team project." },
+      { id: "contact.paths.university-cta", label: "University link label", kind: "text", value: "See university projects" },
+      { id: "contact.paths.business-title", label: "Businesses path title", kind: "text", value: "Businesses and organizations" },
+      { id: "contact.paths.business-body", label: "Businesses path summary", kind: "text", value: "Share practical experience, mentoring, or ideas with our local work crews and pilots." },
+      { id: "contact.paths.business-cta", label: "Businesses link label", kind: "text", value: "Partner with us" },
+    ],
     "contact": [
       { id: "contact.contact.1", label: "Section label", kind: "text", value: "Contact" },
       { id: "contact.contact.2", label: "Page headline", kind: "text", value: "Send a note to our team" },
-      { id: "contact.contact.3", label: "Lead sentence", kind: "multiline", value: "Ask about our work in Honiara, a university project, or ways to share practical skills." },
+      { id: "contact.contact.3", label: "Lead sentence", kind: "multiline", value: "Ask about school fees, home water stations, local jobs, or university projects." },
       { id: "contact.contact.4", label: "Intro paragraph (when form is active)", kind: "multiline", value: "Fill out this form and someone on our team will read your note and reply." },
       { id: "contact.contact.named-contact", label: "Named contact person (optional)", kind: "text", hint: "Leave empty to hide until SR&C approves a named staff contact.", value: "" },
       { id: "contact.contact.5", label: "Unavailable notice heading", kind: "text", value: "Online inquiries are temporarily unavailable" },
       { id: "contact.contact.6", label: "Unavailable notice body", kind: "multiline", value: "Our team is temporarily offline for maintenance. Please try again shortly." },
+    ],
+  },
+  accountability: {
+    "meta": [
+      { id: "accountability.meta.title", label: "Browser page title", kind: "text", value: "Accountability | Reports & Governance — Solomon Rise & Care" },
+      { id: "accountability.meta.description", label: "Search description", kind: "multiline", value: "Annual reports, governance records, and financial stewardship notes published by Solomon Rise & Care Association." },
+    ],
+    "banner": [
+      { id: "accountability.banner.image", label: "Banner image or graphic", kind: "text", options: APPROVED_BANNER_OPTIONS, value: "graphic:brand-watermark" },
+      { id: "accountability.banner.alt", label: "Banner alt text", kind: "text", value: "" },
+      { id: "accountability.banner.focal", label: "Image focal point", kind: "text", options: FOCAL_POINT_OPTIONS, value: "center 50%" },
+      { id: "accountability.banner.scrim", label: "Scrim contrast", kind: "text", options: SCRIM_OPTIONS, value: "soft" },
+    ],
+    "intro": [
+      { id: "accountability.intro.eyebrow", label: "Section label", kind: "text", value: "Accountability" },
+      { id: "accountability.intro.heading", label: "Page headline", kind: "text", value: "Where funds go and published records" },
+      { id: "accountability.intro.subtitle", label: "Subtitle", kind: "multiline", value: "Annual reports, financial summaries, and governance documents published by Solomon Rise & Care Association." },
+    ],
+    "money": [
+      { id: "accountability.money.heading", label: "Financial summary heading (optional)", kind: "text", value: "Where funds go" },
+      { id: "accountability.money.body", label: "Where funds go summary (optional)", kind: "multiline", hint: "Page and footer link stay hidden publicly until this or at least one document is filled in.", value: "" },
+    ],
+    "docs": [
+      { id: "accountability.docs.1-title", label: "Document 1 title (optional)", kind: "text", hint: "Leave empty to hide.", value: "" },
+      { id: "accountability.docs.1-date", label: "Document 1 date (optional)", kind: "date", value: "" },
+      { id: "accountability.docs.1-url", label: "Document 1 link or file path (optional)", kind: "text", hint: "Use a site path (/assets/...) or https:// URL.", value: "" },
+      { id: "accountability.docs.2-title", label: "Document 2 title (optional)", kind: "text", value: "" },
+      { id: "accountability.docs.2-date", label: "Document 2 date (optional)", kind: "date", value: "" },
+      { id: "accountability.docs.2-url", label: "Document 2 link or file path (optional)", kind: "text", value: "" },
+      { id: "accountability.docs.3-title", label: "Document 3 title (optional)", kind: "text", value: "" },
+      { id: "accountability.docs.3-date", label: "Document 3 date (optional)", kind: "date", value: "" },
+      { id: "accountability.docs.3-url", label: "Document 3 link or file path (optional)", kind: "text", value: "" },
     ],
   },
   privacy: {
@@ -495,9 +542,9 @@ const combinedAboutFields = new Set([
   'about.title-card.photo', 'about.title-card.photo-description',
   'about.about.2', 'about.about.3',
   'about.context.2', 'about.context.3', 'about.context.context_stats-1-value',
-  'about.founders.2', 'about.founders.4', 'about.founders.5', 'about.founders.8', 'about.founders.9', 'about.founders.10',
+  'about.founders.2', 'about.founders.4', 'about.founders.5', 'about.founders.8', 'about.founders.9', 'about.founders.10', 'about.founders.board',
   'about.transparency.2', 'about.transparency.3', 'about.transparency.6',
-  'about.transparency.8', 'about.transparency.10', 'about.transparency.13', 'about.transparency.14', 'about.transparency.15',
+  'about.transparency.8', 'about.transparency.10', 'about.transparency.legal-details', 'about.transparency.partners', 'about.transparency.13', 'about.transparency.14', 'about.transparency.15',
   'about.closing-callout.1', 'about.closing-callout.2', 'about.closing-callout.3', 'about.closing-callout.4',
   'work.work.2', 'work.work.3',
   'work.education.2', 'work.education.3', 'work.education.14', 'work.education.16', 'work.education.17', 'work.education.19', 'work.education.20',
