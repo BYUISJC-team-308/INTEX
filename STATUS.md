@@ -1,5 +1,9 @@
 # Status
 
+## Priority 3 CRM and Contacts — December 3, 2026
+
+On `fix/crm-priority-three`, contact search and related contacts are available in the CRM. The local PostgreSQL browser rehearsal submitted two fictional inquiries to one contact, logged one response, verified notes, assignment, five statuses, manual creation and editing, and archived and restored the contact with its inquiries intact. Filtered CSV contained one test row and one export audit event. Hosted read-only checks verified directory and queue navigation, an existing test inquiry, filters and signed-out denial. The browser blocked external mail-app handoff, so the workflow checks verified link destinations and manual logging. Bryce owns this slice and Lot reviews it.
+
 ## Final public site audit (requirements, image truth & copy polish) — December 3, 2026
 
 Completed the final pre-presentation audit on `feature/final-public-audit` (from `main` `ede65f9`, verified live on `https://intex.3-08.is404.net` with HTTP→HTTPS redirect and active security headers):

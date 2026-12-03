@@ -1,5 +1,9 @@
 # Decisions
 
+## M13, M14, S4, S5 and C3 CRM acceptance — December 3, 2026
+
+Search active or archived contacts by literal name or primary email, combine the search with the existing filters, and apply it to admin CSV exports of the active directory. Send search terms in a JSON request. Expose the existing role-protected related-contact operations on contact records. Use the established reversible archive for contact removal and retain inquiry history. Overdue tracking continues to use weekdays in Solomon Islands time pending the client holiday calendar.
+
 ## Final public site audit: Accountability stub, Get involved paths, image consent hygiene, and copy polish — December 3, 2026
 
 - **Built-but-hidden Accountability page (`/accountability`):** Added `AccountabilityPage.jsx` with editable `"Where funds go"` summary and 3 document slots (`title`, `date`, safe `url`) in `server/lib/website-fields.js`. Both `/accountability` and its footer link stay completely hidden publicly until staff publish real content (`hasAccountabilityContent`), while admins can draft and preview it in `/admin#website-content`.

@@ -81,6 +81,7 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
     assert.equal(row.giving_range, 'exploring');
   }
   assert.equal((await staff()).status, 401);
+  assert.equal((await call('POST', '/contacts/search', { search: email })).status, 401);
   assert.equal((await call('GET', '/inquiries/follow-up')).status, 401);
   assert.equal((await fetch(base + '/api/inquiries')).status, 404);
   testRole = 'editor';
@@ -92,6 +93,16 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.equal(contact.inquiryCount, 2);
   assert.equal(contact.latestMessage, rows[1].message);
   const id = contact.id;
+  const search = (fields) => call('POST', '/contacts/search', fields);
+  for (const term of ['  SAMPLE DONOR  ', email.toUpperCase()]) {
+    const response = await search({ search: term, type: 'donor', pillar: '1' });
+    assert.equal(response.status, 200);
+    assert.ok((await response.json()).contacts.some((record) => record.id === id));
+  }
+  for (const query of [{ search: '%' }, { search: email, status: 'Closed' }]) {
+    assert.deepEqual(await (await search(query)).json(), { contacts: [], next: null });
+  }
+  assert.equal((await search({ search: ['unexpected'] })).status, 400);
   await pool.query("UPDATE staff_user SET auth_subject = 'test-staff' WHERE staff_user_id = 1");
   await pool.query(`
     UPDATE inquiry SET submitted_at = '2026-11-20 03:00:00+00'
@@ -110,6 +121,8 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.equal(first.newsletterRequested, false);
   assert.equal((await details()).inquiries.find((item) => item.id !== first.id).newsletterRequested, true);
   assert.equal(new Date(first.dueAt).toISOString(), '2026-11-27T03:00:00.000Z');
+  const { rows: [weekend] } = await pool.query("SELECT inquiry_due_at('2026-11-20 14:00:00+00') AS due");
+  assert.equal(weekend.due.toISOString(), '2026-11-26T14:00:00.000Z');
   assert.equal((await call('POST', route + '/notes', { text: 'Sample internal follow-up' })).status, 201);
   assert.equal((await call('POST', route + '/additional-contacts', { name: 'Sample secondary contact', email: 'SECOND@EXAMPLE.ORG' })).status, 201);
   let revision = contact.revision;
@@ -185,12 +198,13 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.equal((await call('POST', '/export', {})).status, 403);
   testRole = 'admin';
   await pool.query("UPDATE supporter SET full_name = '=1+1' WHERE supporter_id = $1", [id]);
-  const exported = await call('POST', '/export', { status: 'New', owner: '1', pillar: '1', type: 'donor' });
+  const exported = await call('POST', '/export', { status: 'New', owner: '1', pillar: '1', type: 'donor', search: email });
   assert.equal(exported.status, 200);
   const csv = await exported.text();
   assert.match(csv, /"'=1\+1"/);
   assert.ok(csv.includes(email));
   assert.ok(!csv.includes('Sample internal follow-up'));
+  assert.equal(csv.trimEnd().split('\r\n').length, 2);
   const { rows: auditRows } = await pool.query("SELECT event FROM staff_audit_event WHERE event->>'action' = 'crm.export' ORDER BY occurred_at");
   assert.equal(auditRows.at(-1).event.actorId, 'test-staff');
 
@@ -224,6 +238,7 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.equal(archived.status, 200);
   assert.ok(!(await staff().then((res) => res.json())).contacts.some((record) => record.id === id));
   assert.ok((await call('GET', '/contacts?archived=yes').then((res) => res.json())).contacts.some((record) => record.id === id));
+  assert.ok((await (await search({ search: email, archived: 'yes' })).json()).contacts.some((record) => record.id === id));
   assert.equal((await details()).inquiries.length, 3);
   assert.equal((await call('PATCH', route + '/archive', { archived: false, revision: (await archived.json()).revision })).status, 200);
   assert.ok((await staff().then((res) => res.json())).contacts.some((record) => record.id === id));
