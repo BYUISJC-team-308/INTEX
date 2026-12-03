@@ -8,6 +8,7 @@ import { KeyResults } from './KeyResults.jsx';
 import { StaffInvites } from './StaffInvites.jsx';
 import { AiNewsletterPanel } from './AiNewsletterPanel.jsx';
 import { staffDate } from './staffDates.js';
+import { QueueNotification } from './QueueNotification.jsx';
 import './admin.css';
 
 const sections = [
@@ -56,19 +57,33 @@ function Overview({ isAdmin, csrfToken }) {
     </div>
     <div className="admin-two-column admin-overview-grid">
       <section className="admin-panel admin-queue-card">
-        <div className="admin-panel-heading"><h3>Reports awaiting review</h3><a className="admin-card-link" href="#field-reports">View reports <span aria-hidden="true">→</span></a></div>
+        <div className="admin-panel-heading">
+          <h3>Reports awaiting review</h3>
+          <QueueNotification as="a" className="admin-card-link" href="#field-reports" count={metrics?.pending}>
+            View reports <span aria-hidden="true">→</span>
+          </QueueNotification>
+        </div>
         {metrics ? <p className="admin-overview-stat"><strong>{metrics.pending}</strong> pending <span>{metrics.approved} approved</span></p>
           : <p role="status">{metrics === undefined ? 'Loading report totals…' : 'Report totals are unavailable. Refresh this page to try again.'}</p>}
         {metrics?.mobileUnavailable && <p>Mobile reports are temporarily unavailable.</p>}
       </section>
       <section className="admin-panel">
-        <div className="admin-panel-heading"><h3>Inquiries awaiting reply</h3><a className="admin-card-link" href="#crm">Open follow-up queue <span aria-hidden="true">→</span></a></div>
+        <div className="admin-panel-heading">
+          <h3>Inquiries awaiting reply</h3>
+          <QueueNotification as="a" className="admin-card-link" href="#crm" count={inquiryQueue?.awaiting} countLabel="unanswered">
+            Open follow-up queue <span aria-hidden="true">→</span>
+          </QueueNotification>
+        </div>
         {!inquiryQueue && <p role="status">{inquiryQueue === undefined ? 'Loading inquiries…' : 'The follow-up queue is unavailable. Refresh this page to try again.'}</p>}
         {inquiryQueue?.awaiting === 0 && <p>No inquiries are awaiting a reply.</p>}
         {inquiryQueue?.awaiting > 0 && <p className="admin-overview-stat"><strong>{inquiryQueue.awaiting}</strong> awaiting reply</p>}
         <div className="admin-rows">
           {inquiryQueue?.inquiries.map((inquiry) => <a className="admin-inquiry-link" href={`#crm/${inquiry.contactId}/${inquiry.id}`} key={inquiry.id}>
-            <span><strong>{inquiry.name}</strong><small>{inquiry.count > 1 ? `${inquiry.count} awaiting reply` : `${inquiry.type} inquiry`}</small></span>
+            <span><strong>{inquiry.name}</strong><small>
+              {inquiry.count > 1
+                ? <QueueNotification as="span" count={inquiry.count} countLabel="unanswered">Awaiting reply</QueueNotification>
+                : `${inquiry.type} inquiry`}
+            </small></span>
             <time dateTime={inquiry.submittedAt}>{staffDate.format(new Date(inquiry.submittedAt))}</time>
           </a>)}
         </div>

@@ -4,7 +4,7 @@ import { publicRoutes } from '../public/publicRoutes.js';
 import { usesLocalStoryPreview } from '../public/demoStories.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
 import { HomepagePosts } from './HomepagePosts.jsx';
-import { ReviewQueueButton } from './ReviewQueueButton.jsx';
+import { QueueNotification } from './QueueNotification.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
 import { loadContentPreview, nextContentVersion, pageDraftIssue, previewKey, publishPageDraft, restoredContentVersion, saveContentPreview } from './contentPreviewStore.js';
 import { staffJsonHeaders } from './staffRequests.js';
@@ -411,19 +411,20 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     {!canPublish ? <HomepagePosts {...postWorkspace} initialPost={initialPost} /> : <>
     <div className="editor-toolbar content-mode" role="group" aria-label="Content tools" onClick={() => setConfirmPublish(false)}>
       <button type="button" aria-pressed={mode === 'edit'} disabled={postEditing || saving} onClick={() => setMode('edit')}>Edit content</button>
-      <button type="button" aria-pressed={mode === 'review'} disabled={!canEdit || editing || saving} onClick={() => {
+      <QueueNotification count={draftFields.length} countLabel="saved edits" aria-pressed={mode === 'review'}
+        disabled={!canEdit || editing || saving} onClick={() => {
         setSaved(loadContentPreview());
         setNotice('');
         setMode('review');
-      }}>Page drafts{draftFields.length ? ' (' + draftFields.length + ')' : ''}</button>
+      }}>Page drafts</QueueNotification>
       {(localPagePreview || sharedVersions) && <button type="button" aria-pressed={mode === 'history'} disabled={editing || saving} onClick={() => {
         setSaved(loadContentPreview());
         setNotice('');
         setMode('history');
       }}>Version history</button>}
       <button type="button" aria-pressed={mode === 'posts'} disabled={pending || saving} onClick={() => setMode('posts')}>Homepage posts</button>
-      <ReviewQueueButton count={postDraftCount} aria-pressed={mode === 'posts-review'} disabled={editing || saving}
-        onClick={() => setMode('posts-review')}>Review post drafts</ReviewQueueButton>
+      <QueueNotification count={postDraftCount} aria-pressed={mode === 'posts-review'} disabled={editing || saving}
+        onClick={() => setMode('posts-review')}>Review post drafts</QueueNotification>
     </div>
     <section className="content-edit-board" aria-label="Editor workspace">
     {mode === 'edit' && !canEdit && <p role="status">{checkingShared
