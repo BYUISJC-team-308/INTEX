@@ -102,6 +102,10 @@ function Overview({ isAdmin, csrfToken }) {
         </div>
       </section>
     </div>
+    <section className="admin-panel admin-field-install" aria-labelledby="admin-field-install-heading">
+      <h3 id="admin-field-install-heading">Android field app</h3>
+      <p>On an Android phone, open the <a href="/field">Field app download page</a> and install the staff testing APK. Open Field Notes and sign in with your invited staff email and verification code.</p>
+    </section>
     <KeyResults canManage={isAdmin} csrfToken={csrfToken} />
   </>;
 }

@@ -17,12 +17,16 @@ const initializeDatabase = async (db: SQLiteDatabase) => {
       status TEXT NOT NULL DEFAULT 'on-device',
       sync_status TEXT NOT NULL DEFAULT 'local-only',
       photos_status TEXT NOT NULL DEFAULT 'local-only',
-      synced_at INTEGER
+      synced_at INTEGER,
+      owner_id TEXT
     );
   `);
 
   const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(field_reports)');
   const existingColumns = new Set(columns.map((column) => column.name));
+  if (!existingColumns.has('owner_id')) {
+    await db.execAsync("ALTER TABLE field_reports ADD COLUMN owner_id TEXT");
+  }
   if (!existingColumns.has('sync_status')) {
     await db.execAsync("ALTER TABLE field_reports ADD COLUMN sync_status TEXT NOT NULL DEFAULT 'local-only'");
   }

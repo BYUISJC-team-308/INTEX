@@ -5,7 +5,7 @@ Checked against repository `main` (`c4c5c50`) and live `intex-r12-production` on
 ## Start the project
 
 1. Obtain access to [the team repository](https://github.com/BYUISJC-team-308/INTEX), then clone it and use Node.js 22. Open that checkout as the Codex project. Read [team startup](TEAM_START.md), [source index](SOURCE_INDEX.md), and your live Trello card.
-2. From the repository root, run `npm ci`, then `npm run dev`. Open `http://localhost:5173/` for the public site, `/admin` for the staff shell, and `/field` for the phone-first shell. The local Express API runs on port 3000.
+2. From the repository root, run `npm ci`, then `npm run dev`. Open `http://localhost:5173/` for the public site, `/admin` for the staff shell, and `/field/` for the Android Field Notes download and installation page. The local Express API runs on port 3000.
 3. For database work, create your own local `.env` from `.env.example` and set `DATABASE_URL` to an authorized local or development PostgreSQL instance. Run the API with `node --env-file=.env --watch server/index.js` in one terminal and `npm run dev:client` in another. The standard `npm run dev` command does not load `.env`. Never commit `.env` or paste credentials into a PR. The app starts without a database, but `/api/db-health` will return 503 until PostgreSQL is reachable.
 4. Before a PR, run `npm run docs:check`, `npm test`, and `npm run build`. For structural changes, follow [AGENTS.md](../AGENTS.md) and update the project map, decision and status notes.
 
@@ -18,10 +18,10 @@ Checked against repository `main` (`c4c5c50`) and live `intex-r12-production` on
 | `/api/public/overview`, `/api/public/map` | HTTP 200, `published` (or `awaiting_approved_reports` if empty) | Aggregates only approved, consent-eligible field entries (`pending`/`rejected`/withdrawn excluded). |
 | `/api/inquiries/status` | HTTP 200, `{"available":true}` in production | Contact form persists to PostgreSQL with `Idempotency-Key` deduplication and rate limiting. |
 | `/api/admin/*`, `/api/staff/session` | HTTP 401 when signed out; HTTP 200 when signed in | Protected by Cognito Email-OTP (`us-west-2_R3bK8iICf`), opaque revocable sessions, CSRF, and `staff_user.access_role`. |
-| `/api/field/*` | HTTP 503 and `Cache-Control: no-store` | Remains closed until mobile report sync is mounted and verified. |
-| `/`, `/admin`, `/field` | React pages load | `/` serves public pages; `/admin` serves authenticated CRM, Field Reports, and Content tools; `/field` remains a shell. |
+| `POST /api/field/reports`; legacy `POST /api/field/web/reports` | HTTP 401 when signed out, or 503 if intake is unconfigured | Android uses bearer authentication. The legacy browser endpoint remains for old clients, but `/field/` serves no report form. |
+| `/`, `/admin`, `/field/` | HTTP 200 | Public site, staff portal, and Android Field Notes download page. |
 
-The source of truth for these responses is `server/index.js` and `server/routes/`. Avoid entering real beneficiary PII or unconsented photos. Known limitations: `/api/field/*` remains closed (`503`), `C10`/`S7` real outbound email is incomplete (no SRCA-owned sender domain), `intex.3-08.is404.net` is an instructor-owned class hostname, and SRCA has not set a monthly budget.
+The source of truth for these responses is `server/index.js` and `server/routes/`. Avoid entering real beneficiary PII or unconsented photos. Known limitations: Field Notes photo transfer and staff conflict selection are pending, `C10`/`S7` real outbound email is incomplete (no SRCA-owned sender domain), `intex.3-08.is404.net` is an instructor-owned class hostname, and SRCA has not set a monthly budget.
 
 ## Release and verify
 
@@ -30,7 +30,7 @@ The source of truth for these responses is `server/index.js` and `server/routes/
 3. After the deploy job is green, open the [public HTTPS site](https://intex.3-08.is404.net/) and its `/admin`, `/field`, `/api/health`, `/api/db-health`, and `/api/public/overview` paths. Confirm expected behavior for the feature changed, including denied access where applicable. Record the Actions run, commit, observed URLs and test results in the handoff. Do not infer database or feature success from `/api/health` alone.
 4. If `check` or `deploy` fails, open that job's log first. For deployment problems, inspect Elastic Beanstalk `intex-r12-production` health, events and deployed version in `us-west-2`. Compare the version to the merge commit. If it is old, report a failed release. Re-run a failed job only after identifying the cause. The workflow supports retrying the same commit without recreating its application version.
 
-See [deployment details](DEPLOY.md) and [the R12 migration record](R12_DEPLOYMENT.md). On December 2, `intex.3-08.is404.net` was cut over to `intex-r12-production.us-west-2.elasticbeanstalk.com` (two-AZ ALB in `10.20.0.0/16` with `us-west-2` ACM HTTPS and port-80 `301` redirect). GitHub Actions deploys directly to `intex-r12-production`.
+Apply database migration 032 before rehearsing business-hours matching in Field Reports. Browser intake shares the existing mobile sync configuration and verified staff web session. See [deployment details](DEPLOY.md) and [the R12 migration record](R12_DEPLOYMENT.md). On December 2, `intex.3-08.is404.net` was cut over to `intex-r12-production.us-west-2.elasticbeanstalk.com` (two-AZ ALB in `10.20.0.0/16` with `us-west-2` ACM HTTPS and port-80 `301` redirect). GitHub Actions deploys directly to `intex-r12-production`.
 
 ## Common failures
 

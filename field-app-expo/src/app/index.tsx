@@ -1,9 +1,9 @@
+import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import * as Network from 'expo-network';
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
-import SyncStorage from 'expo-sqlite/kv-store';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,19 +19,19 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { apiUrl, checkEmailMfa } from '@/auth/cognito';
+import { apiUrl } from '@/auth/cognito';
 import { useStaffAuth } from '@/auth/useStaffAuth';
 import { colors, radius, size, spacing, type } from '@/theme';
+import { entryTypes, fieldLabels, localReportDate, metricFields, metrics, photoLimit, pillars, reportFormError, reportSchemaVersion } from '../../../server/lib/report-fields.mjs';
+import type { EntryType, Pillar } from '../../../server/lib/report-fields.mjs';
 
-type EntryType = 'Visit' | 'People served' | 'Business metrics' | 'Story';
 type ReviewStatus = 'pending' | 'approved' | 'rejected';
-type SyncStatus = 'pending' | 'syncing' | 'synced' | 'local-only';
-const previewManualSync = process.env.EXPO_PUBLIC_M20_MANUAL_SYNC === 'true';
-const inboxTestProject = 'TEST - Android inbox PR 97';
-const previewQueueKey = 'srca.preview.approved-report';
+type SyncStatus = 'pending' | 'syncing' | 'synced' | 'local-only' | 'blocked';
 type PhotosStatus = 'pending' | 'uploaded' | 'none' | 'local-only';
-type Pillar = 'Education' | 'Basic human needs' | 'Job creation' | 'Community development' | 'Other' | '';
-type Photo = { uri: string; fileName: string | null };
+type Photo = { uri: string; fileName: string | null; names: string };
+const emptyMetrics = { peopleServed: '', employees: '', hours: '', revenue: '' };
+const reportColumns = `id, project, community, visit_date AS visitDate, pillar, entry_type AS entryType,
+  created_at AS createdAt, payload, sync_status AS syncStatus, photos_status AS photosStatus`;
 type ReportRow = {
   id: string;
   project: string;
@@ -46,6 +46,25 @@ type ReportRow = {
 };
 type StoredReportRow = Omit<ReportRow, 'reviewStatus'> & { payload: string };
 
+// Re-encode a bounded review copy using the image module already in the preview APK.
+async function reviewPhoto(uri: string) {
+  for (const edge of [1280, 800, 448]) {
+    const key = uri + '?field-review=' + edge;
+    let path = await Image.getCachePathAsync(key);
+    if (!path) {
+      const bitmap = await Image.loadAsync(uri, { maxWidth: edge, maxHeight: edge });
+      try { await Image.writeToCacheAsync(bitmap, key); } finally { bitmap.release(); }
+      path = await Image.getCachePathAsync(key);
+    }
+    if (!path) throw new Error('Photo preview unavailable');
+    const localUri = path.startsWith('file:') ? path : 'file://' + path;
+    const response = await fetch(localUri);
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength > 0 && bytes.byteLength <= 921600) return bytes;
+  }
+  throw new Error('Photo preview is too large');
+}
+
 const readReviewStatus = (payload: string): ReviewStatus => {
   try {
     const status: unknown = JSON.parse(payload).reviewStatus;
@@ -57,12 +76,8 @@ const readReviewStatus = (payload: string): ReviewStatus => {
 const withReviewStatus = ({ payload, ...report }: StoredReportRow): ReportRow => ({ ...report, reviewStatus: readReviewStatus(payload) });
 const reviewStatusLabel: Record<ReviewStatus, string> = { pending: 'Pending review', approved: 'Approved', rejected: 'Rejected' };
 
-const pillars: Pillar[] = ['Education', 'Basic human needs', 'Job creation', 'Community development', 'Other'];
-const entryTypes: EntryType[] = ['Visit', 'People served', 'Business metrics', 'Story'];
-const today = () => {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-};
+const entryChoices = Object.keys(entryTypes);
+
 function Field({
   label,
   value,
@@ -71,6 +86,7 @@ function Field({
   multiline = false,
   keyboardType = 'default',
   required = false,
+  maxLength = 160,
 }: {
   label: string;
   value: string;
@@ -79,6 +95,7 @@ function Field({
   multiline?: boolean;
   keyboardType?: 'default' | 'numeric' | 'decimal-pad' | 'numbers-and-punctuation';
   required?: boolean;
+  maxLength?: number;
 }) {
   return (
     <View style={styles.field}>
@@ -91,6 +108,7 @@ function Field({
         selectionColor={colors.brand}
         accessibilityLabel={label}
         keyboardType={keyboardType}
+        maxLength={maxLength}
         autoCapitalize="sentences"
         multiline={multiline}
         textAlignVertical={multiline ? 'top' : 'center'}
@@ -161,17 +179,15 @@ function Choice({
 
 export default function FieldReportScreen() {
   const db = useSQLiteContext();
-  const { isSignedIn, isLoading: isAuthLoading, error: authError, signIn, signOut, getAccessToken, isConfigured, emailMfaCheck } = useStaffAuth();
+  const { isSignedIn, isLoading: isAuthLoading, staffSubject, error: authError, signIn, signOut, getAccessToken, isConfigured, emailMfaCheck } = useStaffAuth();
   const [project, setProject] = useState('');
   const [community, setCommunity] = useState('');
-  const [visitDate, setVisitDate] = useState(today());
-  const [peopleServed, setPeopleServed] = useState('');
-  const [employees, setEmployees] = useState('');
-  const [workHours, setWorkHours] = useState('');
-  const [revenue, setRevenue] = useState('');
+  const [visitDate, setVisitDate] = useState(localReportDate);
+  const [values, setValues] = useState(emptyMetrics);
   const [notes, setNotes] = useState('');
-  const [peopleNames, setPeopleNames] = useState('');
-  const [pillar, setPillar] = useState<Pillar>('');
+  const [storyNames, setStoryNames] = useState('');
+  const [pillar, setPillar] = useState<Pillar | ''>('');
+  const [otherPillar, setOtherPillar] = useState('');
   const [entryType, setEntryType] = useState<EntryType>('Visit');
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [consent, setConsent] = useState(false);
@@ -181,322 +197,238 @@ export default function FieldReportScreen() {
   const [isLocating, setIsLocating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [syncResult, setSyncResult] = useState<{ reportId: string; text: string } | null>(null);
-  const [previewQueuedReportId, setPreviewQueuedReportId] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [search, setSearch] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+  const [historyLimit, setHistoryLimit] = useState(20);
+  const network = Network.useNetworkState();
+  const online = network.isConnected === true && network.isInternetReachable !== false;
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
   const syncInProgress = useRef(false);
+  const activeStaff = useRef(staffSubject);
+  const locating = useRef(false);
+  const locationRequest = useRef(0);
+  const saving = useRef(false);
+  const pickingPhotos = useRef(false);
+  useEffect(() => { activeStaff.current = staffSubject; }, [staffSubject]);
   const requiresConsent = photos.length > 0 || entryType === 'Story';
-  const pendingCount = reports.filter((report) => report.syncStatus === 'pending' || report.syncStatus === 'syncing').length;
+  const pendingCount = reports.filter((report) => report.syncStatus === 'pending' || report.syncStatus === 'syncing' || report.photosStatus === 'pending' && report.syncStatus === 'synced').length;
 
   const refreshReports = useCallback(async () => {
-    const rows = await db.getAllAsync<StoredReportRow>(
-      'SELECT id, project, community, visit_date AS visitDate, pillar, entry_type AS entryType, created_at AS createdAt, payload, sync_status AS syncStatus, photos_status AS photosStatus FROM field_reports ORDER BY created_at DESC'
-    );
-    setReports(rows.map(withReviewStatus));
-  }, [db]);
+    const rows = staffSubject ? await db.getAllAsync<StoredReportRow>(
+      `SELECT ${reportColumns} FROM field_reports WHERE owner_id = ? ORDER BY created_at DESC`, staffSubject,
+    ) : [];
+    if (activeStaff.current === staffSubject) setReports(rows.map(withReviewStatus));
+  }, [db, staffSubject]);
 
   useEffect(() => {
-    let active = true;
-    db.getAllAsync<StoredReportRow>(
-      'SELECT id, project, community, visit_date AS visitDate, pillar, entry_type AS entryType, created_at AS createdAt, payload, sync_status AS syncStatus, photos_status AS photosStatus FROM field_reports ORDER BY created_at DESC'
-    ).then((rows) => {
-      if (active) setReports(rows.map(withReviewStatus));
-    }).catch((error: unknown) => {
-      console.error('Could not load local field reports:', error);
-      if (active) setStorageError(true);
-    });
-    return () => { active = false; };
-  }, [db]);
+    void refreshReports().catch(() => setStorageError(true));
+  }, [refreshReports]);
 
-  const syncPendingReports = useCallback(async (selectedReportId = '') => {
-    if (!isSignedIn || !apiUrl || syncInProgress.current) return;
-    let reportId = selectedReportId;
-    const showResult = (text: string) => {
-      if (reportId) setSyncResult({ reportId, text });
-    };
+  const syncPendingReports = useCallback(async () => {
+    if (!staffSubject || !apiUrl || syncInProgress.current) return;
     syncInProgress.current = true;
-    let step = 'checking staff sign-in';
-    let synced = 0;
-    let message: { tone: 'error' | 'info'; text: string } | null = null;
-
     try {
-      if (previewManualSync && !reportId) {
-        reportId = await SyncStorage.getItemAsync(previewQueueKey) || '';
-        if (!reportId) return;
-      }
-      setIsSyncing(true);
-      if (reportId) setFeedback(null);
       const accessToken = await getAccessToken();
-      if (!accessToken) {
-        message = { tone: 'info', text: 'Your sign-in expired. Sign in again to sync saved reports.' };
-        showResult('No current staff access token. Sign in again while online.');
-        return;
-      }
-      step = 'reading the local report queue';
-      const queued = await db.getAllAsync<StoredReportRow>(
-        `SELECT id, project, community, visit_date AS visitDate, pillar, entry_type AS entryType,
-                created_at AS createdAt, payload, sync_status AS syncStatus, photos_status AS photosStatus
-         FROM field_reports
-         WHERE (sync_status IN ('pending', 'syncing')
-           OR (? <> '' AND sync_status = 'local-only')
-           OR (sync_status = 'synced' AND id = ? AND project = ?))
-           AND (? = '' OR id = ?)
-         ORDER BY created_at ASC`,
-        reportId, reportId, previewManualSync ? inboxTestProject : '', reportId, reportId
+      if (!accessToken) return;
+      setIsSyncing(true);
+      const waiting = await db.getAllAsync<StoredReportRow>(
+        `SELECT ${reportColumns} FROM field_reports WHERE owner_id = ?
+         AND (sync_status IN ('pending', 'syncing') OR (sync_status = 'synced' AND photos_status IN ('pending', 'local-only'))) ORDER BY created_at ASC`, staffSubject,
       );
-      if (reportId && !queued.length) showResult('This report is no longer queued. Check its status on this card.');
-
-      for (const report of queued) {
-        step = 'reading the saved test report';
-        const replaying = report.syncStatus === 'synced';
-        if (!replaying) {
-          await db.runAsync("UPDATE field_reports SET sync_status = 'syncing' WHERE id = ?", report.id);
-        }
-        const localPayload = JSON.parse(report.payload) as Record<string, unknown>;
-        const localPhotoUris = Array.isArray(localPayload.photoUris) ? localPayload.photoUris : [];
-        const payload = { ...localPayload };
-        delete payload.photoUris;
-        delete payload.recorder;
-        step = 'contacting the Oregon API';
+      for (const report of waiting) {
+        if (activeStaff.current !== staffSubject) break;
+        const { photoUris = [], ...payload } = JSON.parse(report.payload);
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 12000);
-        const { response, result } = await fetch(`${apiUrl}/api/field/reports`, {
+        const response = await fetch(`${apiUrl}/api/field/reports`, {
           method: 'POST',
           signal: controller.signal,
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-            'Idempotency-Key': report.id,
-          },
+          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            id: report.id,
-            createdAt: report.createdAt,
-            project: report.project,
-            community: report.community,
-            visitDate: report.visitDate,
-            pillar: report.pillar,
-            entryType: report.entryType,
-            photoCount: localPhotoUris.length,
-            payload,
+            id: report.id, ownerId: staffSubject, createdAt: report.createdAt, project: report.project,
+            community: report.community, visitDate: report.visitDate, pillar: report.pillar,
+            entryType: report.entryType, photoCount: photoUris.length, photoSync: true, payload,
           }),
-        }).then(async (response) => ({
-          response,
-          result: await response.json().catch(() => ({})) as { report?: { id?: string }; duplicate?: boolean; error?: string },
-        })).finally(() => clearTimeout(timeout));
-        if (reportId) {
-          const errorCode = typeof result.error === 'string' && /^[a-z][a-z0-9_]{0,47}$/.test(result.error)
-            ? ` (${result.error})` : '';
-          const accepted = response.ok && result.report?.id === report.id;
-          if (!accepted) {
-            showResult(`${replaying ? 'Retry failed' : 'Report still queued'}. HTTP ${response.status}${errorCode}.`);
-          }
-        }
-        if (!response.ok || result.report?.id !== report.id) {
-          if (!replaying) {
-            await db.runAsync("UPDATE field_reports SET sync_status = 'pending' WHERE id = ?", report.id);
-          }
-          if (response.status === 403) {
-            message = { tone: 'error', text: 'This staff account is not assigned field-report access. Ask an administrator to add the field staff role.' };
-          } else if (response.status === 401) {
-            message = { tone: 'info', text: 'Sign-in expired. Sign in again; saved reports will remain on this phone.' };
-          } else if (response.status >= 500) {
-            message = { tone: 'info', text: 'The team server is unavailable. Your report is safe on this phone and will retry.' };
-          } else {
-            message = { tone: 'error', text: 'The team server could not accept this report. It remains saved on this phone.' };
-          }
+        }).finally(() => clearTimeout(timeout));
+        if (response.status === 401 || response.status === 403) {
+          setFeedback({ tone: 'info', text: 'Staff access could not be verified for sync. Sign in again when connected.' });
           break;
         }
-        step = 'saving the server receipt on this phone';
-        if (!replaying) {
-          await db.runAsync(
-            "UPDATE field_reports SET sync_status = 'synced', photos_status = ?, synced_at = ? WHERE id = ?",
-            localPhotoUris.length ? 'pending' : 'none', Date.now(), report.id,
-          );
-          synced += 1;
+        if (response.status >= 500 || response.status === 429) break;
+        if (!response.ok) {
+          await db.runAsync("UPDATE field_reports SET sync_status = 'blocked' WHERE id = ?", report.id);
+          continue;
         }
-        if (previewManualSync && await SyncStorage.getItemAsync(previewQueueKey) === report.id) {
-          await SyncStorage.removeItemAsync(previewQueueKey);
-          setPreviewQueuedReportId(null);
+        const result: { report?: { id?: string; review_status?: ReviewStatus; uploaded?: number[] } } = await response.json();
+        if (result.report?.id !== report.id) break;
+        let complete = true;
+        for (const [index, uri] of photoUris.entries()) {
+          if (result.report.uploaded?.includes(index + 1)) continue;
+          if (activeStaff.current !== staffSubject) { complete = false; break; }
+          try {
+            const body = await reviewPhoto(uri);
+            if (activeStaff.current !== staffSubject) { complete = false; break; }
+            const uploadController = new AbortController();
+            const uploadTimeout = setTimeout(() => uploadController.abort(), 45000);
+            const response = await fetch(apiUrl + '/api/field/reports/' + report.id + '/photos/' + (index + 1), {
+              method: 'PUT', body, signal: uploadController.signal,
+              headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': new Uint8Array(body)[0] === 0x89 ? 'image/png' : 'image/jpeg' },
+            }).finally(() => clearTimeout(uploadTimeout));
+            if (!response.ok) { complete = false; break; }
+          } catch { complete = false; break; }
         }
-        showResult(`${result.duplicate ? 'Existing report confirmed' : 'Report received'}. HTTP ${response.status}.`);
+        await db.runAsync(
+          "UPDATE field_reports SET sync_status = 'synced', photos_status = ?, synced_at = ?, payload = ? WHERE id = ?",
+          photoUris.length ? (complete ? 'uploaded' : 'pending') : 'none', Date.now(),
+          JSON.stringify({ ...payload, photoUris, reviewStatus: result.report.review_status ?? 'pending' }), report.id,
+        );
       }
     } catch {
-      await db.runAsync("UPDATE field_reports SET sync_status = 'pending' WHERE sync_status = 'syncing'").catch(() => {});
-      message = { tone: 'info', text: 'Could not reach the team server. Reports remain saved on this phone and will retry when connected.' };
-      showResult(`Sync stopped while ${step}. The report is still saved on this phone.`);
+      // New reports keep the same queue ID after a disconnect or interrupted sync.
     } finally {
       await refreshReports().catch(() => {});
       syncInProgress.current = false;
       setIsSyncing(false);
-      if (message) setFeedback(message);
-      else if (synced > 0) setFeedback({ tone: 'success', text: `${synced} ${synced === 1 ? 'report' : 'reports'} saved to the team database.` });
     }
-  }, [db, getAccessToken, isSignedIn, refreshReports]);
+  }, [db, getAccessToken, refreshReports, staffSubject]);
 
   useEffect(() => {
-    if (!previewManualSync) return;
-    let active = true;
-    void SyncStorage.getItemAsync(previewQueueKey).then((id) => {
-      if (active) setPreviewQueuedReportId(id);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (!isSignedIn) return;
-    let active = true;
-    void Network.getNetworkStateAsync().then((state) => {
-      if (active && state.isConnected && state.isInternetReachable !== false) void syncPendingReports();
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [isSignedIn, syncPendingReports]);
-
-  useEffect(() => {
-    const networkSubscription = Network.addNetworkStateListener((state) => {
-      if (state.isConnected && state.isInternetReachable !== false) void syncPendingReports();
+    if (!online || !isSignedIn || !apiUrl) return;
+    const start = setTimeout(() => void syncPendingReports(), 0);
+    const retry = setInterval(() => void syncPendingReports(), 30000);
+    const active = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void syncPendingReports();
     });
-    const appStateSubscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
-      void Network.getNetworkStateAsync().then((network) => {
-        if (network.isConnected && network.isInternetReachable !== false) void syncPendingReports();
-      }).catch(() => {});
-    });
-    return () => {
-      networkSubscription.remove();
-      appStateSubscription.remove();
-    };
-  }, [syncPendingReports]);
+    return () => { clearTimeout(start); clearInterval(retry); active.remove(); };
+  }, [isSignedIn, online, syncPendingReports]);
 
-  const queueOldReport = async (id: string) => {
-    await db.runAsync("UPDATE field_reports SET sync_status = 'pending' WHERE id = ? AND sync_status = 'local-only'", id);
-    await refreshReports();
-    void syncPendingReports();
-  };
-
-  const approvePreviewReport = async (reportId: string) => {
-    try {
-      await SyncStorage.setItemAsync(previewQueueKey, reportId);
-      setPreviewQueuedReportId(reportId);
-      setSyncResult({ reportId, text: 'Queued for automatic sync when connected.' });
-    } catch {
-      setSyncResult({ reportId, text: 'Could not queue this report. It is still saved on this phone.' });
-      return;
-    }
-    const network = await Network.getNetworkStateAsync().catch(() => null);
-    if (network?.isConnected && network.isInternetReachable !== false) void syncPendingReports();
-  };
-
-  const photoNames = useMemo(() => photos.map((photo, index) => photo.fileName || `Photo ${index + 1}`), [photos]);
+  const communities = useMemo(() => [...new Set(reports.map((report) => report.community))]
+    .sort((a, b) => a.localeCompare(b)), [reports]);
+  const visibleReports = reports.filter((report) => (
+    (!dateFilter || report.visitDate === dateFilter.trim())
+    && (!locationFilter || report.community === locationFilter)
+    && [report.project, report.community, report.entryType, report.id].some((value) => value.toLowerCase().includes(search.trim().toLowerCase()))
+  ));
 
   const addPhotos = async () => {
+    if (!consent || photos.length >= photoLimit || pickingPhotos.current) return;
+    pickingPhotos.current = true;
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsMultipleSelection: true,
-        selectionLimit: 4,
+        selectionLimit: photoLimit - photos.length,
         quality: 0.72,
       });
       if (!result.canceled) {
-        setPhotos((current) => [...current, ...result.assets.map((asset) => ({ uri: asset.uri, fileName: asset.fileName ?? null }))].slice(0, 4));
+        setPhotos((current) => [...current, ...result.assets.map((asset) => ({
+          uri: asset.uri, fileName: asset.fileName ?? null, names: '',
+        }))].slice(0, photoLimit));
       }
     } catch {
       setFeedback({ tone: 'error', text: 'Could not open photos. Check the device photo access setting and try again.' });
+    } finally {
+      pickingPhotos.current = false;
     }
   };
 
-  const captureLocation = async () => {
-    setIsLocating(true);
+  const captureLocation = useCallback(async (requestPermission: boolean) => {
+    if (locating.current) return;
+    locating.current = true;
+    const request = ++locationRequest.current;
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (permission.status !== 'granted') {
-        setFeedback({ tone: 'info', text: 'Location was not shared. You can still save this report without coordinates.' });
+      const permission = requestPermission ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
+      if (request !== locationRequest.current) return;
+      if (!permission.granted) {
+        if (requestPermission) setFeedback({ tone: 'info', text: 'Location permission is unavailable. You can save with a community.' });
         return;
       }
+      setIsLocating(true);
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      setCoordinates({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-      setFeedback(null);
+      if (request === locationRequest.current) setCoordinates({ latitude: position.coords.latitude, longitude: position.coords.longitude });
     } catch {
-      setFeedback({ tone: 'info', text: 'Location is unavailable. You can still save without coordinates.' });
+      if (requestPermission) setFeedback({ tone: 'info', text: 'GPS is unavailable. You can still save with a community.' });
     } finally {
-      setIsLocating(false);
+      if (request === locationRequest.current) {
+        locating.current = false;
+        setIsLocating(false);
+      }
     }
+  }, []);
+
+  const resetForm = () => {
+    locationRequest.current++;
+    locating.current = false;
+    setIsLocating(false);
+    setProject('');
+    setCommunity('');
+    setVisitDate(localReportDate());
+    setValues(emptyMetrics);
+    setNotes('');
+    setStoryNames('');
+    setPillar('');
+    setOtherPillar('');
+    setEntryType('Visit');
+    setPhotos([]);
+    setConsent(false);
+    setCoordinates(null);
+    setShowForm(false);
   };
 
   const saveReport = async () => {
+    if (!staffSubject || saving.current || pickingPhotos.current) return;
     setFeedback(null);
-    const values = {
-      project: project.trim(),
-      community: community.trim(),
-      visitDate: visitDate.trim(),
-      peopleServed: peopleServed.trim(),
-      employees: employees.trim(),
-      hours: workHours.trim(),
-      revenue: revenue.trim(),
+    const details = { project: project.trim(), community: community.trim(), visitDate: visitDate.trim(), pillar, entryType };
+    const payload = {
+      schemaVersion: reportSchemaVersion,
+      ...Object.fromEntries(metricFields[entryType].map((key) => [key, values[key].trim()])),
       notes: notes.trim(),
-      peopleNames: peopleNames.trim(),
+      otherPillar: otherPillar.trim(),
+      storyNames: storyNames.trim(),
+      photoNames: photos.map((photo) => photo.names.trim()),
+      consent: requiresConsent ? consent : null,
+      coordinates,
+      reviewStatus: 'pending',
     };
-    if (!values.project || !values.community || !/^\d{4}-\d{2}-\d{2}$/.test(values.visitDate) || !pillar) {
-      setFeedback({ tone: 'error', text: 'Add the project, community, a date in YYYY-MM-DD format, and an impact pillar.' });
-      return;
-    }
-    const isNonNegativeNumber = (value: string) => value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0;
-    if (entryType === 'People served' && (!isNonNegativeNumber(values.peopleServed) || !Number.isInteger(Number(values.peopleServed)))) {
-      setFeedback({ tone: 'error', text: 'Enter a whole number of people served (zero or more).' });
-      return;
-    }
-    if (entryType === 'Business metrics') {
-      const metrics = [values.employees, values.hours, values.revenue];
-      if (!metrics.some((value) => value !== '')) {
-        setFeedback({ tone: 'error', text: 'Add at least one business metric.' });
-        return;
-      }
-      if (metrics.some((value) => value !== '' && !isNonNegativeNumber(value)) || (values.employees !== '' && !Number.isInteger(Number(values.employees)))) {
-        setFeedback({ tone: 'error', text: 'Enter valid non-negative metrics; employees and jobs must be whole numbers.' });
-        return;
-      }
-    }
-    if (requiresConsent && (!consent || !values.peopleNames)) {
-      setFeedback({ tone: 'error', text: 'Confirm permission and identify the people shown in photos or stories.' });
+    const error = reportFormError(details, payload, photos.length);
+    if (error) {
+      setFeedback({ tone: 'error', text: error });
       return;
     }
 
+    saving.current = true;
     setIsSaving(true);
+    let photoDirectory: Directory | undefined;
     try {
       const createdAt = Date.now();
       const id = `${createdAt}-${Math.random().toString(36).slice(2, 8)}`;
-      const payload = JSON.stringify({
-        ...values,
-        reviewStatus: 'pending',
-        consent: requiresConsent ? consent : null,
-        coordinates,
-        photoUris: photos.map((photo) => photo.uri),
+      const photoUris = photos.map((photo, index) => {
+        photoDirectory ??= new Directory(Paths.document, 'field-photos', id);
+        photoDirectory.create({ intermediates: true, idempotent: true });
+        const source = new File(photo.uri);
+        const target = new File(photoDirectory, `${index + 1}${source.extension || '.jpg'}`);
+        source.copy(target);
+        return target.uri;
       });
       await db.runAsync(
-        'INSERT INTO field_reports (id, created_at, project, community, visit_date, pillar, entry_type, payload, status, sync_status, photos_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        id, createdAt, values.project, values.community, values.visitDate, pillar, entryType, payload, 'on-device', 'pending', photos.length ? 'pending' : 'none'
+        'INSERT INTO field_reports (id, created_at, project, community, visit_date, pillar, entry_type, payload, status, sync_status, photos_status, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        id, createdAt, details.project, details.community, details.visitDate, pillar, entryType,
+        JSON.stringify({ ...payload, photoUris }), 'on-device', 'pending', photos.length ? 'pending' : 'none', staffSubject,
       );
-      await refreshReports();
-      setProject('');
-      setCommunity('');
-      setVisitDate(today());
-      setPeopleServed('');
-      setEmployees('');
-      setWorkHours('');
-      setRevenue('');
-      setNotes('');
-      setPeopleNames('');
-      setPillar('');
-      setEntryType('Visit');
-      setPhotos([]);
-      setConsent(false);
-      setCoordinates(null);
-      setFeedback({ tone: 'success', text: 'Report saved on this phone. It will sync to the team when signed in and connected.' });
-      if (isSignedIn) void syncPendingReports();
     } catch {
+      try { photoDirectory?.delete(); } catch { /* Preserving the original save error. */ }
       setFeedback({ tone: 'error', text: 'Could not save the report. Your entries are still here; try again when storage is available.' });
+      return;
     } finally {
+      saving.current = false;
       setIsSaving(false);
     }
+    resetForm();
+    setFeedback({ tone: 'success', text: 'Report saved on this phone.' });
+    await refreshReports().catch(() => setStorageError(true));
+    if (online) void syncPendingReports();
   };
 
   return (
@@ -504,21 +436,20 @@ export default function FieldReportScreen() {
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.intro}>
           <Text style={styles.eyebrow} selectable>SOLOMON RISE & CARE</Text>
-          <Text style={styles.title} selectable>New field report</Text>
+          <Text style={styles.title} selectable>SRCA Field Notes</Text>
           <Text style={styles.introText} selectable>Capture a visit, impact metric, or story while you’re on site.</Text>
-          <Text style={styles.introText} selectable>{previewManualSync ? 'Preview · Queue a saved report' : checkEmailMfa ? 'Preview · sign-in and scope check' : 'App updates · Preview 01'}</Text>
-          <View style={styles.localNotice}><View style={styles.statusDot} /><Text style={styles.localNoticeText}>Offline-ready · saves on this device</Text></View>
+          <View style={styles.localNotice}><View style={styles.statusDot} /><Text style={styles.localNoticeText}>{online ? 'Online' : 'Offline'}</Text></View>
           <View style={styles.accountRow}>
             <View style={styles.accountCopy}>
-              <Text style={styles.accountTitle} selectable>{isAuthLoading ? 'Checking staff sign-in…' : isSignedIn ? 'Staff signed in' : 'Sign in to sync reports'}</Text>
+              <Text style={styles.accountTitle} selectable>{isAuthLoading ? 'Checking staff sign-in…' : isSignedIn ? 'Staff signed in' : 'Sign in to create reports'}</Text>
               <Text style={styles.accountDetail} selectable>
                 {!isConfigured ? 'AWS sign-in setup is not finished yet.'
                   : !apiUrl ? 'Report sync is not set up yet. Reports stay on this phone.'
                   : isSyncing ? 'Syncing saved reports…'
-                  : isSignedIn ? `${pendingCount} waiting to sync` : 'Reports stay on this phone until you sign in.'}
+                  : isSignedIn ? `${pendingCount} waiting to sync` : 'Use your staff account. An admin can invite you if you need access.'}
               </Text>
             </View>
-            <Pressable style={({ pressed }) => [styles.authButton, pressed && styles.pressedSurface, isAuthLoading && styles.buttonDisabled]} onPress={isSignedIn ? signOut : signIn} disabled={isAuthLoading} accessibilityRole="button">
+            <Pressable style={({ pressed }) => [styles.authButton, pressed && styles.pressedSurface, isAuthLoading && styles.buttonDisabled]} onPress={isSignedIn ? () => { resetForm(); setFeedback(null); void signOut(); } : signIn} disabled={isAuthLoading} accessibilityRole="button">
               <Text style={styles.authButtonText}>{isSignedIn ? 'Sign out' : 'Staff sign-in'}</Text>
             </Pressable>
           </View>
@@ -526,101 +457,105 @@ export default function FieldReportScreen() {
           {emailMfaCheck ? <Text style={styles.accountDetail} selectable>{emailMfaCheck}</Text> : null}
         </View>
 
-        <View style={styles.formCard}>
+        {isSignedIn && !showForm ? <Pressable style={styles.saveButton} accessibilityRole="button" onPress={() => { setFeedback(null); setShowForm(true); void captureLocation(false); }}>
+          <Text style={styles.saveButtonText}>New field report</Text>
+        </Pressable> : null}
+        {isSignedIn && showForm ? <View style={styles.formCard}>
           <SectionTitle number="01" title="Visit details" detail="Start with where and when." />
-          <Field label="Project or business" value={project} onChange={setProject} placeholder="e.g. Kavoa Garden Project" required />
-          <Field label="Community / location" value={community} onChange={setCommunity} placeholder="Village or community" required />
-          <Field label="Date of visit" value={visitDate} onChange={setVisitDate} placeholder="YYYY-MM-DD" required keyboardType="numbers-and-punctuation" />
-          <Choice label="Impact pillar" value={pillar} choices={pillars.filter(Boolean)} onChange={(value) => setPillar(value as Pillar)} placeholder="Choose a pillar" />
-          <Pressable style={({ pressed }) => [styles.locationButton, pressed && styles.pressedSurface]} onPress={captureLocation} disabled={isLocating} accessibilityRole="button">
+          <Field label={fieldLabels.project} value={project} onChange={setProject} placeholder="e.g. Kavoa Garden Project" required />
+          <Field label={fieldLabels.community} value={community} onChange={setCommunity} placeholder="Village or community" required />
+          <Field label={fieldLabels.visitDate} value={visitDate} onChange={setVisitDate} placeholder="YYYY-MM-DD" required keyboardType="numbers-and-punctuation" />
+          <Choice label={fieldLabels.pillar} value={pillar} choices={[...pillars]} onChange={(value) => setPillar(value as Pillar)} placeholder="Choose a pillar" />
+          {pillar === 'Other' ? <Field label={fieldLabels.otherPillar} value={otherPillar} onChange={setOtherPillar} required /> : null}
+          <Pressable style={({ pressed }) => [styles.locationButton, pressed && styles.pressedSurface]} onPress={() => void captureLocation(true)} disabled={isLocating} accessibilityRole="button">
             <View style={styles.locationMark}><Text style={styles.locationMarkText}>⌖</Text></View>
             <View style={styles.locationCopy}>
               <Text style={styles.locationTitle} selectable>{coordinates ? 'Visit coordinates captured' : 'Add visit coordinates'}</Text>
-              <Text style={styles.locationDetail} selectable>{coordinates ? `${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}` : 'Optional · only requested when you tap'}</Text>
+              <Text style={styles.locationDetail} selectable>{coordinates ? [community.trim(), `${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}`].filter(Boolean).join(' · ') : 'GPS optional when unavailable'}</Text>
             </View>
             {isLocating ? <ActivityIndicator color={colors.brand} /> : <Text style={styles.actionArrow}>→</Text>}
           </Pressable>
 
           <View style={styles.divider} />
           <SectionTitle number="02" title="What happened?" detail="Choose the type of update and add notes." />
-          <Choice label="Entry type" value={entryType} choices={entryTypes} onChange={(value) => setEntryType(value as EntryType)} />
-          {entryType === 'People served' || entryType === 'Business metrics' ? (
-            <View style={styles.metricsCard}>
-              {entryType === 'People served' ? <Field label="People served" value={peopleServed} onChange={setPeopleServed} placeholder="0" keyboardType="numeric" /> : null}
-              {entryType === 'Business metrics' ? <>
-                <Field label="Employees / jobs" value={employees} onChange={setEmployees} placeholder="0" keyboardType="numeric" />
-                <Field label="Work hours created" value={workHours} onChange={setWorkHours} placeholder="0" keyboardType="decimal-pad" />
-                <Field label="Monthly revenue (SBD)" value={revenue} onChange={setRevenue} placeholder="0" keyboardType="decimal-pad" />
-              </> : null}
-            </View>
-          ) : null}
-          <Field label="Visit notes" value={notes} onChange={setNotes} placeholder="What happened? What should the team follow up on?" multiline />
+          <Choice label={fieldLabels.entryType} value={entryType} choices={entryChoices} onChange={(value) => setEntryType(value as EntryType)} />
+          <Text style={styles.consentHint} selectable>{entryTypes[entryType]}</Text>
+          {metricFields[entryType].length ? <View style={styles.metricsCard}>
+            {metricFields[entryType].map((key) => <Field key={key} label={metrics[key].label}
+              value={values[key]} onChange={(value) => setValues((current) => ({ ...current, [key]: value }))}
+              placeholder="0" maxLength={32} keyboardType={metrics[key].whole ? 'numeric' : 'decimal-pad'}
+              required={key === 'peopleServed'} />)}
+          </View> : null}
+          <Field label={fieldLabels.notes} value={notes} onChange={setNotes} placeholder="What happened? What should the team follow up on?" multiline maxLength={3000} />
 
           <View style={styles.divider} />
           <SectionTitle number="03" title="Photos & permission" detail="Confirm permission before sharing people's images or stories." />
-          <Pressable style={({ pressed }) => [styles.photoButton, pressed && styles.pressedSurface]} onPress={addPhotos} accessibilityRole="button">
+          <View style={styles.consentCard}>
+            <Pressable style={({ pressed }) => [styles.consentToggle, pressed && styles.pressedSurface]} onPress={() => setConsent((current) => !current)} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}>
+              <View style={[styles.checkbox, consent && styles.checkboxChecked]}>{consent ? <Text style={styles.checkboxMark}>✓</Text> : null}</View>
+              <Text style={styles.consentLabel}>{fieldLabels.consent}</Text>
+            </Pressable>
+            {entryType === 'Story' ? <Field label={fieldLabels.storyNames} value={storyNames} onChange={setStoryNames} multiline maxLength={600} required /> : null}
+          </View>
+          <Pressable style={({ pressed }) => [styles.photoButton, pressed && styles.pressedSurface, (!consent || photos.length >= photoLimit) && styles.buttonDisabled]}
+            onPress={addPhotos} disabled={!consent || photos.length >= photoLimit} accessibilityRole="button">
             <Text style={styles.photoPlus}>＋</Text>
-            <View style={styles.photoButtonCopy}><Text style={styles.photoButtonTitle} selectable>Add photos</Text><Text style={styles.photoButtonDetail} selectable>Optional · up to 4 images</Text></View>
-            <Text style={styles.actionArrow}>→</Text>
+            <View style={styles.photoButtonCopy}><Text style={styles.photoButtonTitle}>{fieldLabels.photos}</Text><Text style={styles.photoButtonDetail}>
+              {consent ? `Optional · up to ${photoLimit} images` : 'Confirm permission first'}
+            </Text></View>
           </Pressable>
-          {photos.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
-              {photos.map((photo, index) => (
-                <Pressable key={`${photo.uri}-${index}`} onPress={() => setPhotos((current) => current.filter((_, itemIndex) => itemIndex !== index))} accessibilityLabel={`Remove ${photoNames[index]}`}>
-                  <Image source={{ uri: photo.uri }} style={styles.photoThumbnail} contentFit="cover" />
-                  <Text style={styles.removePhoto}>Remove</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : null}
-          {requiresConsent ? (
-            <View style={styles.consentCard}>
-              <Text style={styles.label} selectable>Consent confirmation *</Text>
-              <Pressable style={({ pressed }) => [styles.consentToggle, pressed && styles.pressedSurface]} onPress={() => setConsent((current) => !current)} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}>
-                <View style={[styles.checkbox, consent && styles.checkboxChecked]}>{consent ? <Text style={styles.checkboxMark}>✓</Text> : null}</View>
-                <Text style={styles.consentLabel}>I have permission to share the people and stories shown.</Text>
+          {photos.map((photo, index) => (
+            <View key={`${photo.uri}-${index}`} style={styles.consentCard}>
+              <Image source={{ uri: photo.uri }} style={styles.photoThumbnail} contentFit="cover" accessibilityLabel={`Selected photo ${index + 1}`} />
+              <Field label={`Photo ${index + 1} · ${fieldLabels.photoNames}`} value={photo.names}
+                onChange={(names) => setPhotos((current) => current.map((item, itemIndex) => index === itemIndex ? { ...item, names } : item))}
+                placeholder="Enter “No people shown” if applicable" multiline maxLength={600} required />
+              <Pressable onPress={() => setPhotos((current) => current.filter((_, itemIndex) => index !== itemIndex))} accessibilityRole="button">
+                <Text style={styles.removePhoto}>Remove photo {index + 1}</Text>
               </Pressable>
-              <Field label="Names of people shown" value={peopleNames} onChange={setPeopleNames} placeholder="List names or identify who gave consent" required />
             </View>
-          ) : (
-            <Text style={styles.consentHint} selectable>Stories and photos will ask you to confirm permission and identify people shown.</Text>
-          )}
+          ))}
 
           <View style={styles.formFoot}><Text style={styles.requiredHint}>* Required fields</Text><Text style={styles.recorderHint}>Recorder: <Text style={styles.recorderStrong}>{isSignedIn ? 'signed in' : 'sign-in pending'}</Text></Text></View>
           <Pressable style={({ pressed }) => [styles.saveButton, pressed && !isSaving && styles.saveButtonPressed, isSaving && styles.buttonDisabled]} onPress={saveReport} disabled={isSaving} accessibilityRole="button">
             {isSaving ? <ActivityIndicator color={colors.onBrand} /> : <><Text style={styles.saveButtonText}>Save field report</Text><Text style={styles.saveArrow}>→</Text></>}
           </Pressable>
-          <Text style={styles.saveHint} selectable>Reports sync after sign-in and when a connection is available. Photos need a separate upload step.</Text>
-          {feedback ? <View style={[styles.feedback, feedback.tone === 'error' ? styles.feedbackError : feedback.tone === 'success' ? styles.feedbackSuccess : styles.feedbackInfo]}><Text style={styles.feedbackText} selectable>{feedback.text}</Text></View> : null}
-        </View>
-
+          <Text style={styles.saveHint} selectable>Reports and photos sync after sign-in when a connection is available.</Text>
+        </View> : null}
+        {feedback ? <View style={[styles.feedback, feedback.tone === 'error' ? styles.feedbackError : feedback.tone === 'success' ? styles.feedbackSuccess : styles.feedbackInfo]}><Text style={styles.feedbackText} selectable>{feedback.text}</Text></View> : null}
+        {isSignedIn ? <>
         <View style={styles.queueHeader}>
           <View><Text style={styles.eyebrow} selectable>THIS DEVICE</Text><Text style={styles.queueTitle} selectable>Saved reports</Text></View>
           <Text style={styles.queueCount} selectable>{reports.length} {reports.length === 1 ? 'report' : 'reports'}</Text>
         </View>
         {storageError ? <Text style={styles.storageError} selectable>Local storage could not be opened. Reports may not load or save on this device.</Text> : null}
-        {reports.length ? reports.map((report) => (
+        {reports.length ? <>
+          <Field label="Search reports" value={search} onChange={(value) => { setSearch(value); setHistoryLimit(20); }} />
+          <Field label="Visit date filter" value={dateFilter} onChange={(value) => { setDateFilter(value); setHistoryLimit(20); }} placeholder="YYYY-MM-DD" maxLength={10} />
+          <Choice label="Location filter" value={locationFilter || 'All locations'} choices={['All locations', ...communities]}
+            onChange={(value) => { setLocationFilter(value === 'All locations' ? '' : value); setHistoryLimit(20); }} />
+        </> : null}
+        {visibleReports.length ? visibleReports.slice(0, historyLimit).map((report) => (
           <View style={styles.reportRow} key={report.id}>
             <View style={styles.reportMain}>
               <Text style={styles.reportProject} selectable>{report.project}</Text>
               <Text style={styles.reportMeta} selectable>{report.entryType} · {report.community} · {report.visitDate}</Text>
               <Text style={styles.reportReview} selectable>{reviewStatusLabel[report.reviewStatus]}</Text>
-              {report.photosStatus === 'pending' || report.photosStatus === 'local-only' ? <Text style={styles.reportMeta} selectable>Photos still on this phone</Text> : null}
-              {previewManualSync && previewQueuedReportId === report.id && report.syncStatus !== 'synced' ? <Text style={styles.reportMeta} selectable>Queued for automatic sync</Text> : null}
-              {previewManualSync && syncResult?.reportId === report.id ? <Text style={styles.feedbackText} selectable accessibilityLiveRegion="polite">{syncResult.text} Report ID: {report.id}</Text> : null}
+              {report.photosStatus === 'uploaded' && <Text style={styles.reportMeta} selectable>Photos synced for admin review</Text>}
+              {report.photosStatus === 'pending' || report.photosStatus === 'local-only' ? <Text style={styles.reportMeta} selectable>Photos waiting to sync</Text> : null}
+              {report.syncStatus === 'synced' ? <Text style={styles.reportMeta} selectable>Report ID: {report.id}</Text> : null}
             </View>
             <View style={styles.reportActions}>
-              <Text style={styles.reportStatus} selectable>{report.syncStatus === 'synced' ? 'In team database' : report.syncStatus === 'syncing' ? 'Syncing' : report.syncStatus === 'pending' ? 'Waiting to sync' : 'On this phone'}</Text>
-              {previewManualSync && isSignedIn && (report.syncStatus !== 'synced' || report.project === inboxTestProject) ? (
-                <Pressable style={[styles.queueButton, isSyncing && styles.buttonDisabled]} onPress={() => void (report.syncStatus === 'synced' ? syncPendingReports(report.id) : approvePreviewReport(report.id))} disabled={isSyncing} accessibilityRole="button">
-                  <Text style={styles.queueButtonText}>{report.syncStatus === 'synced' ? 'Retry same report' : previewQueuedReportId === report.id ? 'Retry queued report' : 'Queue this report to sync'}</Text>
-                </Pressable>
-              ) : null}
-              {!previewManualSync && report.syncStatus === 'local-only' ? <Pressable style={({ pressed }) => [styles.queueButton, pressed && styles.pressedSurface]} onPress={() => void queueOldReport(report.id)} accessibilityRole="button"><Text style={styles.queueButtonText}>Queue to send</Text></Pressable> : null}
+              <Text style={styles.reportStatus} selectable>{report.syncStatus === 'synced' ? 'In team database'
+                : report.syncStatus === 'blocked' ? 'Saved locally · sync needs attention' : 'Waiting to sync'}</Text>
             </View>
           </View>
-        )) : <Text style={styles.emptyQueue} selectable>Your saved field notes will appear here.</Text>}
-        <Text style={styles.safetyNote} selectable>Prototype only. Do not enter real beneficiary information until staff sign-in, encryption, and team sync are ready.</Text>
+        )) : <Text style={styles.emptyQueue} selectable>{reports.length ? 'No reports match these filters.' : 'Your saved field notes will appear here.'}</Text>}
+        {visibleReports.length > historyLimit ? <Pressable style={styles.queueButton} accessibilityRole="button" onPress={() => setHistoryLimit((limit) => limit + 20)}>
+          <Text style={styles.queueButtonText}>Show more reports</Text>
+        </Pressable> : null}
+        </> : null}
+        <Text style={styles.safetyNote} selectable>Use fictional reports and photos for the preview.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -682,7 +617,6 @@ const styles = StyleSheet.create({
   photoButtonCopy: { flex: 1, gap: spacing.xs },
   photoButtonTitle: { ...type.label, color: colors.text, fontWeight: '600' },
   photoButtonDetail: { ...type.caption, color: colors.muted },
-  photoStrip: { gap: spacing.md, paddingVertical: spacing.xs },
   photoThumbnail: { width: size.thumbnail, height: size.thumbnail, borderRadius: radius.md, backgroundColor: colors.surfaceSoft },
   removePhoto: { ...type.micro, color: colors.muted, textAlign: 'center', paddingTop: spacing.xs },
   consentCard: { gap: spacing.md, paddingVertical: spacing.sm },

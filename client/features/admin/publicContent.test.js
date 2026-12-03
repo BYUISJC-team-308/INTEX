@@ -155,7 +155,7 @@ test('N1: user-visible strings across public, admin, and field app use ORG_SHORT
     '../public/imageCredits.js',
     './AdminApp.jsx',
     './StaffSignIn.jsx',
-    '../field/FieldApp.jsx',
+    '../../field/index.html',
     '../../../field-app-expo/app.json',
     '../../../field-app-expo/src/app/_layout.tsx',
   ];

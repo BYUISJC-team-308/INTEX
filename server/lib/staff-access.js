@@ -19,6 +19,9 @@ export function setVerifiedStaff(res, principal) {
   verifiedStaff.set(res, Object.freeze({
     staffId: principal.staffId,
     role: principal.role,
+    isSuperAdmin: principal.isSuperAdmin === true,
+    ...(typeof principal.name === 'string' && principal.name.trim() ? { name: principal.name.trim() } : {}),
+    ...(typeof principal.email === 'string' && principal.email.trim() ? { email: principal.email.trim() } : {}),
   }));
 }
 

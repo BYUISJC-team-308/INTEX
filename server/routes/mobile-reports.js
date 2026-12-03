@@ -1,13 +1,13 @@
-import { Router } from 'express';
+import { raw, Router } from 'express';
 import { isDeepStrictEqual } from 'node:util';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
+import { entryTypes, metricFields, photoLimit, pillars, reportFormError, reportSchemaVersion } from '../lib/report-fields.mjs';
 
-const allowedPillars = new Set(['Education', 'Basic human needs', 'Job creation', 'Community development', 'Other']);
-const allowedEntryTypes = new Set(['Visit', 'People served', 'Business metrics', 'Story']);
+const allowedPillars = new Set([...pillars, 'Community development']);
 const maxFieldLength = 3000;
 
 function cleanText(value, max = 160) {
-  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+  return typeof value === 'string' ? value.replaceAll('\0', '').trim().slice(0, max) : '';
 }
 
 function validCoordinates(value) {
@@ -33,17 +33,18 @@ function normalizeReport(body) {
   if (!/^[A-Za-z0-9_-]{8,100}$/.test(id) || !project || !community) return { error: 'invalid_report' };
   const parsedDate = new Date(`${visitDate}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(visitDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== visitDate) return { error: 'invalid_visit_date' };
-  if (!allowedPillars.has(pillar) || !allowedEntryTypes.has(entryType)) return { error: 'invalid_report_category' };
+  if (!allowedPillars.has(pillar) || !Object.hasOwn(entryTypes, entryType)) return { error: 'invalid_report_category' };
   if (!Number.isSafeInteger(createdAt) || createdAt < 0 || createdAt > Date.UTC(9999, 11, 31, 23, 59, 59, 999)) {
     return { error: 'invalid_created_at' };
   }
-  if (!Number.isInteger(photoCount) || photoCount < 0 || photoCount > 4) return { error: 'invalid_photo_count' };
+  if (!Number.isInteger(photoCount) || photoCount < 0 || photoCount > photoLimit) return { error: 'invalid_photo_count' };
   if (!payload || coordinates === undefined) return { error: 'invalid_report_details' };
 
   const needsConsent = photoCount > 0 || entryType === 'Story';
   const consent = payload.consent === true;
   const peopleNames = cleanText(payload.peopleNames, maxFieldLength);
-  if (needsConsent && (!consent || !peopleNames)) return { error: 'consent_required' };
+  const currentSchema = payload.schemaVersion === reportSchemaVersion;
+  if (!currentSchema && needsConsent && (!consent || !peopleNames)) return { error: 'consent_required' };
 
   const normalizedPayload = {
     peopleServed: cleanText(payload.peopleServed, 32),
@@ -55,9 +56,23 @@ function normalizeReport(body) {
     consent: needsConsent ? consent : null,
     coordinates,
     photoCount,
-    photoUploadStatus: photoCount ? 'not_uploaded' : 'none',
     reviewStatus: 'pending',
   };
+  if (currentSchema) {
+    const details = { project, community, visitDate, pillar, entryType };
+    const evidence = {
+      otherPillar: pillar === 'Other' ? cleanText(payload.otherPillar) : '',
+      storyNames: entryType === 'Story' ? cleanText(payload.storyNames, 600) : '',
+      photoNames: Array.isArray(payload.photoNames) && payload.photoNames.length === photoCount
+        ? payload.photoNames.map((names) => cleanText(names, 600)) : [],
+    };
+    const error = reportFormError(details, { ...normalizedPayload, ...evidence }, photoCount);
+    if (error) return { error: 'invalid_report_fields' };
+    for (const key of ['peopleServed', 'employees', 'hours', 'revenue']) {
+      if (!metricFields[entryType].includes(key)) normalizedPayload[key] = '';
+    }
+    Object.assign(normalizedPayload, evidence, { schemaVersion: reportSchemaVersion });
+  }
 
   return {
     id,
@@ -79,10 +94,39 @@ async function writeAudit(client, reportId, actorSub, action) {
   );
 }
 
-export function createMobileReportRouter(pool, verifyStaff) {
+export function createMobileReportRouter(pool, verifyStaff, { requireOwner = false } = {}) {
   const router = Router();
+  router.put('/reports/:id/photos/:position', verifyStaff, requireStaffRoles('editor', 'admin'),
+    raw({ type: ['image/jpeg', 'image/png'], limit: 921600, inflate: false }), async (req, res) => {
+      const { id, position } = req.params;
+      const bytes = req.body;
+      const mediaType = req.is('image/png') ? 'image/png' : 'image/jpeg';
+      if (!/^[A-Za-z0-9_-]{8,100}$/.test(id) || !/^[1-4]$/.test(position)
+        || !Buffer.isBuffer(bytes) || bytes.length < 10
+        || (mediaType === 'image/png'
+          ? bytes.length < 33 || !bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))
+          : bytes.readUInt16BE(0) !== 0xffd8 || bytes.readUInt16BE(bytes.length - 2) !== 0xffd9)) {
+        return res.status(400).json({ error: 'invalid_report_photo' });
+      }
+      // Slots are immutable. A lost acknowledgement can safely replay the same photo.
+      const { rows } = await pool.query(`
+        INSERT INTO mobile_report_photo (report_id, position, media_type, image_bytes)
+        SELECT id, $2, $3, $4 FROM mobile_field_reports m
+        WHERE id = $1 AND recorder_sub = $5 AND photo_count >= $2 AND payload->'consent' = 'true'::jsonb
+          AND NOT EXISTS (SELECT 1 FROM field_entry e WHERE e.mobile_report_id = m.id AND
+            (e.deleted_at IS NOT NULL OR EXISTS (SELECT 1 FROM entry_person_consent c
+              WHERE c.field_entry_id = e.field_entry_id AND c.withdrawn_at IS NOT NULL)))
+        ON CONFLICT (report_id, position) DO UPDATE SET position = excluded.position
+          WHERE mobile_report_photo.image_bytes = excluded.image_bytes
+        RETURNING position
+      `, [id, Number(position), mediaType, bytes, getVerifiedStaff(res).staffId]);
+      if (!rows.length) return res.status(409).json({ error: 'photo_slot_unavailable' });
+      return res.json({ position: rows[0].position });
+    });
   router.post('/reports', verifyStaff, requireStaffRoles('editor', 'admin'), async (req, res) => {
     const actor = getVerifiedStaff(res).staffId;
+    if ((requireOwner || req.body?.payload?.schemaVersion === reportSchemaVersion || req.body?.ownerId)
+      && req.body?.ownerId !== actor) return res.status(403).json({ error: 'report_owner_mismatch' });
     const report = normalizeReport(req.body);
     if (report.error) return res.status(400).json({ error: report.error });
 
@@ -92,11 +136,11 @@ export function createMobileReportRouter(pool, verifyStaff) {
       await client.query('BEGIN');
       const inserted = await client.query(
         `INSERT INTO mobile_field_reports
-          (id, recorder_sub, client_created_at, project, community, visit_date, pillar, entry_type, payload, photo_count)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10)
+          (id, recorder_sub, client_created_at, project, community, visit_date, pillar, entry_type, payload, photo_count, expects_photo_upload)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)
          ON CONFLICT (id) DO NOTHING
          RETURNING id, received_at, review_status`,
-        [report.id, actor, report.createdAt, report.project, report.community, report.visitDate, report.pillar, report.entryType, JSON.stringify(report.payload), report.photoCount],
+        [report.id, actor, report.createdAt, report.project, report.community, report.visitDate, report.pillar, report.entryType, JSON.stringify(report.payload), report.photoCount, report.photoCount > 0 && req.body.photoSync === true],
       );
 
       if (inserted.rowCount) {
@@ -106,7 +150,9 @@ export function createMobileReportRouter(pool, verifyStaff) {
       }
 
       const existing = await client.query(
-        `SELECT id, recorder_sub, client_created_at, project, community, visit_date::text AS visit_date, pillar, entry_type, payload, photo_count, received_at, review_status
+        `SELECT id, recorder_sub, client_created_at, project, community, visit_date::text AS visit_date, pillar, entry_type,
+           payload - 'staffReview' - 'photoUploadStatus' AS payload, photo_count, received_at, review_status,
+           ARRAY(SELECT position FROM mobile_report_photo WHERE report_id = $1 ORDER BY position) AS uploaded
          FROM mobile_field_reports WHERE id = $1 FOR SHARE`,
         [report.id],
       );
@@ -127,7 +173,7 @@ export function createMobileReportRouter(pool, verifyStaff) {
 
       await writeAudit(client, report.id, actor, 'report_sync_replayed');
       await client.query('COMMIT');
-      return res.status(200).json({ report: { id: row.id, received_at: row.received_at, review_status: row.review_status }, duplicate: true });
+      return res.status(200).json({ report: { id: row.id, received_at: row.received_at, review_status: row.review_status, uploaded: row.uploaded }, duplicate: true });
     } catch (error) {
       if (client) await client.query('ROLLBACK').catch(() => {});
       console.error('Field report save failed:', error.code || error.name || 'unknown_error');

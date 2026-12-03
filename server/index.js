@@ -68,6 +68,9 @@ export function createApp({ fieldReview, crm, businesses, university, updates, s
     if (!verifyStaff) throw new TypeError('Staff invitations require active staff authentication');
     app.use('/api/admin/staff', createStaffInviteRouter(staffInvites.pool, verifyStaff, staffInvites.invite, {
       remove: staffInvites.remove,
+      updateRole: staffInvites.updateRole,
+      updateMember: staffInvites.updateMember,
+      restore: staffInvites.restore,
     }));
   } else app.use('/api/admin/staff', (_req, res) => res.set('Cache-Control', 'no-store')
     .status(503).json({ error: 'staff_invites_not_configured' }));
@@ -185,6 +188,7 @@ export function createApp({ fieldReview, crm, businesses, university, updates, s
   app.use('/api/admin', adminRouter);
   if (mobileReports) {
     const { pool, verifyIdentity } = mobileReports;
+    if (verifyStaff) app.use('/api/field/web', createMobileReportRouter(pool, verifyStaff, { requireOwner: true }));
     app.use('/api/field', createMobileReportRouter(pool, createStaffIdentityAdapter(pool, verifyIdentity)));
   }
   app.use('/api/field', fieldRouter);
@@ -227,6 +231,10 @@ export function createApp({ fieldReview, crm, businesses, university, updates, s
       '</urlset>',
     ].join('\n');
     res.set('Cache-Control', 'no-store').type('application/xml').send(xml);
+  });
+  app.get('/field', (req, res, next) => {
+    if (req.path.endsWith('/')) return next();
+    return res.redirect(308, '/field/');
   });
   app.use(express.static(clientDist));
   app.get('/{*path}', (_req, res) => res.sendFile('index.html', { root: clientDist }));
