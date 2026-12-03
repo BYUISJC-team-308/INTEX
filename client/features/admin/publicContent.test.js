@@ -194,7 +194,7 @@ test('approved banner selector excludes photos of children, and public headlines
   }
 
   const byId = new Map(catalog.map((f) => [f.id, f.value]));
-  assert.equal(byId.get('home.home-hero.2'), 'Clean water, education, and first jobs for families in the Solomon Islands.');
+  assert.equal(byId.get('home.home-hero.2'), 'Rising together in the Solomon Islands.');
   assert.doesNotMatch(byId.get('home.closing-callout.2'), /\bour schools\b/i);
   assert.doesNotMatch(byId.get('about.meta.description'), /\bin schools\b/i);
   assert.equal(byId.get('accountability.money.body'), '');
