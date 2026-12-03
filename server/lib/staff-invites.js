@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CognitoIdentityProviderClient, AdminAddUserToGroupCommand, AdminCreateUserCommand,
-  AdminDisableUserCommand, AdminSetUserMFAPreferenceCommand, AdminUpdateUserAttributesCommand,
+  AdminDisableUserCommand, AdminEnableUserCommand, AdminSetUserMFAPreferenceCommand, AdminUpdateUserAttributesCommand,
   AdminUserGlobalSignOutCommand } from '@aws-sdk/client-cognito-identity-provider';
 import { createAuditEvent } from './audit-event.js';
 
@@ -146,7 +146,7 @@ export function createStaffRemover({ pool, userPoolId, cognito } = {}) {
       });
       await db.query(
         'INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
-        [event.requestId, event.occurredAt, { ...event, removedRole: target.role }],
+        [event.requestId, event.occurredAt, { ...event, staffUserId: target.id, removedRole: target.role }],
       );
       await db.query('COMMIT');
     } catch (error) {
@@ -391,6 +391,94 @@ export function createStaffMemberUpdater({ pool, userPoolId, cognito } = {}) {
       name: normalizedName,
       role: accessRole,
       isSuperAdmin: target.isSuperAdmin === true,
+    };
+  };
+}
+
+export function createStaffRestorer({ pool, userPoolId, cognito } = {}) {
+  if (typeof pool?.connect !== 'function' || !/^[\w-]+_[A-Za-z0-9]+$/u.test(userPoolId ?? '')) {
+    throw new TypeError('Staff restore requires a database and Cognito user pool');
+  }
+  const client = cognito ?? new CognitoIdentityProviderClient({ region: userPoolId.split('_')[0] });
+  if (typeof client.send !== 'function') throw new TypeError('A Cognito client is required');
+
+  return async ({ staffUserId, actorId }) => {
+    const id = Number(staffUserId);
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647 || typeof actorId !== 'string' || !actorId.trim()) {
+      return { error: 'invalid_staff_member' };
+    }
+    const db = await pool.connect();
+    let target;
+    let restoredRole = 'editor';
+    let restoredSuperAdmin = false;
+    try {
+      await db.query('BEGIN');
+      const { rows } = await db.query(`
+        SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
+          auth_subject AS "authSubject", is_super_admin AS "isSuperAdmin"
+        FROM staff_user
+        WHERE staff_user_id = $1 AND auth_subject IS NULL
+        FOR UPDATE
+      `, [id]);
+      target = rows[0];
+      if (!target) {
+        await db.query('ROLLBACK');
+        return { error: 'not_found' };
+      }
+      const { rows: auditRows } = await db.query(`
+        SELECT event->>'targetId' AS "authSubject", event->>'removedRole' AS "removedRole"
+        FROM staff_audit_event
+        WHERE event->>'action' = 'staff.remove' AND (event->>'staffUserId')::integer = $1
+        ORDER BY occurred_at DESC
+        LIMIT 1
+      `, [id]);
+      const prior = auditRows[0];
+      if (!prior?.authSubject) {
+        await db.query('ROLLBACK');
+        return { error: 'restore_unavailable' };
+      }
+      restoredRole = prior.removedRole === 'admin' ? 'admin' : 'editor';
+      restoredSuperAdmin = target.isSuperAdmin === true;
+      await db.query(
+        'UPDATE staff_user SET auth_subject = $2, access_role = $3 WHERE staff_user_id = $1',
+        [id, prior.authSubject, restoredRole],
+      );
+      const event = createAuditEvent({
+        requestId: randomUUID(),
+        actorId,
+        surface: 'admin',
+        action: 'staff.restore',
+        targetType: 'staff_user',
+        targetId: prior.authSubject,
+        outcome: 'allowed',
+      });
+      await db.query(
+        'INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
+        [event.requestId, event.occurredAt, { ...event, staffUserId: id, role: restoredRole }],
+      );
+      await db.query('COMMIT');
+    } catch (error) {
+      await db.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      db.release();
+    }
+
+    try {
+      await client.send(new AdminEnableUserCommand({
+        UserPoolId: userPoolId,
+        Username: target.email,
+      }), { abortSignal: AbortSignal.timeout(8_000) });
+    } catch (error) {
+      console.error('Cognito user re-enable skipped:', error?.name || 'unknown_error');
+    }
+
+    return {
+      id: target.id,
+      email: target.email,
+      name: target.name,
+      role: restoredRole,
+      isSuperAdmin: restoredSuperAdmin,
     };
   };
 }

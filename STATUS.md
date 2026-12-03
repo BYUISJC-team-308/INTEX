@@ -1,5 +1,9 @@
 # Status
 
+## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
+
+Updated the Admin header (`StaffSignIn.jsx`) to show a clickable initials + privilege profile pill with Sign out inside its menu, moved team invitations into a **+ Invite member** modal (`StaffInvites.jsx`), removed redundant helper text, enlarged the **Current team** heading, and added a 3-second top-of-screen green banner with **Click here to undo** (`POST /api/admin/staff/:id/restore`). Tests and `vite build` pass.
+
 ## Field report titles — December 3, 2026
 
 Field Reports uses project titles in the queue and Past reports. Sorting by project title follows the displayed title for linked and staff-entered reports. Existing submissions use their stored project names.
@@ -14,7 +18,7 @@ Approving or denying a report opens Past reports after the decision is saved. Th
 
 ## Staff header Field app link — December 3, 2026
 
-The signed-out `/admin` welcome header offers one Download the field app link to the stable Android preview APK. The Staff admin and Field app tabs appear only after sign-in. The public-site link stays in the signed-out welcome content rather than the header. Verify the conditional header on the deployed HTTPS page after the PR check and deployment pass.
+The signed-out `/admin` welcome header offers one Download the field app link to `/field/` rather than starting an APK download. The approved Android preview APK is available there; the installation steps start collapsed and expand on request. The Staff admin and Field app tabs appear only after sign-in. The public-site link stays in the signed-out welcome content rather than the header. Verify the route on the deployed HTTPS page after the PR check and deployment pass.
 
 ## Staff welcome screen — December 3, 2026
 

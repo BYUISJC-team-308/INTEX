@@ -12,7 +12,7 @@ export async function readStaffSession(signal) {
   if (response.status === 404) return { available: false };
   if (response.status === 401 || response.status === 403) return { hosted: true };
   if (!response.ok) throw new Error('Staff sign-in unavailable');
-  const { role, staffId, csrfToken } = await response.json();
+  const { role, staffId, isSuperAdmin, name, email, csrfToken } = await response.json();
   if (!['admin', 'editor', 'viewer'].includes(role) || !staffId || !csrfToken) throw new Error('Staff sign-in unavailable');
-  return { hosted: true, account: { role, staffId, csrfToken } };
+  return { hosted: true, account: { role, staffId, isSuperAdmin: Boolean(isSuperAdmin), name, email, csrfToken } };
 }
