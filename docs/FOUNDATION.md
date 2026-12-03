@@ -207,7 +207,9 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   and measurements from approved, undeleted field reports in a date range with an optional project filter.
 - The pending report queue and past reports are separate paginated views. Bulk approval uses a snapshot of
   report IDs and revisions. It approves the entire selection and writes review records only if all selected
-  reports are still pending. A dashboard inquiry links to its actual CRM contact.
+  reports are still pending. The staff-only `GET /api/admin/crm/inquiries/new` returns `awaiting`, the
+  total number of unanswered inquiries, and `inquiries`, a preview of up to five contacts. A dashboard
+  inquiry links to its actual CRM contact.
 - The workspace helper answers built-in questions and opens existing forms. Its Staff CRM path can save a
   proposed note, and only the admin approval endpoint can apply it. It uses no external model provider.
 - Staff Website Content access is limited to their own new homepage post drafts in the browser preview.

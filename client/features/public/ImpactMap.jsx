@@ -89,6 +89,7 @@ export function ImpactMap() {
         maxBounds: [[-16, 148], [1, 174]],
       });
       map.fitBounds(SOLOMON_BOUNDS);
+      // OpenStreetMap supplies the base tiles. Approved report pins come from the site's own API.
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 14,

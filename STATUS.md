@@ -1,5 +1,9 @@
 # Status
 
+## R11 and M14 dashboard — December 3, 2026
+
+On `fix/admin-priority-one`, Overview shows the database-backed unanswered inquiry total. The signed-in workspace shows an availability message when shared field review fails. In the local PostgreSQL browser rehearsal, one approval changed the report counts from 1 pending and 0 approved to 0 pending and 1 approved. The Contact form raised the inquiry count from 3 to 4. The hosted reports metric returned 401 while signed out, and the hosted map loaded OpenStreetMap tiles. Hosted signed-in acceptance requires an enrolled staff session. Bryce owns the R11 evidence and Lot reviews it.
+
 ## Final public site audit (requirements, image truth & copy polish) — December 3, 2026
 
 Completed the final pre-presentation audit on `feature/final-public-audit` (from `main` `ede65f9`, verified live on `https://intex.3-08.is404.net` with HTTP→HTTPS redirect and active security headers):

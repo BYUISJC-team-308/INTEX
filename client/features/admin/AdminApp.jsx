@@ -39,7 +39,7 @@ const inquiryDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'n
 
 function Overview({ isAdmin, csrfToken }) {
   const [metrics, setMetrics] = useState(null);
-  const [inquiries, setInquiries] = useState(null);
+  const [inquiryQueue, setInquiryQueue] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
     // Read only the counts here so the overview never fetches staff notes or consent records.
@@ -49,7 +49,7 @@ function Overview({ isAdmin, csrfToken }) {
       .catch(() => {});
     fetch('/api/admin/crm/inquiries/new', { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
-      .then((result) => { if (!controller.signal.aborted && result) setInquiries(result.inquiries); }).catch(() => {});
+      .then((result) => { if (!controller.signal.aborted && result) setInquiryQueue(result); }).catch(() => {});
     return () => controller.abort();
   }, []);
   return <>
@@ -66,10 +66,11 @@ function Overview({ isAdmin, csrfToken }) {
       </section>
       <section className="admin-panel">
         <div className="admin-panel-heading"><h3>Inquiries awaiting reply</h3><a className="admin-card-link" href="#crm">Open follow-up queue <span aria-hidden="true">→</span></a></div>
-        {!inquiries && <p>Inquiries are available when the shared CRM is connected.</p>}
-        {inquiries?.length === 0 && <p>No inquiries are awaiting a reply.</p>}
+        {!inquiryQueue && <p>Inquiries are available when the shared CRM is connected.</p>}
+        {inquiryQueue?.awaiting === 0 && <p>No inquiries are awaiting a reply.</p>}
+        {inquiryQueue?.awaiting > 0 && <p className="admin-overview-stat"><strong>{inquiryQueue.awaiting}</strong> awaiting reply</p>}
         <div className="admin-rows">
-          {inquiries?.map((inquiry) => <a className="admin-inquiry-link" href={`#crm/${inquiry.contactId}/${inquiry.id}`} key={inquiry.id}>
+          {inquiryQueue?.inquiries.map((inquiry) => <a className="admin-inquiry-link" href={`#crm/${inquiry.contactId}/${inquiry.id}`} key={inquiry.id}>
             <span><strong>{inquiry.name}</strong><small>{inquiry.count > 1 ? `${inquiry.count} awaiting reply` : `${inquiry.type} inquiry`}</small></span>
             <time dateTime={inquiry.submittedAt}>{inquiryDate.format(new Date(inquiry.submittedAt))}</time>
           </a>)}
@@ -106,7 +107,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         aria-current={section === id ? 'location' : undefined}>{label}</a>)}
     </nav>
     {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
-    {section === 'field-reports' && <FieldReports samples={reports} csrfToken={csrfToken} onPost={preparePost} />}
+    {section === 'field-reports' && <FieldReports samples={preview ? reports : undefined} csrfToken={csrfToken} onPost={preparePost} />}
     {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
       allowLocalPagePreview={preview || rehearsal}
       refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.data} />}

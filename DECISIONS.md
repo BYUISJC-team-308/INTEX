@@ -1,5 +1,9 @@
 # Decisions
 
+## R11 and M14 dashboard — December 3, 2026
+
+Calculate the inquiry total across the entire unanswered queue before limiting the Overview preview to five contacts. Use the existing authenticated CRM request so the total and the preview come from one database snapshot. Limit sample field reports to the labeled demo preview. Keep OpenStreetMap for public base tiles and the staff report metric behind verified access.
+
 ## Final public site audit: Accountability stub, Get involved paths, image consent hygiene, and copy polish — December 3, 2026
 
 - **Built-but-hidden Accountability page (`/accountability`):** Added `AccountabilityPage.jsx` with editable `"Where funds go"` summary and 3 document slots (`title`, `date`, safe `url`) in `server/lib/website-fields.js`. Both `/accountability` and its footer link stay completely hidden publicly until staff publish real content (`hasAccountabilityContent`), while admins can draft and preview it in `/admin#website-content`.
