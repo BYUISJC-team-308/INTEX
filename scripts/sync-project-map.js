@@ -14,7 +14,7 @@ const listFiles = (relative) => {
 };
 const featureRoot = path.join(root, 'client/features');
 const areas = fs.readdirSync(featureRoot, { withFileTypes: true })
-  .filter((item) => item.isDirectory())
+  .filter((item) => item.isDirectory() && item.name !== 'field')
   .map((item) => item.name)
   .concat(fs.existsSync(path.join(root, 'client/field/index.html')) ? ['field'] : [])
   .sort();
@@ -29,7 +29,7 @@ const lines = [
   '| Area | Browser path | Frontend files | API module |',
   '| --- | --- | --- | --- |',
   ...areas.map((area) => {
-    const route = area === 'public' ? '/' : '/' + area;
+    const route = { public: '/', field: '/field/' }[area] ?? '/' + area;
     const files = listFiles(area === 'field' ? 'client/field' : 'client/features/' + area).map((file) => '`' + file + '`').join(', ') || '—';
     const api = 'server/routes/' + area + '.js';
     return '| ' + area + ' | `' + route + '` | ' + files + ' | ' + (fs.existsSync(path.join(root, api)) ? '`' + api + '`' : '—') + ' |';
