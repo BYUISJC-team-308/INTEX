@@ -20,15 +20,24 @@ export function createStaffIdentityAdapter(pool, verifyIdentity) {
       return res.status(401).json({ error: 'authentication_required' });
     }
     try {
-      const { rows } = await pool.query(
-        'SELECT access_role FROM staff_user WHERE auth_subject = $1', [identity.subject],
-      );
+      let rows;
+      try {
+        ({ rows } = await pool.query(
+          'SELECT access_role, is_super_admin FROM staff_user WHERE auth_subject = $1', [identity.subject],
+        ));
+      } catch (error) {
+        if (error?.code !== '42703') throw error;
+        ({ rows } = await pool.query(
+          'SELECT access_role FROM staff_user WHERE auth_subject = $1', [identity.subject],
+        ));
+      }
       if (rows.length !== 1 || !['admin', 'editor', 'viewer'].includes(rows[0].access_role)) {
         return res.status(403).json({ error: 'forbidden' });
       }
       setVerifiedStaff(res, {
         staffId: identity.subject,
         role: rows[0].access_role,
+        isSuperAdmin: rows[0].is_super_admin === true,
         sessionActive: true,
         mfaComplete: true,
       });

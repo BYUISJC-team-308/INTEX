@@ -16,7 +16,7 @@ const cognitoUserScope = 'aws.cognito.signin.user.admin';
 export const authScopes = ['openid', 'email', cognitoUserScope];
 export const checkEmailMfa = process.env.EXPO_PUBLIC_CHECK_EMAIL_MFA === 'true';
 
-export function describeEmailMfa(accessToken: string) {
+function readAccessClaims(accessToken: string): { amr?: unknown; scope?: unknown; sub?: unknown; 'cognito:groups'?: unknown } {
   try {
     const encoded = accessToken.split('.')[1];
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -31,7 +31,25 @@ export function describeEmailMfa(accessToken: string) {
         decoded += String.fromCharCode((value >> bits) & 255);
       }
     }
-    const payload: { amr?: unknown; scope?: unknown } = JSON.parse(decoded);
+    return JSON.parse(decoded);
+  } catch {
+    return {};
+  }
+}
+
+export async function getStoredStaffSubject() {
+  if (!isAuthConfigured || !(await SecureStore.isAvailableAsync())) return null;
+  const token = await SecureStore.getItemAsync(accessTokenKey);
+  const expiry = Number(await SecureStore.getItemAsync(accessExpiryKey));
+  if (!token || expiry + 8 * 60 * 60 <= Math.floor(Date.now() / 1000)) return null;
+  const { sub, 'cognito:groups': groups } = readAccessClaims(token);
+  const fieldStaff = Array.isArray(groups) && groups.some((group) => ['field-staff', 'field-admins'].includes(group));
+  return fieldStaff && typeof sub === 'string' && sub ? sub : null;
+}
+
+export function describeEmailMfa(accessToken: string) {
+  try {
+    const payload = readAccessClaims(accessToken);
     const methods = Array.isArray(payload.amr) ? payload.amr : [];
     const hasUserScope = typeof payload.scope === 'string' && payload.scope.split(' ').includes(cognitoUserScope);
     return `pwd ${methods.includes('pwd') ? 'yes' : 'no'}, email_otp ${methods.includes('email_otp') ? 'yes' : 'no'}, mfa ${methods.includes('mfa') ? 'yes' : 'no'}, Cognito admin scope ${hasUserScope ? 'yes' : 'no'}`;
@@ -77,8 +95,10 @@ export async function getStaffAccessToken(discovery: AuthSession.DiscoveryDocume
 
   try {
     return await refreshStaffAccessToken(discovery, refreshToken);
-  } catch {
-    await clearStoredTokens();
+  } catch (error) {
+    if (typeof error === 'object' && error && 'code' in error && error.code === 'invalid_grant') {
+      await clearStoredTokens();
+    }
     return null;
   }
 }
@@ -99,8 +119,8 @@ export async function clearStoredTokens() {
 
 export async function revokeAndClearTokens(discovery: AuthSession.DiscoveryDocument) {
   const refreshToken = await SecureStore.getItemAsync(refreshTokenKey);
-  if (refreshToken && discovery.revocationEndpoint && cognitoClientId) {
-    await AuthSession.revokeAsync({ clientId: cognitoClientId, token: refreshToken }, discovery).catch(() => false);
-  }
   await clearStoredTokens();
+  if (refreshToken && discovery.revocationEndpoint && cognitoClientId) {
+    void AuthSession.revokeAsync({ clientId: cognitoClientId, token: refreshToken }, discovery).catch(() => false);
+  }
 }

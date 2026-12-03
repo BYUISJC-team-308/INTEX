@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#173f35">
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/field/manifest.webmanifest">
+  <title>SRCA Field Notes</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a href="/field/" aria-label="SRCA Field Notes home"><img src="/assets/brand/logo.svg" width="216" height="46" alt="Solomon Rise &amp; Care"></a>
+    <div class="account">
+      <span id="connection" role="status"></span>
+      <a href="/admin" id="signIn">Staff sign-in</a>
+      <button type="button" id="signOut" hidden>Sign out</button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">SRCA Field Notes</h1>
+      <p id="accountStatus" role="status">Checking staff access…</p>
+      <p><a href="https://github.com/BYUISJC-team-308/INTEX/releases/download/field-notes-android-preview/field-notes-android.apk">Download for Android (.apk)</a></p>
+      <p class="muted">Staff testing preview. Use test data only. Open the downloaded file on your Android phone, then sign in to Field Notes with your staff account.</p>
+      <button type="button" id="install" hidden>Install Field Notes</button>
+    </section>
+    <div class="workspace" id="workspace" hidden>
+      <form id="reportForm" aria-labelledby="formHeading">
+        <h2 id="formHeading">New field report</h2>
+        <fieldset>
+          <legend>Visit details</legend>
+          <label data-label="project"><input name="project" required maxlength="160" autocomplete="off"></label>
+          <label data-label="community"><input name="community" required maxlength="160" autocomplete="off"></label>
+          <label data-label="visitDate"><input name="visitDate" type="date" required></label>
+          <label data-label="pillar"><select name="pillar" required><option value="">Choose a pillar</option></select></label>
+          <label data-label="otherPillar" hidden><input name="otherPillar" maxlength="160"></label>
+          <div class="location">
+            <button type="button" id="locationButton">Use my GPS location</button>
+            <span id="locationText" role="status">Waiting for location permission.</span>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>What happened?</legend>
+          <label data-label="entryType"><select name="entryType"></select></label>
+          <p id="entryDescription" class="muted"></p>
+          <div id="metrics"></div>
+          <label data-label="notes"><textarea name="notes" maxlength="3000" rows="4"></textarea></label>
+        </fieldset>
+        <fieldset>
+          <legend>Photos &amp; permission</legend>
+          <label class="check"><input type="checkbox" name="consent"><span></span></label>
+          <label data-label="storyNames" hidden><textarea name="storyNames" maxlength="600" rows="2"></textarea></label>
+          <label data-label="photos"><input type="file" name="photos" accept="image/*" multiple aria-describedby="photoHint" disabled></label>
+          <p class="muted" id="photoHint">Confirm permission first. Up to four photos stay on this device.</p>
+          <div id="photoList"></div>
+        </fieldset>
+        <button type="submit" class="primary">Save field report</button>
+        <p id="feedback" role="status" aria-live="polite"></p>
+      </form>
+      <section class="history" aria-labelledby="historyHeading">
+        <h2 id="historyHeading">Saved reports</h2>
+        <label>Search reports <input type="search" id="search"></label>
+        <label>Visit date <input type="date" id="dateFilter"></label>
+        <label>Community / location <select id="locationFilter"><option value="">All locations</option></select></label>
+        <p id="reportCount" role="status"></p>
+        <ul id="reports"></ul>
+        <button type="button" id="moreReports" hidden>Show more reports</button>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

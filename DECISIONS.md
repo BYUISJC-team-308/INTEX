@@ -6,6 +6,50 @@ Website Content saves each submitted edit as a named draft. Admins preview draft
 
 Editorial image uploads use bounded JPEGs with recorded permission and retain the existing asset as a default. Only approved uploads reach the public content feed. Withdrawal clears the image from current content, queued changes and history.
 
+## Staff header Field app link — December 3, 2026
+
+- Keep the public website separate from staff navigation. Restore a Field app tab beside Staff admin in the `/admin` header, linking to the dedicated `/field/` Field Notes web app. The Overview installation guidance remains available for Android users.
+
+## Staff welcome screen — December 3, 2026
+
+Show organization context, staff sign-in, an access-request path, and a public-site exit only while signed out of `/admin`. Keep the signed-in workspace focused on staff tasks. Use the already available public contact form for access requests until the team names an inbox that can receive them.
+
+## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
+
+- Added `db/migrations/031_staff_super_admin.sql` (`staff_user.is_super_admin`) with backward-compatible `42703` fallbacks in `staff-identity.js` and `staff-invites.js` so login and team listing stay available during rollout.
+- Regular Admins can promote/demote or remove other Admins and Staff, while Super Admins are protected from regular Admin demotion/removal (`403 super_admin_protected`). Staff (`editor`/`viewer`) remain denied (`403`) from all `/api/admin/staff` controls.
+- Upgraded `StaffInvites.jsx` ("Current team") to a structured table with `All`/`Admins`/`Staff` role filter buttons, color-coded role circle pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** panel.
+## Field Notes review and Android distribution — December 3, 2026
+
+- Review submitted reports in Field Reports. Use the checkbox as confirmation of capture consent. Admins can approve with the required project, city and pillar match while photos remain on the phone. Keep story and photo publication subject to the existing separately recorded consent rules.
+- Admins may deny an unmatched submission with a reason. Store that staff-only reason separately from the intake fields used to compare phone retries. Denied submissions appear in Past reports and remain excluded from public results.
+- Keep the Android testing APK at a stable GitHub prerelease asset URL. Link to the download from `/field` and point the existing signed-in Overview installation section there.
+- Use Admin and Staff as the visible roster labels and preserve the server-side roles accepted for M11. Keep CRM reply, editing, history and optional AI actions within the existing contact workspace.
+
+## Staff Role Toggle & Re-Invite Support — December 3, 2026
+
+- Added `PATCH /api/admin/staff/:id/role` (`createStaffRoleUpdater`) so admins can toggle another active member between `editor` (`staff`) and `admin`, with self-change and last-admin protections and atomic `staff.role_change` audit logging.
+- Updated `createStaffInviter` so previously removed accounts (`auth_subject IS NULL`) can be re-invited without hitting `already_exists` on the retained historical `staff_user` row.
+
+## December 3, 2026 — Enable shared Stories after production schema and auth verification
+
+- Enable `INTEX_ENABLE_WEBSITE_STORIES` on `intex-r12-production` after confirming staff authentication and migration 021. Keep drafts private until Admin publication and use a clearly labeled synthetic post for live acceptance. Apply the additive CRM migration 030 so staff can save an optional secondary contact email without changing the primary inquiry match key.
+
+## Public and staff navigation — December 3, 2026
+
+Keep the public website at `/` and staff workspace at `/admin` with separate navigation. The staff logo links within `/admin`; the workspace and sign-in page do not link to the public website. Android installation guidance belongs in the signed-in Overview instead of a browser Field App link. Do not publish a QR code until the team records a stable, approved APK install URL.
+
+
+## Shared Field Notes form and browser entry point — December 3, 2026
+
+
+Serve the team’s installable PWA at `/field/` as a small entry point with a dedicated app-shell service worker. Use the existing MFA-backed staff cookie and CSRF verifier for browser intake. Keep Android bearer authentication and the existing private report inbox. Both clients share the field definitions, validation, submission format and idempotent report IDs. The signed-in account owns each local queue entry. Keep older Android rows without a recorded owner on the device and out of automatic sync.
+
+Staff can enter local project and community names when they are offline. Reviewers still match those names to the canonical records. Capture GPS automatically when the device has already granted access. Staff can request GPS from the form or enter their community if GPS is unavailable. Keep precise submitted GPS in staff review and use the matched city center for the public map. Apply migration 032 to allow business hours in review.
+
+Capture permission before selecting a photo and record names against each photo or story. Keep image files on the device. The December 3 product scope defers resumable transfer. Record the remaining acceptance gaps on the live field cards when evidence is available.
+
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 - Added admin-only staff removal (`DELETE /api/admin/staff/:id` via `createStaffRemover` in `server/lib/staff-invites.js` and `StaffInvites.jsx`) to revoke active `staff_session` rows, clear `auth_subject` and `access_role` on `staff_user` (preserving historical attribution/audit foreign keys), write a `staff.remove` `staff_audit_event`, and disable/sign out the Cognito user.

@@ -4,6 +4,46 @@
 
 The Website Content preview has a right-click formatting menu, replacement image controls, and named drafts with independent previews, change comparisons, and selection-based approval. The four fictional drafts are in a separate loopback preview. Shared use requires migration 033 and an authorized hosted verification.
 
+## Staff header Field app link — December 3, 2026
+
+Restored a top-level Field app link on `/admin`, pointing to the existing `/field/` Field Notes app. The staff header retains its Staff admin tab and does not add a public-site link. Verify the link on the deployed HTTPS page after the PR check and deployment pass.
+
+## Staff welcome screen — December 3, 2026
+
+The signed-out `/admin` screen now introduces Solomon Rise & Care Association and its work in the Solomon Islands, then offers email sign-in, a route to request an invitation through the public contact form, and a link to the public website. The signed-in workspace is unchanged. A direct email link can replace the contact route when the team identifies its receiving inbox.
+
+## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
+
+Redesigned `StaffInvites.jsx` ("Current team") into a structured table with `All` / `Admins` / `Staff` filter toggles, color-coded circle role pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** toggle. Added `db/migrations/031_staff_super_admin.sql` and Super Admin protection in `staff-identity.js`, `staff-invites.js`, and `routes/staff-invites.js` (regular Admins can manage other Admins/Staff but cannot demote/remove a Super Admin). Unit/route tests and `vite build` pass.
+## Approved field and staff workflow adjustments — December 3, 2026
+
+The Field Reports queue displays the submitted consent and photo availability separately. Local PostgreSQL verification approved a report with photos still on the phone, denied a report with a stored reason, and confirmed idempotent phone replays and separate story publication consent. The CRM uses one Edit contact action and one History disclosure, and staff accounts display Admin or Staff. The Android staff preview is available as a [GitHub prerelease asset](https://github.com/BYUISJC-team-308/INTEX/releases/tag/field-notes-android-preview). The asset hash matches the EAS build previously installed on Jacob’s Android phone. The download link uses the shared Field Notes page from [PR #133](https://github.com/BYUISJC-team-308/INTEX/pull/133).
+
+## Staff Role Toggle & Re-Invite Support — December 3, 2026
+
+Added `PATCH /api/admin/staff/:id/role` (`createStaffRoleUpdater`) and **Make admin** / **Set as staff** buttons in `StaffInvites.jsx` (`Admin -> Staff accounts`), plus re-invite support in `createStaffInviter` when a previously removed `staff_user` row has `auth_subject IS NULL`. Unit and route tests pass.
+
+## Live Stories activation and CRM migration 030 — December 3, 2026
+
+Lot verified `intex-r12-production` was Ready/Green at main version `8bdad05`, with staff authentication enabled, migration 021 present, and an empty `website_story` table. He applied `db/migrations/030_crm_secondary_email.sql` to `intex-postgres-r12` through SSM command `1c1f4375-3f3a-4c67-9d30-3bbf223cb363`; the resulting `supporter.secondary_email` column is `varchar(254)`. In the live CRM, a synthetic secondary email saved on test supporter 4, appeared after reload, and was cleared; the database confirmed it is null again.
+
+Lot set `INTEX_ENABLE_WEBSITE_STORIES=true` on the same Beanstalk environment. It returned Ready/Green at the same version, `/api/db-health` returned 200, the public Stories feed returned `available: true`, and anonymous admin Stories access returned 401. The existing editor account `lotholmstead@gmail.com` saved a synthetic test draft; it survived reload and was absent from the public feed. Lot then signed in as Admin, reviewed the saved draft attributed to Lot test staff, published it, and observed it in both the public feed and homepage. With Lot's explicit confirmation, the Admin removed test post `9ba54305-8959-4e69-8d2e-2a27dd74a60f`; the public feed returned an empty list and the homepage no longer showed it. This verifies the browser workflow and role-specific controls; no separate live editor API publish-denial request was made.
+
+## Public and staff navigation — December 3, 2026
+
+The staff shell keeps its brand link in the workspace and omits the public-website link. The staff sign-in identifies its audience without a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. The Field app link was later restored in the header and points to `/field/`; see the newer entry above.
+
+
+## Field Notes requirements and form parity — December 3, 2026
+
+
+The official [Fall 2026 project brief](https://intex.schuetzler.net/projects/intex-f26) calls for an installable offline web app, reconnect sync, resumable photo transfer, explicit conflict resolution, and a ten-report airplane-mode test with photos. The hosted `/field` route was a placeholder when checked. It was separate from the locally tested PWA described by [M18](https://trello.com/c/7Sj10yHk). The Android source already had SQLite and authenticated report sync. Its review path required project, location and pillar matching, and rejected business hours until that metric was enabled for business reports.
+
+Local Chromium and disposable PostgreSQL verified ten offline reports with ten compressed photo files retained across reload, ten unique report receipts in staff review after reconnect, successful ID replay deduplication, and unchanged public totals. At a 360 px viewport with 400 ms simulated latency and 50 kB/s throughput, the signed-in form appeared in 2.3 seconds and the complete cached shell was 37,237 bytes. The fixture used a local verified session and fictional data. It measured receipt of report details only.
+
+This branch adds the web form, shared validation and the browser route into the Field Notes review inbox. App updates, production field and admin sign-in, migration 032 on the hosted database, real low-cost Android performance, upload/resume and the report conflict workflow need their own verification. [M21](https://trello.com/c/JbrE8ziu) remains in Sprint Backlog on Trello, while the [December 3 scope decision](docs/C11_IMPROVEMENTS_AND_PRODUCT_GOAL_DRAFT.md) defers resumable transfer. [M23](https://trello.com/c/1Yap4hA5) still requires the complete device-to-admin photo test. [S11](https://trello.com/c/6oTF5yMP) tracks the staff conflict-selection workflow.
+
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 Added `DELETE /api/admin/staff/:id` (`createStaffRemover`) and the **Remove access** button in `StaffInvites.jsx` (`Admin -> Staff accounts`). Removing a member revokes all active PostgreSQL `staff_session` records, clears `auth_subject` and `access_role` while preserving historical `staff_user_id` attribution, logs a `staff.remove` audit event, blocks self-removal and last-admin removal, and calls Cognito `AdminDisableUser` + `AdminUserGlobalSignOut`. Unit and route tests pass.

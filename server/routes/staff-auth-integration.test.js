@@ -12,7 +12,7 @@ test('opt-in M11 flow issues a role-bound session and rejects anonymous or wrong
   let oauthConsumed = false;
   let invitedBy;
   const pool = { async query(sql, values) {
-    if (sql.includes('SELECT access_role FROM staff_user')) {
+    if (sql.includes('FROM staff_user WHERE auth_subject')) {
       assert.deepEqual(values, ['staff-1']);
       return { rows: [{ access_role: accessRole }] };
     }

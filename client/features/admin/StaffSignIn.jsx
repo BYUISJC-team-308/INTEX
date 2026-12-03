@@ -90,22 +90,29 @@ export default function StaffSignIn() {
   if (account) return <AdminApp key={account.email ?? account.staffId} role={account.role}
     rehearsal={!hosted}
     actor={account.email ?? account.staffId} refreshAccount={refreshAccount} csrfToken={account.csrfToken}
-    previewControls={<section className="admin-preview-notice" aria-label="Verified staff account">
-      <p><strong>Verified {roleName(account.role)}</strong>{account.email ? ' · ' + account.email : ''}</p>
-      {!hosted && <p>Fictional rehearsal data.</p>}
-      <div className="admin-actions"><button disabled={busy} type="button" onClick={logout}>
+    previewControls={<div className="admin-session" aria-label="Staff account">
+      <span className="admin-session-identity"><strong>{account.email ?? `Verified ${roleName(account.role)}`}</strong>
+        <small>{roleName(account.role)} access{!hosted && ' · Rehearsal'}</small></span>
+      <button disabled={busy} type="button" onClick={logout}>
         {hosted ? 'Sign out' : 'Switch account'}
-      </button></div>
+      </button>
       {notice && <p role="alert">{notice}</p>}
-    </section>} />;
+    </div>} />;
 
-  return <div className="admin-home">
+  return <div className="admin-home admin-welcome">
+    <section className="admin-welcome-intro" aria-labelledby="staff-welcome-heading">
+      <p className="admin-kicker">Solomon Rise &amp; Care Association</p>
+      <h1 id="staff-welcome-heading">Welcome to our staff workspace</h1>
+      <p>Our team in the Solomon Islands works alongside families to expand access to education, clean water and safe shelter, and opportunities for first jobs.</p>
+      <p>This is where invited team members review field reports, care for website content, and respond to community and partner inquiries.</p>
+    </section>
     <section className="admin-panel admin-sign-in" aria-labelledby="staff-sign-in-heading">
-      <p className="admin-kicker">{hosted ? 'SRCA staff' : 'SRCA staff rehearsal'}</p>
-      <h1 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Staff sign-in'}</h1>
+      <p className="admin-kicker">{hosted ? 'Staff access' : 'Staff rehearsal'}</p>
+      <h2 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Sign in to continue'}</h2>
+      {!mfaRequired && <p>Already have an account? Sign in with the email address on your staff invitation.</p>}
       {notice && <p role="alert">{notice}</p>}
       {!session && !notice && <p role="status">Checking staff access…</p>}
-      {hosted && <a href="/api/auth/login">Continue to staff sign-in</a>}
+      {hosted && <a className="admin-sign-in-link" href="/api/auth/login">Sign in with your email <span aria-hidden="true">→</span></a>}
       {available && <form key={mfaRequired ? 'code' : 'password'} className="admin-form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -126,10 +133,13 @@ export default function StaffSignIn() {
         </>}
         <div className="admin-actions">
           <button className="admin-primary" disabled={busy}>{mfaRequired ? 'Verify code' : 'Sign in'}</button>
-          {mfaRequired ? <button type="button" disabled={busy} onClick={() => act('sign-out', {})}>Cancel</button>
-            : <a href="/">Cancel</a>}
+          {mfaRequired && <button type="button" disabled={busy} onClick={() => act('sign-out', {})}>Cancel</button>}
         </div>
       </form>}
+      {!mfaRequired && <div className="admin-welcome-help">
+        <p><strong>Need staff access?</strong> Ask a team administrator for an invitation, or <a href="/contact">send us a note</a>.</p>
+        <p>Looking for the public website? <a href="/">Visit the SRCA site</a>.</p>
+      </div>}
     </section>
   </div>;
 }

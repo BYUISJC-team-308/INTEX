@@ -1,5 +1,6 @@
 import * as AuthSession from 'expo-auth-session';
 import Constants from 'expo-constants';
+import * as Network from 'expo-network';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   authRedirectUri,
@@ -12,6 +13,7 @@ import {
   cognitoIssuer,
   clearStoredTokens,
   getStaffAccessToken,
+  getStoredStaffSubject,
   isAuthConfigured,
   revokeAndClearTokens,
   saveTokenResponse,
@@ -32,7 +34,7 @@ export function useStaffAuth() {
     },
     discovery,
   );
-  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [staffSubject, setStaffSubject] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [emailMfaCheck, setEmailMfaCheck] = useState<string | null>(null);
@@ -51,14 +53,16 @@ export function useStaffAuth() {
         if (active) setIsLoading(false);
         return;
       }
-      const token = await getStaffAccessToken(discovery);
+      const network = await Network.getNetworkStateAsync().catch(() => null);
+      if (network?.isConnected && network.isInternetReachable !== false) await getStaffAccessToken(discovery);
+      const subject = await getStoredStaffSubject();
       if (active) {
-        setIsSignedIn(Boolean(token));
+        setStaffSubject(subject);
         setIsLoading(false);
       }
     })().catch(() => {
       if (active) {
-        setIsSignedIn(false);
+        setStaffSubject(null);
         setIsLoading(false);
       }
     });
@@ -87,14 +91,16 @@ export function useStaffAuth() {
           .then(describeEmailMfa, () => 'Token refresh failed');
         if (active) setEmailMfaCheck(`New sign-in: ${fresh}\nAfter refresh: ${refreshed}`);
       }
+      const subject = await getStoredStaffSubject();
+      if (!subject) throw new Error('The staff account could not be identified.');
       if (active) {
-        setIsSignedIn(true);
+        setStaffSubject(subject);
         setError(null);
       }
     })().catch(async () => {
       await clearStoredTokens();
       if (active) {
-        setIsSignedIn(false);
+        setStaffSubject(null);
         setError('Sign-in did not finish. Check the app callback setup and try again.');
       }
     });
@@ -121,12 +127,16 @@ export function useStaffAuth() {
 
   const signOut = useCallback(async () => {
     await revokeAndClearTokens(discovery);
-    setIsSignedIn(false);
+    setStaffSubject(null);
     setError(null);
     setEmailMfaCheck(null);
   }, [discovery]);
 
-  const getAccessToken = useCallback(() => getStaffAccessToken(discovery), [discovery]);
+  const getAccessToken = useCallback(async () => {
+    const token = await getStaffAccessToken(discovery);
+    setStaffSubject(await getStoredStaffSubject());
+    return token;
+  }, [discovery]);
 
-  return { isSignedIn, isLoading, error: visibleError, signIn, signOut, getAccessToken, isConfigured: isAuthConfigured, emailMfaCheck };
+  return { isSignedIn: Boolean(staffSubject), staffSubject, isLoading, error: visibleError, signIn, signOut, getAccessToken, isConfigured: isAuthConfigured, emailMfaCheck };
 }

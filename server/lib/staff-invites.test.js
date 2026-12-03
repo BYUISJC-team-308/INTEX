@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createStaffInviter, createStaffRemover } from './staff-invites.js';
+import { createStaffInviter, createStaffRemover, createStaffRoleUpdater } from './staff-invites.js';
 
 function fixture({ existing = false, failGroup = false, failMfa = false } = {}) {
   const commands = [];
@@ -110,4 +110,42 @@ test('staff removal prevents self-removal and last-admin removal, and revokes se
   assert.deepEqual(queries.map((q) => q.sql), ['BEGIN', 'SELECT', 'DELETE', 'UPDATE', 'INSERT', 'COMMIT']);
   assert.equal(commands[0].constructor.name, 'AdminDisableUserCommand');
   assert.equal(commands[1].constructor.name, 'AdminUserGlobalSignOutCommand');
+});
+
+test('staff role updater promotes/demotes other members and blocks self or last-admin demotion', async () => {
+  const queries = [];
+  let row = { id: 2, email: 'editor@example.org', name: 'Editor', authSubject: 'sub-2', role: 'editor' };
+  let otherAdmins = 1;
+  const db = {
+    async query(sql, values) {
+      queries.push({ sql: sql.trim().split(/\s+/u)[0], values });
+      if (sql.includes('FOR UPDATE')) return { rows: row ? [row] : [] };
+      if (sql.includes('count(*)::integer AS admins')) return { rows: [{ admins: otherAdmins }] };
+      return { rows: [] };
+    },
+    release() {},
+  };
+  const updateRole = createStaffRoleUpdater({ pool: { async connect() { return db; } } });
+
+  assert.deepEqual(await updateRole({ staffUserId: 2, role: 'admin', actorId: 'sub-2' }),
+    { error: 'cannot_change_own_role' });
+
+  row = { id: 3, email: 'admin2@example.org', name: 'Admin 2', authSubject: 'sub-3', role: 'admin' };
+  otherAdmins = 0;
+  assert.deepEqual(await updateRole({ staffUserId: 3, role: 'editor', actorId: 'sub-1' }),
+    { error: 'last_admin' });
+
+  queries.length = 0;
+  row = { id: 2, email: 'editor@example.org', name: 'Editor', authSubject: 'sub-2', role: 'editor' };
+  const ok = await updateRole({ staffUserId: 2, role: 'admin', actorId: 'sub-1' });
+  assert.deepEqual(ok, { id: 2, email: 'editor@example.org', name: 'Editor', role: 'admin' });
+  assert.deepEqual(queries.map((q) => q.sql), ['BEGIN', 'SELECT', 'UPDATE', 'INSERT', 'COMMIT']);
+
+  // Regular admin cannot demote a Super Admin; another Super Admin can
+  row = { id: 4, email: 'super@example.org', name: 'Super', authSubject: 'sub-4', role: 'admin', isSuperAdmin: true };
+  otherAdmins = 1;
+  assert.deepEqual(await updateRole({ staffUserId: 4, role: 'editor', actorId: 'sub-1', actorIsSuperAdmin: false }),
+    { error: 'super_admin_protected' });
+  const superOk = await updateRole({ staffUserId: 4, role: 'editor', actorId: 'sub-1', actorIsSuperAdmin: true });
+  assert.equal(superOk.role, 'editor');
 });

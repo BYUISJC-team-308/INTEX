@@ -1,3 +1,4 @@
+import { metrics as fieldMetrics } from '../../../server/lib/report-fields.mjs';
 import { useEffect, useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
 import { staffJsonHeaders } from './staffRequests.js';
@@ -130,54 +131,92 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
   </form>;
 }
 
-const mobileMeasurements = {
-  peopleServed: 'People served',
-  employees: 'Employees / jobs',
-  hours: 'Work hours created',
-  revenue: 'Monthly revenue (SBD)',
-};
+const mobileMeasurements = Object.fromEntries(Object.entries(fieldMetrics).map(([key, { label }]) => [key, label]));
 
-function MobileReportQueue({ page, offset, loading, onPage, options, canReview, disabled, onMatch }) {
-  if (page === null) return <p role="status">Mobile reports could not load. Use Refresh reports to try again.</p>;
-  if (!page || (!page.pending && !offset)) return null;
+function MobileEvidence({ photoCount, consent, story }) {
+  if (!photoCount && !story) return null;
+  return <>
+    <p><strong>{photoCount ? 'Photo consent' : 'Story consent'}</strong> {consent ? 'Confirmed by field staff' : 'Not recorded'}</p>
+    {photoCount > 0 && <p><strong>Photo files</strong> {photoCount} {photoCount === 1 ? 'photo' : 'photos'} not uploaded. Publishing photos requires separate permission.</p>}
+  </>;
+}
+
+function MobileReportActions({ report, options, disabled, onReview }) {
+  const [decision, setDecision] = useState(null);
+  const hasConsent = !(report.photoCount || report.entryType === 'Story') || report.consent;
+  const uniqueMatch = (items, value, key) => {
+    const matches = items.filter(({ name }) => name.toLowerCase() === value.toLowerCase());
+    return matches.length === 1 ? matches[0][key] : '';
+  };
+
+  return <>
+    {!decision && <div className="admin-actions">
+      <button type="button" disabled={disabled || !options || !hasConsent} onClick={() => setDecision('approved')}>Approve report</button>
+      <button type="button" disabled={disabled} onClick={() => setDecision('rejected')}>Deny report</button>
+    </div>}
+    {!hasConsent && <p>Confirm the missing consent with the submitter before approving this report.</p>}
+    {decision && <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault();
+      const values = new FormData(event.currentTarget);
+      const body = decision === 'approved' ? {
+        projectId: Number(values.get('project')), cityKey: values.get('city'), pillarId: Number(values.get('pillar')),
+        publicMapSummary: values.get('summary') ?? '',
+      } : { reason: values.get('reason') };
+      onReview(report.id, { decision, ...body });
+    }}>
+      {decision === 'rejected' ? <label>Reason for denial
+        <textarea name="reason" rows="2" maxLength={500} required disabled={disabled} />
+      </label> : <>
+        <p>Match the submitted project, community and impact pillar before approving.</p>
+        <label>Project or business<select name="project" required disabled={disabled}
+          defaultValue={uniqueMatch(options.projects, report.project, 'id')}>
+          <option value="">Choose a project</option>
+          {options.projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select></label>
+        <label>City or town<select name="city" required disabled={disabled}
+          defaultValue={uniqueMatch(options.cities, report.community, 'key')}>
+          <option value="">Choose a city or town</option>
+          {options.cities.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+        </select></label>
+        <label>Impact pillar<select name="pillar" required disabled={disabled}
+          defaultValue={uniqueMatch(options.categories, report.pillar, 'id')}>
+          <option value="">Choose an impact pillar</option>
+          {options.categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select></label>
+        {report.entryType !== 'Story' && <label>Public map summary (optional)
+          <textarea name="summary" rows="2" maxLength={240} disabled={disabled} />
+          <small>Describe the work without names or addresses. If left blank, the map shows the report type.</small>
+        </label>}
+      </>}
+      <div className="admin-actions">
+        <button type="submit" className="admin-primary" disabled={disabled}>{decision === 'approved' ? 'Confirm approval' : 'Confirm denial'}</button>
+        <button type="button" disabled={disabled} onClick={() => setDecision(null)}>Cancel</button>
+      </div>
+    </form>}
+  </>;
+}
+
+function MobileReportQueue({ page, offset, loading, onPage, options, canReview, disabled, onReview, past }) {
+  if (page === null) return <p role="status">Field Notes reports could not load. Refresh to try again.</p>;
+  if (!page || (!page.reports.length && !offset)) return null;
 
   return <section className="admin-panel" aria-labelledby="mobile-report-heading">
-    <h3 id="mobile-report-heading">Reports from the mobile app</h3>
-    <p>Match the submitted project, community and impact pillar to move a report into the review queue.</p>
+    <h3 id="mobile-report-heading">{past ? 'Denied Field Notes reports' : 'Reports from Field Notes'}</h3>
     {page.reports.map((report) => <details className="admin-detail" key={report.id}>
       <summary>
         <span><strong>{report.project}</strong><small>{report.entryType} · {report.visitDate}</small></span>
-        <span className="admin-pill admin-pill-pending">Pending</span>
+        <span className={past ? 'admin-pill' : 'admin-pill admin-pill-pending'}>{past ? 'Denied' : 'Pending'}</span>
       </summary>
-      <p><strong>Mobile report ID</strong> {report.id}</p>
-      <p><strong>Community / location</strong> {report.community} · <strong>Impact pillar</strong> {report.pillar}</p>
+      <p><strong>Field Notes report ID</strong> {report.id}</p>
+      <p><strong>Community / location</strong> {report.community} · <strong>Impact pillar</strong> {report.pillar}{report.otherPillar ? ' · ' + report.otherPillar : ''}</p>
+      {Number.isFinite(report.coordinates?.latitude) && Number.isFinite(report.coordinates?.longitude) &&
+        <p><strong>Submitted GPS</strong> {report.coordinates.latitude.toFixed(5)}, {report.coordinates.longitude.toFixed(5)}</p>}
       <p><strong>Synced</strong> {staffDateTime.format(new Date(report.receivedAt))} (Solomon Islands time)</p>
       {report.notes && <p><strong>Visit notes</strong> {report.notes}</p>}
       {Object.entries(mobileMeasurements).map(([key, label]) => report[key] && <p key={key}><strong>{label}</strong> {report[key]}</p>)}
-      {report.photoCount > 0 ? <p>Approval is on hold until the {report.photoCount} photo(s) and their consent records are available.</p>
-        : report.entryType === 'Story' ? <p>Approval is on hold until the story’s consent record is available.</p>
-          : canReview && options && <form className="admin-form" onSubmit={(event) => {
-            event.preventDefault();
-            const values = new FormData(event.currentTarget);
-            onMatch(report.id, {
-              projectId: Number(values.get('project')), cityKey: values.get('city'), pillarId: Number(values.get('pillar')),
-            });
-          }}>
-            <label>Project or business<select name="project" required defaultValue="" disabled={disabled}>
-              <option value="">Choose a project</option>
-              {options.projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select></label>
-            <label>City or town<select name="city" required defaultValue="" disabled={disabled}>
-              <option value="">Choose a city or town</option>
-              {options.cities.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
-            </select></label>
-            <label>Impact pillar<select name="pillar" required disabled={disabled}
-              defaultValue={options.categories.find(({ name }) => name.toLowerCase() === report.pillar.toLowerCase())?.id ?? ''}>
-              <option value="">Choose an impact pillar</option>
-              {options.categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select></label>
-            <button type="submit" className="admin-primary" disabled={disabled}>Match and open for review</button>
-          </form>}
+      <MobileEvidence photoCount={report.photoCount} consent={report.consent} story={report.entryType === 'Story'} />
+      {report.denialReason && <p><strong>Reason for denial</strong> {report.denialReason}</p>}
+      {!past && canReview && <MobileReportActions report={report} options={options} disabled={disabled} onReview={onReview} />}
     </details>)}
     {(offset > 0 || page.next !== null) && <div className="admin-actions">
       <button type="button" disabled={loading || offset === 0} onClick={() => onPage(Math.max(0, offset - 25))}>Previous mobile reports</button>
@@ -200,7 +239,6 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   const [mobileOffset, setMobileOffset] = useState(0);
   const [mobileQueue, setMobileQueue] = useState();
   const [mobileLoading, setMobileLoading] = useState(true);
-  const [matchedReportId, setMatchedReportId] = useState(null);
   const [selected, setSelected] = useState([]);
   const [wholeQueue, setWholeQueue] = useState(null);
 
@@ -232,10 +270,10 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   }, [reload, view, sort, offset]);
 
   useEffect(() => {
-    if (view !== 'pending') return;
     const controller = new AbortController();
     setMobileLoading(true);
-    fetch(endpoint + '/mobile?' + new URLSearchParams({ offset: mobileOffset }), { signal: controller.signal })
+    const mobileView = view === 'pending' ? 'pending' : 'rejected';
+    fetch(endpoint + '/mobile?' + new URLSearchParams({ offset: mobileOffset, view: mobileView }), { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error('Mobile report queue unavailable');
         return response.json();
@@ -253,20 +291,13 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
     setView(nextView);
     setSort(nextSort);
     setOffset(nextOffset);
-    if (nextView === 'pending') setMobileOffset(0);
+    if (nextView !== view) {
+      setMobileQueue(undefined);
+      setMobileOffset(0);
+    }
   }
 
-  useEffect(() => {
-    if (loading || matchedReportId === null) return;
-    const details = document.getElementById('staff-report-' + matchedReportId);
-    if (details) {
-      details.open = true;
-      details.querySelector('summary')?.focus();
-    }
-    setMatchedReportId(null);
-  }, [loading, matchedReportId]);
-
-  async function send(method, route, body, success, matchingMobile = false) {
+  async function send(method, route, body, success, mobileReview = false) {
     if (busy) return;
     setBusy(true);
     setMessage('');
@@ -284,11 +315,15 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         return;
       }
       if (!response.ok) {
-        if (matchingMobile && response.status === 422) {
+        if (mobileReview && response.status === 422) {
           const { field } = await response.json();
           setMessage(field
             ? `${mobileMeasurements[field] ?? 'A measurement'} could not be carried into this report type. Check the value with the submitter.`
-            : 'This report needs photos or consent records before it can be reviewed.');
+            : 'Confirm the missing consent with the submitter before approving this report.');
+          return;
+        }
+        if (mobileReview && body.decision === 'rejected' && response.status === 400) {
+          setMessage('Enter a reason for denying this report.');
           return;
         }
         setMessage(response.status === 400
@@ -296,12 +331,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           : 'The change could not be saved.');
         return;
       }
-      if (matchingMobile) {
-        const { id } = await response.json();
-        setMatchedReportId(id);
-        setOffset(0);
-        setMobileOffset(0);
-      }
+      if (mobileReview) changeList('past');
       setForm(null);
       setApproval(null);
       setSelected([]);
@@ -321,7 +351,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   const isPending = view === 'pending';
   const location = (report) => options.cities.find(({ key }) => key === report.cityKey)?.name;
   const selectedCount = wholeQueue?.length ?? selected.length;
-  const showMobileQueue = isPending && Boolean(queue || mobileQueue?.pending);
+  const showMobileQueue = view !== 'approved' && Boolean(queue || mobileQueue?.reports?.length);
   const emptyMessage = isPending ? 'No web reports are waiting for review.'
     : view === 'past' ? 'No past reports yet.' : `No ${view} reports yet.`;
 
@@ -399,9 +429,9 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         form.report ? '/' + form.report.id : '', body, 'Report saved as Pending.')} />}
     {showMobileQueue && <MobileReportQueue page={mobileQueue} offset={mobileOffset}
       loading={mobileLoading} onPage={setMobileOffset} options={options} canReview={queue?.canReview}
-      disabled={busy || loading || Boolean(form || approval)}
-      onMatch={(id, body) => send('POST', '/mobile/' + encodeURIComponent(id) + '/match',
-        body, 'Android report matched. Check the details, then approve or reject it.', true)} />}
+      disabled={busy || loading || Boolean(form || approval)} past={!isPending}
+      onReview={(id, body) => send('POST', '/mobile/' + encodeURIComponent(id) + '/review',
+        body, body.decision === 'approved' ? 'Report approved.' : 'Report denied.', true)} />}
     {loading ? <p role="status">Loading field reports…</p> : queue ? <section className="admin-panel" aria-label="Staff field reports">
       <div className="admin-panel-heading">
         <h3>{isPending ? 'Reports awaiting review' : 'Past reports'}</h3>
@@ -430,7 +460,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           send('POST', '/review-batch', { reports: items }, `${selectedCount} reports approved.`);
         }}>Approve selected ({selectedCount})</button>
       </div>}
-      {!queue.reports.length && <p>{emptyMessage}</p>}
+      {!queue.reports.length && (isPending || !showMobileQueue || !mobileQueue?.reports?.length) && <p>{emptyMessage}</p>}
       {queue.reports.map((report) => <div className="admin-report-row" key={report.id}>
         {view === 'pending' && queue.canReview && <input className="admin-report-checkbox" type="checkbox"
           aria-label={`Select ${report.activity || report.project} (report ${report.id})`} disabled={busy || Boolean(form || approval)}
@@ -447,8 +477,14 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         <p><strong>Project</strong> {report.project} · <strong>Recorded by</strong> {report.recorder}</p>
         {report.submittedAt && <p><strong>Submitted</strong>{' '}
           <time dateTime={report.submittedAt}>{staffDateTime.format(new Date(report.submittedAt))}</time> Solomon Islands time</p>}
-        {report.mobileSource && <p><strong>Android submission</strong> {report.mobileReportId}<br />
-          {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}</p>}
+        {report.mobileSource && <p><strong>Field Notes submission</strong> {report.mobileReportId}<br />
+          {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}
+          {report.submittedOtherPillar ? ' · ' + report.submittedOtherPillar : ''}
+          {Number.isFinite(report.submittedCoordinates?.latitude) && Number.isFinite(report.submittedCoordinates?.longitude) &&
+            <><br />Submitted GPS {report.submittedCoordinates.latitude.toFixed(5)}, {report.submittedCoordinates.longitude.toFixed(5)}</>}
+        </p>}
+        {report.mobileSource && <MobileEvidence photoCount={report.mobilePhotoCount} consent={report.mobileConsent}
+          story={report.type === 'story'} />}
         <p><strong>Location</strong> {location(report) ?? 'Field GPS'} · {Number(report.latitude)}, {Number(report.longitude)}</p>
         <p><strong>Categories</strong> {options.categories.filter(({ id }) => report.categoryIds.includes(id)).map(({ name }) => name).join(', ')}</p>
         <p>{report.note || 'No notes were recorded.'}</p>
@@ -462,7 +498,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           <img key={id} src={`${endpoint}/${report.id}/photos/${id}`} loading="lazy" alt={`Attachment ${id}`} />)}</div>}
         {queue.canAdd && report.status === 'pending' && <label className="admin-photo-upload">Attach a photo
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => attach(event, report)} /></label>}
-        <p><strong>Consent</strong> {report.consents.length ? '' : 'No consent records'}</p>
+        <p><strong>{report.mobileSource ? 'Publication consent' : 'Consent'}</strong> {report.consents.length ? '' : 'No consent records'}</p>
         {report.consents.length > 0 && <ul>{report.consents.map((item) => <li key={item.id}>
           {item.person}{item.minor && (' · Guardian ' + (item.guardian ?? 'unrecorded') +
             (item.guardianConsent ? ' (consent recorded)' : ' (consent missing)'))}
