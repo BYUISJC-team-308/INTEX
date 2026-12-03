@@ -1,3 +1,4 @@
+import { metrics as fieldMetrics } from '../../../server/lib/report-fields.mjs';
 import { useEffect, useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
 import { staffJsonHeaders } from './staffRequests.js';
@@ -130,27 +131,24 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
   </form>;
 }
 
-const mobileMeasurements = {
-  peopleServed: 'People served',
-  employees: 'Employees / jobs',
-  hours: 'Work hours created',
-  revenue: 'Monthly revenue (SBD)',
-};
+const mobileMeasurements = Object.fromEntries(Object.entries(fieldMetrics).map(([key, { label }]) => [key, label]));
 
 function MobileReportQueue({ page, offset, loading, onPage, options, canReview, disabled, onMatch }) {
   if (page === null) return <p role="status">Mobile reports could not load. Use Refresh reports to try again.</p>;
   if (!page || (!page.pending && !offset)) return null;
 
   return <section className="admin-panel" aria-labelledby="mobile-report-heading">
-    <h3 id="mobile-report-heading">Reports from the mobile app</h3>
+    <h3 id="mobile-report-heading">Reports from Field Notes</h3>
     <p>Match the submitted project, community and impact pillar to move a report into the review queue.</p>
     {page.reports.map((report) => <details className="admin-detail" key={report.id}>
       <summary>
         <span><strong>{report.project}</strong><small>{report.entryType} · {report.visitDate}</small></span>
         <span className="admin-pill admin-pill-pending">Pending</span>
       </summary>
-      <p><strong>Mobile report ID</strong> {report.id}</p>
-      <p><strong>Community / location</strong> {report.community} · <strong>Impact pillar</strong> {report.pillar}</p>
+      <p><strong>Field Notes report ID</strong> {report.id}</p>
+      <p><strong>Community / location</strong> {report.community} · <strong>Impact pillar</strong> {report.pillar}{report.otherPillar ? ' · ' + report.otherPillar : ''}</p>
+      {Number.isFinite(report.coordinates?.latitude) && Number.isFinite(report.coordinates?.longitude) &&
+        <p><strong>Submitted GPS</strong> {report.coordinates.latitude.toFixed(5)}, {report.coordinates.longitude.toFixed(5)}</p>}
       <p><strong>Synced</strong> {staffDateTime.format(new Date(report.receivedAt))} (Solomon Islands time)</p>
       {report.notes && <p><strong>Visit notes</strong> {report.notes}</p>}
       {Object.entries(mobileMeasurements).map(([key, label]) => report[key] && <p key={key}><strong>{label}</strong> {report[key]}</p>)}
@@ -447,8 +445,12 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         <p><strong>Project</strong> {report.project} · <strong>Recorded by</strong> {report.recorder}</p>
         {report.submittedAt && <p><strong>Submitted</strong>{' '}
           <time dateTime={report.submittedAt}>{staffDateTime.format(new Date(report.submittedAt))}</time> Solomon Islands time</p>}
-        {report.mobileSource && <p><strong>Android submission</strong> {report.mobileReportId}<br />
-          {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}</p>}
+        {report.mobileSource && <p><strong>Field Notes submission</strong> {report.mobileReportId}<br />
+          {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}
+          {report.submittedOtherPillar ? ' · ' + report.submittedOtherPillar : ''}
+          {Number.isFinite(report.submittedCoordinates?.latitude) && Number.isFinite(report.submittedCoordinates?.longitude) &&
+            <><br />Submitted GPS {report.submittedCoordinates.latitude.toFixed(5)}, {report.submittedCoordinates.longitude.toFixed(5)}</>}
+        </p>}
         <p><strong>Location</strong> {location(report) ?? 'Field GPS'} · {Number(report.latitude)}, {Number(report.longitude)}</p>
         <p><strong>Categories</strong> {options.categories.filter(({ id }) => report.categoryIds.includes(id)).map(({ name }) => name).join(', ')}</p>
         <p>{report.note || 'No notes were recorded.'}</p>

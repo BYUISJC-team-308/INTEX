@@ -13,6 +13,17 @@
 
 Keep the public website at `/` and staff workspace at `/admin` with separate navigation. The staff header links to the public site and staff workspace; Android installation guidance belongs in the signed-in Overview instead of a browser Field App link. Do not publish a QR code until the team records a stable, approved APK install URL.
 
+
+## Shared Field Notes form and browser entry point — December 3, 2026
+
+
+Serve the team’s installable PWA at `/field/` as a small entry point with a dedicated app-shell service worker. Use the existing MFA-backed staff cookie and CSRF verifier for browser intake. Keep Android bearer authentication and the existing private report inbox. Both clients share the field definitions, validation, submission format and idempotent report IDs. The signed-in account owns each local queue entry. Keep older Android rows without a recorded owner on the device and out of automatic sync.
+
+Staff can enter local project and community names when they are offline. Reviewers still match those names to the canonical records. Capture GPS automatically when the device has already granted access. Staff can request GPS from the form or enter their community if GPS is unavailable. Keep precise submitted GPS in staff review and use the matched city center for the public map. Apply migration 032 to allow business hours in review.
+
+Capture permission before selecting a photo and record names against each photo or story. Keep image files on the device and preserve the existing approval hold for submissions whose evidence is unavailable. The December 3 product scope defers resumable transfer. Record the remaining acceptance gaps on the live field cards when evidence is available.
+
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 - Added admin-only staff removal (`DELETE /api/admin/staff/:id` via `createStaffRemover` in `server/lib/staff-invites.js` and `StaffInvites.jsx`) to revoke active `staff_session` rows, clear `auth_subject` and `access_role` on `staff_user` (preserving historical attribution/audit foreign keys), write a `staff.remove` `staff_audit_event`, and disable/sign out the Cognito user.

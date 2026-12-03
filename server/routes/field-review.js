@@ -4,17 +4,12 @@ import { positiveId, reportInput, reportOptions, saveReport, writeReport as writ
 import { randomUUID } from 'node:crypto';
 import { createAdminOkrRouter } from './admin-okrs.js';
 import { createStaffAuditStore } from '../lib/audit-store.js';
+import { metrics as mobileMetrics } from '../lib/report-fields.mjs';
 
 const unlinkedMobile = `review_status = 'pending' AND NOT EXISTS (
   SELECT 1 FROM field_entry WHERE mobile_report_id = mobile_field_reports.id
 )`;
 const mobilePendingQuery = `SELECT count(*)::integer AS pending FROM mobile_field_reports WHERE ${unlinkedMobile}`;
-const mobileMetrics = {
-  peopleServed: 'People Served',
-  employees: 'Employees',
-  hours: 'Hours Logged',
-  revenue: 'Monthly Revenue',
-};
 
 const reportOrders = {
   recent: 'e.recorded_at DESC, e.field_entry_id DESC',
@@ -73,6 +68,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
              e.review_status AS status, e.activity, e.city_key AS "cityKey", e.revision, e.mobile_report_id AS "mobileReportId",
              CASE WHEN m.id IS NOT NULL THEN jsonb_build_object('project', m.project, 'community', m.community, 'pillar', m.pillar)
              END AS "mobileSource",
+             m.payload->>'otherPillar' AS "submittedOtherPillar", m.payload->'coordinates' AS "submittedCoordinates",
              (SELECT public_map_summary FROM field_entry_review r WHERE r.field_entry_id = e.field_entry_id
                AND r.revision = e.revision AND r.decision = 'approved') AS "publicSummary",
              e.latitude, e.longitude, s.staff_name AS recorder,
@@ -119,6 +115,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
       mobilePool.query(`
         SELECT id, project, community, pillar, visit_date::text AS "visitDate", entry_type AS "entryType",
                received_at AS "receivedAt", photo_count AS "photoCount", payload->>'notes' AS notes,
+               payload->>'otherPillar' AS "otherPillar", payload->'coordinates' AS coordinates,
                payload->>'peopleServed' AS "peopleServed", payload->>'employees' AS employees,
                payload->>'hours' AS hours, payload->>'revenue' AS revenue
         FROM mobile_field_reports WHERE ${unlinkedMobile}
@@ -165,7 +162,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
         JOIN entry_type_metric USING (metric_type_id) WHERE entry_type = $1
       `, [type]);
       const metrics = [];
-      for (const [key, name] of Object.entries(mobileMetrics)) {
+      for (const [key, { name }] of Object.entries(mobileMetrics)) {
         const raw = source.payload[key];
         if (raw == null || raw === '') continue;
         const option = metricOptions.find((item) => item.metric_name === name);

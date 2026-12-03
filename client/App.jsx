@@ -1,6 +1,5 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { PublicApp } from './features/public/PublicApp.jsx';
-import { FieldApp } from './features/field/FieldApp.jsx';
 
 const StaffSignIn = lazy(() => import('./features/admin/StaffSignIn.jsx'));
 const ContentPreview = lazy(() => import('./features/admin/ContentPreview.jsx'));
@@ -27,31 +26,27 @@ export function App() {
   const area = path === '/admin' || path.startsWith('/admin/') ? 'admin'
     : path === '/field' || path.startsWith('/field/') ? 'field' : 'public';
 
-  // The public website has its own navigation; staff access stays at /admin.
+  // The PWA has its own entry point and offline shell. Keep staff navigation on /admin.
+  if (area === 'field') return <main className="section"><a href="/field/">Open SRCA Field Notes</a></main>;
   if (area === 'public') {
     return <PublicApp />;
   }
 
-  return <div className={area === 'admin' ? 'app-shell app-shell--admin' : 'app-shell'}>
+  return <div className="app-shell app-shell--admin">
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="site-header">
-      <a className={area === 'admin' ? 'src-brand' : 'wordmark'} href={area === 'admin' ? '/admin' : '/field'}
-        aria-label={area === 'admin' ? 'Staff workspace home' : 'Field preview home'}>
-        {area === 'admin'
-          ? <img className="src-brand__logo" src="/assets/brand/logo.svg" alt="Solomon Rise &amp; Care Association" width="216" height="46" />
-          : <><span className="wordmark-mark" aria-hidden="true">SR</span><span>Solomon Rise &amp; Care Association</span></>}
+      <a className="src-brand" href="/admin" aria-label="Staff workspace home">
+        <img className="src-brand__logo" src="/assets/brand/logo.svg" alt="Solomon Rise &amp; Care Association" width="216" height="46" />
       </a>
       <nav aria-label="Site navigation">
         <a href="/">Public website</a>
-        <a href="/admin" aria-current={area === 'admin' ? 'page' : undefined}>Staff workspace</a>
-        {area === 'field' && <a href="/field" aria-current="page">Field preview</a>}
+        <a href="/admin" aria-current="page">Staff workspace</a>
       </nav>
     </header>
     <main id="main">
-      {area === 'admin' && <Suspense fallback={<p className="section" role="status">Loading staff access…</p>}>
+      <Suspense fallback={<p className="section" role="status">Loading staff access…</p>}>
         <StaffSignIn />
-      </Suspense>}
-      {area === 'field' && <FieldApp />}
+      </Suspense>
     </main>
     <footer className="site-footer">
       <span>Solomon Rise &amp; Care Association</span>

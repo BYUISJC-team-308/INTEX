@@ -40,6 +40,7 @@ FROM (VALUES
     ('people served', 'Hours Logged'),
     ('people served', 'Employees'),
     ('business metrics', 'Employees'),
+    ('business metrics', 'Hours Logged'),
     ('business metrics', 'Monthly Revenue'),
     ('story', 'People Served')
 ) AS association(entry_type, metric_name)

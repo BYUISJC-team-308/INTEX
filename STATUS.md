@@ -14,6 +14,17 @@ Lot set `INTEX_ENABLE_WEBSITE_STORIES=true` on the same Beanstalk environment. I
 
 The staff shell now keeps its brand link in the workspace, labels the public destination clearly, and omits the browser Field App link. The staff sign-in identifies its audience and provides a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. An approved APK URL is still needed before a direct download or QR code can be offered.
 
+
+## Field Notes requirements and form parity — December 3, 2026
+
+
+The official [Fall 2026 project brief](https://intex.schuetzler.net/projects/intex-f26) calls for an installable offline web app, reconnect sync, resumable photo transfer, explicit conflict resolution, and a ten-report airplane-mode test with photos. The hosted `/field` route was a placeholder when checked. It was separate from the locally tested PWA described by [M18](https://trello.com/c/7Sj10yHk). The Android source already had SQLite and authenticated report sync. Its review path required project, location and pillar matching, and rejected business hours until that metric was enabled for business reports.
+
+Local Chromium and disposable PostgreSQL verified ten offline reports with ten compressed photo files retained across reload, ten unique report receipts in staff review after reconnect, successful ID replay deduplication, and unchanged public totals. At a 360 px viewport with 400 ms simulated latency and 50 kB/s throughput, the signed-in form appeared in 2.3 seconds and the complete cached shell was 37,237 bytes. The fixture used a local verified session and fictional data. It measured receipt of report details only.
+
+This branch adds the web form, shared validation and the browser route into the Field Notes review inbox. App updates, production field and admin sign-in, migration 032 on the hosted database, real low-cost Android performance, upload/resume and the report conflict workflow need their own verification. [M21](https://trello.com/c/JbrE8ziu) remains in Sprint Backlog on Trello, while the [December 3 scope decision](docs/C11_IMPROVEMENTS_AND_PRODUCT_GOAL_DRAFT.md) defers resumable transfer. [M23](https://trello.com/c/1Yap4hA5) still requires the complete device-to-admin photo test. [S11](https://trello.com/c/6oTF5yMP) tracks the staff conflict-selection workflow.
+
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 Added `DELETE /api/admin/staff/:id` (`createStaffRemover`) and the **Remove access** button in `StaffInvites.jsx` (`Admin -> Staff accounts`). Removing a member revokes all active PostgreSQL `staff_session` records, clears `auth_subject` and `access_role` while preserving historical `staff_user_id` attribution, logs a `staff.remove` audit event, blocks self-removal and last-admin removal, and calls Cognito `AdminDisableUser` + `AdminUserGlobalSignOut`. Unit and route tests pass.
