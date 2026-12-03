@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createStaffInviter } from './staff-invites.js';
+import { createStaffInviter, createStaffRemover } from './staff-invites.js';
 
 function fixture({ existing = false, failGroup = false, failMfa = false } = {}) {
   const commands = [];
@@ -73,4 +73,41 @@ test('database or audit failure rolls back the access grant', async () => {
   const invite = createStaffInviter({ pool, cognito, userPoolId: 'us-west-2_Test' });
   await assert.rejects(invite({ email: 'staff@example.org', name: 'Staff', role: 'staff', actorId: 'admin-1' }));
   assert.deepEqual(queries, ['BEGIN', 'INSERT', 'INSERT', 'ROLLBACK']);
+});
+
+test('staff removal prevents self-removal and last-admin removal, and revokes sessions + Cognito for other members', async () => {
+  const queries = [];
+  const commands = [];
+  let row = { id: 2, email: 'editor@example.org', name: 'Editor', authSubject: 'sub-2', role: 'editor' };
+  let otherAdmins = 1;
+  const db = {
+    async query(sql, values) {
+      queries.push({ sql: sql.trim().split(/\s+/u)[0], values });
+      if (sql.includes('FOR UPDATE')) return { rows: row ? [row] : [] };
+      if (sql.includes('count(*)::integer AS admins')) return { rows: [{ admins: otherAdmins }] };
+      return { rows: [] };
+    },
+    release() {},
+  };
+  const pool = { async connect() { return db; } };
+  const cognito = { async send(cmd) { commands.push(cmd); return {}; } };
+  const remove = createStaffRemover({ pool, cognito, userPoolId: 'us-west-2_Test' });
+
+  // Prevent removing self
+  assert.deepEqual(await remove({ staffUserId: 2, actorId: 'sub-2' }), { error: 'cannot_remove_self' });
+
+  // Prevent removing last admin
+  row = { id: 3, email: 'admin2@example.org', name: 'Admin 2', authSubject: 'sub-3', role: 'admin' };
+  otherAdmins = 0;
+  assert.deepEqual(await remove({ staffUserId: 3, actorId: 'sub-1' }), { error: 'last_admin' });
+
+  // Remove editor cleanly
+  queries.length = 0;
+  row = { id: 2, email: 'editor@example.org', name: 'Editor', authSubject: 'sub-2', role: 'editor' };
+  const result = await remove({ staffUserId: 2, actorId: 'sub-1' });
+  assert.equal(result.email, 'editor@example.org');
+  assert.equal(result.cognitoDisabled, true);
+  assert.deepEqual(queries.map((q) => q.sql), ['BEGIN', 'SELECT', 'DELETE', 'UPDATE', 'INSERT', 'COMMIT']);
+  assert.equal(commands[0].constructor.name, 'AdminDisableUserCommand');
+  assert.equal(commands[1].constructor.name, 'AdminUserGlobalSignOutCommand');
 });

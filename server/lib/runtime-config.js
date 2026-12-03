@@ -5,7 +5,7 @@ import { createMobileStaffVerifier } from './mobile-staff.js';
 import { createStaffLoginRateLimiter } from './staff-login-rate-limit.js';
 import { createStaffOauthStore } from './staff-oauth.js';
 import { createStaffSessionStore } from './staff-session.js';
-import { createStaffInviter } from './staff-invites.js';
+import { createStaffInviter, createStaffRemover } from './staff-invites.js';
 import { createAiService, createBedrockAiProvider } from './ai-provider.js';
 import { createInquirySesTransport } from './inquiry-ses.js';
 
@@ -81,7 +81,11 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
     provider,
   };
   if (staffInvitesEnabled) {
-    options.staffInvites = { pool, invite: createStaffInviter({ pool, userPoolId: env.COGNITO_USER_POOL_ID }) };
+    options.staffInvites = {
+      pool,
+      invite: createStaffInviter({ pool, userPoolId: env.COGNITO_USER_POOL_ID }),
+      remove: createStaffRemover({ pool, userPoolId: env.COGNITO_USER_POOL_ID }),
+    };
   }
 
   if (fieldReviewEnabled) {
