@@ -137,11 +137,17 @@ test('approved banner selector excludes photos of children, and public headlines
   }
 
   const byId = new Map(catalog.map((f) => [f.id, f.value]));
-  assert.equal(byId.get('home.home-hero.2'), 'School fees, clean water, and first jobs for families in the Solomon Islands.');
+  assert.equal(byId.get('home.home-hero.2'), 'Clean water, education, and first jobs for families in the Solomon Islands.');
   assert.doesNotMatch(byId.get('home.closing-callout.2'), /\bour schools\b/i);
   assert.doesNotMatch(byId.get('about.meta.description'), /\bin schools\b/i);
   assert.equal(byId.get('accountability.money.body'), '');
   assert.equal(byId.get('accountability.docs.1-title'), '');
+
+  const homeJsx = readFileSync(new URL('../public/HomePage.jsx', import.meta.url), 'utf8');
+  const waterIdx = homeJsx.indexOf("type: 'water'");
+  const educationIdx = homeJsx.indexOf("type: 'education'");
+  const jobsIdx = homeJsx.indexOf("type: 'jobs'");
+  assert.ok(waterIdx > 0 && waterIdx < educationIdx && educationIdx < jobsIdx, 'Home pillars should follow incremental order: water -> education -> jobs');
 });
 
 test('editable buttons accept safe paths and HTTPS but not script or network-path URLs', () => {
