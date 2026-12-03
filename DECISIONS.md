@@ -1,5 +1,9 @@
 # Decisions
 
+## M15, M16 and S8 story acceptance — December 3, 2026
+
+Show disabled shared story publishing in the hosted editor and keep browser-only drafts in the local preview. Render text-only stories without example photos. On a failed public-feed recheck, clear previously loaded stories because their current publication status is unknown. Shared story storage remains an explicit, authenticated runtime setting.
+
 ## M13, M14, S4, S5 and C3 CRM acceptance — December 3, 2026
 
 Search active or archived contacts by literal name or primary email, combine the search with the existing filters, and apply it to admin CSV exports of the active directory. Send search terms in a JSON request. Expose the existing role-protected related-contact operations on contact records. Use the established reversible archive for contact removal and retain inquiry history. Overdue tracking continues to use weekdays in Solomon Islands time pending the client holiday calendar.

@@ -137,18 +137,23 @@ export function PublicApp() {
     ? new URLSearchParams(window.location.search).get('story') : null;
 
   useEffect(() => {
-    const controller = new AbortController();
+    let request;
     async function refresh() {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
       try {
         const response = await fetch('/api/public/stories', { signal: controller.signal, cache: 'no-store' });
         const oldLocalPreview = response.status === 404 && usesLocalStoryPreview(window.location.hostname);
-        if (!response.ok && !oldLocalPreview) return;
+        if (!response.ok && !oldLocalPreview) throw new Error('Stories unavailable');
         const data = oldLocalPreview ? { available: false } : await response.json();
         if (controller.signal.aborted) return;
-        setStoryFeed(data.available ? { stories: data.stories, local: false }
-          : { stories: localPublishedStories(), local: true });
+        const local = data.available === false && usesLocalStoryPreview(window.location.hostname);
+        setStoryFeed({ local, stories: local ? localPublishedStories() :
+          data.available === true && Array.isArray(data.stories) ? data.stories : [] });
       } catch {
-        // The site can still load when the story feed is unavailable.
+        // A failed recheck cannot establish that previously loaded stories are still public.
+        if (!controller.signal.aborted) setStoryFeed({ stories: [], local: false });
       }
     }
     function sync(event) {
@@ -159,7 +164,7 @@ export function PublicApp() {
     refresh();
     window.addEventListener('focus', refresh);
     window.addEventListener('storage', sync);
-    return () => { controller.abort(); window.removeEventListener('focus', refresh); window.removeEventListener('storage', sync); };
+    return () => { request?.abort(); window.removeEventListener('focus', refresh); window.removeEventListener('storage', sync); };
   }, []);
 
   useEffect(() => {

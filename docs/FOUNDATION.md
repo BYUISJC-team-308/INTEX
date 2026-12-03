@@ -195,10 +195,14 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   Verify the signed-out public feed and photo routes separately from the protected admin endpoints.
 - Production uses `INTEX_ENABLE_WEBSITE_STORIES=true` only alongside `INTEX_ENABLE_STAFF_AUTH=true`.
   The default runtime leaves stories disabled. Verify the R8 base schema, migration 021, a real
-  enrolled staff account, and HTTPS admin publication before enabling this flag on R12.
+  enrolled staff account, and HTTPS admin publication before enabling this flag on R12. The disabled
+  runtime returns `available: false` on the public feed and `story_storage_not_configured` to the
+  editor. Browser-only story drafts are limited to a local rehearsal or demo.
 - Editors can see their own unpublished stories. Admins review a saved revision before publishing.
   Draft changes leave the existing public story visible until approved. Current publication and approved
   JPEGs are public, while permission records, private drafts and raw storage remain behind staff authorization.
+  Photo withdrawal removes the image from publication and draft copies. Stories with no approved image
+  render as text, and a failed public feed refresh clears the previously loaded story display.
   Story writes use the existing staff audit table. Manual content supports up to three photos per story.
   Report-linked material and durable version restore are separate. Existing browser drafts remain in local
   storage. Preview demo data is seeded separately from the migration.

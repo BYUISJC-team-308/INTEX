@@ -161,14 +161,16 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
 
   async function readStories(signal) {
     const response = await fetch('/api/admin/stories', { signal, cache: 'no-store' });
-    const data = await response.json();
-    if (response.status === 503 && (data.error === 'story_storage_not_configured'
-      || (data.error === 'staff_auth_not_configured' && usesLocalStoryPreview(window.location.hostname)))) {
+    const data = await response.json().catch(() => ({}));
+    const storageDisabled = response.status === 503 && data.error === 'story_storage_not_configured';
+    const localPreview = allowLocalPagePreview && usesLocalStoryPreview(window.location.hostname);
+    if (localPreview && response.status === 503 && (storageDisabled || data.error === 'staff_auth_not_configured')) {
       if (!signal?.aborted) setSharedPosts(null);
     } else if (response.ok && Array.isArray(data.stories)) {
       if (!signal?.aborted) setSharedPosts(data.stories);
     } else {
-      throw new Error('Shared stories are unavailable. Refresh to try again.');
+      throw new Error(storageDisabled ? 'Shared story publishing is disabled on this site.'
+        : 'Shared stories are unavailable. Refresh to try again.');
     }
     if (!signal?.aborted) setStoryError('');
   }
@@ -178,13 +180,16 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     const controller = new AbortController();
     function refresh() {
       readStories(controller.signal).catch((error) => {
-        if (!controller.signal.aborted) setStoryError(error.message);
+        if (!controller.signal.aborted) {
+          setSharedPosts(undefined);
+          setStoryError(error.message);
+        }
       });
     }
     refresh();
     window.addEventListener('focus', refresh);
     return () => { controller.abort(); window.removeEventListener('focus', refresh); };
-  }, [role]);
+  }, [role, allowLocalPagePreview]);
 
   const postWorkspace = {
     role, actor, refreshAccount, onEditing: setPostEditing, sharedPosts, storyError,

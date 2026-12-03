@@ -202,9 +202,9 @@ export function HomepagePosts({ role, actor, refreshAccount, onEditing, onSaved,
       {canPublish && item.draft && item.owner && <p>Drafted by {item.owner}</p>}
       {canEdit && <div className="admin-actions">
         <button type="button" disabled={busy} onClick={() => edit(item)}>{canPublish && item.draft ? 'Review draft' : 'Edit post'}</button>
-        {canPublish && item.draft && <button type="button" disabled={busy}
-          onClick={() => window.open('/admin/content-preview?page=home&post=' + encodeURIComponent(item.id) + (shared ? '&storyShared=1' : ''),
-            '_blank', 'noopener,noreferrer')}>Open draft preview <span aria-hidden="true">↗</span></button>}
+        {canPublish && item.draft && <a className="content-preview-link" target="_blank" rel="noreferrer"
+          href={'/admin/content-preview?page=home&post=' + encodeURIComponent(item.id) + (shared ? '&storyShared=1' : '')}>
+          Open draft preview <span aria-hidden="true">↗</span></a>}
         {!shared && item.published && <button type="button"
           onClick={() => window.open('/admin/content-preview?page=home&publishedPost=' + encodeURIComponent(item.id),
             '_blank', 'noopener,noreferrer')}>Open published preview <span aria-hidden="true">↗</span></button>}
