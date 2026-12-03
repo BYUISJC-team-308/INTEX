@@ -1,5 +1,9 @@
 # Status
 
+## SR&C display name correction — December 3, 2026
+
+The shared organization short name and remaining hardcoded web, field download, and Android preview labels now use `SR&C`. The published page-copy normalization is an operational release step after the new build reaches production.
+
 ## Team Fix List and Final Visual-Friction Pass — December 3, 2026
 
 > **Before launch:** **Replace sample posts with real updates before launch.** (Admins can remove all four seeded sample updates in one click from `/admin#updates` → **Remove all sample posts**.)

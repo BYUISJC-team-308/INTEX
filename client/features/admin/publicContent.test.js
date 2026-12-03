@@ -136,7 +136,7 @@ test('public footer omits businesses, university projects, and staff links; robo
 });
 
 test('N1: user-visible strings across public, admin, and field app use ORG_SHORT_NAME with zero deprecated variants', () => {
-  assert.equal(ORG_SHORT_NAME, 'SR and C');
+  assert.equal(ORG_SHORT_NAME, 'SR&C');
   for (const field of catalog) {
     assert.deepEqual(
       findForbiddenOrgAbbreviations(field.value),
