@@ -1,5 +1,11 @@
 # Status
 
+## Live Stories activation and CRM migration 030 — December 3, 2026
+
+Lot verified `intex-r12-production` was Ready/Green at main version `8bdad05`, with staff authentication enabled, migration 021 present, and an empty `website_story` table. He applied `db/migrations/030_crm_secondary_email.sql` to `intex-postgres-r12` through SSM command `1c1f4375-3f3a-4c67-9d30-3bbf223cb363`; the resulting `supporter.secondary_email` column is `varchar(254)`. In the live CRM, a synthetic secondary email saved on test supporter 4, appeared after reload, and was cleared; the database confirmed it is null again.
+
+Lot set `INTEX_ENABLE_WEBSITE_STORIES=true` on the same Beanstalk environment. It returned Ready/Green at the same version, `/api/db-health` returned 200, the public Stories feed returned `available: true`, and anonymous admin Stories access returned 401. The existing editor account `lotholmstead@gmail.com` saved a synthetic test draft; it survived reload and was absent from the public feed. Lot then signed in as Admin, reviewed the saved draft attributed to Lot test staff, published it, and observed it in both the public feed and homepage. With Lot's explicit confirmation, the Admin removed test post `9ba54305-8959-4e69-8d2e-2a27dd74a60f`; the public feed returned an empty list and the homepage no longer showed it. This verifies the browser workflow and role-specific controls; no separate live editor API publish-denial request was made.
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 Added `DELETE /api/admin/staff/:id` (`createStaffRemover`) and the **Remove access** button in `StaffInvites.jsx` (`Admin -> Staff accounts`). Removing a member revokes all active PostgreSQL `staff_session` records, clears `auth_subject` and `access_role` while preserving historical `staff_user_id` attribution, logs a `staff.remove` audit event, blocks self-removal and last-admin removal, and calls Cognito `AdminDisableUser` + `AdminUserGlobalSignOut`. Unit and route tests pass.
