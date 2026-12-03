@@ -69,22 +69,40 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
   return (
     <details className="crm-disclosure">
       <summary>
-        <strong>AI assistance (S13/C4/C6/C7)</strong>
-        <small>{status?.enabled ? 'Opt-in active' : 'Manual fallback'}</small>
+        <strong>AI Assistance Tools</strong>
+        <small>{status?.enabled ? 'Amazon Bedrock active' : 'Manual fallback'}</small>
       </summary>
       <div className="crm-disclosure-body">
+        <dl className="crm-inquiry-facts" style={{ marginBottom: '0.75rem' }}>
+          <div>
+            <dt>Privacy &amp; Consent Guardrail</dt>
+            <dd>Requires supporter AI-use opt-in and strips names, emails, messages, and photos before calling Amazon Bedrock.</dd>
+          </div>
+          <div>
+            <dt>Inquiry Triage Assistant</dt>
+            <dd>Suggests inquiry type, pillar, value level, spam flag, and staff queue. Staff can accept or override with a logged reason.</dd>
+          </div>
+          <div>
+            <dt>Reply Draft Assistant</dt>
+            <dd>Generates an editable first-reply draft from category labels only. Nothing sends until staff approve the exact revision.</dd>
+          </div>
+          <div>
+            <dt>Manual Fallback Safeguard</dt>
+            <dd>If Bedrock is unavailable or times out, manual CRM triage and reply controls stay fully usable.</dd>
+          </div>
+        </dl>
         {!status?.enabled && (
-          <p>AI suggestion unavailable in this environment. Use the manual CRM controls above.</p>
+          <p>AI assistance is currently disabled in this environment. Use the manual CRM controls above.</p>
         )}
         {notice && <p role="status">{notice}</p>}
 
         {canEdit && status?.enabled && (
           <div className="admin-actions">
             <button type="button" disabled={busy} onClick={() => postJson(`/inquiries/${inquiryId}/triage`)}>
-              Suggest triage (C4)
+              Suggest triage
             </button>
             <button type="button" disabled={busy} onClick={() => postJson(`/inquiries/${inquiryId}/reply-draft`)}>
-              Draft reply (C6)
+              Draft reply
             </button>
           </div>
         )}
@@ -193,7 +211,7 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
                     disabled={busy}
                     onClick={() => postJson(`/drafts/${latestDraft.id}/approve`, { confirmed: true })}
                   >
-                    Approve exact draft (C7)
+                    Approve exact draft
                   </button>
                 )}
                 {latestDraft.status === 'approved' && (
