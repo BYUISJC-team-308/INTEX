@@ -46,6 +46,34 @@ export function StaffInvites({ csrfToken }) {
     }
   }
 
+  async function removeMember(person) {
+    if (!person?.id || person.isYou) return;
+    if (!window.confirm(`Remove ${person.name} (${person.email})? Their active sessions and access will be revoked immediately.`)) {
+      return;
+    }
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch(`/api/admin/staff/${person.id}`, {
+        method: 'DELETE',
+        headers: staffJsonHeaders(csrfToken),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setNotice(result.error === 'cannot_remove_self' ? 'You cannot remove your own active admin account.'
+          : result.error === 'last_admin' ? 'At least one active admin must remain.'
+            : 'That staff account could not be removed.');
+        return;
+      }
+      setStaff((previous) => previous.filter((item) => item.id !== person.id));
+      setNotice(`Removed access for ${person.email}.`);
+    } catch {
+      setNotice('That staff account could not be removed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return <>
     <div className="admin-section-heading"><h2>Staff accounts</h2>
       <p>Only an existing admin can invite someone to staff or admin access.</p></div>
@@ -65,8 +93,25 @@ export function StaffInvites({ csrfToken }) {
       </section>
       {notice && <p role="status" className="admin-feedback">{notice}</p>}
       <section className="admin-panel"><h3>Current team</h3>
-        {staff.length === 0 ? <p>No staff accounts were returned.</p> : <ul>
-          {staff.map(person => <li key={person.email}>{person.name} · {person.email} · {person.role}</li>)}
+        {staff.length === 0 ? <p>No staff accounts were returned.</p> : <ul className="admin-rows">
+          {staff.map(person => (
+            <li key={person.id ?? person.email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', padding: '0.4rem 0' }}>
+              <span>
+                <strong>{person.name}</strong> · {person.email} · <span className="admin-pill">{person.role}</span>
+                {person.isYou && <small> (You)</small>}
+              </span>
+              {!person.isYou && person.id && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => removeMember(person)}
+                  aria-label={`Remove access for ${person.name}`}
+                >
+                  Remove access
+                </button>
+              )}
+            </li>
+          ))}
         </ul>}
       </section>
     </>}

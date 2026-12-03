@@ -1,5 +1,9 @@
 # Status
 
+## Admin-Only Staff Access Removal — December 3, 2026
+
+Added `DELETE /api/admin/staff/:id` (`createStaffRemover`) and the **Remove access** button in `StaffInvites.jsx` (`Admin -> Staff accounts`). Removing a member revokes all active PostgreSQL `staff_session` records, clears `auth_subject` and `access_role` while preserving historical `staff_user_id` attribution, logs a `staff.remove` audit event, blocks self-removal and last-admin removal, and calls Cognito `AdminDisableUser` + `AdminUserGlobalSignOut`. Unit and route tests pass.
+
 ## M14 CRM note drafts and profiles — December 3, 2026
 
 The CRM adds edit and discard for pending note drafts, uses the loaded profile revision for contact edits, and formats and validates staff-entered phone numbers. Optional secondary email becomes available after migration 030. Apply and verify it with the authorized release owner before hosted secondary-email acceptance. Local tests cover draft roles, stale versions, profile updates, secondary email and donor inquiry intake.

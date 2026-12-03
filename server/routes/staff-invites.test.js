@@ -29,3 +29,41 @@ test('only a verified admin can list or invite staff', async t => {
   assert.equal(response.status, 201);
   assert.equal(calls, 1);
 });
+
+test('only a verified admin can remove a staff member and conflict guards return 409', async t => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/admin/staff', createStaffInviteRouter(
+    { query: async () => ({ rows: [] }) },
+    (req, res, next) => {
+      if (req.headers.authorization) setVerifiedStaff(res, {
+        staffId: 'admin-sub-1',
+        role: req.headers.authorization,
+        sessionActive: true,
+        mfaComplete: true,
+      });
+      next();
+    },
+    async () => ({}),
+    {
+      remove: async ({ staffUserId }) => {
+        if (staffUserId === 1) return { error: 'cannot_remove_self' };
+        if (staffUserId === 99) return { error: 'not_found' };
+        return { id: staffUserId, email: 'removed@example.org', name: 'Removed', role: 'editor', cognitoDisabled: true };
+      },
+    },
+  ));
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}/api/admin/staff`;
+
+  assert.equal((await fetch(`${base}/2`, { method: 'DELETE' })).status, 401);
+  assert.equal((await fetch(`${base}/2`, { method: 'DELETE', headers: { authorization: 'editor' } })).status, 403);
+  assert.equal((await fetch(`${base}/1`, { method: 'DELETE', headers: { authorization: 'admin' } })).status, 409);
+  assert.equal((await fetch(`${base}/99`, { method: 'DELETE', headers: { authorization: 'admin' } })).status, 404);
+  const ok = await fetch(`${base}/2`, { method: 'DELETE', headers: { authorization: 'admin' } });
+  assert.equal(ok.status, 200);
+  const json = await ok.json();
+  assert.equal(json.removed.email, 'removed@example.org');
+});

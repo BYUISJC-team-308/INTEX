@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CognitoIdentityProviderClient, AdminAddUserToGroupCommand, AdminCreateUserCommand,
-  AdminSetUserMFAPreferenceCommand } from '@aws-sdk/client-cognito-identity-provider';
+  AdminDisableUserCommand, AdminSetUserMFAPreferenceCommand, AdminUserGlobalSignOutCommand } from '@aws-sdk/client-cognito-identity-provider';
 import { createAuditEvent } from './audit-event.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
@@ -61,5 +61,101 @@ export function createStaffInviter({ pool, userPoolId, cognito } = {}) {
     } finally {
       db.release();
     }
+  };
+}
+
+export function createStaffRemover({ pool, userPoolId, cognito } = {}) {
+  if (typeof pool?.connect !== 'function' || !/^[\w-]+_[A-Za-z0-9]+$/u.test(userPoolId ?? '')) {
+    throw new TypeError('Staff removal requires a database and Cognito user pool');
+  }
+  const client = cognito ?? new CognitoIdentityProviderClient({ region: userPoolId.split('_')[0] });
+  if (typeof client.send !== 'function') throw new TypeError('A Cognito client is required');
+
+  return async ({ staffUserId, actorId }) => {
+    const id = Number(staffUserId);
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647 || typeof actorId !== 'string' || !actorId.trim()) {
+      return { error: 'invalid_staff_member' };
+    }
+    const db = await pool.connect();
+    let target;
+    try {
+      await db.query('BEGIN');
+      const { rows } = await db.query(`
+        SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
+          auth_subject AS "authSubject", access_role AS role
+        FROM staff_user
+        WHERE staff_user_id = $1 AND auth_subject IS NOT NULL
+        FOR UPDATE
+      `, [id]);
+      target = rows[0];
+      if (!target) {
+        await db.query('ROLLBACK');
+        return { error: 'not_found' };
+      }
+      if (target.authSubject === actorId) {
+        await db.query('ROLLBACK');
+        return { error: 'cannot_remove_self' };
+      }
+      if (target.role === 'admin') {
+        const { rows: [counts] } = await db.query(`
+          SELECT count(*)::integer AS admins
+          FROM staff_user
+          WHERE auth_subject IS NOT NULL AND access_role = 'admin' AND staff_user_id <> $1
+        `, [id]);
+        if ((counts?.admins ?? 0) < 1) {
+          await db.query('ROLLBACK');
+          return { error: 'last_admin' };
+        }
+      }
+      // Delete active sessions before clearing auth_subject (FK references staff_user.auth_subject).
+      await db.query('DELETE FROM staff_session WHERE auth_subject = $1', [target.authSubject]);
+      await db.query('UPDATE staff_user SET auth_subject = NULL, access_role = NULL WHERE staff_user_id = $1', [id]);
+      const event = createAuditEvent({
+        requestId: randomUUID(),
+        actorId,
+        surface: 'admin',
+        action: 'staff.remove',
+        targetType: 'staff_user',
+        targetId: target.authSubject,
+        outcome: 'allowed',
+      });
+      await db.query(
+        'INSERT INTO staff_audit_event (request_id, occurred_at, event) VALUES ($1, $2, $3)',
+        [event.requestId, event.occurredAt, { ...event, removedRole: target.role }],
+      );
+      await db.query('COMMIT');
+    } catch (error) {
+      await db.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      db.release();
+    }
+
+    let cognitoDisabled = false;
+    try {
+      await client.send(new AdminDisableUserCommand({
+        UserPoolId: userPoolId,
+        Username: target.email,
+      }), { abortSignal: AbortSignal.timeout(8_000) });
+      await client.send(new AdminUserGlobalSignOutCommand({
+        UserPoolId: userPoolId,
+        Username: target.email,
+      }), { abortSignal: AbortSignal.timeout(8_000) });
+      cognitoDisabled = true;
+    } catch (error) {
+      if (error?.name === 'UserNotFoundException') {
+        cognitoDisabled = true;
+      } else {
+        console.error('Cognito user disable skipped:', error?.name || 'unknown_error');
+      }
+    }
+
+    return {
+      id: target.id,
+      email: target.email,
+      name: target.name,
+      role: target.role,
+      cognitoDisabled,
+    };
   };
 }

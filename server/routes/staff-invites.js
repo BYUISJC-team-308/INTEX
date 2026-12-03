@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 
-export function createStaffInviteRouter(pool, verifyStaff, invite) {
+export function createStaffInviteRouter(pool, verifyStaff, invite, { remove } = {}) {
   if (typeof verifyStaff !== 'function' || typeof invite !== 'function') {
     throw new TypeError('Verified staff and an invitation service are required');
   }
@@ -9,9 +9,11 @@ export function createStaffInviteRouter(pool, verifyStaff, invite) {
   router.use(verifyStaff, requireStaffRoles('admin'));
   router.get('/', async (_req, res) => {
     try {
-      const { rows } = await pool.query(`SELECT staff_email AS email, staff_name AS name,
-        access_role AS role FROM staff_user WHERE auth_subject IS NOT NULL
-        ORDER BY staff_name, staff_user_id`);
+      const actorId = getVerifiedStaff(res).staffId;
+      const { rows } = await pool.query(`SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
+        access_role AS role, (auth_subject = $1) AS "isYou"
+        FROM staff_user WHERE auth_subject IS NOT NULL
+        ORDER BY staff_name, staff_user_id`, [actorId]);
       return res.json({ staff: rows });
     } catch {
       return res.status(503).json({ error: 'staff_list_unavailable' });
@@ -28,6 +30,29 @@ export function createStaffInviteRouter(pool, verifyStaff, invite) {
       }
       console.error('Staff invitation failed:', error.name || 'unknown_error');
       return res.status(503).json({ error: 'staff_invite_unavailable' });
+    }
+  });
+  router.delete('/:id', async (req, res) => {
+    if (typeof remove !== 'function') {
+      return res.status(503).json({ error: 'staff_removal_unavailable' });
+    }
+    if (!/^[1-9]\d*$/.test(req.params.id ?? '')) {
+      return res.status(400).json({ error: 'invalid_staff_member' });
+    }
+    try {
+      const result = await remove({
+        staffUserId: Number(req.params.id),
+        actorId: getVerifiedStaff(res).staffId,
+      });
+      if (result.error === 'not_found') return res.status(404).json(result);
+      if (result.error === 'cannot_remove_self' || result.error === 'last_admin') {
+        return res.status(409).json(result);
+      }
+      if (result.error) return res.status(400).json(result);
+      return res.json({ removed: result });
+    } catch (error) {
+      console.error('Staff removal failed:', error.name || 'unknown_error');
+      return res.status(503).json({ error: 'staff_removal_unavailable' });
     }
   });
   return router;

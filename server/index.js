@@ -63,7 +63,9 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
   }
   if (staffInvites) {
     if (!verifyStaff) throw new TypeError('Staff invitations require active staff authentication');
-    app.use('/api/admin/staff', createStaffInviteRouter(staffInvites.pool, verifyStaff, staffInvites.invite));
+    app.use('/api/admin/staff', createStaffInviteRouter(staffInvites.pool, verifyStaff, staffInvites.invite, {
+      remove: staffInvites.remove,
+    }));
   } else app.use('/api/admin/staff', (_req, res) => res.set('Cache-Control', 'no-store')
     .status(503).json({ error: 'staff_invites_not_configured' }));
   const verifyContent = websiteContent && (verifyStaff || websiteContent.verifyStaff);
