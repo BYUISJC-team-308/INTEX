@@ -43,18 +43,34 @@
 
 .src-hero__video {
   opacity: 0;
-  transition: opacity 1.2s var(--ease-standard);
+  transition: opacity 1.2s ease-in-out;
+}
+
+.src-hero__loop-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease-in-out;
+}
+
+.src-hero__loop-poster.is-active {
+  opacity: 1;
+  will-change: opacity;
 }
 
 .src-hero__video.is-ready {
   opacity: 1;
 }
 
-/* Smooth dissolve out during the final second before loop restart */
+/* Use the same dissolve for the final 1.2 seconds and the restart. */
 .src-hero__video.is-ready.is-loop-fading {
   opacity: 0;
   will-change: opacity;
-  transition: opacity 0.9s ease-out;
+  transition: opacity 1.2s ease-in-out;
 }
 
 /* Directional navy scrim: ~78-82% composite opacity behind text (>= 5.9:1 AA

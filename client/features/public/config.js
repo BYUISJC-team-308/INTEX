@@ -19,11 +19,11 @@ export const HERO_VIDEO = {
   webm: '/media/hero.webm',
   mp4: '/media/hero.mp4',
   mp4Small: '/media/hero-sm.mp4',
-  // Active still-image fallback (Tier 2): uses the approved Solomon Islands shoreline
-  // photo already in the repo until a video-matched frame is dropped into /media/.
-  // If this image ever fails to load, the deep navy gradient catches it silently (Tier 3).
+  // Keep the approved shoreline photo as the still-image fallback.
   posterWebp: '/assets/about/islands.webp',
   posterJpg: '/assets/about/islands.webp',
+  // Used only to crossfade the final scene into the opening shot at loop boundaries.
+  loopPoster: '/media/hero-poster.webp',
 };
 
 export const FEATURES = {

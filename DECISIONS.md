@@ -5,6 +5,8 @@
 - Add a full-bleed progressive video backdrop to the Home hero (`HomePage.jsx`, `useHeroVideo.js`, `hero-video.css`, `HERO_VIDEO` in `client/features/public/config.js`) without committing multi-megabyte video files to Git.
 - Keep first paint free of video bytes: the poster `<picture>` (or navy gradient fallback when files are absent) is the LCP element; video `<source>` elements attach in JS only after `load` + `requestIdleCallback` when `prefers-reduced-motion`, `saveData`, and slow connection (`slow-2g`/`2g`/`3g`) checks pass, selecting `hero-sm.mp4` (480p) at `<= 640px`.
 - Overlay existing `home.home-hero.*` content unchanged over a directional navy scrim (`74% → 62% → 24%` horizontal + `22% → 58%` vertical, `>= 5.9:1` AA even against pure white frames), dissolve opacity softly at loop boundaries, auto-pause offscreen/background tabs, and provide a WCAG 2.2.2 44×44px Pause/Play control whenever playback is active.
+- For the approved local clip, strip audio and ship only compressed 720p WebM/MP4 and 480p MP4 variants plus an opening-frame poster. Keep `/assets/about/islands.webp` and the navy gradient as the video fallback; use the opening frame only as a loop-boundary overlay. Match the JS loop fade window and CSS crossfade at 1.2 seconds.
+- Matthew confirmed on December 2 that this clip may be transcoded and published and that Lot approved muted autoplay/looping. The live C1 Trello text still describes user-initiated playback and cites a FigJam Won't Have conflict; reconcile those records before treating the card as updated.
 
 ## Our Businesses and University Project Board — December 2, 2026
 

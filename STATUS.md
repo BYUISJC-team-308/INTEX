@@ -1,5 +1,13 @@
 # Status
 
+## Home hero video asset integration - December 3, 2026
+
+On `feature/home-hero-video-asset`, starting from `main` at `071e79a`, added the user-provided Solomon Islands clip as compressed local media. The source audio was removed. The desktop WebM/MP4, mobile MP4, and WebP/JPEG opening-frame posters are in `client/public/media/`; generated files are within the documented media targets. The existing `/assets/about/islands.webp` remains the still-image fallback, with the navy gradient retained as the final fallback. A separate loop-only poster crossfades at the 1.2-second loop boundary.
+
+- **Verified:** `npm run docs:check`, `npm test` (99 passed; 10 optional PostgreSQL tests skipped), and `npm run build` passed. Browser checks on `/` at 1280x800 and 360x800 confirmed muted looping playback, expected desktop/mobile sources, and no console errors. The loop transition was checked at its boundary. With video and still-image requests intentionally blocked, the navy gradient appeared.
+- **Scope/coordination:** Matthew reports that the clip is approved for public use and Lot approved muted autoplay. The live C1 card still says user-initiated playback and cites a FigJam "Won't Have" conflict; reconcile the card/design record before claiming C1 acceptance. Open draft [PR #55](https://github.com/BYUISJC-team-308/INTEX/pull/55) is a competing 1.08-GB Git LFS implementation with unresolved workflow/deployment concerns. It remains untouched; coordinate with its owner/team on superseding or closing it before merge.
+- **Handoff:** No commit or PR has been created for this branch yet. After resolving the C1 wording and PR #55 overlap, review the final diff, open a PR against `main`, and enable squash auto-merge only after the required `check` succeeds. This work is not merged or deployed.
+
 ## Home hero looping video backdrop — December 2, 2026
 
 Added progressive looping video backdrop support to the Home hero on `feature/home-hero-video` (`client/features/public/HomePage.jsx`, `useHeroVideo.js`, `useHeroVideo.test.js`, `hero-video.css`, `config.js`, and `client/public/media/README.md`) and merged in `feature/businesses-and-university-board` so both features live together on top of `main`. No video binaries are committed; teammates drop compressed `hero.webm`, `hero.mp4`, `hero-sm.mp4`, `hero-poster.webp`, and `hero-poster.jpg` into `client/public/media/` (or swap `HERO_VIDEO` in `config.js` to S3/CloudFront URLs).

@@ -122,6 +122,16 @@ export function HomePage({ onNavigate }) {
             disablePictureInPicture
             disableRemotePlayback
           />
+          {HERO_VIDEO.loopPoster && (
+            <img
+              className={`src-hero__loop-poster${heroVideo.isLoopFading ? ' is-active' : ''}`}
+              src={HERO_VIDEO.loopPoster}
+              alt=""
+              width="1280"
+              height="720"
+              decoding="async"
+            />
+          )}
         </div>
 
         <div className="src-hero__scrim" aria-hidden="true" />

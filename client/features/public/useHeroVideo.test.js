@@ -71,17 +71,21 @@ test('selectHeroVideoSources picks 480p on <=640px screens and WebM-then-MP4 on 
   );
 });
 
-test('computeLoopFadeState dissolves cleanly in the final second, fades back in at start, and guards NaN/Infinity/pause', () => {
+test('computeLoopFadeState uses the loop fade window, fades back in at start, and guards NaN/Infinity/pause', () => {
   assert.equal(computeLoopFadeState({ currentTime: 10, duration: Number.NaN, wasFading: false, isPaused: false }), false);
   assert.equal(computeLoopFadeState({ currentTime: 10, duration: Number.POSITIVE_INFINITY, wasFading: false, isPaused: false }), false);
   assert.equal(computeLoopFadeState({ currentTime: 1.5, duration: 2.0, wasFading: false, isPaused: false }), false);
 
   assert.equal(computeLoopFadeState({ currentTime: 10.0, duration: 60.0, wasFading: false, isPaused: false }), false);
+  assert.equal(computeLoopFadeState({ currentTime: 58.79, duration: 60.0, wasFading: false, isPaused: false }), false);
+  assert.equal(computeLoopFadeState({ currentTime: 58.8, duration: 60.0, wasFading: false, isPaused: false }), true);
   assert.equal(computeLoopFadeState({ currentTime: 59.1, duration: 60.0, wasFading: false, isPaused: false }), true);
   // Preserves fading state right before restart
   assert.equal(computeLoopFadeState({ currentTime: 59.8, duration: 60.0, wasFading: true, isPaused: false }), true);
   // Clears fade right after looping back to start
   assert.equal(computeLoopFadeState({ currentTime: 0.15, duration: 60.0, wasFading: true, isPaused: false }), false);
+  assert.equal(computeLoopFadeState({ currentTime: 1.1, duration: 60.0, wasFading: true, isPaused: false }), false);
+  assert.equal(computeLoopFadeState({ currentTime: 1.3, duration: 60.0, wasFading: true, isPaused: false }), true);
   // Freezes state when paused
   assert.equal(computeLoopFadeState({ currentTime: 59.5, duration: 60.0, wasFading: false, isPaused: true }), false);
   assert.equal(computeLoopFadeState({ currentTime: 0.1, duration: 60.0, wasFading: true, isPaused: true }), true);

@@ -37,7 +37,7 @@ ffmpeg -i hero-poster.jpg -c:v libwebp -quality 78 hero-poster.webp
 
 ## Seamless looping tip
 
-The front end dissolves the video opacity out over the final second and back in on restart so any clip loops gently without a hard cut. For an even cleaner loop, edit the source clip so its last second cross-dissolves directly into its first second before exporting.
+The front end crossfades the video to an optional opening-frame `loopPoster` over the final 1.2 seconds, then fades back to the video over the same interval after restart. This loop-only layer does not replace the default still-image fallback (`/assets/about/islands.webp`) or its navy-gradient error fallback. For an even cleaner loop, edit the source clip so its last 1.2 seconds cross-dissolve directly into its first 1.2 seconds before exporting.
 
 ## Disabling or moving to CDN / S3
 

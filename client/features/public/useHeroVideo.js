@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const RESTRICTED_CONNECTION_TYPES = new Set(['slow-2g', '2g', '3g']);
 const SMALL_SCREEN_MAX_WIDTH = 640;
 const STALL_TIMEOUT_MS = 4000;
-const LOOP_FADE_OUT_SECONDS = 1.0;
-const LOOP_FADE_IN_THRESHOLD_SECONDS = 0.3;
+const LOOP_FADE_OUT_SECONDS = 1.2;
+const LOOP_FADE_IN_THRESHOLD_SECONDS = 1.2;
 
 // Remember manual pause choice in memory for the current session only (no web storage).
 let sessionUserPaused = false;
