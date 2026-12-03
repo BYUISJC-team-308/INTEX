@@ -68,4 +68,14 @@ h2 { font-size: clamp(1.55rem, 3vw, 2.2rem); letter-spacing: -.035em; line-heigh
   background: var(--color-navy);
   color: var(--color-surface);
 }
+.app-shell--admin .site-header nav a.staff-download-link {
+  padding-inline: 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-navy);
+  color: var(--color-surface);
+}
+.app-shell--admin .site-header nav a.staff-download-link:hover {
+  background: var(--color-navy-700);
+  color: var(--color-surface);
+}
 .app-shell--admin .site-footer { background: var(--color-navy); color: var(--color-bg); }

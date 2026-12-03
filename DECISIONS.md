@@ -10,7 +10,7 @@ Admins save approvals and denials directly from the pending queue. Field Notes a
 
 ## Staff header Field app link — December 3, 2026
 
-- Keep the public website separate from staff navigation. Restore a Field app tab beside Staff admin in the `/admin` header, linking to the dedicated `/field/` Field Notes web app. The Overview installation guidance remains available for Android users.
+- Keep the public website separate from staff navigation. Show Staff admin and Field app tabs only after sign-in. On the signed-out welcome page, show one Download the field app action linking to the stable Android preview APK; hide that action during MFA verification. The Overview installation guidance remains available for Android users.
 
 ## Staff welcome screen — December 3, 2026
 
