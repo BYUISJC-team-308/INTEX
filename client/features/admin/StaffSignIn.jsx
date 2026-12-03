@@ -175,7 +175,7 @@ export default function StaffSignIn({ onHeaderChange }) {
         </div>
       </form>}
       {!mfaRequired && <div className="admin-welcome-help">
-        <p><strong>Need staff access?</strong> Ask your organization’s admin or super admin to send you an invitation.</p>
+        <p><strong>Need access.</strong> Please reach out to one of your organization's leaders to send you an invitation.</p>
         <p>Looking for the public website? <a href="/">Visit the {ORG_SHORT_NAME} site</a>.</p>
       </div>}
     </section>
