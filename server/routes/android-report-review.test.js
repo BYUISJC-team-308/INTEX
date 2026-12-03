@@ -9,7 +9,7 @@ import { setVerifiedStaff } from '../lib/staff-access.js';
 const connectionString = process.env.INTEX_ANDROID_REVIEW_TEST_DATABASE_URL;
 
 test('an Android report enters staff review once and its decision is returned on phone retry', {
-  skip: !connectionString && 'Use a disposable local PostgreSQL database with reference data and migrations through 026.',
+  skip: !connectionString && 'Use a disposable local PostgreSQL database with reference data and migrations through 032.',
 }, async (t) => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
   const pool = new pg.Pool({ connectionString });
@@ -156,12 +156,45 @@ test('an Android report enters staff review once and its decision is returned on
   const photo = {
     ...visit, id: randomUUID(), photoCount: 1, payload: { ...visit.payload, consent: true, peopleNames: 'Fictional person' },
   };
-  const story = { ...photo, id: randomUUID(), photoCount: 0, entryType: 'Story' };
+  const story = { ...photo, id: randomUUID(), photoCount: 0, entryType: 'Story', payload: { ...photo.payload, hours: '' } };
   const incompatible = { ...visit, id: randomUUID(), entryType: 'Business metrics', payload: { peopleServed: '3' } };
   for (const report of [photo, story, incompatible]) {
     assert.equal((await sync(report)).status, 201);
-    assert.equal((await match(report.id)).status, 422);
   }
-  assert.equal((await (await admin('/mobile')).json()).reports.filter(({ id }) =>
-    [photo.id, story.id, incompatible.id].includes(id)).length, 3);
+  const photoFromQueue = (await (await admin('/mobile')).json()).reports.find(({ id }) => id === photo.id);
+  assert.equal(photoFromQueue.photoCount, 1);
+  assert.equal(photoFromQueue.consent, true);
+  assert.equal(Object.hasOwn(photoFromQueue, 'peopleNames'), false);
+
+  const mobileReview = (report, body) => admin('/mobile/' + report.id + '/review', body);
+  role = 'editor';
+  assert.equal((await mobileReview(photo, { ...mapping, decision: 'approved' })).status, 403);
+  assert.equal((await mobileReview(story, { decision: 'rejected', reason: 'Verify story details.' })).status, 403);
+  role = 'admin';
+  assert.equal((await mobileReview(photo, { ...mapping, decision: 'approved', publicMapSummary: 'Fictional test report' })).status, 201);
+  assert.equal((await (await sync(photo)).json()).report.review_status, 'approved');
+  const approvedPhoto = (await (await admin('?view=past')).json()).reports.find(({ mobileReportId }) => mobileReportId === photo.id);
+  assert.deepEqual([approvedPhoto.status, approvedPhoto.mobilePhotoCount, approvedPhoto.mobileConsent], ['approved', 1, true]);
+  assert.deepEqual(approvedPhoto.photos, []);
+  assert.deepEqual(approvedPhoto.consents, []);
+  assert.deepEqual(await publicImpact(), impactBeforeTest);
+
+  assert.equal((await mobileReview(story, { decision: 'rejected', reason: '   ' })).status, 400);
+  assert.equal((await mobileReview(story, { decision: 'rejected', reason: 'Verify story details.' })).status, 200);
+  const denied = (await (await admin('/mobile?view=rejected')).json()).reports.find(({ id }) => id === story.id);
+  assert.deepEqual([denied.status, denied.denialReason], ['rejected', 'Verify story details.']);
+  assert.equal((await (await sync(story)).json()).report.review_status, 'rejected');
+  assert.equal((await mobileReview(story, { ...mapping, decision: 'approved' })).status, 409);
+  assert.equal((await mobileReview(incompatible, { ...mapping, decision: 'approved' })).status, 422);
+
+  const anotherStory = { ...story, id: randomUUID() };
+  assert.equal((await sync(anotherStory)).status, 201);
+  assert.equal((await mobileReview(anotherStory, { ...mapping, decision: 'approved' })).status, 201);
+  assert.deepEqual(await publicImpact(), impactBeforeTest);
+
+  const legacy = { ...photo, id: randomUUID() };
+  assert.equal((await sync(legacy)).status, 201);
+  await pool.query("UPDATE mobile_field_reports SET payload = payload - 'consent' WHERE id = $1", [legacy.id]);
+  assert.equal((await mobileReview(legacy, { ...mapping, decision: 'approved' })).status, 422);
+  assert.equal((await mobileReview(legacy, { decision: 'rejected', reason: 'Consent missing.' })).status, 200);
 });

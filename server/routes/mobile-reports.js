@@ -124,7 +124,8 @@ export function createMobileReportRouter(pool, verifyStaff, { requireOwner = fal
       }
 
       const existing = await client.query(
-        `SELECT id, recorder_sub, client_created_at, project, community, visit_date::text AS visit_date, pillar, entry_type, payload, photo_count, received_at, review_status
+        `SELECT id, recorder_sub, client_created_at, project, community, visit_date::text AS visit_date, pillar, entry_type,
+           payload - 'staffReview' AS payload, photo_count, received_at, review_status
          FROM mobile_field_reports WHERE id = $1 FOR SHARE`,
         [report.id],
       );

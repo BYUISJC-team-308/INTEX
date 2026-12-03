@@ -5,6 +5,12 @@
 - Added `db/migrations/031_staff_super_admin.sql` (`staff_user.is_super_admin`) with backward-compatible `42703` fallbacks in `staff-identity.js` and `staff-invites.js` so login and team listing stay available during rollout.
 - Regular Admins can promote/demote or remove other Admins and Staff, while Super Admins are protected from regular Admin demotion/removal (`403 super_admin_protected`). Staff (`editor`/`viewer`) remain denied (`403`) from all `/api/admin/staff` controls.
 - Upgraded `StaffInvites.jsx` ("Current team") to a structured table with `All`/`Admins`/`Staff` role filter buttons, color-coded role circle pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** panel.
+## Field Notes review and Android distribution — December 3, 2026
+
+- Review submitted reports in Field Reports. Use the checkbox as confirmation of capture consent. Admins can approve with the required project, city and pillar match while photos remain on the phone. Keep story and photo publication subject to the existing separately recorded consent rules.
+- Admins may deny an unmatched submission with a reason. Store that staff-only reason separately from the intake fields used to compare phone retries. Denied submissions appear in Past reports and remain excluded from public results.
+- Keep the Android testing APK at a stable GitHub prerelease asset URL. Link to the download from `/field` and point the existing signed-in Overview installation section there.
+- Use Admin and Staff as the visible roster labels and preserve the server-side roles accepted for M11. Keep CRM reply, editing, history and optional AI actions within the existing contact workspace.
 
 ## Staff Role Toggle & Re-Invite Support — December 3, 2026
 
@@ -17,7 +23,7 @@
 
 ## Public and staff navigation — December 3, 2026
 
-Keep the public website at `/` and staff workspace at `/admin` with separate navigation. The staff header links to the public site and staff workspace; Android installation guidance belongs in the signed-in Overview instead of a browser Field App link. Do not publish a QR code until the team records a stable, approved APK install URL.
+Keep the public website at `/` and staff workspace at `/admin` with separate navigation. The staff logo links within `/admin`; the workspace and sign-in page do not link to the public website. Android installation guidance belongs in the signed-in Overview instead of a browser Field App link. Do not publish a QR code until the team records a stable, approved APK install URL.
 
 
 ## Shared Field Notes form and browser entry point — December 3, 2026
@@ -27,7 +33,7 @@ Serve the team’s installable PWA at `/field/` as a small entry point with a de
 
 Staff can enter local project and community names when they are offline. Reviewers still match those names to the canonical records. Capture GPS automatically when the device has already granted access. Staff can request GPS from the form or enter their community if GPS is unavailable. Keep precise submitted GPS in staff review and use the matched city center for the public map. Apply migration 032 to allow business hours in review.
 
-Capture permission before selecting a photo and record names against each photo or story. Keep image files on the device and preserve the existing approval hold for submissions whose evidence is unavailable. The December 3 product scope defers resumable transfer. Record the remaining acceptance gaps on the live field cards when evidence is available.
+Capture permission before selecting a photo and record names against each photo or story. Keep image files on the device. The December 3 product scope defers resumable transfer. Record the remaining acceptance gaps on the live field cards when evidence is available.
 
 
 ## Admin-Only Staff Access Removal — December 3, 2026

@@ -3,6 +3,9 @@
 ## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
 
 Redesigned `StaffInvites.jsx` ("Current team") into a structured table with `All` / `Admins` / `Staff` filter toggles, color-coded circle role pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** toggle. Added `db/migrations/031_staff_super_admin.sql` and Super Admin protection in `staff-identity.js`, `staff-invites.js`, and `routes/staff-invites.js` (regular Admins can manage other Admins/Staff but cannot demote/remove a Super Admin). Unit/route tests and `vite build` pass.
+## Approved field and staff workflow adjustments — December 3, 2026
+
+The Field Reports queue displays the submitted consent and photo availability separately. Local PostgreSQL verification approved a report with photos still on the phone, denied a report with a stored reason, and confirmed idempotent phone replays and separate story publication consent. The CRM uses one Edit contact action and one History disclosure, and staff accounts display Admin or Staff. The Android staff preview is available as a [GitHub prerelease asset](https://github.com/BYUISJC-team-308/INTEX/releases/tag/field-notes-android-preview). The asset hash matches the EAS build previously installed on Jacob’s Android phone. The download link uses the shared Field Notes page from [PR #133](https://github.com/BYUISJC-team-308/INTEX/pull/133).
 
 ## Staff Role Toggle & Re-Invite Support — December 3, 2026
 
@@ -16,7 +19,7 @@ Lot set `INTEX_ENABLE_WEBSITE_STORIES=true` on the same Beanstalk environment. I
 
 ## Public and staff navigation — December 3, 2026
 
-The staff shell now keeps its brand link in the workspace, labels the public destination clearly, and omits the browser Field App link. The staff sign-in identifies its audience and provides a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. An approved APK URL is still needed before a direct download or QR code can be offered.
+The staff shell keeps its brand link in the workspace and omits links to the public website and browser Field App. The staff sign-in identifies its audience without a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. An approved APK URL is still needed before a direct download or QR code can be offered.
 
 
 ## Field Notes requirements and form parity — December 3, 2026
