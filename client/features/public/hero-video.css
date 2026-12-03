@@ -115,55 +115,50 @@
   transition: opacity 0.9s ease-out;
 }
 
-/* Directional navy scrim: ~78-82% composite opacity behind text (>= 5.9:1 AA
-   even against pure white frames), opening to ~35-40% on the right so people stay prominent. */
+.src-hero__poster img,
+.src-hero__video {
+  filter: saturate(1.08) contrast(1.03);
+}
+
+/* Localized bottom-left vignette only — keeps the photo vivid and unfiltered everywhere else. */
 .src-hero__scrim {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background:
-    linear-gradient(
-      105deg,
-      rgba(18, 40, 76, 0.78) 0%,
-      rgba(18, 40, 76, 0.62) 48%,
-      rgba(18, 40, 76, 0.22) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(18, 40, 76, 0.18) 0%,
-      rgba(18, 40, 76, 0.62) 100%
-    );
+  background: radial-gradient(
+    ellipse 62% 56% at 12% 92%,
+    rgba(18, 40, 76, 0.42) 0%,
+    rgba(18, 40, 76, 0.14) 55%,
+    rgba(18, 40, 76, 0) 100%
+  );
 }
 
 .src-hero--scrim-soft .src-hero__scrim {
-  background:
-    linear-gradient(
-      105deg,
-      rgba(18, 40, 76, 0.70) 0%,
-      rgba(18, 40, 76, 0.52) 48%,
-      rgba(18, 40, 76, 0.16) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(18, 40, 76, 0.12) 0%,
-      rgba(18, 40, 76, 0.50) 100%
-    );
+  background: radial-gradient(
+    ellipse 55% 48% at 12% 92%,
+    rgba(18, 40, 76, 0.28) 0%,
+    rgba(18, 40, 76, 0) 100%
+  );
 }
 
 .src-hero--scrim-strong .src-hero__scrim {
-  background:
-    linear-gradient(
-      105deg,
-      rgba(18, 40, 76, 0.88) 0%,
-      rgba(18, 40, 76, 0.76) 52%,
-      rgba(18, 40, 76, 0.42) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(18, 40, 76, 0.30) 0%,
-      rgba(18, 40, 76, 0.74) 100%
-    );
+  background: radial-gradient(
+    ellipse 70% 64% at 14% 90%,
+    rgba(18, 40, 76, 0.62) 0%,
+    rgba(18, 40, 76, 0.24) 60%,
+    rgba(18, 40, 76, 0) 100%
+  );
+}
+
+.src-hero__copy--card {
+  max-width: 31rem;
+  padding: clamp(1rem, 2.4vw, 1.5rem) clamp(1.15rem, 2.6vw, 1.75rem);
+  border-radius: var(--radius-lg, 14px);
+  background: rgba(18, 40, 76, 0.72);
+  border: 1px solid rgba(245, 241, 230, 0.18);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 14px 32px rgba(8, 18, 36, 0.34);
 }
 
 .src-hero__content {
