@@ -1,5 +1,9 @@
 # Status
 
+## M27 runbook aligned with live production — December 2, 2026
+
+Updated [the operator runbook](docs/RUNBOOK.md) to reflect live `M11` Cognito Email-OTP login (`401` when signed out), live `M6`/`S12` public metrics and map, `M25` `staff_audit_event` (`022`), verified `S15` restore/cleanup, R12 ALB troubleshooting, and remaining limitations (`/api/field/*` `503`, `C10`/`S7` email domain, and SRCA budget/domain). Ready for Bryce's admin review and unfamiliar-teammate walkthrough to close out M27.
+
 ## Fictional Android approval evidence — December 2, 2026
 
 Keep reports approved with the exact summary `Fictional test report` in staff history and exclude
