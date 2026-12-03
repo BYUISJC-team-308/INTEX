@@ -1,5 +1,15 @@
 # Status
 
+## Android submissions in admin field review — December 2, 2026
+
+Prepared an admin inbox for pending Android submissions under Reports awaiting review (M20/M22).
+The inbox shows the original mobile ID, project, community, visit date, notes and submitted
+measurements. It opens when mobile sync and staff field review are both configured. The web form
+uses the Android visit-details sequence while preserving existing project, location and metric
+validation. A disposable PostgreSQL rehearsal verified submit/retry, staff-only read and the
+combined pending count. Next: run one fictional Android visit with Jacob and agree project/location mapping
+with Jacob and Lot before moving mobile entries into the approval workflow.
+
 ## Home hero looping video backdrop — December 2, 2026
 
 Added progressive looping video backdrop support to the Home hero on `feature/home-hero-video` (`client/features/public/HomePage.jsx`, `useHeroVideo.js`, `useHeroVideo.test.js`, `hero-video.css`, `config.js`, and `client/public/media/README.md`) and merged in `feature/businesses-and-university-board` so both features live together on top of `main`. No video binaries are committed; teammates drop compressed `hero.webm`, `hero.mp4`, `hero-sm.mp4`, `hero-poster.webp`, and `hero-poster.jpg` into `client/public/media/` (or swap `HERO_VIDEO` in `config.js` to S3/CloudFront URLs).

@@ -109,7 +109,9 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
   }
   // Wire up after the real session/MFA adapter and reviewed migrations are ready.
   if (fieldReview) {
-    app.use('/api/admin', createFieldReviewRouter(fieldReview.pool, verifyStaff || fieldReview.verifyStaff));
+    app.use('/api/admin', createFieldReviewRouter(
+      fieldReview.pool, verifyStaff || fieldReview.verifyStaff, { mobilePool: mobileReports?.pool },
+    ));
     app.get('/api/public/overview', async (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.json(await readApprovedVisitMetric(fieldReview.pool));

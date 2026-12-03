@@ -215,6 +215,16 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   details and links eligible photos through a private endpoint that rechecks consent. Notes, names, and exact
   coordinates are excluded. The preview and its drafts remain browser-local.
 
+### Android reports in staff review
+
+- With field review and mobile sync enabled, verified staff can read pending Android submissions
+  at `GET /api/admin/reports/mobile`. Admin Field Reports shows these as **Reports from the mobile app**
+  under Reports awaiting review, with a separate page list and the original Android report ID.
+- Migration 020 provides the sync table. The existing Android submit contract is unchanged. Uploaded
+  metadata can show the number of photos recorded on the phone. Photo files, consent details and
+  exact coordinates are excluded from the inbox response. Project/location matching is still
+  required before mobile submissions can use the existing approval and publication workflow.
+
 ### Shared website page content
 
 - On R12, enable page publishing with `INTEX_ENABLE_WEBSITE_CONTENT=true` only after the R8 base schema,

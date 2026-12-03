@@ -5,6 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { createAdminOkrRouter } from './admin-okrs.js';
 import { createStaffAuditStore } from '../lib/audit-store.js';
 
+const mobilePendingQuery = "SELECT count(*)::integer AS pending FROM mobile_field_reports WHERE review_status = 'pending'";
+
 const reportOrders = {
   recent: 'e.recorded_at DESC, e.field_entry_id DESC',
   date: 'e.entry_date DESC, e.field_entry_id DESC',
@@ -13,7 +15,7 @@ const reportOrders = {
   creator: 'lower(s.staff_name), e.field_entry_id DESC',
 };
 
-export function createFieldReviewRouter(pool, verifyStaff) {
+export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) {
   const router = Router();
   const readReports = requireStaffRoles('admin', 'editor', 'viewer');
   const addReports = requireStaffRoles('admin', 'editor');
@@ -91,6 +93,33 @@ export function createFieldReviewRouter(pool, verifyStaff) {
     });
   });
 
+  router.get('/reports/mobile', readReports, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
+    if (!Number.isInteger(offset) || offset < 0 || offset > 2147483647 || Array.isArray(req.query.offset)) {
+      return res.status(400).json({ error: 'invalid_report_filters' });
+    }
+    if (!mobilePool) return res.json({ reports: [], pending: 0, next: null });
+
+    const pageSize = 25;
+    const [page, count] = await Promise.all([
+      mobilePool.query(`
+        SELECT id, project, community, pillar, visit_date::text AS "visitDate", entry_type AS "entryType",
+               received_at AS "receivedAt", photo_count AS "photoCount", payload->>'notes' AS notes,
+               payload->>'peopleServed' AS "peopleServed", payload->>'employees' AS employees,
+               payload->>'hours' AS hours, payload->>'revenue' AS revenue
+        FROM mobile_field_reports WHERE review_status = 'pending'
+        ORDER BY received_at DESC, id DESC LIMIT $1 OFFSET $2
+      `, [pageSize + 1, offset]),
+      mobilePool.query(mobilePendingQuery),
+    ]);
+    return res.json({
+      reports: page.rows.slice(0, pageSize),
+      pending: count.rows[0].pending,
+      next: page.rows.length > pageSize ? offset + pageSize : null,
+    });
+  });
+
   router.get('/reports/options', readReports, async (_req, res) => res.json(await reportOptions(pool)));
   router.get('/reports/pending-selection', manageReports, async (_req, res) => {
     const { rows } = await pool.query(`
@@ -164,6 +193,14 @@ export function createFieldReviewRouter(pool, verifyStaff) {
              count(*) FILTER (WHERE review_status = 'approved')::integer AS approved
       FROM field_entry WHERE deleted_at IS NULL
     `);
+    if (mobilePool) {
+      try {
+        const { rows: [mobile] } = await mobilePool.query(mobilePendingQuery);
+        counts.pending += mobile.pending;
+      } catch {
+        counts.mobileUnavailable = true;
+      }
+    }
     res.json(counts);
   });
 
