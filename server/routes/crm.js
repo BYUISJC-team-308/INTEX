@@ -2,11 +2,12 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 import { createAuditEvent } from '../lib/audit-event.js';
-import { contactCsv, contactDetails, crmFilters, identifier, inquiryTypes, listContacts, listInquiryFollowUps, responseChannels, statuses } from '../lib/crm-contacts.js';
+import { contactCsv, contactDetails, crmFilters, identifier, inquiryTypes, listContacts, listInquiryFollowUps, responseChannels, secondaryEmailAvailable, statuses } from '../lib/crm-contacts.js';
 import { parseInquiry, saveInquiry } from '../lib/crm-intake.js';
 import { normalizeInquiryEmail, normalizeInquiryRetryKey } from '../lib/inquiry-protection.js';
 import { createInquiryNotificationOutbox } from '../lib/inquiry-outbox.js';
 import { createCrmMaintenanceRouter } from './crm-maintenance.js';
+import { normalizeContactPhone } from '../lib/contact-phone.js';
 
 export function createInquiryRouter(pool, rateLimiter, { notificationsEnabled = false } = {}) {
   if (typeof rateLimiter?.consume !== 'function') {
@@ -52,6 +53,7 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
   const router = Router();
   const read = requireStaffRoles('admin', 'editor', 'viewer');
   const edit = requireStaffRoles('admin', 'editor');
+  const admin = requireStaffRoles('admin');
   async function auditedWrite(res, action, targetType, targetId, sql, values, afterWrite) {
     const client = await pool.connect();
     try {
@@ -76,13 +78,14 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
   router.use(verifyStaff);
   router.use(createCrmMaintenanceRouter(pool));
   router.get('/options', read, async (_req, res) => {
-    const [owners, pillars] = await Promise.all([
+    const [owners, pillars, supportsSecondaryEmail] = await Promise.all([
       pool.query('SELECT staff_user_id AS id, staff_name AS name FROM staff_user WHERE auth_subject IS NOT NULL ORDER BY staff_name, staff_user_id'),
       pool.query('SELECT pillar_id AS id, pillar_name AS name FROM pillar ORDER BY pillar_name'),
+      secondaryEmailAvailable(pool),
     ]);
     const { role } = getVerifiedStaff(res);
     res.json({ owners: owners.rows, pillars: pillars.rows, statuses, types: inquiryTypes,
-      canEdit: role !== 'viewer', canExport: role === 'admin' });
+      canEdit: role !== 'viewer', canExport: role === 'admin', supportsSecondaryEmail });
   });
   async function sendContacts(query, res) {
     const filters = crmFilters(query);
@@ -190,7 +193,7 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
     if (!id) return res.status(400).json({ error: 'invalid_contact' });
     const { staffId, role } = getVerifiedStaff(res);
     const { rows } = await pool.query(`
-      SELECT d.draft_id AS id, d.note_text AS text, s.staff_name AS author
+      SELECT d.draft_id AS id, d.note_text AS text, s.staff_name AS author, d.xmin::text AS version
       FROM crm_note_draft d JOIN staff_user s ON s.staff_user_id = d.author_staff_id
       WHERE d.supporter_id = $1 AND d.applied_at IS NULL AND ($2 OR s.auth_subject = $3)
       ORDER BY d.draft_id DESC
@@ -208,33 +211,70 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
     `, [id, getVerifiedStaff(res).staffId, text]);
     return rowCount ? res.status(201).json({ saved: true }) : res.status(409).json({ error: 'contact_or_staff_unavailable' });
   });
-  router.post('/contacts/:id/note-drafts/:draftId/approve', requireStaffRoles('admin'), async (req, res) => {
+  // The transaction ID is an opaque edit token. Match the current pending
+  // version in the same statement as edit, discard or approval.
+  function draftTarget(req) {
     const id = identifier(req.params.id);
     const draftId = identifier(req.params.draftId);
-    if (!id || !draftId) return res.status(400).json({ error: 'invalid_note' });
-    const { rowCount } = await auditedWrite(res, 'crm.note_draft_approve', 'supporter', id, `
+    const version = req.body?.version;
+    return id && draftId && typeof version === 'string' && /^\d{1,10}$/.test(version)
+      ? [id, draftId, version] : null;
+  }
+
+  router.patch('/contacts/:id/note-drafts/:draftId', edit, async (req, res) => {
+    const target = draftTarget(req);
+    const text = boundedText(req.body?.text, 4000);
+    if (!target || !text) return res.status(400).json({ error: 'invalid_note' });
+    const { staffId, role } = getVerifiedStaff(res);
+    const { rowCount } = await auditedWrite(res, 'crm.note_draft_update', 'crm_note_draft', target[1], `
+      UPDATE crm_note_draft d SET note_text = $4
+      FROM staff_user s WHERE d.supporter_id = $1 AND d.draft_id = $2 AND d.xmin::text = $3
+        AND d.applied_at IS NULL AND s.staff_user_id = d.author_staff_id
+        AND ($5 OR s.auth_subject = $6)
+    `, [...target, text, role === 'admin', staffId]);
+    return rowCount ? res.json({ saved: true }) : res.status(409).json({ error: 'note_draft_unavailable' });
+  });
+
+  router.delete('/contacts/:id/note-drafts/:draftId', edit, async (req, res) => {
+    const target = draftTarget(req);
+    if (!target) return res.status(400).json({ error: 'invalid_note' });
+    const { staffId, role } = getVerifiedStaff(res);
+    const { rowCount } = await auditedWrite(res, 'crm.note_draft_discard', 'crm_note_draft', target[1], `
+      DELETE FROM crm_note_draft d USING staff_user s
+      WHERE d.supporter_id = $1 AND d.draft_id = $2 AND d.xmin::text = $3
+        AND d.applied_at IS NULL AND s.staff_user_id = d.author_staff_id
+        AND ($4 OR s.auth_subject = $5)
+    `, [...target, role === 'admin', staffId]);
+    return rowCount ? res.status(204).end() : res.status(409).json({ error: 'note_draft_unavailable' });
+  });
+
+  router.post('/contacts/:id/note-drafts/:draftId/approve', admin, async (req, res) => {
+    const target = draftTarget(req);
+    if (!target) return res.status(400).json({ error: 'invalid_note' });
+    const { rowCount } = await auditedWrite(res, 'crm.note_draft_approve', 'supporter', target[0], `
       WITH applied AS (
         UPDATE crm_note_draft d SET applied_by_staff_id = s.staff_user_id, applied_at = statement_timestamp()
-        FROM staff_user s WHERE d.supporter_id = $1 AND d.draft_id = $2 AND d.applied_at IS NULL
-          AND s.auth_subject = $3 RETURNING supporter_id, author_staff_id, note_text
+        FROM staff_user s WHERE d.supporter_id = $1 AND d.draft_id = $2 AND d.xmin::text = $3 AND d.applied_at IS NULL
+          AND s.auth_subject = $4 RETURNING supporter_id, author_staff_id, note_text
       )
       INSERT INTO supporter_note (supporter_id, author_staff_id, note_text) SELECT * FROM applied
-    `, [id, draftId, getVerifiedStaff(res).staffId]);
+    `, [...target, getVerifiedStaff(res).staffId]);
     return rowCount ? res.status(201).json({ saved: true }) : res.status(409).json({ error: 'note_draft_unavailable' });
   });
   router.post('/contacts/:id/additional-contacts', edit, async (req, res) => {
     const id = identifier(req.params.id);
     const { name, email = '', phone = '', role = '' } = req.body ?? {};
     const canonicalEmail = email === '' ? null : normalizeInquiryEmail(email);
+    const canonicalPhone = normalizeContactPhone(phone);
+    if (canonicalPhone === undefined) return res.status(400).json({ error: 'invalid_phone' });
     if (!id || !boundedText(name, 120) || (email !== '' && !canonicalEmail)
-      || typeof phone !== 'string' || typeof role !== 'string'
-      || (phone !== '' && !boundedText(phone, 30)) || (role !== '' && !boundedText(role, 120))) {
+      || typeof role !== 'string' || (role !== '' && !boundedText(role, 120))) {
       return res.status(400).json({ error: 'invalid_additional_contact' });
     }
     const { rowCount } = await auditedWrite(res, 'crm.additional_contact_create', 'supporter', id, `
       INSERT INTO supporter_contact (supporter_id, contact_name, contact_email, contact_phone, contact_role)
       SELECT supporter_id, $2, $3, $4, $5 FROM supporter WHERE supporter_id = $1
-    `, [id, name.trim(), canonicalEmail, phone.trim() || null, role.trim() || null]);
+    `, [id, name.trim(), canonicalEmail, canonicalPhone, role.trim() || null]);
     return rowCount ? res.status(201).json({ saved: true }) : res.status(404).json({ error: 'contact_not_found' });
   });
   router.post('/contacts/:id/inquiries/:inquiryId/responded', edit, async (req, res) => {

@@ -3,6 +3,7 @@ import { staffJsonHeaders } from './staffRequests.js';
 import { CrmAiPanel } from './CrmAiPanel.jsx';
 import { staffDateTime as dates } from './staffDates.js';
 import { QueueNotification } from './QueueNotification.jsx';
+import { formatContactPhoneInput, normalizeContactPhone } from '../../../server/lib/contact-phone.js';
 
 const endpoint = '/api/admin/crm';
 const label = (type) => type[0].toUpperCase() + type.slice(1);
@@ -70,15 +71,57 @@ function replyStatus(inquiry) {
   return inquiry.overdue ? 'Reply overdue' : 'Awaiting reply';
 }
 
-function ProfileFields({ profile = {}, create = false }) {
+const phoneError = 'Enter a valid phone number, with a country code for numbers outside the US and Canada.';
+
+function PhoneInput({ value = '', autoComplete }) {
+  const canonical = normalizeContactPhone(value ?? '');
+  const hasLegacyValue = value != null && canonical === undefined;
+  return <input name="phone" type="tel" autoComplete={autoComplete} maxLength={30}
+    defaultValue={canonical ?? value ?? ''} data-legacy-phone={hasLegacyValue || undefined}
+    placeholder="(801)-555-0123" onChange={(event) => {
+      const field = event.currentTarget;
+      if (event.nativeEvent.inputType?.startsWith('insert') && field.selectionStart === field.value.length) {
+        field.value = formatContactPhoneInput(field.value);
+      }
+      const unchanged = hasLegacyValue && field.value === field.defaultValue;
+      field.setCustomValidity(!unchanged && normalizeContactPhone(field.value) === undefined ? phoneError : '');
+    }} onBlur={(event) => {
+      const field = event.currentTarget;
+      const phone = normalizeContactPhone(field.value);
+      if (phone !== undefined) field.value = phone ?? '';
+    }} />;
+}
+
+function contactFormData(form) {
+  const fields = Object.fromEntries(new FormData(form));
+  const phone = form.elements.namedItem('phone');
+  // Preserve an existing number in the older format unless a staff member changes it.
+  if (phone?.dataset.legacyPhone && phone.value === phone.defaultValue) delete fields.phone;
+  return fields;
+}
+
+async function contactSaveError(response, fallback) {
+  const { error } = await response.json().catch(() => ({}));
+  if (error === 'invalid_phone') return phoneError;
+  if (error === 'invalid_secondary_email') return 'Enter a valid secondary email address or leave it blank.';
+  if (error === 'secondary_email_unavailable') return 'Secondary email storage is unavailable. Refresh and try again.';
+  if (error === 'note_draft_unavailable') return 'This draft changed or is no longer available. Reload the contact to check it.';
+  return fallback;
+}
+
+function ProfileFields({ profile = {}, create = false, supportsSecondaryEmail }) {
   return <div className="crm-profile-fields">
     <fieldset><legend>Contact information</legend>
       <label>Contact name<input name="name" autoComplete="section-crm name" defaultValue={profile.name} maxLength={120} required /></label>
       {create ? <label>Primary email<input type="email" name="email" autoComplete="section-crm email" maxLength={254} required /></label>
         : <div className="crm-profile-email"><strong>Primary email</strong><span>{profile.email}</span>
           <small>Incoming inquiries are matched to this address.</small></div>}
-      <label><span>Phone number <small>Optional</small></span><input name="phone" type="tel" autoComplete="section-crm tel"
-        defaultValue={profile.phone ?? ''} maxLength={30} /></label>
+      {supportsSecondaryEmail && <label><span>Secondary email <small>Optional</small></span>
+        <input name="secondaryEmail" type="email" autoComplete="section-crm-secondary email"
+          pattern="[^\s@]+@[^\s@]+\.[^\s@]+" defaultValue={profile.secondaryEmail ?? ''} maxLength={254} />
+      </label>}
+      {!supportsSecondaryEmail && <small>Secondary email storage is unavailable on this site.</small>}
+      <label><span>Phone number <small>Optional</small></span><PhoneInput value={profile.phone} autoComplete="section-crm tel" /></label>
     </fieldset>
     <fieldset><legend>Location</legend>
       <label>Country<input name="country" autoComplete="section-crm country-name" defaultValue={profile.country} maxLength={80} required /></label>
@@ -93,7 +136,7 @@ function RelatedContactFields({ related = {} }) {
     <label>Related contact name<input name="name" defaultValue={related.name ?? ''} maxLength={120} required /></label>
     <label>Role<input name="role" defaultValue={related.role ?? ''} maxLength={120} /></label>
     <label>Email<input name="email" type="email" defaultValue={related.email ?? ''} maxLength={254} /></label>
-    <label>Phone<input name="phone" type="tel" defaultValue={related.phone ?? ''} maxLength={30} /></label>
+    <label>Phone<PhoneInput value={related.phone} /></label>
   </div>;
 }
 const givingRanges = {
@@ -160,7 +203,9 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
         )?.id);
         setState({ details });
       })
-      .catch(() => { if (!controller.signal.aborted) setState({ error: 'Contact details could not load.' }); });
+      .catch(() => {
+        if (!controller.signal.aborted) setState((previous) => ({ ...previous, error: 'Contact details could not load.' }));
+      });
     if (options.canEdit) fetch(endpoint + '/contacts/' + contact.id + '/note-drafts', { signal: controller.signal })
       .then((res) => res.ok ? res.json() : null)
       .then((data) => { if (!controller.signal.aborted && data) setDrafts(data.drafts); }).catch(() => {});
@@ -175,11 +220,12 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
       const response = await fetch(endpoint + '/contacts/' + contact.id + route, {
         method, headers: staffJsonHeaders(csrfToken), body: JSON.stringify(data),
       });
-      if (response.status === 409) {
-        onChange();
-        throw new Error('The contact changed or the staff account is unavailable. Check the current record.');
+      if (!response.ok) {
+        const fallback = response.status === 409
+          ? 'This record changed. Keep a copy of your edits and reload to review the latest record.'
+          : 'The change could not be saved.';
+        throw new Error(await contactSaveError(response, fallback));
       }
-      if (!response.ok) throw new Error('The change could not be saved.');
       form?.reset();
       setNotice('Saved.');
       onChange();
@@ -195,8 +241,9 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
 
   function submit(event, method, route, transform) {
     event.preventDefault();
-    const fields = Object.fromEntries(new FormData(event.currentTarget));
-    save(method, route, transform ? transform(fields) : fields, route ? event.currentTarget : null);
+    const form = event.currentTarget;
+    const fields = contactFormData(form);
+    save(method, route, transform ? transform(fields) : fields, method === 'POST' ? form : null);
   }
 
   if (!state.details) return <p role="status">{state.error ?? 'Loading contact details…'}</p>;
@@ -205,6 +252,7 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
   const otherInquiries = inquiries.filter(({ id }) => id !== selectedInquiryId);
   return <div className="admin-form crm-contact-workspace">
     {notice && <p role="status">{notice}</p>}
+    {state.error && <p role="alert">{state.error}</p>}
     {!selectedInquiry && <p>{inquiryId ? 'This inquiry could not be found.' : 'No inquiries yet.'}</p>}
     {selectedInquiry && <InquiryCard inquiry={selectedInquiry} profile={profile} directEdit={directEdit} busy={busy}
       onLog={(channel) => save('POST', '/inquiries/' + selectedInquiry.id + '/responded', { channel })} />}
@@ -224,9 +272,9 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
     {directEdit && profile && <details className="crm-disclosure">
       <summary><strong>Edit contact details</strong></summary>
       <div className="crm-disclosure-body">
-        <form className="admin-form" key={contact.revision} onSubmit={(event) => submit(event, 'PATCH', '/profile',
-          (fields) => ({ ...fields, revision: contact.revision }))}>
-          <ProfileFields profile={profile} />
+        <form className="admin-form" key={profile.revision} onSubmit={(event) => submit(event, 'PATCH', '/profile',
+          (fields) => ({ ...fields, revision: profile.revision }))}>
+          <ProfileFields profile={profile} supportsSecondaryEmail={options.supportsSecondaryEmail} />
           <div className="admin-actions"><button type="submit" disabled={busy}>Save profile</button></div>
         </form>
       </div>
@@ -308,17 +356,33 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
           <label>New note<textarea name="text" required maxLength={4000} rows={2} /></label>
           <div className="admin-actions"><button type="submit" disabled={busy}>Add note</button></div>
         </form>}
-        {options.canEdit && (helperMode || drafts.length > 0) && <section>
+        {options.canEdit && <section>
           <h4>Note drafts awaiting approval</h4>
-          {drafts.map((draft) => <article key={draft.id}>
-            <p><strong>{draft.author}</strong> · {draft.text}</p>
-            {options.canExport && <button type="button" disabled={busy}
-              onClick={() => save('POST', '/note-drafts/' + draft.id + '/approve', {})}>Approve note</button>}
-          </article>)}
-          {helperMode && <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/note-drafts')}>
+          {drafts.map((draft) => {
+            const draftPath = '/note-drafts/' + draft.id;
+            return <article key={draft.id} className="admin-detail">
+              <p><strong>{draft.author}</strong> · {draft.text}</p>
+              <details>
+                <summary>Edit draft</summary>
+                <form className="admin-form" key={draft.version} onSubmit={(event) => submit(event, 'PATCH', draftPath,
+                  (fields) => ({ ...fields, version: draft.version }))}>
+                  <label>Draft note text<textarea name="text" defaultValue={draft.text} required maxLength={4000} rows={3} /></label>
+                  <div className="admin-actions"><button type="submit" disabled={busy}>Save draft changes</button></div>
+                </form>
+              </details>
+              <div className="admin-actions">
+                {options.canExport && <button type="button" disabled={busy}
+                  onClick={() => save('POST', draftPath + '/approve', { version: draft.version })}>Approve note</button>}
+                <button type="button" className="admin-danger" disabled={busy} onClick={() => {
+                  if (window.confirm('Discard this draft?')) save('DELETE', draftPath, { version: draft.version });
+                }}>Discard draft</button>
+              </div>
+            </article>;
+          })}
+          <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/note-drafts')}>
             <label>Draft CRM note<textarea name="text" required maxLength={4000} rows={3} /></label>
             <button type="submit" disabled={busy}>Save note draft</button>
-          </form>}
+          </form>
         </section>}
       </div>
     </details>
@@ -388,10 +452,10 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
     try {
       const response = await fetch(endpoint + '/contacts', {
         method: 'POST', headers: staffJsonHeaders(csrfToken),
-        body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))),
+        body: JSON.stringify(contactFormData(event.currentTarget)),
       });
       if (response.status === 409) throw new Error('A contact already uses this email. Check both active and archived contacts.');
-      if (!response.ok) throw new Error('The contact could not be created. Check the fields and your access.');
+      if (!response.ok) throw new Error(await contactSaveError(response, 'The contact could not be created. Check the fields and your access.'));
       const { id } = await response.json();
       setAdding(false);
       window.location.hash = 'crm/' + id;
@@ -433,7 +497,7 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
         </div>}
       </div>
       {directory && adding && <form className="admin-form" onSubmit={createContact}>
-        <h4>New CRM contact</h4><ProfileFields create />
+        <h4>New CRM contact</h4><ProfileFields create supportsSecondaryEmail={options.supportsSecondaryEmail} />
         {createMessage && <p role="alert">{createMessage}</p>}
         <div className="admin-actions"><button type="submit" disabled={busy}>Create contact</button></div>
       </form>}

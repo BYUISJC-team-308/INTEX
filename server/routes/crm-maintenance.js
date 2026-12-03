@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { createAuditEvent } from '../lib/audit-event.js';
-import { identifier } from '../lib/crm-contacts.js';
+import { identifier, secondaryEmailAvailable } from '../lib/crm-contacts.js';
+import { normalizeContactPhone } from '../lib/contact-phone.js';
 import { normalizeInquiryEmail } from '../lib/inquiry-protection.js';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 
@@ -9,13 +10,23 @@ function text(value, limit) {
   return typeof value === 'string' && !value.includes('\0') && value.length <= limit ? value.trim() : null;
 }
 
-function profile(body) {
+async function profile(db, body) {
   const name = text(body?.name, 120);
-  const phone = text(body?.phone ?? '', 30);
   const country = text(body?.country, 80);
   const region = text(body?.region ?? '', 80);
-  return name && country && phone !== null && region !== null
-    ? [name, phone || null, country, region || 'Not specified'] : null;
+  const phone = normalizeContactPhone(body?.phone ?? '');
+  const secondary = body?.secondaryEmail;
+  const secondaryEmail = secondary === undefined ? undefined
+    : typeof secondary === 'string' && !secondary.trim() ? null : normalizeInquiryEmail(secondary);
+  if (!name || !country || region === null) return { error: 'invalid_contact' };
+  if (phone === undefined) return { error: 'invalid_phone' };
+  if (secondary !== undefined && secondaryEmail === null && (typeof secondary !== 'string' || secondary.trim())) {
+    return { error: 'invalid_secondary_email' };
+  }
+  if (secondary !== undefined && !await secondaryEmailAvailable(db)) {
+    return { error: 'secondary_email_unavailable', status: 503 };
+  }
+  return { name, phone, country, region: region || 'Not specified', secondaryEmail };
 }
 
 async function audited(pool, res, action, targetType, operation, status = 200) {
@@ -57,33 +68,41 @@ export function createCrmMaintenanceRouter(pool) {
   const edit = requireStaffRoles('admin', 'editor');
   const admin = requireStaffRoles('admin');
 
-  router.post('/contacts', edit, (req, res) => {
-    const fields = profile(req.body);
+  router.post('/contacts', edit, async (req, res) => {
     const email = normalizeInquiryEmail(req.body?.email);
-    if (!fields || !email || email.length > 254) return res.status(400).json({ error: 'invalid_contact' });
-    const [name, phone, country, region] = fields;
+    if (!email) return res.status(400).json({ error: 'invalid_contact' });
+    const fields = await profile(pool, req.body);
+    if (fields.error) return res.status(fields.status ?? 400).json({ error: fields.error });
+    const { name, phone, country, region, secondaryEmail } = fields;
     return audited(pool, res, 'crm.contact_create', 'supporter', async (client) => {
       const location = await locationId(client, country, region);
+      const saveSecondary = secondaryEmail !== undefined;
       const { rows } = await client.query(`
-        INSERT INTO supporter (email,full_name,phone,location_id) VALUES ($1,$2,$3,$4)
+        INSERT INTO supporter (email,full_name,phone,location_id${saveSecondary ? ',secondary_email' : ''})
+        VALUES ($1,$2,$3,$4${saveSecondary ? ',$5' : ''})
         RETURNING supporter_id AS id, crm_revision AS revision
-      `, [email, name, phone, location]);
+      `, saveSecondary ? [email, name, phone, location, secondaryEmail] : [email, name, phone, location]);
       return rows[0];
     }, 201);
   });
 
-  router.patch('/contacts/:id/profile', edit, (req, res) => {
+  router.patch('/contacts/:id/profile', edit, async (req, res) => {
     const id = identifier(req.params.id);
     const revision = identifier(req.body?.revision);
-    const fields = profile(req.body);
-    if (!id || !revision || !fields) return res.status(400).json({ error: 'invalid_contact' });
-    const [name, phone, country, region] = fields;
+    if (!id || !revision) return res.status(400).json({ error: 'invalid_contact' });
+    const fields = await profile(pool, req.body);
+    if (fields.error) return res.status(fields.status ?? 400).json({ error: fields.error });
+    const { name, phone, country, region, secondaryEmail } = fields;
     return audited(pool, res, 'crm.contact_update', 'supporter', async (client) => {
       const location = await locationId(client, country, region);
+      const values = [id, revision, name, phone, location, req.body.phone !== undefined];
+      const saveSecondary = secondaryEmail !== undefined;
+      if (saveSecondary) values.push(secondaryEmail);
       const { rows } = await client.query(`
-        UPDATE supporter SET full_name=$3,phone=$4,location_id=$5,crm_revision=crm_revision+1
+        UPDATE supporter SET full_name=$3, phone=CASE WHEN $6 THEN $4 ELSE phone END,
+          location_id=$5, crm_revision=crm_revision+1${saveSecondary ? ', secondary_email=$7' : ''}
         WHERE supporter_id=$1 AND crm_revision=$2 RETURNING supporter_id AS id, crm_revision AS revision
-      `, [id, revision, name, phone, location]);
+      `, values);
       return rows[0];
     });
   });
@@ -125,17 +144,19 @@ export function createCrmMaintenanceRouter(pool) {
     const item = identifier(req.params.item);
     const revision = identifier(req.body?.revision);
     const name = text(req.body?.name, 120);
-    const phone = text(req.body?.phone ?? '', 30);
+    const phone = normalizeContactPhone(req.body?.phone ?? '');
     const role = text(req.body?.role ?? '', 120);
     const rawEmail = text(req.body?.email ?? '', 254);
     const email = rawEmail ? normalizeInquiryEmail(rawEmail) : null;
-    if (!id || !item || !revision || !name || phone === null || role === null || rawEmail === null
+    if (phone === undefined) return res.status(400).json({ error: 'invalid_phone' });
+    if (!id || !item || !revision || !name || role === null || rawEmail === null
       || (rawEmail && (!email || email.length > 254))) return res.status(400).json({ error: 'invalid_additional_contact' });
     return audited(pool, res, 'crm.additional_contact_update', 'supporter_contact', async (client) => {
       const { rows } = await client.query(`
-        UPDATE supporter_contact SET contact_name=$4,contact_email=$5,contact_phone=$6,contact_role=$7,revision=revision+1
+        UPDATE supporter_contact SET contact_name=$4,contact_email=$5,contact_phone=CASE WHEN $8 THEN $6 ELSE contact_phone END,
+          contact_role=$7,revision=revision+1
         WHERE supporter_id=$1 AND contact_id=$2 AND revision=$3 RETURNING contact_id AS id
-      `, [id, item, revision, name, email, phone || null, role || null]);
+      `, [id, item, revision, name, email, phone, role || null, req.body.phone !== undefined]);
       return rows[0];
     });
   });

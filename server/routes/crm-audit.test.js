@@ -37,7 +37,9 @@ test('CRM writes commit their audit event with the mutation and deny viewers', a
     ['PATCH', '/contacts/4', { ownerId: null, revision: 1, status: 'New' }, 'crm.contact_update', '4'],
     ['POST', '/contacts/4/notes', { text: 'Fictional note' }, 'crm.note_create', '4'],
     ['POST', '/contacts/4/note-drafts', { text: 'Fictional draft' }, 'crm.note_draft_create', '4'],
-    ['POST', '/contacts/4/note-drafts/7/approve', {}, 'crm.note_draft_approve', '4'],
+    ['PATCH', '/contacts/4/note-drafts/7', { version: '1', text: 'Updated draft' }, 'crm.note_draft_update', '7'],
+    ['DELETE', '/contacts/4/note-drafts/7', { version: '1' }, 'crm.note_draft_discard', '7'],
+    ['POST', '/contacts/4/note-drafts/7/approve', { version: '1' }, 'crm.note_draft_approve', '4'],
     ['POST', '/contacts/4/additional-contacts', { name: 'Fictional person' }, 'crm.additional_contact_create', '4'],
     ['POST', '/contacts/4/inquiries/8/responded', { channel: 'email' }, 'crm.inquiry_responded', '8'],
   ];
@@ -72,7 +74,7 @@ test('CRM writes commit their audit event with the mutation and deny viewers', a
   role = 'editor';
   failAudit = true;
   statements.length = 0;
-  assert.equal((await call('POST', '/contacts/4/notes', { text: 'Rollback' })).status, 503);
+  assert.equal((await call('PATCH', '/contacts/4/note-drafts/7', { version: '1', text: 'Rollback' })).status, 503);
   assert.equal(statements.at(-1).sql, 'ROLLBACK');
   assert.ok(!statements.some(({ sql }) => sql === 'COMMIT'));
 });
