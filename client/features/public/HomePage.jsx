@@ -204,70 +204,69 @@ export function HomePage({ onNavigate, impactMap = null }) {
 
   return (
     <>
-      {/* 1. Full-bleed Hero with progressive video backdrop & verified team photo / navy fallback */}
+      {/* 1. Split Hero: clean navy copy column on left, vivid unfiltered photo/video on right */}
       <section
         ref={heroRef}
-        className={`src-hero src-hero--backdrop src-hero--scrim-${heroScrim}`}
+        className="src-hero src-hero--split"
         aria-labelledby="home-hero-heading"
       >
-        <div className="src-hero__media" aria-hidden="true" data-preview-field="home.home-hero.8">
-          {hasPosterConfig && !posterFailed && (
-            <picture className="src-hero__poster">
-              <img
-                src={heroPosterSrc}
-                alt={heroPosterAlt}
-                width={resolvedHero?.width || 1000}
-                height={resolvedHero?.height || 750}
-                style={{ objectPosition: heroFocal }}
-                fetchPriority="high"
-                decoding="async"
-                data-consent-id={resolvedHero?.id || 'team-honiara'}
-                onError={() => setPosterFailed(true)}
-              />
-            </picture>
-          )}
-          {!adminHeroPhoto && <video
-            ref={videoRef}
-            className={videoClassName}
-            muted
-            playsInline
-            loop
-            preload="none"
-            aria-hidden="true"
-            tabIndex={-1}
-            disablePictureInPicture
-            disableRemotePlayback
-          />}
-        </div>
-
-        <div className="src-hero__scrim" aria-hidden="true" data-preview-field="home.home-hero.8" />
-
-        <div className="src-container src-hero__content">
+        <div className="src-container src-hero__split-grid">
           <div className="src-hero__copy">
             {heroEyebrow && <p className="src-eyebrow" data-preview-field="home.home-hero.1">{heroEyebrow}</p>}
             <h1 id="home-hero-heading" data-preview-field="home.home-hero.2"><PageCopy fieldId="home.home-hero.2" /></h1>
-            <p className="src-lead" data-preview-field="home.home-hero.3"><PageCopy fieldId="home.home-hero.3" /></p>
+            {content("home.home-hero.3").trim() && (
+              <p className="src-lead" data-preview-field="home.home-hero.3"><PageCopy fieldId="home.home-hero.3" /></p>
+            )}
+          </div>
+
+          <div className="src-hero__media-frame" data-preview-field="home.home-hero.8">
+            {hasPosterConfig && !posterFailed && (
+              <picture className="src-hero__poster">
+                <img
+                  src={heroPosterSrc}
+                  alt={heroPosterAlt}
+                  width={resolvedHero?.width || 1000}
+                  height={resolvedHero?.height || 750}
+                  style={{ objectPosition: heroFocal }}
+                  fetchPriority="high"
+                  decoding="async"
+                  data-consent-id={resolvedHero?.id || 'team-honiara'}
+                  onError={() => setPosterFailed(true)}
+                />
+              </picture>
+            )}
+            {!adminHeroPhoto && <video
+              ref={videoRef}
+              className={videoClassName}
+              muted
+              playsInline
+              loop
+              preload="none"
+              aria-hidden="true"
+              tabIndex={-1}
+              disablePictureInPicture
+              disableRemotePlayback
+            />}
+            {!adminHeroPhoto && heroVideo.showControl && (
+              <button
+                type="button"
+                className="src-hero__control"
+                onClick={heroVideo.togglePause}
+                aria-label={heroVideo.isPaused ? 'Play background video' : 'Pause background video'}
+                aria-pressed={heroVideo.isPaused}
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  {heroVideo.isPaused ? (
+                    <path d="M4 2.75v10.5L13 8 4 2.75Z" />
+                  ) : (
+                    <path d="M3.5 2.75h3v10.5h-3V2.75Zm6 0h3v10.5h-3V2.75Z" />
+                  )}
+                </svg>
+                <span>{heroVideo.isPaused ? 'Play' : 'Pause'}</span>
+              </button>
+            )}
           </div>
         </div>
-
-        {!adminHeroPhoto && heroVideo.showControl && (
-          <button
-            type="button"
-            className="src-hero__control"
-            onClick={heroVideo.togglePause}
-            aria-label={heroVideo.isPaused ? 'Play background video' : 'Pause background video'}
-            aria-pressed={heroVideo.isPaused}
-          >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              {heroVideo.isPaused ? (
-                <path d="M4 2.75v10.5L13 8 4 2.75Z" />
-              ) : (
-                <path d="M3.5 2.75h3v10.5h-3V2.75Zm6 0h3v10.5h-3V2.75Z" />
-              )}
-            </svg>
-            <span>{heroVideo.isPaused ? 'Play' : 'Pause'}</span>
-          </button>
-        )}
 
         <div className="src-hero__wave">
           <WaveDivider fillBottom="#F5F1E6" />
