@@ -20,6 +20,8 @@ export function setVerifiedStaff(res, principal) {
     staffId: principal.staffId,
     role: principal.role,
     isSuperAdmin: principal.isSuperAdmin === true,
+    ...(typeof principal.name === 'string' && principal.name.trim() ? { name: principal.name.trim() } : {}),
+    ...(typeof principal.email === 'string' && principal.email.trim() ? { email: principal.email.trim() } : {}),
   }));
 }
 

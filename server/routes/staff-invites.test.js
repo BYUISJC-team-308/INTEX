@@ -156,3 +156,36 @@ test('only a verified admin can edit a team member name, email, and role', async
   assert.equal(json.member.email, 'updated@example.org');
   assert.equal(json.member.role, 'editor');
 });
+
+test('only a verified admin can restore a recently removed staff member', async t => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/admin/staff', createStaffInviteRouter(
+    { query: async () => ({ rows: [] }) },
+    (req, res, next) => {
+      if (req.headers.authorization) setVerifiedStaff(res, {
+        staffId: 'admin-sub-1',
+        role: req.headers.authorization,
+        sessionActive: true,
+        mfaComplete: true,
+      });
+      next();
+    },
+    async () => ({}),
+    {
+      restore: async ({ staffUserId }) => ({
+        id: staffUserId, name: 'Restored User', email: 'restored@example.org', role: 'editor', isSuperAdmin: false,
+      }),
+    },
+  ));
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}/api/admin/staff`;
+
+  assert.equal((await fetch(`${base}/2/restore`, { method: 'POST', headers: { authorization: 'editor' } })).status, 403);
+  const ok = await fetch(`${base}/2/restore`, { method: 'POST', headers: { authorization: 'admin' } });
+  assert.equal(ok.status, 200);
+  const json = await ok.json();
+  assert.equal(json.member.email, 'restored@example.org');
+});

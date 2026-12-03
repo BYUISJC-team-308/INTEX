@@ -1,5 +1,9 @@
 # Status
 
+## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
+
+Updated the Admin header (`StaffSignIn.jsx`) to show a clickable initials + privilege profile pill with Sign out inside its menu, moved team invitations into a **+ Invite member** modal (`StaffInvites.jsx`), removed redundant helper text, enlarged the **Current team** heading, and added a 3-second top-of-screen green banner with **Click here to undo** (`POST /api/admin/staff/:id/restore`). Tests and `vite build` pass.
+
 ## Field report titles — December 3, 2026
 
 Field Reports uses project titles in the queue and Past reports. Sorting by project title follows the displayed title for linked and staff-entered reports. Existing submissions use their stored project names.

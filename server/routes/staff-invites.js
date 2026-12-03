@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 
-export function createStaffInviteRouter(pool, verifyStaff, invite, { remove, updateRole, updateMember } = {}) {
+export function createStaffInviteRouter(pool, verifyStaff, invite, { remove, updateRole, updateMember, restore } = {}) {
   if (typeof verifyStaff !== 'function' || typeof invite !== 'function') {
     throw new TypeError('Verified staff and an invitation service are required');
   }
@@ -121,6 +121,27 @@ export function createStaffInviteRouter(pool, verifyStaff, invite, { remove, upd
     } catch (error) {
       console.error('Staff member update failed:', error.name || 'unknown_error');
       return res.status(503).json({ error: 'staff_update_unavailable' });
+    }
+  });
+  router.post('/:id/restore', async (req, res) => {
+    if (typeof restore !== 'function') {
+      return res.status(503).json({ error: 'staff_restore_unavailable' });
+    }
+    if (!/^[1-9]\d*$/.test(req.params.id ?? '')) {
+      return res.status(400).json({ error: 'invalid_staff_member' });
+    }
+    try {
+      const result = await restore({
+        staffUserId: Number(req.params.id),
+        actorId: getVerifiedStaff(res).staffId,
+      });
+      if (result.error === 'not_found') return res.status(404).json(result);
+      if (result.error === 'restore_unavailable') return res.status(409).json(result);
+      if (result.error) return res.status(400).json(result);
+      return res.json({ member: result });
+    } catch (error) {
+      console.error('Staff restore failed:', error.name || 'unknown_error');
+      return res.status(503).json({ error: 'staff_restore_unavailable' });
     }
   });
   return router;

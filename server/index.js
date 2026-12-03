@@ -67,6 +67,7 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
       remove: staffInvites.remove,
       updateRole: staffInvites.updateRole,
       updateMember: staffInvites.updateMember,
+      restore: staffInvites.restore,
     }));
   } else app.use('/api/admin/staff', (_req, res) => res.set('Cache-Control', 'no-store')
     .status(503).json({ error: 'staff_invites_not_configured' }));

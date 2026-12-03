@@ -1,5 +1,10 @@
 # Decisions
 
+## Staff Workspace UX Polish, Profile Menu & Removal Undo — December 3, 2026
+
+- `/api/staff/session` now returns the signed-in member's `name`, `email`, and `isSuperAdmin` alongside `role` and `staffId` so the Admin header displays a compact initials/privilege profile pill with **Sign out** tucked inside a click menu (`StaffSignIn.jsx`).
+- Replaced the inline invitation card with a **+ Invite member** modal (`StaffInvites.jsx`), removed redundant helper lines, enlarged **Current team**, and added a 3-second top-of-screen green confirmation banner with **Click here to undo** (`POST /api/admin/staff/:id/restore`, restoring `auth_subject` + `access_role` from the `staff.remove` audit record and re-enabling Cognito access).
+
 ## Field report titles — December 3, 2026
 
 Use the submitted Field Notes **Project or business** value as the admin report title, including after the submission is linked to a catalog project. Reports entered in Admin use the selected project's name. Keep the activity description in the report details.
