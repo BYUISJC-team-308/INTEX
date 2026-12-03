@@ -1,6 +1,6 @@
 # C9 synthetic label and realism review
 
-December 2, 2026. Codex performed a consistency review for Lot. Lot can approve or amend these proposed labels; this is not an independent human review or Bryce's sign-off.
+December 2, 2026, with Trello status rechecked December 3. Codex performed a consistency review for Lot. Lot can approve or amend these proposed labels; this is not an independent human review. The live card now lists Lot as owner without a named reviewer.
 
 ## Rubric
 
@@ -22,4 +22,4 @@ The frozen [prompt v1](prompt-v1.txt) defines the five prediction fields. Type f
 
 ## Review decision
 
-Proposed labels are internally consistent under the stated rubric and suitable for a **synthetic-only exploratory benchmark**. Lot's explicit label sign-off and any change to the card's named reviewer remain to be recorded. This review does not approve sending real inquiry text to an AI service or satisfy the production S13 safe-summary gate.
+Proposed labels are internally consistent under the stated rubric and suitable for a **synthetic-only exploratory benchmark**. Lot's explicit label sign-off remains to be recorded. This review does not approve sending real inquiry text to an AI service or satisfy the production S13 safe-summary gate.
