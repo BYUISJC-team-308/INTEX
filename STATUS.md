@@ -6,7 +6,7 @@ Restored a top-level Field app link on `/admin`, pointing to the existing `/fiel
 
 ## Staff welcome screen — December 3, 2026
 
-The signed-out `/admin` screen now introduces Solomon Rise & Care Association and its work in the Solomon Islands, then offers email sign-in, a route to request an invitation through the public contact form, and a link to the public website. The signed-in workspace is unchanged. A direct email link can replace the contact route when the team identifies its receiving inbox.
+The signed-out `/admin` screen now introduces Solomon Rise & Care Association and its work in the Solomon Islands, then offers email sign-in, guidance to ask an admin or super admin for an invitation, and a link to the public website. The signed-in workspace is unchanged. The page does not send access requests to the public contact form or a personal test inbox.
 
 ## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
 
