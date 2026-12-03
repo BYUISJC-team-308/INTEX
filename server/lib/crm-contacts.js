@@ -90,7 +90,7 @@ export async function contactDetails(pool, id, actor = null) {
           (i.first_staff_response_at IS NULL AND statement_timestamp() >= inquiry_due_at(i.submitted_at)) AS overdue,
           o.organization_name AS organization, i.role_title AS "roleTitle",
           i.source_page AS "sourcePage", i.contact_consent AS "contactConsent",
-          i.newsletter_requested AS "newsletterRequested", d.giving_range AS "givingRange",
+          i.newsletter_requested AS "newsletterRequested", i.ai_use_consent AS "aiUseConsent", d.giving_range AS "givingRange",
           u.program_name AS "universityProgram",
           ARRAY(SELECT p.pillar_name FROM inquiry_pillar ip JOIN pillar p USING (pillar_id)
             WHERE ip.inquiry_id = i.inquiry_id ORDER BY p.pillar_name) AS pillars,

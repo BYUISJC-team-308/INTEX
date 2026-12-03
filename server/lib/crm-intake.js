@@ -42,7 +42,7 @@ export function parseInquiry(body) {
     region: readText(body.state_province, 80) || 'Not specified',
     organizationKind,
     organization: organizationKind ? readText(body.organization_name, 150, true) : null,
-    role: organizationKind ? readText(body.organization_role, 120) : null,
+    role: organizationKind ? readText(body.organization_role, 120, true) : null,
     program: type === 'university' ? readText(body.university_program, 150, true) : null,
     givingRange,
     pillars: readOptions(body.pillars, pillars),

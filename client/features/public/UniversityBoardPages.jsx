@@ -448,6 +448,20 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
           </div>
         )}
 
+        {project.publicRubric?.criteria?.length > 0 && (
+          <div className="src-detail-section src-prose">
+            <h2>How we review applications</h2>
+            {project.publicRubric.description && <p>{project.publicRubric.description}</p>}
+            <ul>
+              {project.publicRubric.criteria.map((criterion, idx) => (
+                <li key={criterion.name || idx}>
+                  <strong>{criterion.name}</strong> (up to {criterion.maxPoints} points): {criterion.description}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="src-actions" style={{ marginTop: 'var(--space-4)' }}>
           {project.status === 'open' && (
             <a

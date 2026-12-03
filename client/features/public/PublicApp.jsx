@@ -14,6 +14,7 @@ import {
 import { CreditsPage } from './CreditsPage.jsx';
 import { PrivacyPage } from './PrivacyPage.jsx';
 import { AccountabilityPage, hasAccountabilityContent } from './AccountabilityPage.jsx';
+import { AboutRecentUpdates, UpdateDetailPage, UpdatesListPage } from './UpdatesPages.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
 import { PublicContentProvider, usePublicContent } from './PublicContent.jsx';
@@ -32,6 +33,7 @@ const ROUTE_META_KEYS = {
     descriptionKey: 'university.meta.description',
     titlePrefix: 'Apply — ',
   },
+  '/updates': { titleKey: 'updates.meta.title', descriptionKey: 'updates.meta.description' },
   '/contact': { titleKey: 'contact.meta.title', descriptionKey: 'contact.meta.description' },
   '/accountability': { titleKey: 'accountability.meta.title', descriptionKey: 'accountability.meta.description' },
   '/privacy': { titleKey: 'privacy.meta.title', descriptionKey: 'privacy.meta.description' },
@@ -41,11 +43,13 @@ const ROUTE_META_KEYS = {
 function normalizePublicPath(pathname) {
   const path = pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
   if (path === '/accountability') return '/accountability';
+  if (path === '/updates') return '/updates';
   if (path === '/privacy') return '/privacy';
   if (path === '/credits') return '/credits';
   if (path === '/university-projects/apply') return '/university-projects/apply';
   if (/^\/businesses\/[a-z0-9-]+$/i.test(path)) return path.toLowerCase();
   if (/^\/university-projects\/[a-z0-9-]+$/i.test(path)) return path.toLowerCase();
+  if (/^\/updates\/[a-z0-9-]+$/i.test(path)) return path.toLowerCase();
   return Object.values(publicRoutes).find((route) => route.path === path)?.path ?? '/';
 }
 
@@ -53,6 +57,7 @@ function metaKeysForPath(currentPath) {
   if (ROUTE_META_KEYS[currentPath]) return ROUTE_META_KEYS[currentPath];
   if (currentPath.startsWith('/businesses/')) return ROUTE_META_KEYS['/businesses'];
   if (currentPath.startsWith('/university-projects/')) return ROUTE_META_KEYS['/university-projects'];
+  if (currentPath.startsWith('/updates/')) return ROUTE_META_KEYS['/updates'];
   return ROUTE_META_KEYS['/'];
 }
 
@@ -71,19 +76,21 @@ function RouteDocumentMeta({ currentPath }) {
   return null;
 }
 
-export function PublicPage({ currentPath, locationKey, navigate, stories = [], selectedStoryId, allowHiddenPages = false }) {
+export function PublicPage({ currentPath, locationKey, navigate, stories = [], updates = [], selectedStoryId, allowHiddenPages = false }) {
   const content = usePublicContent();
   const accountabilityVisible = allowHiddenPages || hasAccountabilityContent(content);
   const resolvedPath = currentPath === '/accountability' && !accountabilityVisible ? '/' : currentPath;
   const storySection = <StorySection posts={stories} selectedId={selectedStoryId} navigate={navigate}
     archive={resolvedPath === '/about' || resolvedPath === '/our-work'} />;
+  const updatesSection = <AboutRecentUpdates updates={updates} onNavigate={navigate} />;
   const businessSlug = resolvedPath.startsWith('/businesses/') ? resolvedPath.slice('/businesses/'.length) : null;
   const isUniversityApply = resolvedPath === '/university-projects/apply';
   const universitySlug = !isUniversityApply && resolvedPath.startsWith('/university-projects/')
     ? resolvedPath.slice('/university-projects/'.length)
     : null;
+  const updateSlug = resolvedPath.startsWith('/updates/') ? resolvedPath.slice('/updates/'.length) : null;
   const impactMapSection = <ImpactMap />;
-  return <PublicLayout currentPath={resolvedPath} onNavigate={navigate}>
+  return <PublicLayout currentPath={resolvedPath} onNavigate={navigate} hasPublishedUpdates={updates.length > 0}>
     <RouteDocumentMeta currentPath={resolvedPath} />
     {resolvedPath === '/' && (
       <HomePage
@@ -94,12 +101,14 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], s
       />
     )}
     {(resolvedPath === '/about' || resolvedPath === '/our-work') &&
-      <CombinedAboutPage key={locationKey} onNavigate={navigate} stories={storySection} />}
+      <CombinedAboutPage key={locationKey} onNavigate={navigate} stories={storySection} updatesSection={updatesSection} />}
     {resolvedPath === '/businesses' && <BusinessesPage key={locationKey} onNavigate={navigate} />}
     {businessSlug && <BusinessDetailPage key={locationKey} slug={businessSlug} onNavigate={navigate} />}
     {resolvedPath === '/university-projects' && <UniversityBoardPage key={locationKey} onNavigate={navigate} />}
     {isUniversityApply && <UniversityApplyPage key={locationKey} onNavigate={navigate} />}
     {universitySlug && <UniversityProjectDetailPage key={locationKey} slug={universitySlug} onNavigate={navigate} />}
+    {resolvedPath === '/updates' && <UpdatesListPage key={locationKey} onNavigate={navigate} />}
+    {updateSlug && <UpdateDetailPage key={locationKey} slug={updateSlug} onNavigate={navigate} />}
     {resolvedPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
     {resolvedPath === '/accountability' && accountabilityVisible && <AccountabilityPage key={locationKey} onNavigate={navigate} />}
     {resolvedPath === '/privacy' && <PrivacyPage key={locationKey} onNavigate={navigate} />}
@@ -119,6 +128,7 @@ function localPublishedStories() {
 export function PublicApp() {
   const [published, setPublished] = useState({});
   const [storyFeed, setStoryFeed] = useState(null);
+  const [publishedUpdates, setPublishedUpdates] = useState([]);
   const stories = storyFeed?.stories ?? [];
   const [locationKey, setLocationKey] = useState(
     () => `${window.location.pathname}${window.location.search}${window.location.hash}`
@@ -172,6 +182,14 @@ export function PublicApp() {
     fetch('/api/public/site-content', { signal: controller.signal, cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((result) => { if (!controller.signal.aborted && result) setPublished(result.changes); })
+      .catch(() => {});
+    fetch('/api/public/updates?page=1', { signal: controller.signal, cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => {
+        if (!controller.signal.aborted && Array.isArray(result?.updates)) {
+          setPublishedUpdates(result.updates);
+        }
+      })
       .catch(() => {});
     return () => controller.abort();
   }, [locationKey]);
@@ -285,6 +303,6 @@ export function PublicApp() {
   }, []);
 
   return <PublicContentProvider changes={published}>
-    <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} stories={stories} selectedStoryId={selectedStoryId} />
+    <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} stories={stories} updates={publishedUpdates} selectedStoryId={selectedStoryId} />
   </PublicContentProvider>;
 }

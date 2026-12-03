@@ -13,6 +13,7 @@ import {
   validateUniversityApplication,
 } from '../lib/university-application.js';
 import { createUniversityMilestonesRouter } from './university-milestones.js';
+import { attachUniversityRubricAndProblemRoutes } from './university-admin.js';
 
 const reviewResult = `jsonb_build_object(
   'rubricVersion', r.rubric_version,
@@ -77,11 +78,16 @@ export function createPublicUniversityRouter(pool) {
   return router;
 }
 
-export function createStaffUniversityRouter(pool, verifyStaff) {
+export function createStaffUniversityRouter(pool, verifyStaff, options = {}) {
   const router = Router();
   const review = requireStaffRoles('admin', 'editor');
   const admin = requireStaffRoles('admin');
   router.use(noStore, verifyStaff);
+  attachUniversityRubricAndProblemRoutes(router, {
+    pool,
+    fallbackRubrics: options.fallbackRubrics,
+    auditLog: options.auditLog,
+  });
   router.get('/problems', review, async (_req, res) => {
     const { rows } = await pool.query(`
       SELECT problem_id AS id, title, description, status
@@ -409,6 +415,26 @@ export function createPublicUniversityProjectsRouter({
         ? projectPublicUniversityProject(mapProjectRow(rows[0]), { includeSamples: allowSamples })
         : null;
       if (!projected) return res.status(404).json({ error: 'project_not_found' });
+      try {
+        const rubricCheck = await pool.query(`
+          SELECT r.name, r.description,
+                 COALESCE((
+                   SELECT jsonb_agg(jsonb_build_object(
+                     'name', i.name, 'description', i.description, 'maxPoints', i.max_points, 'weight', i.weight::float
+                   ) ORDER BY i.display_order, i.item_id)
+                   FROM review_rubric_item i WHERE i.rubric_id = r.rubric_id
+                 ), '[]'::jsonb) AS criteria
+          FROM university_problem p
+          JOIN review_rubric r ON r.rubric_id = p.rubric_id
+          WHERE p.problem_id = $1 AND p.show_rubric_publicly = TRUE AND r.archived_at IS NULL
+          LIMIT 1
+        `, [rows[0].problem_id]);
+        if (rubricCheck.rows.length) {
+          projected.publicRubric = rubricCheck.rows[0];
+        }
+      } catch {
+        // Ignore gracefully before migration 031 is applied.
+      }
       return res.json({ project: projected, intakeAvailable, sampleMode: false });
     } catch {
       return res.status(503).json({ error: 'university_board_unavailable' });

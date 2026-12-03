@@ -8,19 +8,21 @@ import { QueueNotification } from './QueueNotification.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
 import { loadContentPreview, nextContentVersion, pageDraftIssue, previewKey, publishPageDraft, restoredContentVersion, saveContentPreview } from './contentPreviewStore.js';
 import { staffJsonHeaders } from './staffRequests.js';
+import { PHOTO_LIBRARY } from '../../../server/lib/photo-library.js';
 import './website-content.css';
 
 const groupNames = {
   meta: 'Page title & search description',
   banner: 'Page header backdrop',
-  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are (locked intro)', 'home-metrics': 'Program baseline and results copy',
-  'home-pillars': 'Three ways we help families', 'job-first': 'A job first, then a business',
+  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are (locked intro & photo)', 'home-metrics': 'Program baseline and results copy',
+  'home-pillars': 'Three ways we help families', 'home-band': 'Wide photo band', 'job-first': 'A job first, then a business',
   'who-we-serve': 'Who we serve', teasers: 'Businesses & university links', 'closing-callout': 'Closing call to action',
   'about-title-card': 'About title card', about: 'Who runs the work', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
-  founders: 'Our people & founders', transparency: 'Who we serve & accountability', 'about-focus': 'Our focus',
+  founders: 'Our people & founders', updates: 'Recent updates heading', transparency: 'Who we serve & accountability', 'about-focus': 'Our focus',
   work: 'What we do introduction', education: 'Education', water: 'Clean water and shelter',
   jobs: 'Job creation', 'business-profiles': 'Business profiles',
   'businesses-intro': 'Businesses introduction', 'university-intro': 'University board & deadlines',
+  'updates-intro': 'Updates introduction',
   contact: 'Contact intro & named contact',
   paths: 'Ways to connect (Get involved)',
   money: 'Where funds go summary',
@@ -530,6 +532,26 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       </form>
     </div>}
     </section>
+    <details className="admin-panel" style={{ marginTop: '1rem' }}>
+      <summary><strong>Photo library &amp; consent status ({PHOTO_LIBRARY.length} photos)</strong></summary>
+      <p style={{ marginTop: '0.5rem' }}>
+        Photos showing identifiable children stay blocked from public pages until guardian consent is recorded.
+      </p>
+      <div className="admin-rows">
+        {PHOTO_LIBRARY.map((photo) => (
+          <div className="content-post-row" key={photo.id}>
+            <div>
+              <strong>{photo.label}</strong>{' '}
+              <span className="admin-badge">{photo.consentStatus}</span>
+              {photo.containsChildren && photo.consentStatus !== 'confirmed' && (
+                <span className="admin-badge">Guardian consent not recorded</span>
+              )}
+              <p><small>{photo.src} · {photo.width}×{photo.height} · {photo.consentNote}</small></p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
     </>}
   </div>;
 }

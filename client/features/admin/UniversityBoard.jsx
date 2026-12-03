@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { UniversityMilestones } from './UniversityMilestones.jsx';
+import { UniversityRubricsAdmin } from './UniversityRubricsAdmin.jsx';
 import { staffJsonHeaders } from './staffRequests.js';
 
 const endpoint = '/api/admin/university/problems';
@@ -231,12 +232,15 @@ function ApplicationQueue({ problemId, canApprove, csrfToken }) {
   </>;
 }
 
-export function UniversityBoard({ csrfToken }) {
+export function UniversityBoard({ role = 'admin', csrfToken }) {
   const [board, setBoard] = useState(null);
+  const [tab, setTab] = useState('problems');
+  const [rubrics, setRubrics] = useState([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  const canEdit = role === 'admin' || role === 'editor';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -286,37 +290,87 @@ export function UniversityBoard({ csrfToken }) {
   }
 
   return <>
-    <div className="admin-section-heading"><h2>University Projects</h2><p>Draft problems, manage applications, and review student proposals.</p></div>
-    <p role="status">{error || notice || (!board ? 'Loading university projects…' : '')}</p>
-    {board && <>
-      <form className="admin-panel admin-form" onSubmit={(event) => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        save('POST', '', Object.fromEntries(new FormData(form)), 'Draft saved for admin review.', form);
-      }}>
-        <h3>Draft a problem</h3>
-        <label>Problem title<input name="title" maxLength={150} required /></label>
-        <label>What help is needed?<textarea name="description" rows={4} maxLength={4000} required /></label>
-        <div className="admin-actions"><button className="admin-primary" disabled={busy}>Save project draft</button></div>
-      </form>
-      {!board.problems.length && <p>No projects yet.</p>}
-      <div className="admin-university-projects">
-        {board.problems.map((problem) => <article className="admin-panel" key={problem.id}>
-          <div className="admin-panel-heading"><h3>{problem.title}</h3><span className="admin-pill">{problem.status}</span></div>
-          <p className="admin-university-copy">{problem.description}</p>
-          <div className="admin-actions">
-            {board.canPublish && problem.status === 'draft' && <button type="button" className="admin-primary" disabled={busy}
-              onClick={() => save('PATCH', `/${problem.id}/status`, { status: 'open' }, 'Project published.')}>Publish project</button>}
-            {board.canPublish && problem.status === 'open' && <button type="button" disabled={busy}
-              onClick={() => {
-                if (window.confirm('Close this project to new applications?')) {
-                  save('PATCH', `/${problem.id}/status`, { status: 'closed' }, 'Applications closed.');
-                }
-              }}>Close applications</button>}
-            {problem.status !== 'draft' && <ApplicationQueue problemId={problem.id} canApprove={board.canPublish} csrfToken={csrfToken} />}
-          </div>
-        </article>)}
-      </div>
+    <div className="admin-section-heading">
+      <h2>University Projects</h2>
+      <p>Manage open problems, attach review rubrics, and review student proposals.</p>
+    </div>
+    <nav className="crm-views" aria-label="University management views">
+      <button type="button" className="crm-button" aria-pressed={tab === 'problems'} onClick={() => setTab('problems')}>
+        Open problems &amp; applications
+      </button>
+      <button type="button" className="crm-button" aria-pressed={tab === 'rubrics'} onClick={() => setTab('rubrics')}>
+        Review rubrics
+      </button>
+      <a className="crm-button" href="#website-content">Edit page content →</a>
+    </nav>
+
+    {tab === 'rubrics' && (
+      <UniversityRubricsAdmin canEdit={canEdit} csrfToken={csrfToken} onRubricsChanged={setRubrics} />
+    )}
+
+    {tab === 'problems' && <>
+      <p role="status">{error || notice || (!board ? 'Loading university projects…' : '')}</p>
+      {board && <>
+        <form className="admin-panel admin-form" onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          save('POST', '', Object.fromEntries(new FormData(form)), 'Draft saved for admin review.', form);
+        }}>
+          <h3>Draft a problem</h3>
+          <label>Problem title<input name="title" maxLength={150} required /></label>
+          <label>What help is needed?<textarea name="description" rows={4} maxLength={4000} required /></label>
+          <div className="admin-actions"><button className="admin-primary" disabled={busy}>Save project draft</button></div>
+        </form>
+        {!board.problems.length && <p>No projects yet.</p>}
+        <div className="admin-university-projects">
+          {board.problems.map((problem) => <article className="admin-panel" key={problem.id}>
+            <div className="admin-panel-heading"><h3>{problem.title}</h3><span className="admin-pill">{problem.status}</span></div>
+            <p className="admin-university-copy">{problem.description}</p>
+            {canEdit && rubrics.length > 0 && (
+              <form
+                className="admin-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  const rawId = String(data.get('rubricId') || '');
+                  save('PUT', `/${problem.id}/rubric`, {
+                    rubricId: rawId ? Number(rawId) : null,
+                    showRubricPublicly: data.get('showRubricPublicly') === 'on',
+                  }, 'Rubric attachment saved.');
+                }}
+              >
+                <label>
+                  Attached review rubric
+                  <select name="rubricId" defaultValue={problem.rubricId ?? ''}>
+                    <option value="">Default / none</option>
+                    {rubrics.filter((r) => !r.archivedAt).map((r) => (
+                      <option key={r.id} value={r.id}>{r.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="editor-check">
+                  <input type="checkbox" name="showRubricPublicly" defaultChecked={Boolean(problem.showRubricPublicly)} />
+                  Show rubric criteria publicly under &ldquo;How we review applications&rdquo;
+                </label>
+                <div className="admin-actions">
+                  <button type="submit" disabled={busy}>Save rubric settings</button>
+                </div>
+              </form>
+            )}
+            <div className="admin-actions">
+              {board.canPublish && problem.status === 'draft' && <button type="button" className="admin-primary" disabled={busy}
+                onClick={() => save('PATCH', `/${problem.id}/status`, { status: 'open' }, 'Project published.')}>Publish project</button>}
+              {board.canPublish && problem.status === 'open' && <button type="button" disabled={busy}
+                onClick={() => {
+                  if (window.confirm('Close this project to new applications?')) {
+                    save('PATCH', `/${problem.id}/status`, { status: 'closed' }, 'Applications closed.');
+                  }
+                }}>Close applications</button>}
+              {problem.status !== 'draft' && <ApplicationQueue problemId={problem.id} canApprove={board.canPublish} csrfToken={csrfToken} />}
+            </div>
+          </article>)}
+        </div>
+      </>}
     </>}
   </>;
 }

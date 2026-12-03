@@ -160,6 +160,9 @@ export function ContactPage({ onNavigate }) {
     if (needsOrg && !currentValues.organization_name.trim()) {
       nextErrors.organization_name = 'Please enter your organization or university.';
     }
+    if (needsOrg && !currentValues.organization_role.trim()) {
+      nextErrors.organization_role = 'Please enter your role at your organization.';
+    }
     if (!currentValues.country_state) {
       nextErrors.country_state = 'Please select your state or choose "Other country".';
     }
@@ -298,22 +301,6 @@ export function ContactPage({ onNavigate }) {
       );
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const selectInquiryPath = (event, typeValue) => {
-    event.preventDefault();
-    const nextUrl = `/contact?type=${encodeURIComponent(typeValue)}&from=get-involved`;
-    window.history.replaceState(null, '', nextUrl);
-    setValues((prev) => ({
-      ...prev,
-      inquiry_type: typeValue,
-      source_page: 'get-involved',
-    }));
-    const field = document.getElementById('field-inquiry_type');
-    if (field) {
-      field.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      field.focus();
     }
   };
 
@@ -575,13 +562,30 @@ export function ContactPage({ onNavigate }) {
                         {errors.organization_name}
                       </p>
                     )}
-                    <label htmlFor="field-organization_role">Role at organization (optional)</label>
-                    <input id="field-organization_role" name="organization_role" type="text"
-                      className="src-input" autoComplete="organization-title" disabled={!showOrgField}
+                    <div className="src-field__label-row" style={{ marginTop: '0.65rem' }}>
+                      <label htmlFor="field-organization_role">Role at organization</label>
+                      <span className="src-required-tag">Required</span>
+                    </div>
+                    <input
+                      id="field-organization_role"
+                      name="organization_role"
+                      type="text"
+                      className="src-input"
+                      autoComplete="organization-title"
+                      disabled={!showOrgField}
+                      required={showOrgField}
                       maxLength={120}
                       value={values.organization_role}
                       onChange={handleChange('organization_role')}
+                      onBlur={handleBlur('organization_role')}
+                      aria-invalid={Boolean(errors.organization_role)}
+                      aria-describedby={errors.organization_role ? 'error-organization_role' : undefined}
                     />
+                    {errors.organization_role && (
+                      <p id="error-organization_role" className="src-field-error">
+                        {errors.organization_role}
+                      </p>
+                    )}
                   </div>
 
                   {/* 10. University and program (conditional) */}

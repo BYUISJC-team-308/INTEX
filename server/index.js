@@ -9,7 +9,10 @@ import { createMobileReportRouter } from './routes/mobile-reports.js';
 import { createFieldReviewRouter } from './routes/field-review.js';
 import { readApprovedFieldMap, readApprovedPillarResults, readApprovedVisitMetric } from './lib/public-field-reports.js';
 import { createCrmRouter, createInquiryRouter } from './routes/crm.js';
-import { createPublicBusinessesRouter } from './routes/businesses.js';
+import { createPublicBusinessesRouter, createStaffBusinessesRouter } from './routes/businesses.js';
+import { createInMemoryBusinessesStore } from './lib/admin-catalog-stores.js';
+import { createInMemoryUpdatesStore } from './lib/website-updates.js';
+import { createPublicUpdatesRouter, createStaffUpdatesRouter } from './routes/updates.js';
 import {
   createPublicUniversityProjectsRouter,
   createPublicUniversityRouter,
@@ -29,7 +32,7 @@ import { createSecurityHeadersMiddleware } from './lib/security-headers.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
-export function createApp({ fieldReview, crm, businesses, university, staffAuth, staffInvites, staffRehearsal, healthPool, websiteContent, websiteStories, mobileReports, aiAssistant } = {}) {
+export function createApp({ fieldReview, crm, businesses, university, updates, staffAuth, staffInvites, staffRehearsal, healthPool, websiteContent, websiteStories, mobileReports, aiAssistant } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -103,7 +106,38 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
       enabled: aiAssistant.enabled,
     }));
   }
-  app.use('/api/public/businesses', createPublicBusinessesRouter(businesses));
+  const sharedBusinessesStore = businesses?.fallbackStore ?? createInMemoryBusinessesStore(businesses?.fallbackBusinesses);
+  const sharedUpdatesStore = updates?.fallbackStore ?? createInMemoryUpdatesStore(updates?.fallbackUpdates);
+  const businessesPool = businesses?.pool ?? staffAuth?.pool ?? null;
+  const updatesPool = updates?.pool ?? websiteContent?.pool ?? staffAuth?.pool ?? null;
+
+  app.use('/api/public/businesses', createPublicBusinessesRouter({
+    ...businesses,
+    pool: businesses?.pool ?? null,
+    fallbackStore: sharedBusinessesStore,
+  }));
+  const verifyBusinesses = businesses?.verifyStaff || verifyStaff;
+  if (verifyBusinesses) {
+    app.use('/api/admin/businesses', createStaffBusinessesRouter({
+      pool: businessesPool,
+      verifyStaff: verifyBusinesses,
+      fallbackStore: sharedBusinessesStore,
+      auditLog: businesses?.auditLog,
+    }));
+  }
+  app.use('/api/public/updates', createPublicUpdatesRouter({
+    pool: updatesPool,
+    fallbackStore: sharedUpdatesStore,
+  }));
+  const verifyUpdates = updates?.verifyStaff || verifyStaff;
+  if (verifyUpdates) {
+    app.use('/api/admin/updates', createStaffUpdatesRouter({
+      pool: updatesPool,
+      verifyStaff: verifyUpdates,
+      fallbackStore: sharedUpdatesStore,
+      auditLog: updates?.auditLog,
+    }));
+  }
   const verifyUniversity = university && (verifyStaff || university.verifyStaff);
   // Enable public university intake only with the reviewed staff adapter and deployment abuse controls.
   if (verifyUniversity && university.intakeEnabled) {
@@ -122,7 +156,12 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
     onApplicationSaved: university?.onApplicationSaved ?? null,
   }));
   if (verifyUniversity) {
-    app.use('/api/admin/university', createStaffUniversityRouter(university.pool, verifyUniversity));
+    app.use('/api/admin/university', createStaffUniversityRouter(university.pool, verifyUniversity, {
+      fallbackRubrics: university.fallbackRubrics,
+      auditLog: university.auditLog,
+    }));
+  } else if (verifyStaff && staffAuth?.pool) {
+    app.use('/api/admin/university', createStaffUniversityRouter(staffAuth.pool, verifyStaff));
   }
   // Wire up after the real session/MFA adapter and reviewed migrations are ready.
   if (fieldReview) {
@@ -150,6 +189,45 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
   }
   app.use('/api/field', fieldRouter);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'not_found' }));
+  app.get('/sitemap.xml', async (req, res) => {
+    const origin = `${req.protocol}://${req.get('host')}`;
+    const paths = ['/', '/about', '/businesses', '/university-projects', '/contact', '/privacy', '/credits'];
+    try {
+      const bizList = businesses?.pool
+        ? (await businesses.pool.query(
+            "SELECT slug FROM business WHERE approved = TRUE AND published_at IS NOT NULL AND (to_jsonb(business)->>'archived_at') IS NULL ORDER BY business_id"
+          )).rows
+        : sharedBusinessesStore.listPublic();
+      for (const b of bizList) paths.push(`/businesses/${b.slug}`);
+    } catch { /* fallback to base paths */ }
+    try {
+      let publishedUpdates = [];
+      if (updatesPool) {
+        const check = await updatesPool.query("SELECT to_regclass('public.website_update') AS tbl");
+        if (check.rows[0]?.tbl) {
+          const { rows } = await updatesPool.query(
+            "SELECT slug FROM website_update WHERE status = 'published' ORDER BY published_at DESC"
+          );
+          publishedUpdates = rows;
+        } else {
+          publishedUpdates = sharedUpdatesStore.listPublic({ page: 1, pageSize: 100 }).updates;
+        }
+      } else {
+        publishedUpdates = sharedUpdatesStore.listPublic({ page: 1, pageSize: 100 }).updates;
+      }
+      if (publishedUpdates.length > 0) {
+        paths.push('/updates');
+        for (const u of publishedUpdates) paths.push(`/updates/${u.slug}`);
+      }
+    } catch { /* ignore */ }
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...paths.map((p) => `  <url><loc>${origin}${p}</loc></url>`),
+      '</urlset>',
+    ].join('\n');
+    res.set('Cache-Control', 'no-store').type('application/xml').send(xml);
+  });
   app.use(express.static(clientDist));
   app.get('/{*path}', (_req, res) => res.sendFile('index.html', { root: clientDist }));
   return app;
