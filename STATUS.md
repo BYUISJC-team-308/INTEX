@@ -1,5 +1,29 @@
 # Status
 
+## Admin release integration — December 3, 2026
+
+This branch integrates the Overview, Website Content, CRM, Stories, and Field Reports fixes previously staged in PRs #115–#119. It adds explicit Overview loading and failure states, consistent staff timestamps, keyboard access to the scrollable CRM table, and request feedback for donor update drafts. The runbook now reflects the publishing and restore flow, CRM search and related contacts, and past report filters. Shared page history requires migration 029. Hosted story storage still depends on the existing runtime configuration. Independent staff acceptance is tracked separately under M28.
+
+## Priority 5 Field Reports — December 3, 2026
+
+On `fix/field-reports-priority-five`, rejection asks for confirmation, Past reports can show approved or rejected records separately, and report details show submission time alongside the visit date. Headline results require the same story consent as the map and pillar activity. A disposable PostgreSQL rehearsal verified creation, edits, an attached image, separate consent records, approval, rejection, bulk approval, removal, public projections and a private report-linked story draft. Hosted read-only checks found one pending staff report, two unmatched Android submissions and three approved reports. Hosted write acceptance remains pending. Bryce owns M22 and Lot reviews it.
+
+## Priority 4 Stories and Photo Management — December 3, 2026
+
+On `fix/stories-priority-four`, the editor reports disabled shared storage and the public feed clears stale results on a failed refresh. The local PostgreSQL browser rehearsal verified a staff draft, an admin's private preview, independently recorded story and photo permission, the child guardian gate, publication to Home and About, a four-card homepage limit, and photo and story withdrawal. Both withdrawn direct story links showed unavailable and the old photo URL returned 404. The hosted feed still returns `available: false` and the admin API reports `story_storage_not_configured`; the R12 install notes record migration 021. Lot reviews and coordinates any authorized runtime activation and hosted acceptance.
+
+## Priority 3 CRM and Contacts — December 3, 2026
+
+On `fix/crm-priority-three`, contact search and related contacts are available in the CRM. The local PostgreSQL browser rehearsal submitted two fictional inquiries to one contact, logged one response, verified notes, assignment, five statuses, manual creation and editing, and archived and restored the contact with its inquiries intact. Filtered CSV contained one test row and one export audit event. Hosted read-only checks verified directory and queue navigation, an existing test inquiry, filters and signed-out denial. The browser blocked external mail-app handoff, so the workflow checks verified link destinations and manual logging. Bryce owns this slice and Lot reviews it.
+
+## M15 and M16 page editor — December 3, 2026
+
+On `fix/website-content-priority-two`, the editor adds a shared About image picker, business profile copy, a University Projects section on About, a publication confirmation, and shared page history and restore. A disposable PostgreSQL rehearsal verified private drafts across sign-in and reload, signed-out publication, historical preview, rollback, and the stale-save error. Hosted checks used transient edits in the preview and discarded them. Hosted publishing and shared history still need release acceptance. Lot reviews the PR and coordinates migration 029.
+
+## R11 and M14 dashboard — December 3, 2026
+
+On `fix/admin-priority-one`, Overview shows the database-backed unanswered inquiry total. The signed-in workspace shows an availability message when shared field review fails. In the local PostgreSQL browser rehearsal, one approval changed the report counts from 1 pending and 0 approved to 0 pending and 1 approved. The Contact form raised the inquiry count from 3 to 4. The hosted reports metric returned 401 while signed out, and the hosted map loaded OpenStreetMap tiles. Hosted signed-in acceptance requires an enrolled staff session. Bryce owns the R11 evidence and Lot reviews it.
+
 ## Final public site audit (requirements, image truth & copy polish) — December 3, 2026
 
 Completed the final pre-presentation audit on `feature/final-public-audit` (from `main` `ede65f9`, verified live on `https://intex.3-08.is404.net` with HTTP→HTTPS redirect and active security headers):

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ReviewQueueButton } from './ReviewQueueButton.jsx';
+import { staffDate as dueDate } from './staffDates.js';
 
 const views = [
   ['mine', 'My inquiries'],
   ['unassigned', 'Unassigned'],
   ['overdue', 'Overdue'],
 ];
-const dueDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'Pacific/Guadalcanal' });
 
 export function CrmFollowUps() {
   const [query, setQuery] = useState({ view: 'all', offset: 0 });

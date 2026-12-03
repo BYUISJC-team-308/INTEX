@@ -20,6 +20,19 @@ function editorialChanges(changes) {
 
 const filtered = (value) => Object.fromEntries(Object.entries(value ?? {}).filter(([id]) => fields.has(id)));
 
+async function versionStorageAvailable(db) {
+  const { rows: [row] } = await db.query("SELECT to_regclass('website_page_version') IS NOT NULL AS available");
+  return row.available;
+}
+
+function recordVersion(db, revision, staffId, restoredFrom = null) {
+  return db.query(`
+    INSERT INTO website_page_version (revision, changes, recorded_by_staff_id, restored_from)
+    SELECT $1, coalesce(jsonb_object_agg(field_id, field_value), '{}'::jsonb), $2, $3
+    FROM website_page_publication
+  `, [revision, staffId, restoredFrom]);
+}
+
 export function createWebsiteContentRouter(pool, verifyStaff) {
   const router = Router();
   router.use(verifyStaff, requireStaffRoles('admin'));
@@ -30,7 +43,21 @@ export function createWebsiteContentRouter(pool, verifyStaff) {
         (SELECT jsonb_object_agg(field_id,field_value) FROM website_page_publication) AS changes
       FROM website_content_state WHERE singleton
     `);
-    res.json({ revision: row.revision, drafts: filtered(row.drafts), changes: filtered(row.changes) });
+    const versions = await versionStorageAvailable(pool) ? (await pool.query(`
+      SELECT revision AS id, recorded_at AS at, restored_from AS "restoredFrom"
+      FROM website_page_version WHERE revision <= $1 ORDER BY revision DESC LIMIT 20
+    `, [row.revision])).rows : null;
+    res.json({ revision: row.revision, drafts: filtered(row.drafts), changes: filtered(row.changes), versions });
+  });
+
+  router.get('/versions/:id', async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647 || !await versionStorageAvailable(pool)) {
+      return res.status(404).json({ error: 'content_version_not_found' });
+    }
+    const { rows: [version] } = await pool.query('SELECT changes FROM website_page_version WHERE revision=$1', [id]);
+    return version ? res.json({ changes: filtered(version.changes) })
+      : res.status(404).json({ error: 'content_version_not_found' });
   });
 
   async function transact(req, res, action, operate) {
@@ -50,7 +77,7 @@ export function createWebsiteContentRouter(pool, verifyStaff) {
         await client.query('ROLLBACK');
         return res.status(409).json({ error: 'content_changed' });
       }
-      if (!await operate(client, staff.id)) {
+      if (!await operate(client, staff.id, revision + 1)) {
         await client.query('ROLLBACK');
         return res.status(409).json({ error: 'no_valid_drafts' });
       }
@@ -84,7 +111,7 @@ export function createWebsiteContentRouter(pool, verifyStaff) {
     });
   });
 
-  router.post('/publish', (req, res) => transact(req, res, 'website.pages_published', async (client, staffId) => {
+  router.post('/publish', (req, res) => transact(req, res, 'website.pages_published', async (client, staffId, revision) => {
     const { rows } = await client.query(
       'SELECT field_id,field_value FROM website_page_draft WHERE field_id = ANY($1::text[])', [fieldIds]);
     if (!editorialChanges(Object.fromEntries(rows.map((field) => [field.field_id, field.field_value])))) return false;
@@ -95,8 +122,34 @@ export function createWebsiteContentRouter(pool, verifyStaff) {
         published_by_staff_id=EXCLUDED.published_by_staff_id, published_at=statement_timestamp()
     `, [staffId, fieldIds]);
     await client.query('DELETE FROM website_page_draft WHERE field_id = ANY($1::text[])', [fieldIds]);
+    if (await versionStorageAvailable(client)) await recordVersion(client, revision, staffId);
     return true;
   }));
+
+  router.post('/restore', (req, res) => {
+    const id = req.body?.versionId;
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
+      return res.status(400).json({ error: 'invalid_content_version' });
+    }
+    return transact(req, res, 'website.pages_restored', async (client, staffId, revision) => {
+      if (!await versionStorageAvailable(client)) return false;
+      const { rows: [version] } = await client.query(`
+        SELECT changes FROM website_page_version WHERE revision=$1
+          AND revision < (SELECT max(revision) FROM website_page_version)
+          AND NOT EXISTS (SELECT 1 FROM website_page_draft WHERE field_id = ANY($2::text[]))
+      `, [id, fieldIds]);
+      if (!version) return false;
+      const changes = filtered(version.changes);
+      if (Object.keys(changes).length && !editorialChanges(changes)) return false;
+      await client.query('DELETE FROM website_page_publication WHERE field_id = ANY($1::text[])', [fieldIds]);
+      await client.query(`
+        INSERT INTO website_page_publication (field_id, field_value, published_by_staff_id)
+        SELECT key, value, $2 FROM jsonb_each_text($1)
+      `, [changes, staffId]);
+      await recordVersion(client, revision, staffId, id);
+      return true;
+    });
+  });
 
   router.delete('/drafts', (req, res) => transact(req, res, 'website.page_drafts_discarded', async (client) => {
     const { rowCount } = await client.query('DELETE FROM website_page_draft WHERE field_id = ANY($1::text[])', [fieldIds]);

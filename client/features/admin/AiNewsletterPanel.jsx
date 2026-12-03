@@ -9,6 +9,7 @@ export function AiNewsletterPanel({ csrfToken }) {
   const [notice, setNotice] = useState('');
 
   async function callAi(path, body = {}, method = 'POST') {
+    if (busy) return null;
     setBusy(true);
     setNotice('');
     try {
@@ -25,6 +26,9 @@ export function AiNewsletterPanel({ csrfToken }) {
         return null;
       }
       return data;
+    } catch {
+      setNotice('Could not reach the donor update service. Try again.');
+      return null;
     } finally {
       setBusy(false);
     }
@@ -36,7 +40,7 @@ export function AiNewsletterPanel({ csrfToken }) {
         <h3>AI Donor Update Draft (C5 / C7)</h3>
       </div>
       <p>Generates a private draft from approved, consented field entries only. Requires explicit admin approval before publishing.</p>
-      {notice && <p role="status">{notice}</p>}
+      {(busy || notice) && <p role="status">{busy ? 'Working on the donor update…' : notice}</p>}
       <div className="admin-form">
         <label>
           Period label

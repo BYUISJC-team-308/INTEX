@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
 import { CrmAiPanel } from './CrmAiPanel.jsx';
+import { staffDateTime as dates } from './staffDates.js';
 
 const endpoint = '/api/admin/crm';
-const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Pacific/Guadalcanal' });
 const label = (type) => type[0].toUpperCase() + type.slice(1);
 const responseChannels = { email: 'Email', phone: 'Phone', other: 'Other' };
 
@@ -84,6 +84,15 @@ function ProfileFields({ profile = {}, create = false }) {
       <label><span>Province or state <small>Optional</small></span><input name="region" autoComplete="section-crm address-level1"
         defaultValue={profile.region === 'Not specified' ? '' : profile.region} maxLength={80} /></label>
     </fieldset>
+  </div>;
+}
+
+function RelatedContactFields({ related = {} }) {
+  return <div className="editor-fields">
+    <label>Related contact name<input name="name" defaultValue={related.name ?? ''} maxLength={120} required /></label>
+    <label>Role<input name="role" defaultValue={related.role ?? ''} maxLength={120} /></label>
+    <label>Email<input name="email" type="email" defaultValue={related.email ?? ''} maxLength={254} /></label>
+    <label>Phone<input name="phone" type="tel" defaultValue={related.phone ?? ''} maxLength={30} /></label>
   </div>;
 }
 const givingRanges = {
@@ -190,7 +199,7 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
   }
 
   if (!state.details) return <p role="status">{state.error ?? 'Loading contact details…'}</p>;
-  const { inquiries, notes, profile } = state.details;
+  const { contacts: relatedContacts, inquiries, notes, profile } = state.details;
   const selectedInquiry = inquiries.find(({ id }) => id === selectedInquiryId);
   const otherInquiries = inquiries.filter(({ id }) => id !== selectedInquiryId);
   return <div className="admin-form crm-contact-workspace">
@@ -249,6 +258,34 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
         }}>{contact.archivedAt ? 'Restore contact' : 'Archive contact'}</button>}
       </div>
     </details>}
+    <details className="crm-disclosure">
+      <summary><strong>Related contacts</strong><small>{relatedContacts.length}</small></summary>
+      <div className="crm-disclosure-body">
+        {relatedContacts.length === 0 && <p>No related contacts yet.</p>}
+        {relatedContacts.map((related) => <div key={related.id}>
+          <p><strong>{related.name}</strong>{[related.role, related.email, related.phone].filter(Boolean).map((value) => ` · ${value}`)}</p>
+          {directEdit && <details>
+            <summary>Edit related contact</summary>
+            <form className="admin-form" key={related.revision} onSubmit={(event) => submit(event, 'PATCH',
+              '/additional-contacts/' + related.id, (fields) => ({ ...fields, revision: related.revision }))}>
+              <RelatedContactFields related={related} />
+              <div className="admin-actions">
+                <button type="submit" disabled={busy}>Save related contact</button>
+                {options.canExport && <button type="button" disabled={busy} onClick={() => {
+                  if (window.confirm('Remove this related contact?')) {
+                    save('DELETE', '/additional-contacts/' + related.id, { revision: related.revision });
+                  }
+                }}>Remove related contact</button>}
+              </div>
+            </form>
+          </details>}
+        </div>)}
+        {directEdit && <form className="admin-form" onSubmit={(event) => submit(event, 'POST', '/additional-contacts')}>
+          <RelatedContactFields />
+          <button type="submit" disabled={busy}>Add related contact</button>
+        </form>}
+      </div>
+    </details>
     <details className="crm-disclosure" open={Boolean(helperMode)}>
       <summary><strong>Staff notes</strong><small>{notes.length} {notes.length === 1 ? 'note' : 'notes'}</small></summary>
       <div className="crm-disclosure-body">
@@ -287,12 +324,13 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
   </div>;
 }
 
-const emptyFilters = { type: '', status: '', pillar: '', owner: '' };
+const emptyFilters = { type: '', status: '', pillar: '', owner: '', search: '' };
 
 export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
   const [options, setOptions] = useState(null);
   const [results, setResults] = useState(null);
   const [filters, setFilters] = useState(emptyFilters);
+  const [searchInput, setSearchInput] = useState('');
   const [reload, setReload] = useState(0);
   const directory = !contactId;
   const [offset, setOffset] = useState(0);
@@ -317,10 +355,16 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
   useEffect(() => {
     if (!options) return;
     const controller = new AbortController();
-    const params = new URLSearchParams(directory ? filters : { contactId });
-    if (directory && archived) params.set('archived', 'yes');
-    if (directory && offset) params.set('offset', offset);
-    fetch(endpoint + '/contacts?' + params, { signal: controller.signal })
+    const query = directory ? { ...filters } : { contactId };
+    if (directory && archived) query.archived = 'yes';
+    if (directory && offset) query.offset = offset;
+    if (directory) setResults(null);
+    const request = query.search
+      ? fetch(endpoint + '/contacts/search', {
+        method: 'POST', headers: staffJsonHeaders(csrfToken), body: JSON.stringify(query), signal: controller.signal,
+      })
+      : fetch(endpoint + '/contacts?' + new URLSearchParams(query), { signal: controller.signal });
+    request
       .then(async (res) => { if (!res.ok) throw new Error(); return res.json(); })
       .then((data) => {
         if (controller.signal.aborted) return;
@@ -333,7 +377,7 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
         setMessage('Contacts could not load.');
       });
     return () => controller.abort();
-  }, [options, filters, reload, directory, contactId, offset, archived]);
+  }, [options, filters, reload, directory, contactId, offset, archived, csrfToken]);
 
   async function createContact(event) {
     event.preventDefault();
@@ -373,7 +417,7 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
     }
   }
 
-  const filterCount = Object.values(filters).filter(Boolean).length;
+  const filterCount = [filters.type, filters.status, filters.pillar, filters.owner].filter(Boolean).length;
   const { contacts, next } = results?.contactId === contactId ? results ?? {} : {};
   const contact = !directory && contacts?.find(({ id }) => id === contactId);
   return <>
@@ -383,7 +427,8 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
         {directory && options && <div className="admin-actions">
           {options.canEdit && !helperMode && <button type="button" className="admin-primary" aria-expanded={adding}
             onClick={() => { setAdding(!adding); setCreateMessage(''); }}>Add CRM contact</button>}
-          {!archived && options.canExport && <button type="button" onClick={exportContacts}>Export filtered CSV</button>}
+          {!archived && options.canExport && <button type="button" disabled={!contacts || searchInput.trim() !== filters.search}
+            onClick={exportContacts}>Export filtered CSV</button>}
         </div>}
       </div>
       {directory && adding && <form className="admin-form" onSubmit={createContact}>
@@ -395,6 +440,22 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
         <button type="button" aria-pressed={!archived} onClick={() => { setArchived(false); setOffset(0); }}>Active contacts</button>
         <button type="button" aria-pressed={archived} onClick={() => { setArchived(true); setOffset(0); }}>Archived contacts</button>
       </div>}
+      {directory && options && <form className="admin-form" onSubmit={(event) => {
+        event.preventDefault();
+        setFilters({ ...filters, search: searchInput.trim() });
+        setOffset(0);
+      }}>
+        <label>Search by name or email<input type="search" value={searchInput} maxLength={254}
+          onChange={(event) => setSearchInput(event.target.value)} /></label>
+        <div className="admin-actions">
+          <button type="submit">Search</button>
+          {(filterCount > 0 || filters.search || searchInput) && <button type="button" onClick={() => {
+            setSearchInput('');
+            setFilters(emptyFilters);
+            setOffset(0);
+          }}>Clear filters</button>}
+        </div>
+      </form>}
       {directory && options && <details className="crm-disclosure crm-filters">
         <summary><strong>Filters</strong>{filterCount > 0 && <small>{filterCount} applied</small>}</summary>
         <div className="crm-disclosure-body">
@@ -409,15 +470,11 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
               setOffset(0);
             }}><option value="">All</option>{choices.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>)}
           </div>
-          {filterCount > 0 && <div className="admin-actions"><button type="button" onClick={() => {
-            setFilters(emptyFilters);
-            setOffset(0);
-          }}>Clear filters</button></div>}
         </div>
       </details>}
       {(message || !contacts) && <p role="status">{message || (directory ? 'Loading contacts…' : 'Loading contact…')}</p>}
       {contacts?.length === 0 && <p>{directory ? 'No contacts match these filters.' : 'This contact could not be found.'}</p>}
-      {directory && contacts?.length > 0 && <div className="crm-directory-scroll">
+      {directory && contacts?.length > 0 && <div className="crm-directory-scroll" role="region" aria-label="Contact directory results" tabIndex={0}>
         <table className="crm-directory-table">
           <thead><tr><th scope="col">Contact</th><th scope="col">Relationship</th><th scope="col">Owner</th><th scope="col">Follow-up</th></tr></thead>
           <tbody>{contacts.map((item) => <tr key={item.id}>

@@ -1,1 +1,1 @@
-export { editablePublicContent, publicContent } from '../../../server/lib/website-fields.js';
+export { businessProfileNames, editablePublicContent, publicContent } from '../../../server/lib/website-fields.js';

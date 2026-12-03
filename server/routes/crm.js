@@ -84,22 +84,25 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
     res.json({ owners: owners.rows, pillars: pillars.rows, statuses, types: inquiryTypes,
       canEdit: role !== 'viewer', canExport: role === 'admin' });
   });
-  router.get('/contacts', read, async (req, res) => {
-    const filters = crmFilters(req.query);
-    const offset = req.query.offset === undefined ? 0 : identifier(req.query.offset);
-    const contactId = req.query.contactId === undefined ? null : identifier(req.query.contactId);
-    if (!filters || offset === null || (req.query.contactId !== undefined && !contactId)) {
+  async function sendContacts(query, res) {
+    const filters = crmFilters(query);
+    const offset = query.offset === undefined ? 0 : identifier(query.offset);
+    const contactId = query.contactId === undefined ? null : identifier(query.contactId);
+    if (!filters || offset === null || (query.contactId !== undefined && !contactId)) {
       return res.status(400).json({ error: 'invalid_filters' });
     }
-    if (req.query.archived !== undefined && !['yes', 'no'].includes(req.query.archived)) {
+    if (query.archived !== undefined && !['yes', 'no'].includes(query.archived)) {
       return res.status(400).json({ error: 'invalid_filters' });
     }
-    const contacts = await listContacts(pool, filters, 51, offset, contactId, req.query.archived === 'yes');
+    const contacts = await listContacts(pool, filters, 51, offset, contactId, query.archived === 'yes');
     return res.json({ contacts: contacts.slice(0, 50), next: contacts.length > 50 ? offset + 50 : null });
-  });
+  }
+  router.get('/contacts', read, (req, res) => sendContacts({ ...req.query, search: '' }, res));
+  // Use a JSON body for search terms so names and email addresses stay out of request URLs.
+  router.post('/contacts/search', read, (req, res) => sendContacts(req.body ?? {}, res));
   router.get('/inquiries/new', read, async (_req, res) => {
     const { rows } = await pool.query(`
-      SELECT * FROM (
+      SELECT contacts.*, sum(count) OVER ()::integer AS awaiting FROM (
         SELECT DISTINCT ON (s.supporter_id) i.inquiry_id AS id, s.supporter_id AS "contactId", s.full_name AS name,
           i.inquiry_type AS type, i.submitted_at AS "submittedAt",
           count(*) OVER (PARTITION BY s.supporter_id)::integer AS count
@@ -108,7 +111,8 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
         ORDER BY s.supporter_id, i.submitted_at DESC, i.inquiry_id DESC
       ) contacts ORDER BY "submittedAt" DESC, id DESC LIMIT 5
     `);
-    return res.json({ inquiries: rows });
+    // Count every unanswered inquiry before limiting the preview to five contacts.
+    return res.json({ awaiting: rows[0]?.awaiting ?? 0, inquiries: rows.map(({ awaiting, ...inquiry }) => inquiry) });
   });
   router.get('/inquiries/follow-up', read, async (req, res) => {
     const { view = 'all' } = req.query;

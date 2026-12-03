@@ -9,6 +9,9 @@ export function isPreviewLink(value) {
 }
 
 export function websiteValueIssue(field, value) {
+  if (field.restrictToOptions && !field.options.some((option) => option.value === value)) {
+    return 'Choose an image from the approved library.';
+  }
   if (/heading|headline/i.test(field.label) && !/optional/i.test(field.label) && !value.trim()) {
     return 'Enter a heading before publishing.';
   }

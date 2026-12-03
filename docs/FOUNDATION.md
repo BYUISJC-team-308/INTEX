@@ -85,6 +85,9 @@ neither and continues to return the existing closed response for private routes.
 
 - `GET /api/admin/reports` returns up to 50 reports, with pending first, plus a full pending count, server-calculated
   permissions, metrics, photo IDs, and consent records. The staff API can show source GPS for mobile records.
+  The approved and rejected views use the same pagination and sorting as the combined Past reports list.
+  The details show the visit date and the submission timestamp separately. Matched Android reports use
+  the original sync time for the submission timestamp.
   `GET /api/admin/reports/options` supplies the catalog of projects, categories, report types, metrics, and cities.
 - Editors and admins can `POST /api/admin/reports` with an ID for deduplication, project, type, date, activity,
   city, one or more categories, metrics, and notes. The server assigns coordinates from the city catalog, resolves
@@ -98,7 +101,8 @@ neither and continues to return the existing closed response for private routes.
   `publicMapSummary`. A conflicting or stale action returns 409.
 - The configured `GET /api/public/overview` projects a count of reviewed field visits and sums allowlisted
   `People Served` and `Hours Logged` values from `field_entry_metric`. It returns the latest included activity
-  date and excludes rejected, pending, deleted, and consent-ineligible reports. Revenue and employee totals are
+  date and excludes rejected, pending, deleted, and consent-ineligible reports. Story entries require current
+  whole-report consent across headline totals, map pins and pillar activity. Revenue and employee totals are
   not approved headline metrics. The configured public map groups approved activity by town.
 - For local tests, load the IS 402 reset SQL into a disposable PostgreSQL database, apply field migrations 001,
   002, 004 and 005, and set `INTEX_REVIEW_TEST_DATABASE_URL` before running `node --test server/routes/field-review.test.js`.
@@ -132,6 +136,9 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 - `GET /api/admin/crm/contacts` returns a recent list of at most 50 contact records and their latest inquiry.
   The existing server role guard requires a verified admin, editor, or viewer session. The preview role
   selector does not grant API access.
+- `POST /api/admin/crm/contacts/search` accepts the same directory filters and a literal, case-insensitive
+  `search` term for the contact's name or primary email. The browser sends the search term in JSON to
+  keep it out of request URLs. The active directory export applies the same search and filters.
 - For a local integration rehearsal, load the IS 402 setup into a disposable PostgreSQL database and apply
   `db/migrations/003_inquiry_retry_key.sql`. Point `INTEX_CRM_TEST_DATABASE_URL` at it and run
   `node --test server/routes/crm.test.js`. `createApp({ crm: { pool, intakeEnabled: true, verifyStaff } })`
@@ -192,10 +199,14 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   Verify the signed-out public feed and photo routes separately from the protected admin endpoints.
 - Production uses `INTEX_ENABLE_WEBSITE_STORIES=true` only alongside `INTEX_ENABLE_STAFF_AUTH=true`.
   The default runtime leaves stories disabled. Verify the R8 base schema, migration 021, a real
-  enrolled staff account, and HTTPS admin publication before enabling this flag on R12.
+  enrolled staff account, and HTTPS admin publication before enabling this flag on R12. The disabled
+  runtime returns `available: false` on the public feed and `story_storage_not_configured` to the
+  editor. Browser-only story drafts are limited to a local rehearsal or demo.
 - Editors can see their own unpublished stories. Admins review a saved revision before publishing.
   Draft changes leave the existing public story visible until approved. Current publication and approved
   JPEGs are public, while permission records, private drafts and raw storage remain behind staff authorization.
+  Photo withdrawal removes the image from publication and draft copies. Stories with no approved image
+  render as text, and a failed public feed refresh clears the previously loaded story display.
   Story writes use the existing staff audit table. Manual content supports up to three photos per story.
   Report-linked material and durable version restore are separate. Existing browser drafts remain in local
   storage. Preview demo data is seeded separately from the migration.
@@ -207,7 +218,9 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   and measurements from approved, undeleted field reports in a date range with an optional project filter.
 - The pending report queue and past reports are separate paginated views. Bulk approval uses a snapshot of
   report IDs and revisions. It approves the entire selection and writes review records only if all selected
-  reports are still pending. A dashboard inquiry links to its actual CRM contact.
+  reports are still pending. The staff-only `GET /api/admin/crm/inquiries/new` returns `awaiting`, the
+  total number of unanswered inquiries, and `inquiries`, a preview of up to five contacts. A dashboard
+  inquiry links to its actual CRM contact.
 - The workspace helper answers built-in questions and opens existing forms. Its Staff CRM path can save a
   proposed note, and only the admin approval endpoint can apply it. It uses no external model provider.
 - Staff Website Content access is limited to their own new homepage post drafts in the browser preview.
@@ -250,8 +263,16 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   the active draft set and audit event together using the existing migration 006 audit layout.
   The private editor and public read bypass caching. `GET /api/public/site-content` returns committed
   overrides for current fields. Retired fields from the old About and Our Work layouts remain stored.
-  Sample photo editing and page version restoration are browser-preview capabilities. If shared storage
-  is unavailable, signed-in production admins see an error.
+  The About title card can use a reviewed library image or its original photo. Uploaded sample images
+  remain browser-preview data. The three existing approved business profiles can have their summary and
+  narrative edited here. Their status, dates, measurements and consented media come from the business data.
+- Apply migration 029 to enable shared page version history. It captures the existing publication as
+  the starting version. Publishing and restoring record a snapshot in the same transaction as the
+  public changes and audit. An admin can preview the latest twenty versions and restore an earlier
+  one when there are no outstanding page drafts. The restore becomes a new version. Deployments without
+  migration 029 can continue saving and publishing pages while shared history is unavailable.
+- If shared storage is unavailable, signed-in production admins see an error.
 - Set `INTEX_SITE_CONTENT_TEST_DATABASE_URL` to a fresh disposable local database with the base schema
-  and migrations through 018 applied to run the publication integration test. The test creates fictional
-  roles and sessions, saves all shared fields and restarts the app against the same database.
+  and migrations through 028 applied to run the publication integration test. The test applies migration
+  029 itself, creates fictional roles and sessions, saves all shared fields and restarts the app against
+  the same database.

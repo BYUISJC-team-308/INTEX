@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { readSamplePhoto } from './sampleWebsite.js';
 import { staffJsonHeaders } from './staffRequests.js';
 import { ReviewQueueButton } from './ReviewQueueButton.jsx';
+import { staffDate, staffDateTime } from './staffDates.js';
 
 const endpoint = '/api/admin/reports';
 const typeLabels = { visit: 'Visit', 'people served': 'People served', 'business metrics': 'Business metrics', story: 'Story' };
@@ -150,7 +151,7 @@ function MobileReportQueue({ page, offset, loading, onPage, options, canReview, 
       </summary>
       <p><strong>Mobile report ID</strong> {report.id}</p>
       <p><strong>Community / location</strong> {report.community} · <strong>Impact pillar</strong> {report.pillar}</p>
-      <p><strong>Synced</strong> {new Date(report.receivedAt).toLocaleString(undefined, { timeZone: 'Pacific/Guadalcanal' })} (Solomon Islands time)</p>
+      <p><strong>Synced</strong> {staffDateTime.format(new Date(report.receivedAt))} (Solomon Islands time)</p>
       {report.notes && <p><strong>Visit notes</strong> {report.notes}</p>}
       {Object.entries(mobileMeasurements).map(([key, label]) => report[key] && <p key={key}><strong>{label}</strong> {report[key]}</p>)}
       {report.photoCount > 0 ? <p>Approval is on hold until the {report.photoCount} photo(s) and their consent records are available.</p>
@@ -317,10 +318,12 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
 
   const queue = data?.queue;
   const options = data?.options;
+  const isPending = view === 'pending';
   const location = (report) => options.cities.find(({ key }) => key === report.cityKey)?.name;
   const selectedCount = wholeQueue?.length ?? selected.length;
-  const showMobileQueue = view === 'pending' && Boolean(queue || mobileQueue?.pending);
-  const emptyMessage = view === 'past' ? 'No past reports yet.' : 'No web reports are waiting for review.';
+  const showMobileQueue = isPending && Boolean(queue || mobileQueue?.pending);
+  const emptyMessage = isPending ? 'No web reports are waiting for review.'
+    : view === 'past' ? 'No past reports yet.' : `No ${view} reports yet.`;
 
   async function selectQueue() {
     setBusy(true);
@@ -369,7 +372,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   return <>
     <div className="admin-section-heading admin-heading-with-action">
       <div><h2>Field Reports</h2>
-        {!loading && !data && !message && <p>Shared field review is unavailable. These are sample reports.</p>}
+        {!loading && !data && !message && <p>Shared field review is unavailable.{samples && ' These are sample reports.'}</p>}
       </div>
       {queue?.canAdd && !form && <button type="button" className="admin-primary" disabled={loading || busy || Boolean(approval)}
         onClick={() => { setForm({}); setMessage(''); }}>Add report</button>}
@@ -377,7 +380,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
     <div className="admin-subnav" aria-label="Report queues">
       <ReviewQueueButton count={queue || mobileQueue ? (queue?.pending ?? 0) + (mobileQueue?.pending ?? 0) : undefined} aria-pressed={view === 'pending'} disabled={view === 'pending' || Boolean(form || approval)}
         onClick={() => changeList('pending')}>Reports awaiting review</ReviewQueueButton>
-      <button type="button" aria-pressed={view === 'past'} disabled={view === 'past' || Boolean(form || approval)}
+      <button type="button" aria-pressed={!isPending} disabled={!isPending || Boolean(form || approval)}
         onClick={() => changeList('past')}>Past reports</button>
       {showMobileQueue && <button type="button" disabled={busy || loading || mobileLoading || Boolean(form || approval)}
         onClick={() => {
@@ -401,11 +404,19 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         body, 'Android report matched. Check the details, then approve or reject it.', true)} />}
     {loading ? <p role="status">Loading field reports…</p> : queue ? <section className="admin-panel" aria-label="Staff field reports">
       <div className="admin-panel-heading">
-        <h3>{view === 'pending' ? 'Reports awaiting review' : 'Past reports'}</h3>
-        {view === 'past' && <label>Sort by <select value={sort} onChange={(event) => changeList('past', event.target.value)}>
-          <option value="recent">Most recent</option><option value="name">Name</option><option value="location">Location</option>
-          <option value="date">Report date</option><option value="creator">Creator</option>
-        </select></label>}
+        <h3>{isPending ? 'Reports awaiting review' : 'Past reports'}</h3>
+        {!isPending && <div className="admin-actions">
+          <label>Review status <select value={view} disabled={busy || Boolean(form)}
+            onChange={(event) => changeList(event.target.value, sort)}>
+            <option value="past">All past reports</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select></label>
+          <label>Sort by <select value={sort} disabled={busy || Boolean(form)} onChange={(event) => changeList(view, event.target.value)}>
+            <option value="recent">Most recent</option><option value="name">Name</option><option value="location">Location</option>
+            <option value="date">Report date</option><option value="creator">Creator</option>
+          </select></label>
+        </div>}
       </div>
       {view === 'pending' && queue.canReview && queue.reports.length > 0 && <div className="admin-actions admin-bulk">
         <label><input type="checkbox" checked={queue.reports.every(({ id }) => selected.includes(id))} disabled={busy || Boolean(form || approval)}
@@ -430,10 +441,12 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           }} />}
         <details className="admin-detail" id={'staff-report-' + report.id}>
         <summary>
-          <span><strong>{report.activity || report.project}</strong><small>{typeLabels[report.type]} · {report.date}</small></span>
+          <span><strong>{report.activity || report.project}</strong><small>{typeLabels[report.type]} · <time dateTime={report.date}>{staffDate.format(new Date(report.date))}</time></small></span>
           <span className={report.status === 'pending' ? 'admin-pill admin-pill-pending' : 'admin-pill'}>{labels[report.status]}</span>
         </summary>
         <p><strong>Project</strong> {report.project} · <strong>Recorded by</strong> {report.recorder}</p>
+        {report.submittedAt && <p><strong>Submitted</strong>{' '}
+          <time dateTime={report.submittedAt}>{staffDateTime.format(new Date(report.submittedAt))}</time> Solomon Islands time</p>}
         {report.mobileSource && <p><strong>Android submission</strong> {report.mobileReportId}<br />
           {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}</p>}
         <p><strong>Location</strong> {location(report) ?? 'Field GPS'} · {Number(report.latitude)}, {Number(report.longitude)}</p>
@@ -455,9 +468,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
             (item.guardianConsent ? ' (consent recorded)' : ' (consent missing)'))}
           {' · '}{item.photoId ? `Photo #${item.photoId}` : 'Whole report'}{' · '}
           {item.withdrawnAt ? 'Withdrawn' : item.given ? 'Consent recorded' : 'Consent missing'}
-          {item.consentedAt && (' · ' + new Intl.DateTimeFormat('sv-SE', {
-            timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit',
-          }).format(new Date(item.consentedAt)))}
+          {item.consentedAt && (' · ' + staffDate.format(new Date(item.consentedAt)))}
           {queue.canAdd && item.given && !item.withdrawnAt && <button type="button" disabled={busy} onClick={() => {
             if (window.confirm('Withdraw this consent and remove the associated report from public results?')) {
               send('POST', `/${report.id}/consents/${item.id}/withdraw`, {}, 'Consent withdrawn.');
@@ -474,8 +485,11 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
               setApproval({ id: report.id, summary: '' });
               setMessage('');
             }}>Approve report</button>
-            <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => send('POST', `/${report.id}/review`,
-              { decision: 'rejected', revision: report.revision }, 'Report rejected.')}>Reject report</button>
+            <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => {
+              if (window.confirm('Reject this report? It will move to Past reports and stay out of public results.')) {
+                send('POST', `/${report.id}/review`, { decision: 'rejected', revision: report.revision }, 'Report rejected.');
+              }
+            }}>Reject report</button>
           </>}
           <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} onClick={() => { setForm({ report }); setMessage(''); }}>Edit report</button>
           <button type="button" disabled={busy || Boolean(form) || Boolean(approval)} className="admin-danger" onClick={() => {
@@ -506,7 +520,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         <button type="button" disabled={!offset || Boolean(form || approval)} onClick={() => changeList(view, sort, offset - 50)}>Previous</button>
         <button type="button" disabled={queue.next === null || Boolean(form || approval)} onClick={() => changeList(view, sort, queue.next)}>Next</button>
       </div>}
-    </section> : !message && <section className="admin-panel" aria-label="Sample field reports">
+    </section> : !message && samples && <section className="admin-panel" aria-label="Sample field reports">
       {samples.map((report) => <details className="admin-detail" key={report.id}>
         <summary><span><strong>{report.title}</strong><small>{report.location} · {report.date}</small></span>
           <span className="admin-pill">{report.status}</span></summary>

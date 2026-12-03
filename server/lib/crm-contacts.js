@@ -30,10 +30,11 @@ export const identifier = (value) => {
 };
 
 export function crmFilters(query) {
-  const { status = '', type = '', pillar = '', owner = '' } = query;
+  const { status = '', type = '', pillar = '', owner = '', search = '' } = query;
   if ((status && !statuses.includes(status)) || (type && !inquiryTypes.includes(type))
-    || (pillar && !identifier(pillar)) || (owner && owner !== 'unassigned' && !identifier(owner))) return null;
-  return [status || null, type || null, identifier(pillar), identifier(owner), owner === 'unassigned'];
+    || (pillar && !identifier(pillar)) || (owner && owner !== 'unassigned' && !identifier(owner))
+    || typeof search !== 'string' || search.length > 254 || search.includes('\0')) return null;
+  return [status || null, type || null, identifier(pillar), identifier(owner), owner === 'unassigned', search.trim() || null];
 }
 
 export async function listContacts(pool, filters, limit, offset = 0, contactId = null, archived = false) {
@@ -55,16 +56,17 @@ export async function listContacts(pool, filters, limit, offset = 0, contactId =
       ORDER BY submitted_at DESC, inquiry_id DESC LIMIT 1
     ) i ON true
     WHERE ($1::text IS NULL OR s.crm_status = $1)
-      AND (($8::int IS NULL AND (s.archived_at IS NOT NULL) = $9::bool) OR s.supporter_id = $8)
+      AND (($9::int IS NULL AND (s.archived_at IS NOT NULL) = $10::bool) OR s.supporter_id = $9)
       AND ($4::int IS NULL OR s.owner_staff_id = $4)
       AND (NOT $5::bool OR s.owner_staff_id IS NULL)
+      AND ($6::text IS NULL OR strpos(lower(s.full_name), lower($6)) > 0 OR strpos(lower(s.email), lower($6)) > 0)
       AND (($2::text IS NULL AND $3::int IS NULL) OR EXISTS (
         SELECT 1 FROM inquiry match WHERE match.supporter_id = s.supporter_id
           AND ($2::text IS NULL OR match.inquiry_type = $2)
           AND ($3::int IS NULL OR EXISTS (SELECT 1 FROM inquiry_pillar p
             WHERE p.inquiry_id = match.inquiry_id AND p.pillar_id = $3))
       ))
-    ORDER BY i.submitted_at DESC NULLS LAST, s.supporter_id DESC LIMIT $6 OFFSET $7
+    ORDER BY i.submitted_at DESC NULLS LAST, s.supporter_id DESC LIMIT $7 OFFSET $8
   `, [...filters, limit, offset, contactId, archived]);
   return rows;
 }

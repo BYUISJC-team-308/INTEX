@@ -265,11 +265,12 @@
 .crm-filters { margin-block: .75rem; }
 .crm-filters .admin-form { margin-bottom: 0; }
 .crm-filters .admin-actions { margin-top: .7rem; }
-.crm-directory-scroll { overflow-x: auto; }
+.crm-directory-scroll { max-width: 100%; overflow-x: auto; }
+.crm-directory-scroll:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 3px; }
 .crm-directory-table { width: 100%; border-collapse: collapse; text-align: start; }
 .crm-directory-table :is(th, td) { padding: .7rem .6rem; text-align: start; border-bottom: 1px solid var(--admin-border); }
 .crm-directory-table thead { background: #e9f1ea; color: var(--color-navy); }
-.crm-directory-table tbody th { overflow-wrap: anywhere; }
+.crm-directory-table tbody :is(th, td) { overflow-wrap: anywhere; }
 .crm-directory-table a { color: var(--admin-accent); font-weight: 750; }
 .crm-directory-table small { display: block; margin-top: .15rem; color: var(--admin-muted); font-weight: 400; }
 .crm-directory-table .admin-pill { white-space: normal; }
