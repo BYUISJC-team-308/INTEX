@@ -57,8 +57,10 @@ async function reviewPhoto(uri: string) {
       path = await Image.getCachePathAsync(key);
     }
     if (!path) throw new Error('Photo preview unavailable');
-    const file = new File(path.startsWith('file:') ? path : 'file://' + path);
-    if (file.size <= 921600) return file.arrayBuffer();
+    const localUri = path.startsWith('file:') ? path : 'file://' + path;
+    const response = await fetch(localUri);
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength > 0 && bytes.byteLength <= 921600) return bytes;
   }
   throw new Error('Photo preview is too large');
 }
