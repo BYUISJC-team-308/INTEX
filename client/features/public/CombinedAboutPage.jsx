@@ -39,6 +39,7 @@ export function CombinedAboutPage({ onNavigate, stories }) {
   }, []);
   const link = (event, href) => onNavigate(event, href);
   const titleCardLink = content('about.title-card.link-destination');
+  const universityLink = content('about.university-projects.link');
   const context = [
     { value: content('about.context.context_stats-1-value'), label: 'people across the Solomon Islands' },
     { value: '~1,000', label: 'islands across the archipelago' },
@@ -46,7 +47,7 @@ export function CombinedAboutPage({ onNavigate, stories }) {
   ];
   return <div className="srca-about">
     <section className="srca-about__hero" aria-labelledby="about-heading">
-      <img src={content('about.title-card.photo')} alt={content('about.title-card.photo-description')}
+      <img src={content('about.title-card.approved-photo') || content('about.title-card.photo')} alt={content('about.title-card.photo-description')}
         loading="eager" decoding="async" />
       <div className="srca-about__hero-content">
         <p className="srca-about__eyebrow">{content('about.title-card.label')}</p>
@@ -138,6 +139,11 @@ export function CombinedAboutPage({ onNavigate, stories }) {
           </p>
           <a href={content('work.jobs.39')} onClick={(event) => link(event, content('work.jobs.39'))}>Talk about jobs and partnerships →</a>
         </div></div><p className="srca-about__note">Photo: small business training. This image does not show a confirmed pilot workplace.</p>
+    </section>
+    <section id="sr-university" className="srca-about__section" aria-labelledby="university-projects-heading">
+      <h2 id="university-projects-heading">{content('about.university-projects.heading')}</h2>
+      <p>{content('about.university-projects.intro')}</p>
+      <a href={universityLink} onClick={(event) => link(event, universityLink)}>{content('about.university-projects.link-text')} →</a>
     </section>
     {stories}
     <section id="sr-trust" className="srca-about__section" aria-labelledby="transparency-heading">

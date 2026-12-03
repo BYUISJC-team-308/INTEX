@@ -1,5 +1,9 @@
 # Decisions
 
+## M15 and M16 page editor — December 3, 2026
+
+Publish confirmation precedes the shared page write. Store page snapshots and restores alongside the existing revision and audit transaction, starting with the publication present when migration 029 is installed. The About image picker uses the reviewed asset library. The three current business profiles accept editorial summary and narrative overrides through shared drafts. Approved business measurements and report-derived results continue to come from their respective data sources.
+
 ## Final public site audit: Accountability stub, Get involved paths, image consent hygiene, and copy polish — December 3, 2026
 
 - **Built-but-hidden Accountability page (`/accountability`):** Added `AccountabilityPage.jsx` with editable `"Where funds go"` summary and 3 document slots (`title`, `date`, safe `url`) in `server/lib/website-fields.js`. Both `/accountability` and its footer link stay completely hidden publicly until staff publish real content (`hasAccountabilityContent`), while admins can draft and preview it in `/admin#website-content`.

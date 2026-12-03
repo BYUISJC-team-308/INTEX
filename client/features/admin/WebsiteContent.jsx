@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { editablePublicContent } from '../public/publicContent.js';
+import { businessProfileNames, editablePublicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { usesLocalStoryPreview } from '../public/demoStories.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
@@ -13,7 +13,7 @@ import './website-content.css';
 const groupNames = {
   meta: 'Page title & search description',
   banner: 'Page header backdrop',
-  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are (locked intro)', 'home-metrics': 'Program totals & impact numbers',
+  'home-hero': 'Homepage opening section', 'home-intro': 'Who we are (locked intro)', 'home-metrics': 'Program baseline and results copy',
   'home-pillars': 'Three ways we help families', 'job-first': 'A job first, then a business',
   'who-we-serve': 'Who we serve', teasers: 'Businesses & university links', 'closing-callout': 'Closing call to action',
   'about-title-card': 'About title card', about: 'Who runs the work', 'mission-goals': 'Mission and goals', context: 'Solomon Islands context',
@@ -28,7 +28,8 @@ const groupNames = {
   policy: 'Privacy policy text & contact',
   'credits-intro': 'Photo credits introduction',
   intro: 'Page introduction & accessibility', header: 'Header', footer: 'Footer', identity: 'Mission statement & organization',
-  'impact-map': 'Impact map & Honiara base pin',
+  'impact-map': 'Impact map & Honiara base pin', 'university-projects': 'University projects on About',
+  ...businessProfileNames,
 };
 const pageChoices = { ...publicRoutes, shared: { label: 'Header, footer & mission' } };
 
@@ -133,6 +134,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const [postEditing, setPostEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmPublish, setConfirmPublish] = useState(false);
   const [shared, setShared] = useState(null);
   const [checkingShared, setCheckingShared] = useState(true);
   const [localPagePreview, setLocalPagePreview] = useState(false);
@@ -143,8 +145,10 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const groups = editablePublicContent[page];
   const fields = shared ? groups[section].filter(({ kind }) => kind !== 'photo') : groups[section];
   const pending = Object.keys(working).length > 0;
+  const sharedVersions = shared?.versions?.length ? shared.versions : null;
   const editing = pending || postEditing;
   const previewUrl = '/admin/content-preview?page=' + (page === 'shared' ? 'home' : page)
+    + (page === 'businesses' && Object.hasOwn(businessProfileNames, section) ? '&profile=' + section : '')
     + (shared ? '&shared=1&revision=' + shared.revision : '');
   const draft = shared ? Object.fromEntries(Object.entries(shared.drafts).map(([id, value]) => [id, { value }]))
     : saved.pageDraft ?? {};
@@ -236,6 +240,16 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     return () => window.removeEventListener('storage', sync);
   }, [pending]);
 
+  useEffect(() => {
+    if (!pending) return;
+    function warnBeforeLeaving(event) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [pending]);
+
   function discardChanges() {
     setWorking({});
     setPermissions({});
@@ -250,6 +264,11 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     try {
       const account = await refreshAccount();
       if (!canPublishWebsite(account?.role)) return false;
+      if (shared) {
+        await writeShared('POST', '/restore', { versionId }, account.csrfToken);
+        setNotice('Version restored to the public site. The previous publication is still in history.');
+        return true;
+      }
       const latest = loadContentPreview();
       const restored = restoredContentVersion(latest, versionId, expectedCurrentId, account.role);
       if (!restored) {
@@ -260,8 +279,8 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       setSaved(saveContentPreview(restored));
       setNotice('Version restored. The previous current version is still in history.');
       return true;
-    } catch {
-      setNotice('The version could not be restored. Your current preview is still saved.');
+    } catch (error) {
+      setNotice(shared ? error.message : 'The version could not be restored. Your current preview is still saved.');
       return false;
     } finally {
       setSaving(false);
@@ -322,6 +341,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
 
   async function reviewDrafts(publish) {
     if (!canEdit || saving || editing) return;
+    setConfirmPublish(false);
     setSaving(true);
     try {
       const account = await refreshAccount();
@@ -384,14 +404,14 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         : 'Draft stories for an admin to review.'}</p></div>
     </div>
     {!canPublish ? <HomepagePosts {...postWorkspace} initialPost={initialPost} /> : <>
-    <div className="editor-toolbar content-mode" role="group" aria-label="Content tools">
+    <div className="editor-toolbar content-mode" role="group" aria-label="Content tools" onClick={() => setConfirmPublish(false)}>
       <button type="button" aria-pressed={mode === 'edit'} disabled={postEditing || saving} onClick={() => setMode('edit')}>Edit content</button>
       <button type="button" aria-pressed={mode === 'review'} disabled={!canEdit || editing || saving} onClick={() => {
         setSaved(loadContentPreview());
         setNotice('');
         setMode('review');
       }}>Page drafts{draftFields.length ? ' (' + draftFields.length + ')' : ''}</button>
-      {localPagePreview && <button type="button" aria-pressed={mode === 'history'} disabled={editing || saving} onClick={() => {
+      {(localPagePreview || sharedVersions) && <button type="button" aria-pressed={mode === 'history'} disabled={editing || saving} onClick={() => {
         setSaved(loadContentPreview());
         setNotice('');
         setMode('history');
@@ -427,20 +447,29 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         <div className="admin-actions">
           <a className="content-preview-link" href={previewUrl + '&draft=1'} target="_blank" rel="noreferrer">Open draft preview ↗</a>
           {canPublish && <>
-            <button type="button" className="admin-primary" disabled={saving} onClick={() => reviewDrafts(true)}>
+            <button type="button" className="admin-primary" disabled={saving || confirmPublish} onClick={() => setConfirmPublish(true)}>
               {shared ? 'Publish all page drafts' : 'Apply drafts to browser preview'}
             </button>
-            <button type="button" disabled={saving} onClick={() => {
+            <button type="button" disabled={saving || confirmPublish} onClick={() => {
               if (window.confirm('Discard all saved page drafts?')) reviewDrafts(false);
             }}>Discard all page drafts</button>
           </>}
         </div>
+        {confirmPublish && <section className="admin-feedback" aria-label="Confirm page publication">
+          <p><strong>{shared ? 'Publish these changes?' : 'Apply these changes to the preview?'}</strong>{shared && ' The public website will update immediately.'}</p>
+          <div className="admin-actions">
+            <button type="button" className="admin-primary" disabled={saving} onClick={() => reviewDrafts(true)}>
+              {shared ? 'Confirm publication' : 'Confirm preview changes'}
+            </button>
+            <button type="button" disabled={saving} onClick={() => setConfirmPublish(false)}>Cancel</button>
+          </div>
+        </section>}
       </>}
     </section>}
     {(mode === 'posts' || mode === 'posts-review') && <HomepagePosts key={mode} {...postWorkspace}
       initialPost={mode === 'posts' ? initialPost : null}
       reviewOnly={mode === 'posts-review'} />}
-    {localPagePreview && mode === 'history' && <ContentHistory saved={saved} previewUrl={previewUrl} pageLabel={pageLabel}
+    {(localPagePreview || sharedVersions) && mode === 'history' && <ContentHistory saved={saved} versions={sharedVersions} previewUrl={previewUrl} pageLabel={pageLabel}
       canEdit={canPublish && !draftFields.length} busy={saving} onRestore={restore} />}
     {mode === 'history' && canPublish && draftFields.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
     {canEdit && mode === 'edit' && <div className="content-editor-workspace">

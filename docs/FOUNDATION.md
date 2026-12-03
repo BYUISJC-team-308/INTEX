@@ -250,8 +250,16 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
   the active draft set and audit event together using the existing migration 006 audit layout.
   The private editor and public read bypass caching. `GET /api/public/site-content` returns committed
   overrides for current fields. Retired fields from the old About and Our Work layouts remain stored.
-  Sample photo editing and page version restoration are browser-preview capabilities. If shared storage
-  is unavailable, signed-in production admins see an error.
+  The About title card can use a reviewed library image or its original photo. Uploaded sample images
+  remain browser-preview data. The three existing approved business profiles can have their summary and
+  narrative edited here. Their status, dates, measurements and consented media come from the business data.
+- Apply migration 029 to enable shared page version history. It captures the existing publication as
+  the starting version. Publishing and restoring record a snapshot in the same transaction as the
+  public changes and audit. An admin can preview the latest twenty versions and restore an earlier
+  one when there are no outstanding page drafts. The restore becomes a new version. Deployments without
+  migration 029 can continue saving and publishing pages while shared history is unavailable.
+- If shared storage is unavailable, signed-in production admins see an error.
 - Set `INTEX_SITE_CONTENT_TEST_DATABASE_URL` to a fresh disposable local database with the base schema
-  and migrations through 018 applied to run the publication integration test. The test creates fictional
-  roles and sessions, saves all shared fields and restarts the app against the same database.
+  and migrations through 028 applied to run the publication integration test. The test applies migration
+  029 itself, creates fictional roles and sessions, saves all shared fields and restarts the app against
+  the same database.

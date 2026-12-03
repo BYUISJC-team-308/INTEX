@@ -1,5 +1,9 @@
 # Status
 
+## M15 and M16 page editor — December 3, 2026
+
+On `fix/website-content-priority-two`, the editor adds a shared About image picker, business profile copy, a University Projects section on About, a publication confirmation, and shared page history and restore. A disposable PostgreSQL rehearsal verified private drafts across sign-in and reload, signed-out publication, historical preview, rollback, and the stale-save error. Hosted checks used transient edits in the preview and discarded them. Hosted publishing and shared history still need release acceptance. Lot reviews the PR and coordinates migration 029.
+
 ## Final public site audit (requirements, image truth & copy polish) — December 3, 2026
 
 Completed the final pre-presentation audit on `feature/final-public-audit` (from `main` `ede65f9`, verified live on `https://intex.3-08.is404.net` with HTTP→HTTPS redirect and active security headers):
