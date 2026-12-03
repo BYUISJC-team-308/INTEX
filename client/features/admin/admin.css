@@ -178,8 +178,20 @@
 .admin-team-milestone section summary { cursor: pointer; font-weight: 700; }
 .admin-milestone-history { padding-inline-start: 1.4rem; }
 .admin-milestone-history p { margin: 0 0 0.65rem; }
-.admin-sign-in { max-width: 32rem; margin-inline: auto; }
-.admin-sign-in h1 { margin: 0 0 0.75rem; }
+.admin-welcome { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(20rem, .85fr); gap: clamp(1rem, 3vw, 3rem); align-items: stretch; }
+.admin-welcome-intro {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: clamp(2rem, 5vw, 4.5rem); border-radius: var(--radius-lg);
+  color: #eef5f1; background: linear-gradient(135deg, rgb(17 37 68 / 94%), rgb(24 71 72 / 91%)), url('/assets/about/islands.webp') center / cover;
+}
+.admin-welcome-intro .admin-kicker { color: #bde3ca; }
+.admin-home .admin-welcome-intro h1 { margin: 0 0 1rem; color: #fff; font-size: clamp(2.3rem, 4vw, 3.8rem); }
+.admin-welcome-intro p:not(.admin-kicker) { max-width: 39rem; margin: 0 0 1rem; line-height: 1.65; }
+.admin-welcome-intro p:last-child { margin-bottom: 0; }
+.admin-sign-in { display: flex; flex-direction: column; justify-content: center; }
+.admin-sign-in h2 { margin: 0 0 0.75rem; }
+.admin-welcome-help { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--admin-border); }
+.admin-welcome-help p + p { margin-top: 1rem; }
 .admin-sign-in-link {
   display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; margin-top: 1.5rem;
   padding: .7rem 1rem; border-radius: var(--radius-sm); background: var(--color-navy);
@@ -190,6 +202,10 @@
 .app-shell--admin { background: radial-gradient(ellipse at 85% 0%, #e3ebe5, transparent 52%), var(--color-bg); }
 .admin-home { --admin-border: #d8dfd8; --admin-muted: #4c606c; }
 .admin-home:has(.admin-sign-in) { padding-block: clamp(2rem, 6vw, 6rem); }
+@media (max-width: 760px) {
+  .admin-welcome { grid-template-columns: 1fr; }
+  .admin-welcome-intro { padding: clamp(1.5rem, 5vw, 3rem); }
+}
 .admin-home .admin-intro {
   position: relative; overflow: hidden; isolation: isolate; padding: clamp(1.25rem, 3vw, 2.5rem);
   border-radius: var(--radius-lg); color: #fff;

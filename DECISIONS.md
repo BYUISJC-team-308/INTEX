@@ -4,6 +4,10 @@
 
 - Keep the public website separate from staff navigation. Restore a Field app tab beside Staff admin in the `/admin` header, linking to the dedicated `/field/` Field Notes web app. The Overview installation guidance remains available for Android users.
 
+## Staff welcome screen — December 3, 2026
+
+Show organization context, staff sign-in, an access-request path, and a public-site exit only while signed out of `/admin`. Keep the signed-in workspace focused on staff tasks. Use the already available public contact form for access requests until the team names an inbox that can receive them.
+
 ## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
 
 - Added `db/migrations/031_staff_super_admin.sql` (`staff_user.is_super_admin`) with backward-compatible `42703` fallbacks in `staff-identity.js` and `staff-invites.js` so login and team listing stay available during rollout.
