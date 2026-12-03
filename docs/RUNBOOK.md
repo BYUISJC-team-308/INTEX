@@ -1,6 +1,6 @@
-# Team operator runbook (M27 draft)
+# Team operator runbook (M27)
 
-Checked against repository `main` on December 2, 2026. Recheck the live deployment and update this guide as features land. Bryce should review the admin procedures; an unfamiliar teammate must follow the setup and recovery steps before M27 can be accepted.
+Checked against repository `main` (`c4c5c50`) and live `intex-r12-production` on December 2, 2026. Bryce should review the admin procedures; an unfamiliar teammate must follow the setup and troubleshooting steps before M27 can be accepted.
 
 ## Start the project
 
@@ -14,12 +14,14 @@ Checked against repository `main` on December 2, 2026. Recheck the live deployme
 | Check | Expected current result | Meaning |
 | --- | --- | --- |
 | `/api/health` | HTTP 200, `{"status":"ok"}` | Node/Express is responding; this does not test PostgreSQL. |
-| `/api/db-health` | HTTP 200 with database access; otherwise HTTP 503 | Runs `SELECT 1`; it does not test application tables or writes. |
-| `/api/public/overview` | HTTP 200, `awaiting_approved_reports` with empty metrics | No real approved-results query exists yet. |
-| `/api/admin/*`, `/api/field/*` | HTTP 503 and `Cache-Control: no-store` | These data APIs intentionally remain closed until real staff identity, MFA and roles are integrated. |
-| `/`, `/admin`, `/field` | React pages load | `/admin` has a browser-only sample editor and version history; it is not authenticated staff publishing. `/field` remains a shell, not an offline workflow. |
+| `/api/db-health` | HTTP 200 with database access; otherwise HTTP 503 | Runs `SELECT 1` as least-privilege `intex_app` in production. |
+| `/api/public/overview`, `/api/public/map` | HTTP 200, `published` (or `awaiting_approved_reports` if empty) | Aggregates only approved, consent-eligible field entries (`pending`/`rejected`/withdrawn excluded). |
+| `/api/inquiries/status` | HTTP 200, `{"available":true}` in production | Contact form persists to PostgreSQL with `Idempotency-Key` deduplication and rate limiting. |
+| `/api/admin/*`, `/api/staff/session` | HTTP 401 when signed out; HTTP 200 when signed in | Protected by Cognito Email-OTP (`us-west-2_R3bK8iICf`), opaque revocable sessions, CSRF, and `staff_user.access_role`. |
+| `/api/field/*` | HTTP 503 and `Cache-Control: no-store` | Remains closed until mobile report sync is mounted and verified. |
+| `/`, `/admin`, `/field` | React pages load | `/` serves public pages; `/admin` serves authenticated CRM, Field Reports, and Content tools; `/field` remains a shell. |
 
-The source of truth for these responses is `server/index.js` and `server/routes/`. Avoid entering real beneficiary, staff or donor data into unfinished screens. No product tables, admin sign-in, MFA, offline sync, database-backed approval or durable audit workflow has been verified in this foundation.
+The source of truth for these responses is `server/index.js` and `server/routes/`. Avoid entering real beneficiary PII or unconsented photos. Known limitations: `/api/field/*` remains closed (`503`), `C10`/`S7` real outbound email is incomplete (no SRCA-owned sender domain), `intex.3-08.is404.net` is an instructor-owned class hostname, and SRCA has not set a monthly budget.
 
 ## Release and verify
 
@@ -38,19 +40,19 @@ See [deployment details](DEPLOY.md) and [the R12 migration record](R12_DEPLOYMEN
 | Local page does not load | `npm run dev` output and port 5173 | Correct the startup error; check whether another process owns the port. |
 | `/api/health` fails | Server output or deploy job, Beanstalk events | Resolve the app startup/deploy issue before diagnosing product data. |
 | `/api/db-health` is 503 | Confirm the local API was started with `--env-file=.env` and `DATABASE_URL` is set; then check production RDS status, EB settings/secret access, network rules | Confirm an authorized database connection. Do not print secret values. |
-| Staff/field API returns 503 | Current route guards | Expected until M11/M25 and downstream integration are implemented. Do not bypass the guard for a demo. |
-| Public impact is empty | `/api/public/overview` and approval pipeline | Expected until the schema and approved-only query exist. Never seed invented impact figures. |
-| New commit is not visible | Actions deploy job, EB deployed version, then CloudFront cache/response | Repair the deploy; verify the origin version, then refresh the HTTPS site and compare commit evidence. |
-| HTTPS site fails or certificate warning appears | Class DNS CNAME, CloudFront distribution status and alias, `us-east-1` ACM certificate | Check public DNS and certificate status; do not redirect users to the HTTP origin as a workaround. |
+| Staff API returns 401; `/api/field/*` returns 503 | Sign-in session (`GET /api/auth/login`) and route guards | Expected when signed out (`401`) or for unmounted `/api/field/*` (`503`). Sign in via Cognito Email-OTP for `/admin`. |
+| Public impact is empty | `/api/public/overview` and approval pipeline | Expected when no approved, consent-eligible field entries exist. Approve reports in `/admin → Field Reports`; never invent impact figures. |
+| New commit is not visible | Actions deploy job, `intex-r12-production` deployed version | Check GitHub Actions and Elastic Beanstalk events; verify the deployed commit matches `main`. |
+| HTTPS site fails or certificate warning appears | Class DNS CNAME, R12 ALB (`awseb--AWSEB-5h5twbV9ihza`), `us-west-2` ACM certificate | Check `intex.3-08.is404.net` CNAME -> `intex-r12-production.us-west-2.elasticbeanstalk.com` and ALB target health. |
 
 ## Administration and data safety
 
-The current `/admin` page is an **admin preview with fictional data**. Open **Website Content** to inspect the public-page preview and version history. The **Preview role** selector has Staff editor and Admin options; choose Admin to try browser-only edits and restores. Saves remain in this browser's local storage, and the public site does not read them. A restore creates a new preview version, while consent withdrawal removes affected content from retained versions. Use fictional text and media only. Clearing browser storage removes the preview history; it is not a production backup.
+1. **Staff sign-in & roles (`M11`):** Invited staff sign in at `/admin` via **Amazon Cognito Managed Login** (`us-west-2_R3bK8iICf`, Email-OTP MFA required). The server maps `auth_subject` to `staff_user.access_role` (`admin`, `editor`, or `viewer`), issues an 8-hour `HttpOnly`/`Secure`/`SameSite=Strict` `__Host-intex_staff` session cookie, and requires `X-CSRF-Token` + exact HTTPS `Origin` on writes.
+2. **Field Reports & Public Site (`M22`, `M6`, `S12`):** Editors/admins submit reports in `/admin → Field Reports`; admins approve or reject them with consent verification. Only approved, consent-eligible reports appear on `/` (`GET /api/public/overview`, `/api/public/map`, `/api/public/pillars`).
+3. **CRM & Audit (`M13`, `M14`, `M25`):** Contact inquiries persist to PostgreSQL with normalized-email contact matching, `Idempotency-Key` deduplication, and rate limiting (`S6`). Staff CRM edits, notes, assignments, responses, and admin CSV exports write sanitized actor-bearing records to `staff_audit_event` (`022`).
+4. **Backups & Restore (`S15`):** `intex-postgres-r12` has **7-day automated backup retention** (`13:29–13:59` UTC) and `intex-r12-production` connects as least-privilege `intex_app` via Secrets Manager (`intex/r12/app-db-secret-mzpqZb`). An isolated snapshot restore (`intex-r12-s15-verify-20261202` → `intex-postgres-r12-s15-test`) was verified on December 2 (`39` tables, matching reference rows) and the temporary recovery instance was deleted.
 
-There is still no real admin account setup, staff role assignment, database-backed CRM, approval/publishing, export, or durable audit workflow. Bryce owns admin integration and should add procedures when those behaviors are verified; Jacob should add field draft/sync recovery steps when implemented. Preserve the route guard and approved-only public data boundary in [the foundation guide](FOUNDATION.md).
-
-The private Multi-AZ PostgreSQL RDS instance `intex-postgres-r12` has **7-day automated backup retention** (preferred window `13:29–13:59` UTC), and `intex-r12-production` connects as the least-privilege `intex_app` role via Secrets Manager (`intex/r12/app-db-secret-mzpqZb`). Automated snapshots (`rds:intex-postgres-r12-2026-12-02-06-49`, `rds:intex-postgres-r12-2026-12-02-13-41`) are `available`, but a live restore of representative records has **not** yet been demonstrated (S15). To run the S15 restore test after `R8` schema/data are loaded:
-
+To repeat a restore test safely:
 1. Confirm authorized AWS access and record the expected temporary RDS cost.
 2. Restore the latest automated snapshot into an isolated private RDS instance in `intex-r12-vpc` (`aws rds restore-db-instance-from-db-snapshot --db-instance-identifier intex-postgres-r12-restore-test --db-snapshot-identifier <snapshot-id> --db-subnet-group-name <r12-subnet-group> --no-publicly-accessible`).
 3. Connect from inside `intex-r12-vpc` (read-only) and compare table row counts and sample records against `intex-postgres-r12`.
