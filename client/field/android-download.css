@@ -18,3 +18,18 @@
 .android-install > summary { width: fit-content; padding-block: .55rem; cursor: pointer; }
 .android-install > summary:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
 .android-install li + li { margin-top: .45rem; }
+
+.android-qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin: 1rem 0;
+}
+.android-qr img {
+  display: block;
+  width: 164px;
+  max-width: 100%;
+  height: auto;
+}
+.android-qr figcaption { max-width: 24ch; }
