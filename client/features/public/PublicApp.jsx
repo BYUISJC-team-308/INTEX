@@ -12,58 +12,33 @@ import {
   UniversityProjectDetailPage,
 } from './UniversityBoardPages.jsx';
 import { CreditsPage } from './CreditsPage.jsx';
+import { PrivacyPage } from './PrivacyPage.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
-import { PublicContentProvider } from './PublicContent.jsx';
+import { PublicContentProvider, usePublicContent } from './PublicContent.jsx';
 import { StorySection } from './Stories.jsx';
 import { usesLocalStoryPreview } from './demoStories.js';
 import { loadContentPreview, previewKey } from '../admin/contentPreviewStore.js';
 
-const ROUTE_META = {
-  '/': {
-    title: 'Solomon Rise & Care Association — Opportunity, with dignity',
-    description:
-      'Solomon Rise & Care Association uplifts families in the Solomon Islands through education, clean water and shelter, and local job creation.',
-  },
-  '/about': {
-    title: 'About — Solomon Rise & Care Association',
-    description:
-      'Learn who Solomon Rise & Care Association serves in Honiara, our mission, the Solomon Islands context, and how we work with transparency.',
-  },
-  '/our-work': {
-    title: 'About & Our Work — Solomon Rise & Care Association',
-    description:
-      'Explore SR&C’s three pillars in the Solomon Islands: Education, Clean water and shelter, and Job creation pilots.',
-  },
-  '/businesses': {
-    title: 'Our Businesses — Solomon Rise & Care Association',
-    description:
-      'Explore SR&C-owned pilot businesses in the Solomon Islands built on a job first, then a business.',
-  },
-  '/university-projects': {
-    title: 'University Project Board — Solomon Rise & Care Association',
-    description:
-      'Open problems for university student teams to partner with Solomon Rise & Care Association with milestone funding.',
-  },
+const ROUTE_META_KEYS = {
+  '/': { titleKey: 'home.meta.title', descriptionKey: 'home.meta.description' },
+  '/about': { titleKey: 'about.meta.title', descriptionKey: 'about.meta.description' },
+  '/our-work': { titleKey: 'about.meta.title', descriptionKey: 'about.meta.description' },
+  '/businesses': { titleKey: 'businesses.meta.title', descriptionKey: 'businesses.meta.description' },
+  '/university-projects': { titleKey: 'university.meta.title', descriptionKey: 'university.meta.description' },
   '/university-projects/apply': {
-    title: 'Apply — University Project Board — Solomon Rise & Care Association',
-    description:
-      'Submit a university student team application for an open Solomon Rise & Care Association project.',
+    titleKey: 'university.meta.title',
+    descriptionKey: 'university.meta.description',
+    titlePrefix: 'Apply — ',
   },
-  '/contact': {
-    title: 'Contact — Solomon Rise & Care Association',
-    description:
-      'Start a conversation with the Solomon Rise & Care Association team in Honiara.',
-  },
-  '/credits': {
-    title: 'Photo Credits — Solomon Rise & Care Association',
-    description:
-      'Sources, permissions, and licensing credits for photographs and graphics used on the Solomon Rise & Care Association website.',
-  },
+  '/contact': { titleKey: 'contact.meta.title', descriptionKey: 'contact.meta.description' },
+  '/privacy': { titleKey: 'privacy.meta.title', descriptionKey: 'privacy.meta.description' },
+  '/credits': { titleKey: 'credits.meta.title', descriptionKey: 'credits.meta.description' },
 };
 
 function normalizePublicPath(pathname) {
   const path = pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
+  if (path === '/privacy') return '/privacy';
   if (path === '/credits') return '/credits';
   if (path === '/university-projects/apply') return '/university-projects/apply';
   if (/^\/businesses\/[a-z0-9-]+$/i.test(path)) return path.toLowerCase();
@@ -71,11 +46,26 @@ function normalizePublicPath(pathname) {
   return Object.values(publicRoutes).find((route) => route.path === path)?.path ?? '/';
 }
 
-function metaForPath(currentPath) {
-  if (ROUTE_META[currentPath]) return ROUTE_META[currentPath];
-  if (currentPath.startsWith('/businesses/')) return ROUTE_META['/businesses'];
-  if (currentPath.startsWith('/university-projects/')) return ROUTE_META['/university-projects'];
-  return ROUTE_META['/'];
+function metaKeysForPath(currentPath) {
+  if (ROUTE_META_KEYS[currentPath]) return ROUTE_META_KEYS[currentPath];
+  if (currentPath.startsWith('/businesses/')) return ROUTE_META_KEYS['/businesses'];
+  if (currentPath.startsWith('/university-projects/')) return ROUTE_META_KEYS['/university-projects'];
+  return ROUTE_META_KEYS['/'];
+}
+
+function RouteDocumentMeta({ currentPath }) {
+  const content = usePublicContent();
+  const keys = metaKeysForPath(currentPath);
+  const title = `${keys.titlePrefix || ''}${content(keys.titleKey)}`;
+  const description = content(keys.descriptionKey);
+
+  useEffect(() => {
+    if (title) document.title = title;
+    const descTag = document.querySelector('meta[name="description"]');
+    if (descTag && description) descTag.setAttribute('content', description);
+  }, [title, description]);
+
+  return null;
 }
 
 export function PublicPage({ currentPath, locationKey, navigate, stories = [], selectedStoryId }) {
@@ -86,14 +76,9 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], s
   const universitySlug = !isUniversityApply && currentPath.startsWith('/university-projects/')
     ? currentPath.slice('/university-projects/'.length)
     : null;
-  const impactMapSection = (
-    <div className="src-band src-band--cream src-band--ruled">
-      <div className="src-container">
-        <ImpactMap />
-      </div>
-    </div>
-  );
+  const impactMapSection = <ImpactMap />;
   return <PublicLayout currentPath={currentPath} onNavigate={navigate}>
+    <RouteDocumentMeta currentPath={currentPath} />
     {currentPath === '/' && (
       <HomePage
         key={locationKey}
@@ -110,6 +95,7 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], s
     {isUniversityApply && <UniversityApplyPage key={locationKey} onNavigate={navigate} />}
     {universitySlug && <UniversityProjectDetailPage key={locationKey} slug={universitySlug} onNavigate={navigate} />}
     {currentPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
+    {currentPath === '/privacy' && <PrivacyPage key={locationKey} onNavigate={navigate} />}
     {currentPath === '/credits' && <CreditsPage key={locationKey} onNavigate={navigate} />}
   </PublicLayout>;
 }
@@ -187,13 +173,7 @@ export function PublicApp() {
     };
   }, []);
 
-  // Keep page <title> and meta description synchronized with the active public route.
-  useEffect(() => {
-    const meta = metaForPath(currentPath);
-    document.title = meta.title;
-    const descTag = document.querySelector('meta[name="description"]');
-    if (descTag) descTag.setAttribute('content', meta.description);
-  }, [currentPath]);
+  // Document title and meta description are kept synchronized inside PublicPage via RouteDocumentMeta.
 
   // Support browser back/forward navigation seamlessly.
   useEffect(() => {

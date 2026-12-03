@@ -69,9 +69,12 @@ export function CombinedAboutPage({ onNavigate, stories }) {
     <section id="sr-people" className="srca-about__section srca-about__people" aria-labelledby="founders-heading">
       <div className="srca-about__split"><div><p className="srca-about__eyebrow">Our people</p>
         <h2 id="founders-heading">{content('about.founders.2')}</h2>
+        {content('about.founders.8').trim() && <h3>{content('about.founders.8')}</h3>}
         <p>{content('about.founders.9')}</p>
+        {content('about.founders.10').trim() && <p>{content('about.founders.10')}</p>}
         <p>{content('about.transparency.8')}</p>
-      </div><PagePhoto name="founders" alt="Corey and Janis with community members beside a water tank" /></div>
+      </div><div><PagePhoto name="founders" alt={content('about.founders.4')} />
+        {content('about.founders.5').trim() && <p className="srca-about__note">{content('about.founders.5')}</p>}</div></div>
     </section>
     <section id="sr-islands" className="srca-about__section srca-about__context" aria-labelledby="context-heading">
       <div className="srca-about__split"><div><p className="srca-about__eyebrow">The place we call home</p>
@@ -86,10 +89,14 @@ export function CombinedAboutPage({ onNavigate, stories }) {
       <p>{content('work.work.3')}</p>
     </section>
     <section id="education" className="srca-about__section srca-about__chapter" aria-labelledby="education-heading">
-      <div className="srca-about__split"><PagePhoto name="education" alt="Students and adults participating in a classroom activity" />
+      <div className="srca-about__split"><div><PagePhoto name="education" alt={content('work.education.16')} />
+        {content('work.education.17').trim() && <p className="srca-about__note">{content('work.education.17')}</p>}</div>
         <div><span className="srca-about__number">01</span><h2 id="education-heading">{content('work.education.2')}</h2>
           <p>{content('work.education.3')}</p><VerifiedActivity activities={pillars.education} />
           <ul><li>School fees from Nursery through Form 7</li><li>Uniforms, books, and supplies for families in need</li><li>Mentoring and encouragement</li></ul>
+          {content('work.education.19').trim() && content('work.education.20').trim() && (
+            <div className="srca-activity"><h3>{content('work.education.19')}</h3><p>{content('work.education.20')}</p></div>
+          )}
           <a href={content('work.education.14')} onClick={(event) => link(event, content('work.education.14'))}>Ask about education →</a>
         </div></div>
     </section>
@@ -98,17 +105,25 @@ export function CombinedAboutPage({ onNavigate, stories }) {
         <h2 id="water-heading">{content('work.water.2')}</h2>
         <p>{content('work.water.3')}</p>
         <VerifiedActivity activities={pillars['water-shelter']} />
-        <p>One practical improvement can change everyday life.</p>
-      </div><PagePhoto name="water" alt="A large water tank installed beside a house" /></div>
+        {content('work.water.17').trim() && content('work.water.18').trim() && (
+          <div className="srca-activity"><h3>{content('work.water.17')}</h3><p>{content('work.water.18')}</p></div>
+        )}
+        <p>Local SR&amp;C crews carry out the building and repairs, creating local work at the same time.</p>
+      </div><div><PagePhoto name="water" alt={content('work.water.14')} />
+        {content('work.water.15').trim() && <p className="srca-about__note">{content('work.water.15')}</p>}</div></div>
       <div className="srca-about__pair"><figure><PagePhoto name="home-before" alt="Exterior of a home needing repairs" /><figcaption>A home needing repairs</figcaption></figure>
         <figure><PagePhoto name="home-after" alt="Repaired home with blue exterior panels" /><figcaption>A completed home repair</figcaption></figure></div>
       <a href={content('work.water.22')} onClick={(event) => link(event, content('work.water.22'))}>Ask about water and shelter →</a>
     </section>
     <section id="jobs" className="srca-about__section srca-about__chapter" aria-labelledby="jobs-heading">
-      <div className="srca-about__split"><PagePhoto name="jobs" alt="Adults taking part in a small business class around a table" />
+      <div className="srca-about__split"><div><PagePhoto name="jobs" alt={content('work.jobs.10')} />
+        {content('work.jobs.11').trim() && <p className="srca-about__note">{content('work.jobs.11')}</p>}</div>
         <div><span className="srca-about__number">03</span><h2 id="jobs-heading">{content('work.jobs.2')}</h2>
           <p>{content('work.jobs.3')}</p>
           <VerifiedActivity activities={pillars.jobs} />
+          {content('work.jobs.13').trim() && content('work.jobs.14').trim() && (
+            <div className="srca-activity"><h3>{content('work.jobs.13')}</h3><p>{content('work.jobs.14')}</p></div>
+          )}
           <p id="business-profiles" className="srca-about__businesses-link">
             SR&amp;C is starting pilot workplaces we own and run —{' '}
             <a href="/businesses" onClick={(event) => link(event, '/businesses')}>
@@ -121,15 +136,15 @@ export function CombinedAboutPage({ onNavigate, stories }) {
     {stories}
     <section id="sr-trust" className="srca-about__section" aria-labelledby="transparency-heading">
       <p className="srca-about__eyebrow">Results &amp; Accountability</p><h2 id="transparency-heading">{content('about.transparency.2')}</h2>
-      <p>{content('about.transparency.3')} {metrics.metrics.length ? 'Current published results appear below.' : 'The results band will appear when approved records are available.'}</p>
+      <p>{content('about.transparency.3')}</p>
       {metrics.metrics.length > 0 && <><div className="srca-about__results">{metrics.metrics.map((metric) =>
         <div key={metric.key}><strong>{formatMetricValue(metric.value, metric.suffix)}</strong><span>{metric.title}</span><small>{metric.label}</small></div>)}</div>
         <p className="srca-about__note">As of {metrics.asOf} · Source: {metrics.source}</p></>}
       <div className="srca-about__account"><div><h3>How we serve</h3><p>{content('about.transparency.6')}</p></div>
         <div><h3>How we are accountable</h3>
-          <details><summary>Legal status and governance</summary><p>The supplied company profile cites CT 134 of 2026 under the Charitable Trust Act. Registration documentation, board names, and roles need confirmation for publication.</p></details>
+          <details><summary>Legal status and governance</summary><p>The supplied company profile cites CT 134 of 2026 under the Charitable Trust Act. Registration documentation, board names, and roles need confirmation for publication.</p>{content('about.transparency.14').trim() && <p>{content('about.transparency.14')}</p>}</details>
           <details><summary>Funding and partners</summary><p>{content('about.transparency.10')} Final partner descriptions and permissions remain to be confirmed.</p></details>
-          <details><summary>Reports and verified results</summary><p>Approved field entries supply results and stories. Annual reports and governance documents will be linked when available.</p></details>
+          <details><summary>Reports and verified results</summary><p>Approved field entries supply results and stories.</p>{content('about.transparency.13').trim() && <p>{content('about.transparency.13')}</p>}{content('about.transparency.15').trim() && <p>{content('about.transparency.15')}</p>}</details>
         </div></div>
     </section>
     <section id="sr-contact" className="srca-about__section srca-about__cta" aria-labelledby="contact-callout-heading">

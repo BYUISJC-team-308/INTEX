@@ -69,7 +69,12 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const videoRef = useRef(null);
 
   const adminHeroPhoto = content("home.home-hero.8");
-  const hasPosterConfig = Boolean(adminHeroPhoto || HERO_VIDEO.posterWebp || HERO_VIDEO.posterJpg);
+  const configuredBackdrop = (content("home.home-hero.backdrop") || HERO_VIDEO.posterWebp || HERO_VIDEO.posterJpg || '').trim();
+  const isGraphicBackdrop = configuredBackdrop.startsWith('graphic:');
+  const heroPosterSrc = adminHeroPhoto || (isGraphicBackdrop ? '' : configuredBackdrop);
+  const heroPosterAlt = content("home.home-hero.9").trim();
+  const heroEyebrow = content("home.home-hero.1").trim();
+  const hasPosterConfig = Boolean(heroPosterSrc);
 
   const heroVideo = useHeroVideo({
     heroRef,
@@ -79,7 +84,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
 
   useEffect(() => {
     setPosterFailed(false);
-  }, [adminHeroPhoto]);
+  }, [heroPosterSrc]);
 
   const videoClassName = [
     'src-hero__video',
@@ -89,7 +94,38 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
     .filter(Boolean)
     .join(' ');
 
-  const metricByKey = new Map(metricsData.metrics.map((metric) => [metric.key, metric]));
+  // Approved field-report totals take precedence when published; otherwise show
+  // admin-editable SR&C program baseline totals honestly labeled as program data.
+  // If both are empty, hide the entire metrics section cleanly.
+  const programAsOf = content("home.home-metrics.program-as-of").trim();
+  const programSource = content("home.home-metrics.program-source").trim();
+  const programBaselineMetrics = (programAsOf && programSource)
+    ? [
+        { key: 'wash_stations', title: 'WASH stations built', label: 'Water tank, toilet, shower, and sink at members’ homes', raw: content("home.home-metrics.wash-stations").trim() },
+        { key: 'children_supported', title: 'Children and youth in school', label: 'Nursery through Form 7 school fees and supplies', raw: content("home.home-metrics.children-school").trim() },
+        { key: 'employees', title: 'Local employees', label: 'Working on SR&C crews and programs in Honiara', raw: content("home.home-metrics.local-employees").trim() },
+        { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving regular food support', raw: content("home.home-metrics.food-support").trim() },
+        { key: 'microloans', title: 'Microloans made', label: 'Small business loans that led to our job-first model', raw: content("home.home-metrics.microloans").trim() },
+      ]
+        .filter((item) => item.raw !== '')
+        .map((item) => {
+          const match = /^(\d+)(\+?)$/.exec(item.raw);
+          return {
+            key: item.key,
+            title: item.title,
+            label: item.label,
+            value: match ? Number(match[1]) : item.raw,
+            suffix: match ? match[2] : '',
+          };
+        })
+    : [];
+
+  const usingApprovedReports = metricsData.metrics.length > 0;
+  const activeMetrics = usingApprovedReports ? metricsData.metrics : programBaselineMetrics;
+  const activeMetricsAsOf = usingApprovedReports ? metricsData.asOf : programAsOf;
+  const activeMetricsSource = usingApprovedReports ? metricsData.source : programSource;
+
+  const metricByKey = new Map(activeMetrics.map((metric) => [metric.key, metric]));
   const pillarRows = [
     {
       type: 'education',
@@ -121,16 +157,14 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
         <div className="src-hero__media" aria-hidden="true">
           {hasPosterConfig && !posterFailed && (
             <picture className="src-hero__poster">
-              {!adminHeroPhoto && HERO_VIDEO.posterWebp && (
-                <source srcSet={HERO_VIDEO.posterWebp} type="image/webp" />
-              )}
               <img
-                src={adminHeroPhoto || HERO_VIDEO.posterJpg || HERO_VIDEO.posterWebp}
-                alt=""
+                src={heroPosterSrc}
+                alt={heroPosterAlt}
                 width="1280"
                 height="720"
                 fetchPriority="high"
                 decoding="async"
+                data-consent-id="srca-client-approved"
                 onError={() => setPosterFailed(true)}
               />
             </picture>
@@ -153,6 +187,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
 
         <div className="src-container src-hero__content">
           <div className="src-hero__copy">
+            {heroEyebrow && <p className="src-eyebrow">{heroEyebrow}</p>}
             <h1 id="home-hero-heading">{content("home.home-hero.2")}</h1>
             <p className="src-lead">{content("home.home-hero.3")}</p>
             <div className="src-actions">
@@ -206,35 +241,40 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
         </div>
       </section>
 
-      {/* 3. Impact in numbers — shown only when approved results are published */}
-      <section className="src-band src-band--navy" aria-labelledby="home-metrics-heading">
-        <div className="src-container" data-reveal="">
-          <p className="src-eyebrow">{content("home.home-metrics.1")}</p>
-          <h2 id="home-metrics-heading">{content("home.home-metrics.2")}</h2>
-          <p className="src-lead">
-            {metricsData.metrics.length > 0
-              ? content("home.home-metrics.3")
-              : content("home.home-metrics.4")}
-          </p>
+      {/* 3. Program & verified totals — hidden cleanly when neither approved reports nor baseline totals exist */}
+      {activeMetrics.length > 0 && (
+        <section className="src-band src-band--navy" aria-labelledby="home-metrics-heading">
+          <div className="src-container" data-reveal="">
+            <p className="src-eyebrow">{content("home.home-metrics.1")}</p>
+            <h2 id="home-metrics-heading">{content("home.home-metrics.2")}</h2>
+            <p className="src-lead">
+              {usingApprovedReports
+                ? content("home.home-metrics.3")
+                : content("home.home-metrics.4")}
+            </p>
 
-          {metricsData.metrics.length > 0 && <div className="src-metrics-grid">
-            {metricsData.metrics.map((metric) => (
-              <article className="src-metric-card" key={metric.key}>
-                <MetricNumber
-                  metricKey={metric.key}
-                  value={metric.value}
-                  suffix={metric.suffix}
-                />
-                <span className="src-metric-card__title">{metric.title}</span>
-                {metric.label && <span className="src-metric-card__label">{metric.label}</span>}
-              </article>
-            ))}
-          </div>}
+            <div className="src-metrics-grid">
+              {activeMetrics.map((metric) => (
+                <article className="src-metric-card" key={metric.key}>
+                  <MetricNumber
+                    metricKey={metric.key}
+                    value={metric.value}
+                    suffix={metric.suffix}
+                  />
+                  <span className="src-metric-card__title">{metric.title}</span>
+                  {metric.label && <span className="src-metric-card__label">{metric.label}</span>}
+                </article>
+              ))}
+            </div>
 
-          {metricsData.metrics.length > 0 && <p className="src-metrics-source">{content("home.home-metrics.5")}{metricsData.asOf}{content("home.home-metrics.6")}{metricsData.source}
-          </p>}
-        </div>
-      </section>
+            {activeMetricsAsOf && activeMetricsSource && (
+              <p className="src-metrics-source">
+                {content("home.home-metrics.5")}{activeMetricsAsOf}{content("home.home-metrics.6")}{activeMetricsSource}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* 4. Three compact pillar links (one line each, no cards, no repeated paragraphs) */}
       <section className="src-band src-band--cream" aria-labelledby="home-pillars-heading">
@@ -290,7 +330,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
               className="src-link"
               href={content("home.teasers.8")}
               onClick={(e) => onNavigate(e, content("home.teasers.8"))}
-            >University projects →</a>
+            >{content("home.teasers.5")} →</a>
           </nav>
         </div>
       </section>

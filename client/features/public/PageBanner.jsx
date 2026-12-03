@@ -1,6 +1,106 @@
 import React, { useEffect, useState } from 'react';
 import './page-banner.css';
 
+const APPROVED_PHOTO_CATALOG = {
+  '/assets/about/islands.webp': {
+    src: '/assets/about/islands.webp',
+    width: 1000,
+    height: 750,
+    consentId: 'srca-client-approved',
+    capNativeWidth: false,
+  },
+  '/assets/banners/businesses-cafe-844.webp': {
+    src: '/assets/banners/businesses-cafe-844.jpg',
+    srcSet: '/assets/banners/businesses-cafe-800.jpg 800w, /assets/banners/businesses-cafe-844.jpg 844w',
+    webpSrcSet: '/assets/banners/businesses-cafe-800.webp 800w, /assets/banners/businesses-cafe-844.webp 844w',
+    sizes: '(min-width: 845px) 844px, 100vw',
+    width: 844,
+    height: 1245,
+    consentId: 'srca-client-approved',
+    capNativeWidth: true,
+  },
+  '/assets/about/team.webp': {
+    src: '/assets/about/team.webp',
+    width: 1000,
+    height: 750,
+    consentId: 'srca-client-approved',
+    capNativeWidth: false,
+  },
+  '/assets/about/founders.webp': {
+    src: '/assets/about/founders.webp',
+    width: 1000,
+    height: 750,
+    consentId: 'srca-client-approved',
+    capNativeWidth: false,
+  },
+  '/assets/about/education.webp': {
+    src: '/assets/about/education.webp',
+    width: 1000,
+    height: 750,
+    consentId: 'srca-client-approved',
+    capNativeWidth: false,
+  },
+  '/assets/about/water.webp': {
+    src: '/assets/about/water.webp',
+    width: 1000,
+    height: 750,
+    consentId: 'srca-client-approved',
+    capNativeWidth: false,
+  },
+  '/assets/about/jobs.webp': {
+    src: '/assets/about/jobs.webp',
+    width: 1000,
+    height: 750,
+    consentId: 'srca-client-approved',
+    capNativeWidth: false,
+  },
+};
+
+const VALID_SCRIMS = new Set(['soft', 'standard', 'strong']);
+const FOCAL_PATTERN = /^[a-z0-9%\s.-]{3,32}$/i;
+
+/**
+ * Resolve admin-editable banner fields safely against the approved media catalog.
+ */
+export function resolveBannerProps(content, pageKey, defaults = {}) {
+  const rawChoice = (content(`${pageKey}.banner.image`) || defaults.image || 'graphic:brand-watermark').trim();
+  const rawAlt = (content(`${pageKey}.banner.alt`) || '').trim();
+  const rawFocal = (content(`${pageKey}.banner.focal`) || defaults.focal || 'center 50%').trim();
+  const rawScrim = (content(`${pageKey}.banner.scrim`) || defaults.scrim || 'standard').trim();
+
+  const objectPosition = FOCAL_PATTERN.test(rawFocal) ? rawFocal : (defaults.focal || 'center 50%');
+  const scrim = VALID_SCRIMS.has(rawScrim) ? rawScrim : (defaults.scrim || 'standard');
+
+  if (rawChoice === 'graphic:solomon-archipelago' || rawChoice === 'graphic:brand-watermark') {
+    return {
+      image: null,
+      graphic: rawChoice.slice('graphic:'.length),
+      objectPosition,
+      scrim,
+      capNativeWidth: false,
+    };
+  }
+
+  const entry = APPROVED_PHOTO_CATALOG[rawChoice] || APPROVED_PHOTO_CATALOG[defaults.image];
+  if (entry) {
+    return {
+      image: { ...entry, alt: rawAlt },
+      graphic: 'brand-watermark',
+      objectPosition,
+      scrim,
+      capNativeWidth: Boolean(entry.capNativeWidth),
+    };
+  }
+
+  return {
+    image: null,
+    graphic: 'brand-watermark',
+    objectPosition,
+    scrim,
+    capNativeWidth: false,
+  };
+}
+
 /**
  * Quiet inline line-art graphic of the Solomon Islands archipelago in brand
  * blue and gold on deep navy, with the five-pointed star motif from the flag.

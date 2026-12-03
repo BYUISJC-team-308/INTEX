@@ -5,6 +5,8 @@ import './impact-map.css';
 import { publicMarkersFromResponse } from './mapData.js';
 
 const SOLOMON_BOUNDS = [[-12.5, 155], [-5, 171]];
+// City-level coordinates for Honiara only (never a street address).
+const HONIARA_BASE_COORDS = { latitude: -9.4333, longitude: 159.95 };
 const displayDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 
 function pinTooltip(marker) {
@@ -12,6 +14,12 @@ function pinTooltip(marker) {
   const title = document.createElement('strong');
   title.textContent = marker.title;
   tooltip.append(title);
+  if (marker.isBaseMarker && marker.summary) {
+    const baseLine = document.createElement('div');
+    baseLine.textContent = marker.summary;
+    tooltip.append(baseLine);
+    return tooltip;
+  }
   for (const { summary } of marker.activities.slice(0, 3)) {
     const activity = document.createElement('div');
     activity.textContent = summary;
@@ -35,7 +43,26 @@ export function ImpactMap() {
   const mapInstance = useRef(null);
   const markerLayer = useRef(null);
   const leaflet = useRef(null);
-  const markers = useMemo(() => publicMarkersFromResponse(payload), [payload]);
+
+  const approvedMarkers = useMemo(() => publicMarkersFromResponse(payload), [payload]);
+  const baseTitle = content('home.map.base-title').trim() || 'Honiara';
+  const baseSummary = content('home.map.base-summary').trim();
+
+  const baseMarker = useMemo(() => {
+    if (!baseSummary) return null;
+    return {
+      id: 'src-honiara-base',
+      title: baseTitle,
+      latitude: HONIARA_BASE_COORDS.latitude,
+      longitude: HONIARA_BASE_COORDS.longitude,
+      summary: baseSummary,
+      activities: [],
+      isBaseMarker: true,
+    };
+  }, [baseTitle, baseSummary]);
+
+  const markers = approvedMarkers.length > 0 ? approvedMarkers : (baseMarker ? [baseMarker] : []);
+  const shouldHideSection = (payload !== null || error) && markers.length === 0;
   const selected = markers.find((item) => item.id === selectedId) || null;
 
   useEffect(() => {
@@ -51,6 +78,7 @@ export function ImpactMap() {
   }, []);
 
   useEffect(() => {
+    if (shouldHideSection) return undefined;
     let cancelled = false;
     import('leaflet').then((module) => {
       if (cancelled || !mapElement.current) return;
@@ -76,7 +104,7 @@ export function ImpactMap() {
       markerLayer.current = null;
       leaflet.current = null;
     };
-  }, []);
+  }, [shouldHideSection]);
 
   useEffect(() => {
     const L = leaflet.current;
@@ -92,42 +120,73 @@ export function ImpactMap() {
     }
   }, [markers, mapReady]);
 
-  return <section className="section impact-map-section" id="impact-map" aria-labelledby="impact-map-title">
-    <p className="eyebrow">{content("home.map.label")}</p>
-    <h2 id="impact-map-title">{content("home.map.heading")}</h2>
-    <p>{content("home.map.body")}</p>
-    <div className="impact-map-layout">
-      <div className="impact-map-canvas" ref={mapElement} role="region" aria-label="Interactive map of the Solomon Islands; project details are also listed beside the map" />
-      <div className="impact-map-details" aria-live="polite">
-        {error ? <p>Map information is temporarily unavailable.</p>
-          : payload === null ? <p>Loading map information…</p>
-            : markers.length === 0 ? <p>{content("home.map.empty")}</p>
-              : <>
-                <h3>Explore by town</h3>
-                <p>Select a town to zoom to its pin and see what the charity did there.</p>
-                <ul className="impact-map-list">{markers.map((marker) =>
-                  <li key={marker.id}><button type="button" aria-pressed={selectedId === marker.id}
-                    onClick={() => {
-                      setSelectedId(marker.id);
-                      mapInstance.current?.setView([marker.latitude, marker.longitude], 9);
-                    }}><span>{marker.title}</span>
-                    {marker.activities.length > 0 && <small>{marker.activities.length} {marker.activities.length === 1 ? 'activity' : 'activities'}</small>}
-                  </button></li>)}</ul>
-                {selected && <article className="impact-map-selected">
-                  <h3>{selected.title}</h3>
-                  {selected.pillar && <p>{selected.pillar}</p>}
-                  {selected.summary && <p>{selected.summary}</p>}
-                  {selected.activities.length > 0 && <ul className="impact-map-activities">
-                    {selected.activities.map(({ summary, date }, index) => <li key={index}>
-                      <p>{summary}</p>
-                      <time dateTime={date}>{displayDate.format(new Date(date + 'T00:00:00Z'))}</time>
-                    </li>)}
-                  </ul>}
-                  {selected.photoUrl && <img src={selected.photoUrl} alt={`Approved public view of ${selected.title}`} loading="lazy" />}
-                </article>}
-              </>}
+  if (shouldHideSection) return null;
+
+  const showingBaseOnly = approvedMarkers.length === 0 && Boolean(baseMarker);
+
+  return (
+    <div className="src-band src-band--cream src-band--ruled">
+      <div className="src-container">
+        <section className="section impact-map-section" id="impact-map" aria-labelledby="impact-map-title">
+          <p className="eyebrow">{content('home.map.label')}</p>
+          <h2 id="impact-map-title">{content('home.map.heading')}</h2>
+          <p>{content('home.map.body')}</p>
+          <div className="impact-map-layout">
+            <div className="impact-map-canvas" ref={mapElement} role="region" aria-label="Interactive map of the Solomon Islands; project locations are also listed beside the map" />
+            <div className="impact-map-details" aria-live="polite">
+              {showingBaseOnly ? (
+                <>
+                  <h3>Where our team is based</h3>
+                  <ul className="impact-map-list">
+                    <li>
+                      <button
+                        type="button"
+                        aria-pressed={selectedId === baseMarker.id}
+                        onClick={() => {
+                          setSelectedId(baseMarker.id);
+                          mapInstance.current?.setView([baseMarker.latitude, baseMarker.longitude], 9);
+                        }}
+                      >
+                        <span>{baseMarker.title}</span>
+                        <small>SR&amp;C base</small>
+                      </button>
+                    </li>
+                  </ul>
+                  <p>{baseMarker.summary}</p>
+                </>
+              ) : markers.length > 0 ? (
+                <>
+                  <h3>Explore by town</h3>
+                  <p>Select a town to zoom to its pin and see verified work there.</p>
+                  <ul className="impact-map-list">{markers.map((marker) =>
+                    <li key={marker.id}><button type="button" aria-pressed={selectedId === marker.id}
+                      onClick={() => {
+                        setSelectedId(marker.id);
+                        mapInstance.current?.setView([marker.latitude, marker.longitude], 9);
+                      }}><span>{marker.title}</span>
+                      {marker.activities.length > 0 && <small>{marker.activities.length} {marker.activities.length === 1 ? 'activity' : 'activities'}</small>}
+                    </button></li>)}</ul>
+                  {selected && <article className="impact-map-selected">
+                    <h3>{selected.title}</h3>
+                    {selected.pillar && <p>{selected.pillar}</p>}
+                    {selected.summary && <p>{selected.summary}</p>}
+                    {selected.activities.length > 0 && <ul className="impact-map-activities">
+                      {selected.activities.map(({ summary, date }, index) => <li key={index}>
+                        <p>{summary}</p>
+                        <time dateTime={date}>{displayDate.format(new Date(date + 'T00:00:00Z'))}</time>
+                      </li>)}
+                    </ul>}
+                    {selected.photoUrl && <img src={selected.photoUrl} alt={`Approved public view of ${selected.title}`} loading="lazy" />}
+                  </article>}
+                </>
+              ) : (
+                <p>Loading map…</p>
+              )}
+            </div>
+          </div>
+          <p className="impact-map-note">Map tiles © OpenStreetMap contributors. Hover over a pin for a quick summary. Select a pin or town for details.</p>
+        </section>
       </div>
     </div>
-    <p className="impact-map-note">Map tiles © OpenStreetMap contributors. Hover over a pin for a quick summary. Select a pin or town for details.</p>
-  </section>;
+  );
 }
