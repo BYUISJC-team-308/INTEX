@@ -1,5 +1,9 @@
 # Decisions
 
+## Public and staff navigation — December 3, 2026
+
+Keep the public website at `/` and staff workspace at `/admin` with separate navigation. The staff header links to the public site and staff workspace; Android installation guidance belongs in the signed-in Overview instead of a browser Field App link. Do not publish a QR code until the team records a stable, approved APK install URL.
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 - Added admin-only staff removal (`DELETE /api/admin/staff/:id` via `createStaffRemover` in `server/lib/staff-invites.js` and `StaffInvites.jsx`) to revoke active `staff_session` rows, clear `auth_subject` and `access_role` on `staff_user` (preserving historical attribution/audit foreign keys), write a `staff.remove` `staff_audit_event`, and disable/sign out the Cognito user.
