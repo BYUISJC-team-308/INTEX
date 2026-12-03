@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { createInquiryNotificationOutbox } from './inquiry-outbox.js';
 import { normalizeInquiryEmail } from './inquiry-protection.js';
 
 const types = new Set(['donor', 'funder', 'university', 'business', 'volunteer_mentor', 'other']);
@@ -50,7 +51,7 @@ export function parseInquiry(body) {
   };
 }
 
-export async function saveInquiry(pool, inquiry, retryKey) {
+export async function saveInquiry(pool, inquiry, retryKey, { notificationsEnabled = false } = {}) {
   const fingerprint = createHash('sha256').update(JSON.stringify(inquiry)).digest('hex');
   const db = await pool.connect();
   try {
@@ -106,6 +107,17 @@ export async function saveInquiry(pool, inquiry, retryKey) {
     }
     if (inquiry.givingRange) await db.query('INSERT INTO inquiry_donor_detail VALUES ($1, $2)', [id, inquiry.givingRange]);
     if (inquiry.program) await db.query('INSERT INTO inquiry_university_detail VALUES ($1, $2, $3)', [id, organization, inquiry.program]);
+    if (notificationsEnabled) {
+      const outbox = createInquiryNotificationOutbox(db);
+      await outbox.enqueueAcknowledgment({ inquiryId: String(id), submitterEmail: inquiry.email });
+      const { rows: [owner] } = await db.query(`
+        SELECT staff.staff_user_id AS id, staff.staff_email AS email
+        FROM supporter s JOIN staff_user staff ON staff.staff_user_id = s.owner_staff_id
+        WHERE s.supporter_id = $1 AND staff.auth_subject IS NOT NULL AND staff.access_role IS NOT NULL
+      `, [person.supporter_id]);
+      if (owner) await outbox.enqueueStaffAlert({ inquiryId: String(id),
+        assignedStaffId: String(owner.id), assignedStaffEmail: owner.email });
+    }
     await db.query('COMMIT');
     return { id, replay: false };
   } catch (error) {

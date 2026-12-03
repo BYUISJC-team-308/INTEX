@@ -85,5 +85,5 @@ test('deliverPending marks sent messages and retains failed deliveries for retry
   assert.equal(updates[0].values[0], '1');
   assert.match(updates[0].values[1], /^[0-9a-f-]{36}$/);
   assert.match(updates[1].sql, /SET status = 'failed'/);
-  assert.deepEqual(updates[1].values, ['2', updates[0].values[1], 'SES sandbox rejected']);
+  assert.deepEqual(updates[1].values, ['2', updates[0].values[1], 'delivery_failed']);
 });

@@ -23,6 +23,7 @@ import { createStaffInviteRouter } from './routes/staff-invites.js';
 import { createWebsiteContentRouter, readPublishedContent } from './routes/website-content.js';
 import { createPublicStoryRouter, createWebsiteStoryRouter } from './routes/website-stories.js';
 import { createRuntimeAppOptions } from './lib/runtime-config.js';
+import { startInquiryNotificationWorker } from './lib/inquiry-worker.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
@@ -79,12 +80,14 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
     app.get('/api/public/stories', (_req, res) => res.json({ available: false }));
   }
   // Production opts in only after the intake migration, abuse controls and staff session handoff are ready.
-  if (crm?.intakeEnabled) app.use('/api/inquiries', createInquiryRouter(crm.pool, crm.rateLimiter));
+  if (crm?.intakeEnabled) app.use('/api/inquiries', createInquiryRouter(crm.pool, crm.rateLimiter,
+    { notificationsEnabled: crm.notificationsEnabled }));
   else app.get('/api/inquiries/status', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ available: false });
   });
   if (crm && (verifyStaff || crm.verifyStaff)) {
-    app.use('/api/admin/crm', createCrmRouter(crm.pool, verifyStaff || crm.verifyStaff));
+    app.use('/api/admin/crm', createCrmRouter(crm.pool, verifyStaff || crm.verifyStaff,
+      { notificationsEnabled: crm.notificationsEnabled }));
   }
   app.use('/api/public/businesses', createPublicBusinessesRouter(businesses));
   const verifyUniversity = university && (verifyStaff || university.verifyStaff);
@@ -140,5 +143,7 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
-  createApp(createRuntimeAppOptions()).listen(port, () => console.log('Listening on ' + port));
+  const options = createRuntimeAppOptions();
+  createApp(options).listen(port, () => console.log('Listening on ' + port));
+  if (options.inquiryNotifications) startInquiryNotificationWorker(options.inquiryNotifications.outbox);
 }

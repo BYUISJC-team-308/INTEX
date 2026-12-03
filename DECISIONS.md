@@ -1,5 +1,11 @@
 # Decisions
 
+## S7 inquiry delivery integration — December 2, 2026
+
+- Lot approved `intex.lotholmstead.com` as the intended sender domain for S7. The sender address and domain must match in runtime configuration; real sending remains off until SES identity, DNS authentication, IAM permission, and controlled-recipient delivery are verified.
+- Queue the submitter acknowledgment in the same PostgreSQL transaction as a new inquiry. Queue a staff alert for its current authenticated owner, or when one is later assigned. Stable inquiry-and-owner keys deduplicate browser retries and repeated assignments. A failed queue insert rolls back intake; a failed mail send leaves the committed inquiry and a retryable outbox row.
+- Use an opt-in SES v2 transport and a per-instance polling worker with PostgreSQL claims, capped retries, backoff, and provider message IDs. Do not include inquiry free text or contact details in the staff alert. SES delivery is at least once around a worker crash after provider acceptance; do not claim exactly-once email delivery.
+
 ## December 2, 2026 — Exclude explicitly labeled test visits from public impact
 
 - Treat the exact approval summary `Fictional test report` as a test marker in the shared public
