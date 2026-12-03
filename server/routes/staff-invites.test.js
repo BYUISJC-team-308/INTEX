@@ -84,8 +84,9 @@ test('only a verified admin can toggle a staff member role', async t => {
     },
     async () => ({}),
     {
-      updateRole: async ({ staffUserId, role }) => {
+      updateRole: async ({ staffUserId, role, actorIsSuperAdmin }) => {
         if (staffUserId === 1) return { error: 'cannot_change_own_role' };
+        if (staffUserId === 4 && !actorIsSuperAdmin) return { error: 'super_admin_protected' };
         return { id: staffUserId, email: 'staff@example.org', name: 'Staff', role: role === 'admin' ? 'admin' : 'editor' };
       },
     },
@@ -98,6 +99,9 @@ test('only a verified admin can toggle a staff member role', async t => {
   assert.equal((await fetch(`${base}/2/role`, { method: 'PATCH',
     headers: { authorization: 'editor', 'content-type': 'application/json' },
     body: JSON.stringify({ role: 'admin' }) })).status, 403);
+  assert.equal((await fetch(`${base}/4/role`, { method: 'PATCH',
+    headers: { authorization: 'admin', 'content-type': 'application/json' },
+    body: JSON.stringify({ role: 'editor' }) })).status, 403);
   assert.equal((await fetch(`${base}/1/role`, { method: 'PATCH',
     headers: { authorization: 'admin', 'content-type': 'application/json' },
     body: JSON.stringify({ role: 'editor' }) })).status, 409);

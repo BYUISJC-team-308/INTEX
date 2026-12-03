@@ -140,4 +140,12 @@ test('staff role updater promotes/demotes other members and blocks self or last-
   const ok = await updateRole({ staffUserId: 2, role: 'admin', actorId: 'sub-1' });
   assert.deepEqual(ok, { id: 2, email: 'editor@example.org', name: 'Editor', role: 'admin' });
   assert.deepEqual(queries.map((q) => q.sql), ['BEGIN', 'SELECT', 'UPDATE', 'INSERT', 'COMMIT']);
+
+  // Regular admin cannot demote a Super Admin; another Super Admin can
+  row = { id: 4, email: 'super@example.org', name: 'Super', authSubject: 'sub-4', role: 'admin', isSuperAdmin: true };
+  otherAdmins = 1;
+  assert.deepEqual(await updateRole({ staffUserId: 4, role: 'editor', actorId: 'sub-1', actorIsSuperAdmin: false }),
+    { error: 'super_admin_protected' });
+  const superOk = await updateRole({ staffUserId: 4, role: 'editor', actorId: 'sub-1', actorIsSuperAdmin: true });
+  assert.equal(superOk.role, 'editor');
 });

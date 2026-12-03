@@ -1,10 +1,60 @@
 import { useEffect, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
 
-const roleLabel = (role) => role === 'admin' ? 'Admin' : 'Staff';
+const ROLE_PRIVILEGES = [
+  {
+    key: 'super_admin',
+    label: 'Super Admin',
+    dotClass: 'staff-role-dot--super',
+    pillClass: 'staff-role-pill--super',
+    summary: 'Full organization governance. Can promote, demote, or remove any Admin or Staff account (protected from regular Admin demotion/removal).',
+  },
+  {
+    key: 'admin',
+    label: 'Admin',
+    dotClass: 'staff-role-dot--admin',
+    pillClass: 'staff-role-pill--admin',
+    summary: 'All Staff privileges plus publishing website content & stories, exporting CRM CSV, drafting donor updates, and inviting/updating/removing other Admins & Staff.',
+  },
+  {
+    key: 'editor',
+    label: 'Staff',
+    dotClass: 'staff-role-dot--staff',
+    pillClass: 'staff-role-pill--staff',
+    summary: 'Field report submission/review, CRM follow-ups, notes, AI inquiry triage & reply drafting (requires approval before send), and saving website drafts.',
+  },
+];
+
+function RoleBadge({ person }) {
+  if (person.isSuperAdmin) {
+    return (
+      <span className="staff-role-pill staff-role-pill--super">
+        <span className="staff-role-dot staff-role-dot--super" aria-hidden="true" />
+        Super Admin
+      </span>
+    );
+  }
+  if (person.role === 'admin') {
+    return (
+      <span className="staff-role-pill staff-role-pill--admin">
+        <span className="staff-role-dot staff-role-dot--admin" aria-hidden="true" />
+        Admin
+      </span>
+    );
+  }
+  return (
+    <span className="staff-role-pill staff-role-pill--staff">
+      <span className="staff-role-dot staff-role-dot--staff" aria-hidden="true" />
+      Staff
+    </span>
+  );
+}
 
 export function StaffInvites({ csrfToken }) {
   const [staff, setStaff] = useState([]);
+  const [actorIsSuperAdmin, setActorIsSuperAdmin] = useState(false);
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [showPrivileges, setShowPrivileges] = useState(false);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [available, setAvailable] = useState(null);
@@ -15,6 +65,7 @@ export function StaffInvites({ csrfToken }) {
     if (!response.ok) throw new Error();
     const data = await response.json();
     setStaff(data.staff);
+    setActorIsSuperAdmin(Boolean(data.actorIsSuperAdmin));
     setAvailable(true);
   }
 
@@ -42,7 +93,8 @@ export function StaffInvites({ csrfToken }) {
         return;
       }
       await loadTeam().catch(() => {
-        setStaff(previous => [...previous, result.invitation]);
+        setStaff(previous => [...previous, { ...result.invitation,
+          role: result.invitation.role === 'staff' ? 'editor' : 'admin' }]);
       });
       setNotice(`Invitation sent to ${result.invitation.email}.`);
       form.reset();
@@ -67,14 +119,15 @@ export function StaffInvites({ csrfToken }) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
         setNotice(result.error === 'cannot_change_own_role' ? 'You cannot change your own active admin role.'
-          : result.error === 'last_admin' ? 'At least one active admin must remain.'
-            : 'That staff role could not be updated.');
+          : result.error === 'super_admin_protected' ? 'Only a Super Admin can modify another Super Admin account.'
+            : result.error === 'last_admin' ? 'At least one active admin must remain.'
+              : 'That staff role could not be updated.');
         return;
       }
       setStaff((previous) => previous.map((item) => (
         item.id === person.id ? { ...item, role: result.member.role } : item
       )));
-      setNotice(`Updated ${person.email} to ${roleLabel(result.member.role)}.`);
+      setNotice(`Updated ${person.email} to ${result.member.role === 'admin' ? 'Admin' : 'Staff'}.`);
     } catch {
       setNotice('That staff role could not be updated.');
     } finally {
@@ -97,8 +150,9 @@ export function StaffInvites({ csrfToken }) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
         setNotice(result.error === 'cannot_remove_self' ? 'You cannot remove your own active admin account.'
-          : result.error === 'last_admin' ? 'At least one active admin must remain.'
-            : 'That staff account could not be removed.');
+          : result.error === 'super_admin_protected' ? 'Only a Super Admin can remove another Super Admin account.'
+            : result.error === 'last_admin' ? 'At least one active admin must remain.'
+              : 'That staff account could not be removed.');
         return;
       }
       setStaff((previous) => previous.filter((item) => item.id !== person.id));
@@ -110,9 +164,17 @@ export function StaffInvites({ csrfToken }) {
     }
   }
 
+  const adminCount = staff.filter((p) => p.role === 'admin').length;
+  const staffCount = staff.filter((p) => p.role !== 'admin').length;
+  const visibleStaff = staff.filter((person) => {
+    if (roleFilter === 'admin') return person.role === 'admin';
+    if (roleFilter === 'staff') return person.role !== 'admin';
+    return true;
+  });
+
   return <>
     <div className="admin-section-heading"><h2>Staff accounts</h2>
-      <p>Only an existing admin can invite someone to staff or admin access.</p></div>
+      <p>Only an Admin or Super Admin can invite, promote, demote, or remove team members.</p></div>
     {available === null ? <p role="status">Checking staff invitations…</p>
       : available === false ? <p role="status">Staff invitations are not enabled yet.</p> : <>
       <section className="admin-panel">
@@ -128,37 +190,132 @@ export function StaffInvites({ csrfToken }) {
         </form>
       </section>
       {notice && <p role="status" className="admin-feedback">{notice}</p>}
-      <section className="admin-panel"><h3>Current team</h3>
-        {staff.length === 0 ? <p>No staff accounts were returned.</p> : <ul className="admin-rows">
-          {staff.map(person => (
-            <li key={person.id ?? person.email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', padding: '0.4rem 0' }}>
-              <span>
-                <strong>{person.name}</strong> · {person.email} · <span className="admin-pill">{roleLabel(person.role)}</span>
-                {person.isYou && <small> (You)</small>}
-              </span>
-              {!person.isYou && person.id && (
-                <span className="admin-actions" style={{ marginTop: 0 }}>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => toggleRole(person)}
-                    aria-label={person.role === 'admin' ? `Set ${person.name} to staff` : `Promote ${person.name} to admin`}
-                  >
-                    {person.role === 'admin' ? 'Set as staff' : 'Make admin'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => removeMember(person)}
-                    aria-label={`Remove access for ${person.name}`}
-                  >
-                    Remove access
-                  </button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>}
+      <section className="admin-panel">
+        <div className="staff-team-header">
+          <div>
+            <h3>Current team</h3>
+            <p className="staff-team-subtitle">
+              {actorIsSuperAdmin ? 'Signed in as Super Admin' : 'Signed in as Admin'} · {staff.length} active {staff.length === 1 ? 'account' : 'accounts'}
+            </p>
+          </div>
+          <div className="staff-team-controls">
+            <div className="staff-filter-group" role="group" aria-label="Filter team by role">
+              <button
+                type="button"
+                className={roleFilter === 'all' ? 'admin-primary' : ''}
+                aria-pressed={roleFilter === 'all'}
+                onClick={() => setRoleFilter('all')}
+              >
+                All ({staff.length})
+              </button>
+              <button
+                type="button"
+                className={roleFilter === 'admin' ? 'admin-primary' : ''}
+                aria-pressed={roleFilter === 'admin'}
+                onClick={() => setRoleFilter('admin')}
+              >
+                <span className="staff-role-dot staff-role-dot--admin" aria-hidden="true" /> Admins ({adminCount})
+              </button>
+              <button
+                type="button"
+                className={roleFilter === 'staff' ? 'admin-primary' : ''}
+                aria-pressed={roleFilter === 'staff'}
+                onClick={() => setRoleFilter('staff')}
+              >
+                <span className="staff-role-dot staff-role-dot--staff" aria-hidden="true" /> Staff ({staffCount})
+              </button>
+            </div>
+            <button
+              type="button"
+              aria-expanded={showPrivileges}
+              onClick={() => setShowPrivileges((prev) => !prev)}
+            >
+              {showPrivileges ? 'Hide privileges' : 'Show all privileges'}
+            </button>
+          </div>
+        </div>
+
+        {showPrivileges && (
+          <div className="staff-privileges-box" role="region" aria-label="Account role privileges">
+            <table className="staff-table">
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Account privileges</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ROLE_PRIVILEGES.map((item) => (
+                  <tr key={item.key}>
+                    <td>
+                      <span className={`staff-role-pill ${item.pillClass}`}>
+                        <span className={`staff-role-dot ${item.dotClass}`} aria-hidden="true" />
+                        {item.label}
+                      </span>
+                    </td>
+                    <td>{item.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {visibleStaff.length === 0 ? <p>No matching team accounts.</p> : (
+          <div className="staff-table-wrap">
+            <table className="staff-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleStaff.map((person) => {
+                  const protectedSuper = person.isSuperAdmin && !actorIsSuperAdmin;
+                  return (
+                    <tr key={person.id ?? person.email}>
+                      <td>
+                        <strong>{person.name}</strong>
+                        {person.isYou && <span className="staff-you-tag">You</span>}
+                      </td>
+                      <td>{person.email}</td>
+                      <td><RoleBadge person={person} /></td>
+                      <td>
+                        {person.isYou ? (
+                          <span className="staff-muted-note">Current session</span>
+                        ) : protectedSuper ? (
+                          <span className="staff-muted-note">Super Admin protected</span>
+                        ) : person.id ? (
+                          <div className="staff-row-actions">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => toggleRole(person)}
+                              aria-label={person.role === 'admin' ? `Change ${person.name} to Staff` : `Promote ${person.name} to Admin`}
+                            >
+                              {person.role === 'admin' ? 'Change to Staff' : 'Make Admin'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => removeMember(person)}
+                              aria-label={`Remove access for ${person.name}`}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </>}
   </>;

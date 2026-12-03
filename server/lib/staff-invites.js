@@ -79,7 +79,7 @@ export function createStaffRemover({ pool, userPoolId, cognito } = {}) {
   const client = cognito ?? new CognitoIdentityProviderClient({ region: userPoolId.split('_')[0] });
   if (typeof client.send !== 'function') throw new TypeError('A Cognito client is required');
 
-  return async ({ staffUserId, actorId }) => {
+  return async ({ staffUserId, actorId, actorIsSuperAdmin = false }) => {
     const id = Number(staffUserId);
     if (!Number.isInteger(id) || id < 1 || id > 2147483647 || typeof actorId !== 'string' || !actorId.trim()) {
       return { error: 'invalid_staff_member' };
@@ -88,13 +88,25 @@ export function createStaffRemover({ pool, userPoolId, cognito } = {}) {
     let target;
     try {
       await db.query('BEGIN');
-      const { rows } = await db.query(`
-        SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
-          auth_subject AS "authSubject", access_role AS role
-        FROM staff_user
-        WHERE staff_user_id = $1 AND auth_subject IS NOT NULL
-        FOR UPDATE
-      `, [id]);
+      let rows;
+      try {
+        ({ rows } = await db.query(`
+          SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
+            auth_subject AS "authSubject", access_role AS role, is_super_admin AS "isSuperAdmin"
+          FROM staff_user
+          WHERE staff_user_id = $1 AND auth_subject IS NOT NULL
+          FOR UPDATE
+        `, [id]));
+      } catch (error) {
+        if (error?.code !== '42703') throw error;
+        ({ rows } = await db.query(`
+          SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
+            auth_subject AS "authSubject", access_role AS role
+          FROM staff_user
+          WHERE staff_user_id = $1 AND auth_subject IS NOT NULL
+          FOR UPDATE
+        `, [id]));
+      }
       target = rows[0];
       if (!target) {
         await db.query('ROLLBACK');
@@ -103,6 +115,10 @@ export function createStaffRemover({ pool, userPoolId, cognito } = {}) {
       if (target.authSubject === actorId) {
         await db.query('ROLLBACK');
         return { error: 'cannot_remove_self' };
+      }
+      if (target.isSuperAdmin && !actorIsSuperAdmin) {
+        await db.query('ROLLBACK');
+        return { error: 'super_admin_protected' };
       }
       if (target.role === 'admin') {
         const { rows: [counts] } = await db.query(`
@@ -172,7 +188,7 @@ export function createStaffRoleUpdater({ pool } = {}) {
   if (typeof pool?.connect !== 'function') {
     throw new TypeError('Staff role updates require a database pool');
   }
-  return async ({ staffUserId, role, actorId }) => {
+  return async ({ staffUserId, role, actorId, actorIsSuperAdmin = false }) => {
     const id = Number(staffUserId);
     if (!Number.isInteger(id) || id < 1 || id > 2147483647
       || !['staff', 'editor', 'admin'].includes(role)
@@ -184,13 +200,25 @@ export function createStaffRoleUpdater({ pool } = {}) {
     const db = await pool.connect();
     try {
       await db.query('BEGIN');
-      const { rows } = await db.query(`
-        SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
-          auth_subject AS "authSubject", access_role AS role
-        FROM staff_user
-        WHERE staff_user_id = $1 AND auth_subject IS NOT NULL
-        FOR UPDATE
-      `, [id]);
+      let rows;
+      try {
+        ({ rows } = await db.query(`
+          SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
+            auth_subject AS "authSubject", access_role AS role, is_super_admin AS "isSuperAdmin"
+          FROM staff_user
+          WHERE staff_user_id = $1 AND auth_subject IS NOT NULL
+          FOR UPDATE
+        `, [id]));
+      } catch (error) {
+        if (error?.code !== '42703') throw error;
+        ({ rows } = await db.query(`
+          SELECT staff_user_id AS id, staff_email AS email, staff_name AS name,
+            auth_subject AS "authSubject", access_role AS role
+          FROM staff_user
+          WHERE staff_user_id = $1 AND auth_subject IS NOT NULL
+          FOR UPDATE
+        `, [id]));
+      }
       const target = rows[0];
       if (!target) {
         await db.query('ROLLBACK');
@@ -199,6 +227,10 @@ export function createStaffRoleUpdater({ pool } = {}) {
       if (target.authSubject === actorId) {
         await db.query('ROLLBACK');
         return { error: 'cannot_change_own_role' };
+      }
+      if (target.isSuperAdmin && !actorIsSuperAdmin) {
+        await db.query('ROLLBACK');
+        return { error: 'super_admin_protected' };
       }
       if (target.role === 'admin' && accessRole !== 'admin') {
         const { rows: [counts] } = await db.query(`

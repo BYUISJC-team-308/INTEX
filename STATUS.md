@@ -1,5 +1,8 @@
 # Status
 
+## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
+
+Redesigned `StaffInvites.jsx` ("Current team") into a structured table with `All` / `Admins` / `Staff` filter toggles, color-coded circle role pills (blue Admin, green Staff, purple Super Admin), and a **Show all privileges** toggle. Added `db/migrations/031_staff_super_admin.sql` and Super Admin protection in `staff-identity.js`, `staff-invites.js`, and `routes/staff-invites.js` (regular Admins can manage other Admins/Staff but cannot demote/remove a Super Admin). Unit/route tests and `vite build` pass.
 ## Approved field and staff workflow adjustments — December 3, 2026
 
 The Field Reports queue displays the submitted consent and photo availability separately. Local PostgreSQL verification approved a report with photos still on the phone, denied a report with a stored reason, and confirmed idempotent phone replays and separate story publication consent. The CRM uses one Edit contact action and one History disclosure, and staff accounts display Admin or Staff. The Android staff preview is available as a [GitHub prerelease asset](https://github.com/BYUISJC-team-308/INTEX/releases/tag/field-notes-android-preview). The asset hash matches the EAS build previously installed on Jacob’s Android phone. The download link uses the shared Field Notes page from [PR #133](https://github.com/BYUISJC-team-308/INTEX/pull/133).
