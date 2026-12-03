@@ -80,8 +80,9 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
     app.use('/api/admin/stories', createWebsiteStoryRouter(websiteStories.pool, verifyStories));
     app.use('/api/public/stories', createPublicStoryRouter(websiteStories.pool));
   } else {
-    app.get('/api/admin/stories', (_req, res) => res.status(503).json({ error: 'story_storage_not_configured' }));
-    app.get('/api/public/stories', (_req, res) => res.json({ available: false }));
+    app.get('/api/admin/stories', (_req, res) => res.set('Cache-Control', 'no-store')
+      .status(503).json({ error: 'story_storage_not_configured' }));
+    app.get('/api/public/stories', (_req, res) => res.set('Cache-Control', 'no-store').json({ available: false }));
   }
   // Production opts in only after the intake migration, abuse controls and staff session handoff are ready.
   if (crm?.intakeEnabled) app.use('/api/inquiries', createInquiryRouter(crm.pool, crm.rateLimiter,

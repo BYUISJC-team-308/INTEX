@@ -1,5 +1,9 @@
 # Status
 
+## Priority 4 Stories and Photo Management — December 3, 2026
+
+On `fix/stories-priority-four`, the editor reports disabled shared storage and the public feed clears stale results on a failed refresh. The local PostgreSQL browser rehearsal verified a staff draft, an admin's private preview, independently recorded story and photo permission, the child guardian gate, publication to Home and About, a four-card homepage limit, and photo and story withdrawal. Both withdrawn direct story links showed unavailable and the old photo URL returned 404. The hosted feed still returns `available: false` and the admin API reports `story_storage_not_configured`; the R12 install notes record migration 021. Lot reviews and coordinates any authorized runtime activation and hosted acceptance.
+
 ## Final public site audit (requirements, image truth & copy polish) — December 3, 2026
 
 Completed the final pre-presentation audit on `feature/final-public-audit` (from `main` `ede65f9`, verified live on `https://intex.3-08.is404.net` with HTTP→HTTPS redirect and active security headers):

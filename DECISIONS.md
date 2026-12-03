@@ -1,5 +1,9 @@
 # Decisions
 
+## M15, M16 and S8 story acceptance — December 3, 2026
+
+Show disabled shared story publishing in the hosted editor and keep browser-only drafts in the local preview. Render text-only stories without example photos. On a failed public-feed recheck, clear previously loaded stories because their current publication status is unknown. Shared story storage remains an explicit, authenticated runtime setting.
+
 ## Final public site audit: Accountability stub, Get involved paths, image consent hygiene, and copy polish — December 3, 2026
 
 - **Built-but-hidden Accountability page (`/accountability`):** Added `AccountabilityPage.jsx` with editable `"Where funds go"` summary and 3 document slots (`title`, `date`, safe `url`) in `server/lib/website-fields.js`. Both `/accountability` and its footer link stay completely hidden publicly until staff publish real content (`hasAccountabilityContent`), while admins can draft and preview it in `/admin#website-content`.
