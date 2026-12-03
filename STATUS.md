@@ -6,6 +6,10 @@ Lot verified `intex-r12-production` was Ready/Green at main version `8bdad05`, w
 
 Lot set `INTEX_ENABLE_WEBSITE_STORIES=true` on the same Beanstalk environment. It returned Ready/Green at the same version, `/api/db-health` returned 200, the public Stories feed returned `available: true`, and anonymous admin Stories access returned 401. The existing editor account `lotholmstead@gmail.com` saved a synthetic test draft; it survived reload and was absent from the public feed. Lot then signed in as Admin, reviewed the saved draft attributed to Lot test staff, published it, and observed it in both the public feed and homepage. With Lot's explicit confirmation, the Admin removed test post `9ba54305-8959-4e69-8d2e-2a27dd74a60f`; the public feed returned an empty list and the homepage no longer showed it. This verifies the browser workflow and role-specific controls; no separate live editor API publish-denial request was made.
 
+## Public and staff navigation — December 3, 2026
+
+The staff shell now keeps its brand link in the workspace, labels the public destination clearly, and omits the browser Field App link. The staff sign-in identifies its audience and provides a public-site exit. Signed-in staff see a compact account control and Android APK install guidance on Overview. An approved APK URL is still needed before a direct download or QR code can be offered.
+
 ## Admin-Only Staff Access Removal — December 3, 2026
 
 Added `DELETE /api/admin/staff/:id` (`createStaffRemover`) and the **Remove access** button in `StaffInvites.jsx` (`Admin -> Staff accounts`). Removing a member revokes all active PostgreSQL `staff_session` records, clears `auth_subject` and `access_role` while preserving historical `staff_user_id` attribution, logs a `staff.remove` audit event, blocks self-removal and last-admin removal, and calls Cognito `AdminDisableUser` + `AdminUserGlobalSignOut`. Unit and route tests pass.

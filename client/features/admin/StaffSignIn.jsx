@@ -90,22 +90,23 @@ export default function StaffSignIn() {
   if (account) return <AdminApp key={account.email ?? account.staffId} role={account.role}
     rehearsal={!hosted}
     actor={account.email ?? account.staffId} refreshAccount={refreshAccount} csrfToken={account.csrfToken}
-    previewControls={<section className="admin-preview-notice" aria-label="Verified staff account">
-      <p><strong>Verified {roleName(account.role)}</strong>{account.email ? ' · ' + account.email : ''}</p>
-      {!hosted && <p>Fictional rehearsal data.</p>}
-      <div className="admin-actions"><button disabled={busy} type="button" onClick={logout}>
+    previewControls={<div className="admin-session" aria-label="Staff account">
+      <span className="admin-session-identity"><strong>{account.email ?? `Verified ${roleName(account.role)}`}</strong>
+        <small>{roleName(account.role)} access{!hosted && ' · Rehearsal'}</small></span>
+      <button disabled={busy} type="button" onClick={logout}>
         {hosted ? 'Sign out' : 'Switch account'}
-      </button></div>
+      </button>
       {notice && <p role="alert">{notice}</p>}
-    </section>} />;
+    </div>} />;
 
   return <div className="admin-home">
     <section className="admin-panel admin-sign-in" aria-labelledby="staff-sign-in-heading">
       <p className="admin-kicker">{hosted ? 'SRCA staff' : 'SRCA staff rehearsal'}</p>
-      <h1 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Staff sign-in'}</h1>
+      <h1 id="staff-sign-in-heading">{mfaRequired ? 'Verify your sign-in' : 'Staff workspace'}</h1>
+      {!mfaRequired && <p>For invited SRCA team members managing reports, website content, and contacts.</p>}
       {notice && <p role="alert">{notice}</p>}
       {!session && !notice && <p role="status">Checking staff access…</p>}
-      {hosted && <a href="/api/auth/login">Continue to staff sign-in</a>}
+      {hosted && <a className="admin-sign-in-link" href="/api/auth/login">Sign in with your staff email <span aria-hidden="true">→</span></a>}
       {available && <form key={mfaRequired ? 'code' : 'password'} className="admin-form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -130,6 +131,7 @@ export default function StaffSignIn() {
             : <a href="/">Cancel</a>}
         </div>
       </form>}
+      <p className="admin-public-link">Looking for the public website? <a href="/">Visit SRCA’s public site</a>.</p>
     </section>
   </div>;
 }
