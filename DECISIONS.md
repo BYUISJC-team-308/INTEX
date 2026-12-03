@@ -535,3 +535,7 @@ Lot requested that only an existing admin may approve a new staff or admin accou
 
 - Any teammate with repository write access may merge a ready PR or enable squash auto-merge, including workflow, script, dependency, and deployment changes. No separate Lot approval or mandatory AI review is needed.
 - Retain the GitHub required up-to-date `check` job and PR history for course evidence. AWS access remains separately controlled; record cost and security impact for new resources or IAM changes.
+
+## Private Field Notes review photos
+
+Field Notes retains originals on the submitting device and sends a bounded review copy per consented photo. PostgreSQL keys each private copy by report ID and photo position. The mobile receipt returns received positions on replay so an interrupted sync can resume. Only admins can retrieve image bytes for review. Capture consent and publication consent remain separate.

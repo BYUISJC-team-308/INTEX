@@ -9,7 +9,7 @@ import { setVerifiedStaff } from '../lib/staff-access.js';
 const connectionString = process.env.INTEX_ANDROID_REVIEW_TEST_DATABASE_URL;
 
 test('an Android report enters staff review once and its decision is returned on phone retry', {
-  skip: !connectionString && 'Use a disposable local PostgreSQL database with reference data and migrations through 032.',
+  skip: !connectionString && 'Use a disposable local PostgreSQL database with reference data and migrations through 033.',
 }, async (t) => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
   const pool = new pg.Pool({ connectionString });
@@ -187,6 +187,42 @@ test('an Android report enters staff review once and its decision is returned on
   assert.equal((await mobileReview(story, { ...mapping, decision: 'approved' })).status, 409);
   assert.equal((await mobileReview(incompatible, { ...mapping, decision: 'approved' })).status, 422);
 
+  const transfer = { ...photo, id: randomUUID(), photoCount: 2, photoSync: true };
+  assert.equal((await sync(transfer)).status, 201);
+  const decision = { ...mapping, decision: 'approved', publicMapSummary: 'Fictional test report' };
+  assert.equal((await mobileReview(transfer, decision)).status, 409);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=', 'base64');
+  const upload = (id, slot, body = png) => fetch(base + '/api/field/reports/' + id + '/photos/' + slot, {
+    method: 'PUT', headers: { 'Content-Type': 'image/png' }, body,
+  });
+  assert.equal((await upload(visit.id, 1)).status, 409);
+  assert.equal((await upload(transfer.id, 3)).status, 409);
+  assert.equal((await upload(transfer.id, 1, Buffer.from('invalid'))).status, 400);
+  assert.equal((await upload(transfer.id, 1)).status, 200);
+  assert.deepEqual((await (await sync(transfer)).json()).report.uploaded, [1]);
+  assert.equal((await upload(transfer.id, 1)).status, 200);
+  assert.equal((await mobileReview(transfer, decision)).status, 409);
+  assert.equal((await upload(transfer.id, 2)).status, 200);
+  const image = () => admin('/mobile/' + transfer.id + '/photos/1');
+  role = 'viewer';
+  assert.equal((await image()).status, 403);
+  role = 'admin';
+  role = undefined;
+  assert.equal((await image()).status, 401);
+  role = 'admin';
+  const response = await image();
+  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.match(response.headers.get('cache-control'), /no-store/);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), png);
+  assert.equal((await mobileReview(transfer, decision)).status, 201);
+  assert.deepEqual((await (await sync(transfer)).json()).report.uploaded, [1, 2]);
+  assert.deepEqual((await (await admin('?view=past')).json()).reports.find(r => r.mobileReportId === transfer.id).mobilePhotos, [1, 2]);
+
+  const deniedPhoto = { ...transfer, id: randomUUID(), photoCount: 1 };
+  assert.equal((await sync(deniedPhoto)).status, 201);
+  assert.equal((await upload(deniedPhoto.id, 1)).status, 200);
+  assert.equal((await mobileReview(deniedPhoto, { decision: 'rejected' })).status, 200);
+  assert.equal((await admin('/mobile/' + deniedPhoto.id + '/photos/1')).status, 200);
   const anotherStory = { ...story, id: randomUUID() };
   assert.equal((await sync(anotherStory)).status, 201);
   assert.equal((await mobileReview(anotherStory, { ...mapping, decision: 'approved' })).status, 201);

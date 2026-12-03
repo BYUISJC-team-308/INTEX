@@ -1,0 +1,20 @@
+/* Hallmark · component: Android download · theme: existing Field Notes · v2.0.0 */
+/* The link uses the field form's primary colors and stays readable at phone widths. */
+.android-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border: 1px solid var(--forest);
+  border-radius: .25rem;
+  background: var(--forest);
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+}
+.android-download:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
+.android-download:hover { text-decoration: underline; text-underline-offset: .18em; }
+.android-download:active { box-shadow: inset 0 0 0 2px var(--paper); }
+.android-install > summary { width: fit-content; padding-block: .55rem; cursor: pointer; }
+.android-install > summary:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+.android-install li + li { margin-top: .45rem; }

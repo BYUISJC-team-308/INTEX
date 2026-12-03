@@ -694,3 +694,7 @@ Prepared the shared backend intake, migration, access guard and retry handling. 
 # Staff invitation preparation — December 2, 2026
 
 Created the [Product Backlog card](https://trello.com/c/Dv7XszsC) for admin-approved staff and admin accounts. The new opt-in server route, Cognito invitation service, audit write and hosted admin form are on `feature/admin-approved-staff-invites`. Local tests and build pass. The live feature remains off pending Bryce/Jacob review, Lot's approval of the Beanstalk role's Cognito permissions, and a real email/MFA acceptance test. See [the activation guide](docs/STAFF_INVITATIONS.md).
+
+## Field Notes photo review and Android installation
+
+The web and Android clients sync consented review copies and retry missing photo positions. Admins can open them before recording their decision. Migration 033 adds private storage in the existing database. The Android installation button and expandable steps use the field page’s existing palette.

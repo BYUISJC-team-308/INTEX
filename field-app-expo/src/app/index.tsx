@@ -46,6 +46,23 @@ type ReportRow = {
 };
 type StoredReportRow = Omit<ReportRow, 'reviewStatus'> & { payload: string };
 
+// Re-encode a bounded review copy using the image module already in the preview APK.
+async function reviewPhoto(uri: string) {
+  for (const edge of [1280, 800, 448]) {
+    const key = uri + '?field-review=' + edge;
+    let path = await Image.getCachePathAsync(key);
+    if (!path) {
+      const bitmap = await Image.loadAsync(uri, { maxWidth: edge, maxHeight: edge });
+      try { await Image.writeToCacheAsync(bitmap, key); } finally { bitmap.release(); }
+      path = await Image.getCachePathAsync(key);
+    }
+    if (!path) throw new Error('Photo preview unavailable');
+    const file = new File(path.startsWith('file:') ? path : 'file://' + path);
+    if (file.size <= 921600) return file.arrayBuffer();
+  }
+  throw new Error('Photo preview is too large');
+}
+
 const readReviewStatus = (payload: string): ReviewStatus => {
   try {
     const status: unknown = JSON.parse(payload).reviewStatus;
@@ -194,7 +211,7 @@ export default function FieldReportScreen() {
   const pickingPhotos = useRef(false);
   useEffect(() => { activeStaff.current = staffSubject; }, [staffSubject]);
   const requiresConsent = photos.length > 0 || entryType === 'Story';
-  const pendingCount = reports.filter((report) => report.syncStatus === 'pending' || report.syncStatus === 'syncing').length;
+  const pendingCount = reports.filter((report) => report.syncStatus === 'pending' || report.syncStatus === 'syncing' || report.photosStatus === 'pending' && report.syncStatus === 'synced').length;
 
   const refreshReports = useCallback(async () => {
     const rows = staffSubject ? await db.getAllAsync<StoredReportRow>(
@@ -216,11 +233,11 @@ export default function FieldReportScreen() {
       setIsSyncing(true);
       const waiting = await db.getAllAsync<StoredReportRow>(
         `SELECT ${reportColumns} FROM field_reports WHERE owner_id = ?
-         AND sync_status IN ('pending', 'syncing') ORDER BY created_at ASC`, staffSubject,
+         AND (sync_status IN ('pending', 'syncing') OR (sync_status = 'synced' AND photos_status IN ('pending', 'local-only'))) ORDER BY created_at ASC`, staffSubject,
       );
       for (const report of waiting) {
         if (activeStaff.current !== staffSubject) break;
-        const { photoUris, ...payload } = JSON.parse(report.payload);
+        const { photoUris = [], ...payload } = JSON.parse(report.payload);
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 12000);
         const response = await fetch(`${apiUrl}/api/field/reports`, {
@@ -230,7 +247,7 @@ export default function FieldReportScreen() {
           body: JSON.stringify({
             id: report.id, ownerId: staffSubject, createdAt: report.createdAt, project: report.project,
             community: report.community, visitDate: report.visitDate, pillar: report.pillar,
-            entryType: report.entryType, photoCount: photoUris.length, payload,
+            entryType: report.entryType, photoCount: photoUris.length, photoSync: true, payload,
           }),
         }).finally(() => clearTimeout(timeout));
         if (response.status === 401 || response.status === 403) {
@@ -242,11 +259,27 @@ export default function FieldReportScreen() {
           await db.runAsync("UPDATE field_reports SET sync_status = 'blocked' WHERE id = ?", report.id);
           continue;
         }
-        const result: { report?: { id?: string; review_status?: ReviewStatus } } = await response.json();
+        const result: { report?: { id?: string; review_status?: ReviewStatus; uploaded?: number[] } } = await response.json();
         if (result.report?.id !== report.id) break;
+        let complete = true;
+        for (const [index, uri] of photoUris.entries()) {
+          if (result.report.uploaded?.includes(index + 1)) continue;
+          if (activeStaff.current !== staffSubject) { complete = false; break; }
+          try {
+            const body = await reviewPhoto(uri);
+            if (activeStaff.current !== staffSubject) { complete = false; break; }
+            const uploadController = new AbortController();
+            const uploadTimeout = setTimeout(() => uploadController.abort(), 45000);
+            const response = await fetch(apiUrl + '/api/field/reports/' + report.id + '/photos/' + (index + 1), {
+              method: 'PUT', body, signal: uploadController.signal,
+              headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': new Uint8Array(body)[0] === 0x89 ? 'image/png' : 'image/jpeg' },
+            }).finally(() => clearTimeout(uploadTimeout));
+            if (!response.ok) { complete = false; break; }
+          } catch { complete = false; break; }
+        }
         await db.runAsync(
           "UPDATE field_reports SET sync_status = 'synced', photos_status = ?, synced_at = ?, payload = ? WHERE id = ?",
-          photoUris.length ? 'pending' : 'none', Date.now(),
+          photoUris.length ? (complete ? 'uploaded' : 'pending') : 'none', Date.now(),
           JSON.stringify({ ...payload, photoUris, reviewStatus: result.report.review_status ?? 'pending' }), report.id,
         );
       }
@@ -485,7 +518,7 @@ export default function FieldReportScreen() {
           <Pressable style={({ pressed }) => [styles.saveButton, pressed && !isSaving && styles.saveButtonPressed, isSaving && styles.buttonDisabled]} onPress={saveReport} disabled={isSaving} accessibilityRole="button">
             {isSaving ? <ActivityIndicator color={colors.onBrand} /> : <><Text style={styles.saveButtonText}>Save field report</Text><Text style={styles.saveArrow}>→</Text></>}
           </Pressable>
-          <Text style={styles.saveHint} selectable>Reports sync after sign-in and when a connection is available. Photos need a separate upload step.</Text>
+          <Text style={styles.saveHint} selectable>Reports and photos sync after sign-in when a connection is available.</Text>
         </View> : null}
         {feedback ? <View style={[styles.feedback, feedback.tone === 'error' ? styles.feedbackError : feedback.tone === 'success' ? styles.feedbackSuccess : styles.feedbackInfo]}><Text style={styles.feedbackText} selectable>{feedback.text}</Text></View> : null}
         {isSignedIn ? <>
@@ -506,7 +539,8 @@ export default function FieldReportScreen() {
               <Text style={styles.reportProject} selectable>{report.project}</Text>
               <Text style={styles.reportMeta} selectable>{report.entryType} · {report.community} · {report.visitDate}</Text>
               <Text style={styles.reportReview} selectable>{reviewStatusLabel[report.reviewStatus]}</Text>
-              {report.photosStatus === 'pending' || report.photosStatus === 'local-only' ? <Text style={styles.reportMeta} selectable>Photos still on this phone</Text> : null}
+              {report.photosStatus === 'uploaded' && <Text style={styles.reportMeta} selectable>Photos synced for admin review</Text>}
+              {report.photosStatus === 'pending' || report.photosStatus === 'local-only' ? <Text style={styles.reportMeta} selectable>Photos waiting to sync</Text> : null}
               {report.syncStatus === 'synced' ? <Text style={styles.reportMeta} selectable>Report ID: {report.id}</Text> : null}
             </View>
             <View style={styles.reportActions}>
@@ -519,7 +553,7 @@ export default function FieldReportScreen() {
           <Text style={styles.queueButtonText}>Show more reports</Text>
         </Pressable> : null}
         </> : null}
-        <Text style={styles.safetyNote} selectable>Use fictional reports for the preview. Photos stay on this device.</Text>
+        <Text style={styles.safetyNote} selectable>Use fictional reports and photos for the preview.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

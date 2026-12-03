@@ -71,7 +71,7 @@ For each feature, open a branch, add only the relevant files, run `npm test` and
 
 The Android client posts a stable ID and report body to `POST /api/field/reports` using a Cognito access token. Apply migration 020 after the staff role migrations. The server verifies that the token proves password and email MFA for the session and includes `field-staff` or `field-admins`. Cognito must confirm the same subject and email MFA enrollment, and PostgreSQL must map the subject to an editor or admin role. Keep the pool's email MFA requirement enabled.
 
-The endpoint returns 201 after committing the report and its creation audit together, 200 for an identical replay by the same staff subject, and 409 when an ID is reused with different data or by another subject. Mobile submissions land in the private Field Reports inbox. The admin-only `POST /api/admin/reports/mobile/:id/review` accepts a decision by itself. `GET /api/admin/reports/mobile?view=past` lists reviewed originals without a linked staff report. Reviewer metadata is excluded from intake duplicate comparisons. Capture consent from the app is visible to staff. Photo files stay on the submitting phone, and public content still follows the separate publication consent rules.
+The endpoint returns 201 after committing the report and its creation audit together, 200 for an identical replay by the same staff subject, and 409 when an ID is reused with different data or by another subject. Mobile submissions land in the private Field Reports inbox. The admin-only `POST /api/admin/reports/mobile/:id/review` accepts a decision by itself. `GET /api/admin/reports/mobile?view=past` lists reviewed originals without a linked staff report. Reviewer metadata is excluded from intake duplicate comparisons. Capture consent from the app is visible to staff. Private review copies sync by report ID and photo position, and public content still follows the separate publication consent rules.
 
 Staff invitations are an opt-in admin-only route at `/api/admin/staff`. An authenticated admin creates the Cognito user and `field-staff` group membership, then records the server-side `editor` or `admin` role and audit event in PostgreSQL. Public self-registration remains disabled. See [staff invitations](STAFF_INVITATIONS.md) for the activation gate and partial-failure handling.
 
@@ -233,9 +233,12 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 - With field review and mobile sync enabled, verified staff can read pending Android submissions
   at `GET /api/admin/reports/mobile`. Admin Field Reports shows these as **Reports from Field Notes**
   under Reports awaiting review, with a separate page list and the original Android report ID.
-- Migration 020 provides the sync table. The existing Android submit contract is unchanged. Uploaded
-  metadata can show the number of photos recorded on the phone. The private inbox includes
-  submitted coordinates and the consent flag. Photo files and consent names stay out of the inbox response.
+- Migration 033 adds private review-photo storage to the mobile receipt from migration 020. Grant the
+  app role SELECT, INSERT and UPDATE(position) on `mobile_report_photo`. The submitting account can
+  PUT a JPEG or PNG to `/api/field/reports/:id/photos/:position` (browser sessions use `/api/field/web`).
+  Replaying the receipt returns completed positions. Admins fetch each photo separately at
+  `/api/admin/reports/mobile/:id/photos/:position`. New submissions that declare photo sync wait for
+  all files before approval. Older count-only reports remain reviewable and can receive photos later.
 - Approve and Deny save the decision in one click and open Past reports. Approval uses the submitted
   project, town and pillar when they match the catalog and the report can be carried into the staff report
   schema. If it cannot, Past reports keeps the approved original private, including cases with

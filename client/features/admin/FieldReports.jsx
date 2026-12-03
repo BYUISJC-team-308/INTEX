@@ -133,17 +133,23 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
 
 const mobileMeasurements = Object.fromEntries(Object.entries(fieldMetrics).map(([key, { label }]) => [key, label]));
 
-function MobileEvidence({ photoCount, consent, story }) {
+function MobileEvidence({ reportId, photoCount, consent, story, slots = [], canReview }) {
   if (!photoCount && !story) return null;
   return <>
     <p><strong>{photoCount ? 'Photo consent' : 'Story consent'}</strong> {consent ? 'Confirmed by field staff' : 'Not recorded'}</p>
-    {photoCount > 0 && <p><strong>Photo files</strong> {photoCount} {photoCount === 1 ? 'photo' : 'photos'} not uploaded. Publishing photos requires separate permission.</p>}
+    {photoCount > 0 && <p><strong>Photo files</strong> {slots.length} of {photoCount} received. Publishing photos requires separate permission.</p>}
+    {canReview && consent && slots.length > 0 && <div className="admin-report-photos">{slots.map((position) => {
+      const src = endpoint + '/mobile/' + encodeURIComponent(reportId) + '/photos/' + position;
+      return <a key={position} href={src} target="_blank" rel="noreferrer" aria-label={'Open full photo ' + position}>
+        <img src={src} loading="lazy" alt={'Field report photo ' + position} />
+      </a>;
+    })}</div>}
   </>;
 }
 
-function ReportReviewActions({ disabled, onReview }) {
+function ReportReviewActions({ disabled, waitingForPhotos = false, onReview }) {
   return <>
-    <button type="button" disabled={disabled} onClick={() => onReview('approved')}>Approve report</button>
+    <button type="button" disabled={disabled || waitingForPhotos} onClick={() => onReview('approved')}>Approve report</button>
     <button type="button" disabled={disabled} onClick={() => onReview('rejected')}>Deny report</button>
   </>;
 }
@@ -166,11 +172,11 @@ function MobileReportQueue({ page, offset, loading, onPage, canReview, disabled,
       <p><strong>Synced</strong> {staffDateTime.format(new Date(report.receivedAt))} (Solomon Islands time)</p>
       {report.notes && <p><strong>Visit notes</strong> {report.notes}</p>}
       {Object.entries(mobileMeasurements).map(([key, label]) => report[key] && <p key={key}><strong>{label}</strong> {report[key]}</p>)}
-      <MobileEvidence photoCount={report.photoCount} consent={report.consent} story={report.entryType === 'Story'} />
+      <MobileEvidence reportId={report.id} slots={report.mobilePhotos} canReview={canReview} photoCount={report.photoCount} consent={report.consent} story={report.entryType === 'Story'} />
       {report.status === 'approved' && <p>This report is approved for staff records only.</p>}
       {report.denialReason && <p><strong>Reason for denial</strong> {report.denialReason}</p>}
       {!past && canReview && <div className="admin-actions">
-        <ReportReviewActions disabled={disabled} onReview={(decision) => onReview(report.id, decision)} />
+        <ReportReviewActions disabled={disabled} waitingForPhotos={report.expectsPhotos && report.mobilePhotos.length < report.photoCount} onReview={(decision) => onReview(report.id, decision)} />
       </div>}
     </details>)}
     {(offset > 0 || page.next !== null) && <div className="admin-actions">
@@ -261,7 +267,10 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       if (response.status === 409) {
         setSelected([]);
         setWholeQueue(null);
-        setMessage('This report changed, or your staff account could not be matched. The list has been refreshed.');
+        const conflict = await response.json().catch(() => ({}));
+        setMessage(conflict.error === 'photos_still_syncing'
+          ? 'Photos are still syncing. Refresh the reports when the upload finishes.'
+          : 'This report changed, or your staff account could not be matched. The list has been refreshed.');
         setLoading(true);
         setReload((value) => value + 1);
         return;
@@ -426,7 +435,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           {Number.isFinite(report.submittedCoordinates?.latitude) && Number.isFinite(report.submittedCoordinates?.longitude) &&
             <><br />Submitted GPS {report.submittedCoordinates.latitude.toFixed(5)}, {report.submittedCoordinates.longitude.toFixed(5)}</>}
         </p>}
-        {report.mobileSource && <MobileEvidence photoCount={report.mobilePhotoCount} consent={report.mobileConsent}
+        {report.mobileSource && <MobileEvidence reportId={report.mobileReportId} slots={report.mobilePhotos} canReview={queue.canReview} photoCount={report.mobilePhotoCount} consent={report.mobileConsent}
           story={report.type === 'story'} />}
         <p><strong>Location</strong> {location(report) ?? 'Field GPS'} · {Number(report.latitude)}, {Number(report.longitude)}</p>
         <p><strong>Categories</strong> {options.categories.filter(({ id }) => report.categoryIds.includes(id)).map(({ name }) => name).join(', ')}</p>
@@ -435,8 +444,8 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           const metric = options.metrics.find((item) => item.id === id);
           return <li key={id}>{metric?.name ?? 'Measurement'} {value} {metric?.unit}</li>;
         })}</ul>}
-        <p><strong>Photos</strong> {report.photos.length
-          ? report.photos.map((id) => 'Photo #' + id).join(', ') : 'No photos attached'}</p>
+        {(!report.mobilePhotoCount || report.photos.length > 0) && <p><strong>Photos</strong> {report.photos.length
+          ? report.photos.map((id) => 'Photo #' + id).join(', ') : 'No photos attached'}</p>}
         {report.viewablePhotos?.length > 0 && <div className="admin-report-photos">{report.viewablePhotos.map((id) =>
           <img key={id} src={`${endpoint}/${report.id}/photos/${id}`} loading="lazy" alt={`Attachment ${id}`} />)}</div>}
         {queue.canAdd && report.status === 'pending' && <label className="admin-photo-upload">Attach a photo
