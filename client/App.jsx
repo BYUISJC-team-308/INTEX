@@ -1,6 +1,5 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { PublicApp } from './features/public/PublicApp.jsx';
-import { FieldApp } from './features/field/FieldApp.jsx';
 
 const StaffSignIn = lazy(() => import('./features/admin/StaffSignIn.jsx'));
 const ContentPreview = lazy(() => import('./features/admin/ContentPreview.jsx'));
@@ -8,7 +7,7 @@ const ContentPreview = lazy(() => import('./features/admin/ContentPreview.jsx'))
 const areas = [
   { href: '/', label: 'Public site', area: 'public' },
   { href: '/admin', label: 'Staff admin', area: 'admin' },
-  { href: '/field', label: 'Field app', area: 'field' },
+  { href: '/field/', label: 'Field Notes', area: 'field' },
 ];
 
 export function App() {
@@ -33,8 +32,8 @@ export function App() {
   const area = path === '/admin' || path.startsWith('/admin/') ? 'admin'
     : path === '/field' || path.startsWith('/field/') ? 'field' : 'public';
 
-  // The public website renders its own branded SR&C header, navigation (/about, /contact),
-  // and footer while keeping /admin and /field on the shared internal staff shell.
+  // The field PWA has a dedicated, small entry point and an independent offline shell.
+  if (area === 'field') return <main className="section"><a href="/field/">Open SRCA Field Notes</a></main>;
   if (area === 'public') {
     return <PublicApp />;
   }
@@ -54,7 +53,6 @@ export function App() {
       {area === 'admin' && <Suspense fallback={<p className="section" role="status">Loading staff access…</p>}>
         <StaffSignIn />
       </Suspense>}
-      {area === 'field' && <FieldApp />}
     </main>
     <footer className="site-footer">
       <span>Solomon Rise &amp; Care Association</span>

@@ -146,10 +146,15 @@ export function createApp({ fieldReview, crm, businesses, university, staffAuth,
   app.use('/api/admin', adminRouter);
   if (mobileReports) {
     const { pool, verifyIdentity } = mobileReports;
+    if (verifyStaff) app.use('/api/field/web', createMobileReportRouter(pool, verifyStaff, { requireOwner: true }));
     app.use('/api/field', createMobileReportRouter(pool, createStaffIdentityAdapter(pool, verifyIdentity)));
   }
   app.use('/api/field', fieldRouter);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'not_found' }));
+  app.get('/field', (req, res, next) => {
+    if (req.path.endsWith('/')) return next();
+    return res.redirect(308, '/field/');
+  });
   app.use(express.static(clientDist));
   app.get('/{*path}', (_req, res) => res.sendFile('index.html', { root: clientDist }));
   return app;

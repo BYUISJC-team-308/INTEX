@@ -135,11 +135,29 @@ test('an Android report enters staff review once and its decision is returned on
   assert.equal((await (await sync(fictionalVisit)).json()).report.review_status, 'approved');
   assert.deepEqual(await publicImpact(), impactBeforeTest);
 
+  const business = {
+    ...visit, id: randomUUID(), ownerId: recorder, entryType: 'Business metrics', pillar: 'Other',
+    payload: { schemaVersion: 2, otherPillar: 'Fictional custom pillar', employees: '0', hours: '1.25', revenue: '125.50',
+      peopleServed: '99', notes: 'Fictional business report' },
+  };
+  assert.equal((await sync({ ...business, ownerId: 'another-account' })).status, 403);
+  assert.equal((await sync({ ...business, payload: { ...business.payload, otherPillar: '' } })).status, 400);
+  assert.equal((await sync(business)).status, 201);
+  const queuedBusiness = (await (await admin('/mobile')).json()).reports.find(({ id }) => id === business.id);
+  assert.equal(queuedBusiness.otherPillar, 'Fictional custom pillar');
+  assert.equal(queuedBusiness.peopleServed, '');
+  const matchedBusiness = await match(business.id);
+  assert.equal(matchedBusiness.status, 201);
+  const { id: businessId } = await matchedBusiness.json();
+  const reviewedBusiness = (await (await admin('?view=pending')).json()).reports.find(({ id }) => id === businessId);
+  assert.equal(reviewedBusiness.submittedOtherPillar, 'Fictional custom pillar');
+  assert.deepEqual(reviewedBusiness.metrics.map(({ value }) => value).sort((a, b) => a - b), [0, 1.25, 125.5]);
+
   const photo = {
     ...visit, id: randomUUID(), photoCount: 1, payload: { ...visit.payload, consent: true, peopleNames: 'Fictional person' },
   };
   const story = { ...photo, id: randomUUID(), photoCount: 0, entryType: 'Story' };
-  const incompatible = { ...visit, id: randomUUID(), entryType: 'Business metrics' };
+  const incompatible = { ...visit, id: randomUUID(), entryType: 'Business metrics', payload: { peopleServed: '3' } };
   for (const report of [photo, story, incompatible]) {
     assert.equal((await sync(report)).status, 201);
     assert.equal((await match(report.id)).status, 422);
