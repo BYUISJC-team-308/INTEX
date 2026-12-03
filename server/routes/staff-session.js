@@ -17,8 +17,15 @@ export function createStaffSessionRouter({ pool, store, origin, csrfSecret }) {
 
   router.get('/session', (req, res) => {
     const token = readStaffSessionCookie(req.headers.cookie);
-    const { role, staffId } = getVerifiedStaff(res);
-    res.json({ role, staffId, csrfToken: staffSessionCsrfToken(token, csrfSecret) });
+    const { role, staffId, isSuperAdmin, name, email } = getVerifiedStaff(res);
+    res.json({
+      role,
+      staffId,
+      isSuperAdmin: isSuperAdmin === true,
+      name: name ?? null,
+      email: email ?? null,
+      csrfToken: staffSessionCsrfToken(token, csrfSecret),
+    });
   });
 
   router.post('/logout', async (req, res) => {

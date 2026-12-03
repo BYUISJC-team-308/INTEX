@@ -10,7 +10,14 @@ const errorMessages = {
   try_later: 'Too many attempts. Wait one minute and try again.',
 };
 const endpoint = '/api/staff-auth/';
-const roleName = (role) => role === 'admin' ? 'Admin' : 'Staff';
+const roleName = (role, isSuperAdmin = false) => isSuperAdmin ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Staff';
+
+function getInitials(name, email) {
+  const source = (name || email || 'S').trim();
+  const parts = source.split(/[\s.@_-]+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
 
 async function request(path, fields) {
   const response = await fetch(endpoint + path, fields ? {
@@ -28,6 +35,7 @@ export default function StaffSignIn({ onHeaderChange }) {
   const [session, setSession] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
   const { account, available, accounts, mfaRequired, fixedCode, hosted } = session ?? {};
 
   useEffect(() => {
@@ -91,17 +99,42 @@ export default function StaffSignIn({ onHeaderChange }) {
     }
   }
 
-  if (account) return <AdminApp key={account.email ?? account.staffId} role={account.role}
-    rehearsal={!hosted}
-    actor={account.email ?? account.staffId} refreshAccount={refreshAccount} csrfToken={account.csrfToken}
-    previewControls={<div className="admin-session" aria-label="Staff account">
-      <span className="admin-session-identity"><strong>{account.email ?? `Verified ${roleName(account.role)}`}</strong>
-        <small>{roleName(account.role)} access{!hosted && ' · Rehearsal'}</small></span>
-      <button disabled={busy} type="button" onClick={logout}>
-        {hosted ? 'Sign out' : 'Switch account'}
-      </button>
-      {notice && <p role="alert">{notice}</p>}
-    </div>} />;
+  if (account) {
+    const privilegeLabel = roleName(account.role, account.isSuperAdmin);
+    const initials = getInitials(account.name, account.email);
+    return <AdminApp key={account.email ?? account.staffId} role={account.role}
+      rehearsal={!hosted}
+      actor={account.email ?? account.staffId} refreshAccount={refreshAccount} csrfToken={account.csrfToken}
+      previewControls={<div className="admin-profile-menu" aria-label="Staff account">
+        <button
+          type="button"
+          className="admin-profile-trigger"
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          <span className="admin-profile-avatar" aria-hidden="true">{initials}</span>
+          <span className="admin-profile-meta">
+            <strong>{account.name || account.email || privilegeLabel}</strong>
+            <small>{privilegeLabel}{!hosted && ' · Rehearsal'}</small>
+          </span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        {menuOpen && (
+          <div className="admin-profile-popover" role="menu">
+            <p className="admin-profile-detail">
+              <strong>{account.name || privilegeLabel}</strong>
+              {account.email && <span>{account.email}</span>}
+              <small>{privilegeLabel} privileges</small>
+            </p>
+            {notice && <p role="alert">{notice}</p>}
+            <button disabled={busy} type="button" role="menuitem" onClick={logout}>
+              {hosted ? 'Sign out' : 'Switch account'}
+            </button>
+          </div>
+        )}
+      </div>} />;
+  }
 
   return <div className="admin-home admin-welcome">
     <section className="admin-welcome-intro" aria-labelledby="staff-welcome-heading">

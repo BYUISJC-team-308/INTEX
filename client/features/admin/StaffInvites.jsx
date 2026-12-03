@@ -57,11 +57,45 @@ export function StaffInvites({ csrfToken }) {
   const [showPrivileges, setShowPrivileges] = useState(false);
   const [editing, setEditing] = useState(null);
   const [editError, setEditError] = useState('');
+  const [inviteError, setInviteError] = useState('');
+  const [toast, setToast] = useState(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [available, setAvailable] = useState(null);
-  const dialogRef = useRef(null);
-  const dialogTitleId = useId();
+
+  const editDialogRef = useRef(null);
+  const inviteDialogRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  const editTitleId = useId();
+  const inviteTitleId = useId();
+
+  function showToast(nextToast) {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast(nextToast);
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3000);
+  }
+
+  function pauseToastTimer() {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+  }
+
+  function resumeToastTimer() {
+    if (!toast || toastTimerRef.current) return;
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3000);
+  }
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+  }, []);
 
   async function loadTeam(signal) {
     const response = await fetch('/api/admin/staff', { signal, cache: 'no-store' });
@@ -89,39 +123,56 @@ export function StaffInvites({ csrfToken }) {
       email: person.email,
       role: person.role === 'admin' ? 'admin' : 'editor',
     });
-    dialogRef.current?.showModal();
+    editDialogRef.current?.showModal();
   }
 
   function closeEdit() {
     if (busy) return;
-    dialogRef.current?.close();
+    editDialogRef.current?.close();
     setEditing(null);
     setEditError('');
   }
 
-  async function submit(event) {
+  function openInvite() {
+    setInviteError('');
+    inviteDialogRef.current?.showModal();
+  }
+
+  function closeInvite() {
+    if (busy) return;
+    inviteDialogRef.current?.close();
+    setInviteError('');
+  }
+
+  async function submitInvite(event) {
     event.preventDefault();
     setBusy(true);
-    setNotice('');
+    setInviteError('');
     const form = event.currentTarget;
     try {
-      const response = await fetch('/api/admin/staff', { method: 'POST',
-        headers: staffJsonHeaders(csrfToken), body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      const response = await fetch('/api/admin/staff', {
+        method: 'POST',
+        headers: staffJsonHeaders(csrfToken),
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
       const result = await response.json();
       if (!response.ok) {
-        setNotice(result.error === 'already_exists' ? 'That email already has a staff account.' :
-          result.error === 'invalid_invitation' ? 'Enter a valid name, email and role.' :
-            'The invitation could not be completed. Ask the administrator to check before retrying.');
+        setInviteError(result.error === 'already_exists' ? 'That email already has a staff account.'
+          : result.error === 'invalid_invitation' ? 'Enter a valid name, email and role.'
+            : 'The invitation could not be completed. Ask the administrator to check before retrying.');
         return;
       }
       await loadTeam().catch(() => {
-        setStaff(previous => [...previous, { ...result.invitation,
-          role: result.invitation.role === 'staff' ? 'editor' : 'admin' }]);
+        setStaff(previous => [...previous, {
+          ...result.invitation,
+          role: result.invitation.role === 'staff' ? 'editor' : 'admin',
+        }]);
       });
-      setNotice(`Invitation sent to ${result.invitation.email}.`);
       form.reset();
+      inviteDialogRef.current?.close();
+      showToast({ message: `Change successful — Invitation sent to ${result.invitation.email}.` });
     } catch {
-      setNotice('The invitation could not be completed. Ask the administrator to check before retrying.');
+      setInviteError('The invitation could not be completed. Ask the administrator to check before retrying.');
     } finally {
       setBusy(false);
     }
@@ -132,7 +183,6 @@ export function StaffInvites({ csrfToken }) {
     if (!editing) return;
     setBusy(true);
     setEditError('');
-    setNotice('');
     try {
       const response = await fetch(`/api/admin/staff/${editing.id}`, {
         method: 'PATCH',
@@ -153,9 +203,9 @@ export function StaffInvites({ csrfToken }) {
       setStaff((previous) => previous.map((item) => (
         item.id === editing.id ? { ...item, ...result.member } : item
       )));
-      setNotice(`Updated ${result.member.name} (${result.member.email}).`);
-      dialogRef.current?.close();
+      editDialogRef.current?.close();
       setEditing(null);
+      showToast({ message: `Change successful — Updated ${result.member.name}.` });
     } catch {
       setEditError('Changes could not be saved. Try again.');
     } finally {
@@ -168,11 +218,11 @@ export function StaffInvites({ csrfToken }) {
     if (!window.confirm(`Remove ${editing.name} (${editing.email})? Their active sessions and access will be revoked immediately.`)) {
       return;
     }
+    const removedPerson = { ...editing };
     setBusy(true);
     setEditError('');
-    setNotice('');
     try {
-      const response = await fetch(`/api/admin/staff/${editing.id}`, {
+      const response = await fetch(`/api/admin/staff/${removedPerson.id}`, {
         method: 'DELETE',
         headers: staffJsonHeaders(csrfToken),
       });
@@ -186,12 +236,42 @@ export function StaffInvites({ csrfToken }) {
         );
         return;
       }
-      setStaff((previous) => previous.filter((item) => item.id !== editing.id));
-      setNotice(`Removed access for ${editing.email}.`);
-      dialogRef.current?.close();
+      setStaff((previous) => previous.filter((item) => item.id !== removedPerson.id));
+      editDialogRef.current?.close();
       setEditing(null);
+      showToast({
+        message: `You've successfully removed ${removedPerson.name}.`,
+        undoId: removedPerson.id,
+      });
     } catch {
       setEditError('That staff account could not be removed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function undoRemove(memberId) {
+    if (!memberId) return;
+    pauseToastTimer();
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/admin/staff/${memberId}/restore`, {
+        method: 'POST',
+        headers: staffJsonHeaders(csrfToken),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setNotice('Could not undo removal. You can re-invite them using + Invite member.');
+        setToast(null);
+        return;
+      }
+      await loadTeam().catch(() => {
+        if (result.member) setStaff((previous) => [...previous, result.member]);
+      });
+      showToast({ message: `Change successful — Restored ${result.member?.name ?? 'member'}.` });
+    } catch {
+      setNotice('Could not undo removal. You can re-invite them using + Invite member.');
+      setToast(null);
     } finally {
       setBusy(false);
     }
@@ -206,31 +286,38 @@ export function StaffInvites({ csrfToken }) {
   });
 
   return <>
-    <div className="admin-section-heading"><h2>Staff accounts</h2>
-      <p>Only an Admin or Super Admin can invite, edit, promote, or remove team members.</p></div>
+    {toast && (
+      <div
+        className="staff-toast"
+        role="status"
+        aria-live="polite"
+        onMouseEnter={pauseToastTimer}
+        onMouseLeave={resumeToastTimer}
+      >
+        <span>{toast.message}</span>
+        {toast.undoId && (
+          <button
+            type="button"
+            className="staff-toast-undo"
+            disabled={busy}
+            onClick={() => undoRemove(toast.undoId)}
+          >
+            Click here to undo
+          </button>
+        )}
+      </div>
+    )}
+
+    <div className="admin-section-heading">
+      <h2>Staff accounts</h2>
+    </div>
+
     {available === null ? <p role="status">Checking staff invitations…</p>
       : available === false ? <p role="status">Staff invitations are not enabled yet.</p> : <>
-      <section className="admin-panel">
-        <h3>Invite a team member</h3>
-        <form className="admin-form" onSubmit={submit}>
-          <label>Name<input name="name" autoComplete="name" maxLength={120} required /></label>
-          <label>Email<input name="email" type="email" autoComplete="email" maxLength={255} required /></label>
-          <label>Access<select name="role" required>
-            <option value="staff">Staff — field app and staff workspace</option>
-            <option value="admin">Admin — manage staff and workspace</option>
-          </select></label>
-          <div className="admin-actions"><button className="admin-primary" disabled={busy}>Send invitation</button></div>
-        </form>
-      </section>
-      {notice && <p role="status" className="admin-feedback">{notice}</p>}
+      {notice && <p role="alert" className="admin-feedback">{notice}</p>}
       <section className="admin-panel">
         <div className="staff-team-header">
-          <div>
-            <h3>Current team</h3>
-            <p className="staff-team-subtitle">
-              {actorIsSuperAdmin ? 'Signed in as Super Admin' : 'Signed in as Admin'} · {staff.length} active {staff.length === 1 ? 'account' : 'accounts'}
-            </p>
-          </div>
+          <h3 className="staff-team-title">Current team</h3>
           <div className="staff-team-controls">
             <div className="staff-filter-group" role="group" aria-label="Filter team by role">
               <button
@@ -264,6 +351,13 @@ export function StaffInvites({ csrfToken }) {
               onClick={() => setShowPrivileges((prev) => !prev)}
             >
               {showPrivileges ? 'Hide privileges' : 'Show all privileges'}
+            </button>
+            <button
+              type="button"
+              className="admin-primary"
+              onClick={openInvite}
+            >
+              + Invite member
             </button>
           </div>
         </div>
@@ -342,15 +436,42 @@ export function StaffInvites({ csrfToken }) {
       </section>
 
       <dialog
-        ref={dialogRef}
+        ref={inviteDialogRef}
         className="crm-response-dialog"
-        aria-labelledby={dialogTitleId}
+        aria-labelledby={inviteTitleId}
+        onCancel={(event) => {
+          if (busy) event.preventDefault();
+          else closeInvite();
+        }}
+      >
+        <h4 id={inviteTitleId}>Invite a team member</h4>
+        <form className="admin-form" onSubmit={submitInvite}>
+          <label>Name<input name="name" autoComplete="name" maxLength={120} required disabled={busy} /></label>
+          <label>Email<input name="email" type="email" autoComplete="email" maxLength={255} required disabled={busy} /></label>
+          <label>Access
+            <select name="role" required disabled={busy}>
+              <option value="staff">Staff — field app and staff workspace</option>
+              <option value="admin">Admin — manage staff and workspace</option>
+            </select>
+          </label>
+          {inviteError && <p role="alert">{inviteError}</p>}
+          <div className="admin-actions">
+            <button type="submit" className="admin-primary" disabled={busy}>Send invitation</button>
+            <button type="button" disabled={busy} onClick={closeInvite}>Cancel</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog
+        ref={editDialogRef}
+        className="crm-response-dialog"
+        aria-labelledby={editTitleId}
         onCancel={(event) => {
           if (busy) event.preventDefault();
           else closeEdit();
         }}
       >
-        <h4 id={dialogTitleId}>Edit team member</h4>
+        <h4 id={editTitleId}>Edit team member</h4>
         {editing && (
           <form className="admin-form" onSubmit={saveEdit}>
             <label>

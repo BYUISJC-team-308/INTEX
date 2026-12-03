@@ -23,7 +23,8 @@ export function createStaffIdentityAdapter(pool, verifyIdentity) {
       let rows;
       try {
         ({ rows } = await pool.query(
-          'SELECT access_role, is_super_admin FROM staff_user WHERE auth_subject = $1', [identity.subject],
+          'SELECT access_role, is_super_admin, staff_name, staff_email FROM staff_user WHERE auth_subject = $1',
+          [identity.subject],
         ));
       } catch (error) {
         if (error?.code !== '42703') throw error;
@@ -38,6 +39,8 @@ export function createStaffIdentityAdapter(pool, verifyIdentity) {
         staffId: identity.subject,
         role: rows[0].access_role,
         isSuperAdmin: rows[0].is_super_admin === true,
+        name: rows[0].staff_name,
+        email: rows[0].staff_email,
         sessionActive: true,
         mfaComplete: true,
       });
