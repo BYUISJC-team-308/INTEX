@@ -1,5 +1,9 @@
 # Decisions
 
+## One-click Field Reports review — December 3, 2026
+
+Admins save approvals and denials directly from the pending queue. Field Notes approvals use unique matches for the submitted project, town and pillar. If a submission cannot be linked safely, retain its approval and details in staff history. Denials use the submitted report and the review audit. Public results still follow the existing publication rules.
+
 ## Staff header Field app link — December 3, 2026
 
 - Keep the public website separate from staff navigation. Restore a Field app tab beside Staff admin in the `/admin` header, linking to the dedicated `/field/` Field Notes web app. The Overview installation guidance remains available for Android users.

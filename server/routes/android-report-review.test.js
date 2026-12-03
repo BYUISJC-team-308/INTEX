@@ -197,4 +197,55 @@ test('an Android report enters staff review once and its decision is returned on
   await pool.query("UPDATE mobile_field_reports SET payload = payload - 'consent' WHERE id = $1", [legacy.id]);
   assert.equal((await mobileReview(legacy, { ...mapping, decision: 'approved' })).status, 422);
   assert.equal((await mobileReview(legacy, { decision: 'rejected', reason: 'Consent missing.' })).status, 200);
+
+  const automatic = {
+    ...visit, id: randomUUID(), project: ('Fictional Android Project ' + suffix).toUpperCase(), community: 'Honiara',
+  };
+  const privateApproval = { ...automatic, id: randomUUID(), community: 'Unlisted community' };
+  const deniedWithoutReason = { ...automatic, id: randomUUID() };
+  const unsupportedMeasurement = {
+    ...automatic, id: randomUUID(),
+    entryType: incompatible.entryType, payload: incompatible.payload,
+  };
+  for (const report of [automatic, privateApproval, deniedWithoutReason, unsupportedMeasurement]) {
+    assert.equal((await sync(report)).status, 201);
+  }
+  role = 'editor';
+  assert.equal((await mobileReview(automatic, { decision: 'approved' })).status, 403);
+  role = 'admin';
+  const approval = await mobileReview(automatic, { decision: 'approved' });
+  assert.equal(approval.status, 201);
+  const linkedApproval = await approval.json();
+  assert.equal(linkedApproval.status, 'approved');
+  const linkedPast = (await (await admin('?view=approved')).json()).reports.find(({ id }) => id === linkedApproval.id);
+  assert.deepEqual([linkedPast.mobileReportId, linkedPast.cityKey, linkedPast.categoryIds],
+    [automatic.id, 'honiara', [mapping.pillarId]]);
+  assert.equal(linkedPast.publicSummary, null);
+  const impactAfterAutomatic = await publicImpact();
+  assert.equal(impactAfterAutomatic[0].metrics.find(({ key }) => key === 'field-visits').value,
+    impactBeforeTest[0].metrics.find(({ key }) => key === 'field-visits').value + 1);
+  assert.ok(!JSON.stringify(impactAfterAutomatic).includes(automatic.payload.notes));
+
+  for (const report of [privateApproval, unsupportedMeasurement]) {
+    const response = await mobileReview(report, { decision: 'approved' });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { id: report.id, status: 'approved' });
+  }
+  const denial = await mobileReview(deniedWithoutReason, { decision: 'rejected' });
+  assert.equal(denial.status, 200);
+  const originalHistory = (await (await admin('/mobile?view=past')).json()).reports;
+  assert.ok(originalHistory.some(({ id, status, denialReason }) =>
+    id === deniedWithoutReason.id && status === 'rejected' && denialReason === null));
+  assert.ok(originalHistory.some(({ id, status, notes }) =>
+    id === privateApproval.id && status === 'approved' && notes === privateApproval.payload.notes));
+  const originalApprovals = (await (await admin('/mobile?view=approved')).json()).reports;
+  assert.ok(originalApprovals.some(({ id }) => id === privateApproval.id));
+  assert.ok(originalApprovals.some(({ id }) => id === unsupportedMeasurement.id));
+  assert.ok(!originalApprovals.some(({ id }) => id === deniedWithoutReason.id || id === automatic.id));
+  const stillPending = (await (await admin('/mobile')).json()).reports;
+  assert.ok(!stillPending.some(({ id }) => [automatic.id, privateApproval.id, deniedWithoutReason.id, unsupportedMeasurement.id].includes(id)));
+  assert.equal((await (await sync(privateApproval)).json()).report.review_status, 'approved');
+  assert.equal((await (await sync(deniedWithoutReason)).json()).report.review_status, 'rejected');
+  assert.equal((await mobileReview(privateApproval, { decision: 'rejected' })).status, 409);
+  assert.deepEqual(await publicImpact(), impactAfterAutomatic);
 });
