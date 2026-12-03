@@ -6,7 +6,7 @@
 
 ## Staff welcome screen — December 3, 2026
 
-Show organization context, staff sign-in, an access-request path, and a public-site exit only while signed out of `/admin`. Keep the signed-in workspace focused on staff tasks. Use the already available public contact form for access requests until the team names an inbox that can receive them.
+Show organization context, staff sign-in, invitation guidance, and a public-site exit only while signed out of `/admin`. Keep the signed-in workspace focused on staff tasks. Do not send access requests to the public contact form or a personal test inbox; a designated admin or super admin handles invitations.
 
 ## Staff Accounts Table, Role Filter, Privileges View & Super Admin — December 3, 2026
 
