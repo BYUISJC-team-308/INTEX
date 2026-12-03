@@ -19,11 +19,10 @@ export const HERO_VIDEO = {
   webm: '/media/hero.webm',
   mp4: '/media/hero.mp4',
   mp4Small: '/media/hero-sm.mp4',
-  // Active still-image fallback (Tier 2): uses the verified Honiara team portrait
-  // already in the repo until the outdoor group shot or video is supplied.
+  // Active still-image fallback (Tier 2): outdoor community group photo in the Solomon Islands.
   // If this image ever fails to load, the deep navy gradient catches it silently (Tier 3).
-  posterWebp: '/assets/about/team.webp',
-  posterJpg: '/assets/about/team.webp',
+  posterWebp: '/assets/home/hero-outdoor-group.jpg',
+  posterJpg: '/assets/home/hero-outdoor-group.jpg',
 };
 
 export const FEATURES = {

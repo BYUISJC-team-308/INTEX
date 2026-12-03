@@ -131,7 +131,7 @@ export function UpdateListRow({ update, onNavigate, featured = false }) {
 }
 
 /**
- * Shown on About page: latest 3 published updates + "See all updates" link.
+ * Shown on About page: latest 3 published updates.
  * Completely hidden (zero markup, zero gap) when there are no published updates.
  */
 export function AboutRecentUpdates({ updates = [], onNavigate }) {
@@ -146,9 +146,6 @@ export function AboutRecentUpdates({ updates = [], onNavigate }) {
             <p className="srca-about__eyebrow">Updates</p>
             <h2 id="about-updates-heading">{heading}</h2>
           </div>
-          <a className="src-link" href="/updates" onClick={(e) => onNavigate(e, '/updates')}>
-            See all updates →
-          </a>
         </div>
         <div className="src-updates-list">
           {updates.slice(0, 3).map((update) => (

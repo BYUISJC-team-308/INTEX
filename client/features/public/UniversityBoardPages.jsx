@@ -192,15 +192,8 @@ export function UniversityBoardPage({ onNavigate }) {
             {!state.loading && !state.error && state.projects.length === 0 && (
               <div className="src-measure" style={{ marginTop: 'var(--space-2)' }}>
                 <p>
-                  There are no open university projects posted right now. If your university class or student team would like to work with {ORG_SHORT_NAME}, send us a note and we will let you know when new problems open.
+                  There are no open university projects posted right now. If your university class or student team would like to work with {ORG_SHORT_NAME}, send us a note below and we will let you know when new problems open.
                 </p>
-                <a
-                  className="src-link"
-                  href="/contact?type=university&from=university-projects"
-                  onClick={(e) => onNavigate(e, '/contact?type=university&from=university-projects')}
-                >
-                  Contact our team as a university group →
-                </a>
               </div>
             )}
 
@@ -462,8 +455,8 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
           </div>
         )}
 
-        <div className="src-actions" style={{ marginTop: 'var(--space-4)' }}>
-          {project.status === 'open' && (
+        {project.status === 'open' && (
+          <div className="src-actions" style={{ marginTop: 'var(--space-4)' }}>
             <a
               className="src-btn src-btn--primary"
               href={`/university-projects/apply?project=${encodeURIComponent(project.slug)}`}
@@ -473,19 +466,19 @@ export function UniversityProjectDetailPage({ slug, onNavigate }) {
             >
               Apply for this project
             </a>
-          )}
-          <a
-            className="src-link"
-            href={`/contact?type=university&from=university-${encodeURIComponent(project.slug)}`}
-            onClick={(e) =>
-              onNavigate(e, `/contact?type=university&from=university-${encodeURIComponent(project.slug)}`)
-            }
-          >
-            Ask a question via contact →
-          </a>
-        </div>
+          </div>
+        )}
       </div>
       </section>
+
+      <SoftCtaBand
+        eyebrow="University teams"
+        heading="Have a question before applying?"
+        body="Write to our team in Honiara if your class or student group wants to discuss this problem before submitting an application."
+        buttonLabel="Get in contact"
+        href={`/contact?type=university&from=university-${encodeURIComponent(project.slug)}`}
+        onNavigate={onNavigate}
+      />
     </>
   );
 }
@@ -720,18 +713,10 @@ export function UniversityApplyPage({ onNavigate }) {
       />
 
       <section className="src-band src-band--cream" aria-label="Student team application form">
-        <div className="src-container src-contact-grid">
-          <div className="src-prose">
-            <p className="src-muted">
-              Applications are reviewed by our Honiara and partner review team using a shared rubric before funding milestones are agreed.
-            </p>
-            {applyMetaParts.length > 0 && (
-              <p className="src-small src-muted">
-                {applyMetaParts[0]}
-                {applyMetaParts[1] && <> · {applyMetaParts[1]}</>}
-              </p>
-            )}
-          </div>
+        <div className="src-container src-contact-wrap">
+          <p className="src-muted" style={{ marginTop: 0, marginBottom: 'var(--space-3)' }}>
+            Applications are reviewed by our Honiara and partner review team using a shared rubric before funding milestones are agreed.
+          </p>
 
         <div>
           {submitState === 'success' ? (

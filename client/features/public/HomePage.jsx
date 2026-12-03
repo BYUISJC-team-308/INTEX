@@ -244,18 +244,6 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
             {heroEyebrow && <p className="src-eyebrow">{heroEyebrow}</p>}
             <h1 id="home-hero-heading">{content("home.home-hero.2")}</h1>
             <p className="src-lead">{content("home.home-hero.3")}</p>
-            <div className="src-actions">
-              <a
-                className="src-btn src-btn--light"
-                href={content("home.home-hero.5")}
-                onClick={(e) => onNavigate(e, content("home.home-hero.5"))}
-              >{content("home.home-hero.4")}</a>
-              <a
-                className="src-link"
-                href={content("home.home-hero.7")}
-                onClick={(e) => onNavigate(e, content("home.home-hero.7"))}
-              >{content("home.home-hero.6")}</a>
-            </div>
           </div>
         </div>
 
@@ -413,6 +401,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
 
       {/* 8. Single closing invitation to get in contact (no donation asks) */}
       <SoftCtaBand
+        eyebrow="Get involved"
         heading={content("home.closing-callout.1")}
         body={content("home.closing-callout.2")}
         buttonLabel={content("home.closing-callout.3")}

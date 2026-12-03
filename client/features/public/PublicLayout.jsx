@@ -144,15 +144,15 @@ export function SoftCtaBand({
   onNavigate,
 }) {
   return (
-    <section className="src-band src-band--navy src-cta-band" aria-labelledby="closing-cta-heading">
+    <section className="src-band src-band--green src-cta-band" aria-labelledby="closing-cta-heading">
       <div className="src-container src-cta-band__inner" data-reveal="">
         <div className="src-measure">
           {eyebrow && <p className="src-eyebrow">{eyebrow}</p>}
           <h2 id="closing-cta-heading">{heading}</h2>
           <p className="src-lead">{body}</p>
           <div className="src-actions">
-            <a className="src-btn src-btn--light" href={href} onClick={(e) => onNavigate(e, href)}>
-              {buttonLabel}
+            <a className="src-btn src-cta-band__btn" href={href} onClick={(e) => onNavigate(e, href)}>
+              {buttonLabel} <span aria-hidden="true">→</span>
             </a>
           </div>
         </div>

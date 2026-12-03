@@ -4,6 +4,10 @@
   background-color: var(--color-bg);
 }
 
+.srca-about__work + .src-updates-about {
+  padding-top: 0;
+}
+
 .src-updates-header {
   display: flex;
   flex-wrap: wrap;
@@ -30,15 +34,12 @@
   align-items: start;
 }
 
-.src-update-row--text-only .src-update-row__body {
-  padding-inline-start: 1rem;
-  border-inline-start: 3px solid var(--card-accent, var(--color-green));
-}
-
 .src-update-row__body {
   display: grid;
   gap: 0.5rem;
   min-width: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid var(--card-accent, var(--color-green));
 }
 
 .src-update-row__meta {

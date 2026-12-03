@@ -51,7 +51,6 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
   const content = usePublicContent();
   const metrics = useHeadlineMetrics();
   const link = (event, href) => onNavigate(event, href);
-  const titleCardLink = content('about.title-card.link-destination');
   const context = [
     { value: content('about.context.context_stats-1-value'), label: 'people across the Solomon Islands' },
     { value: '~1,000', label: 'islands across the archipelago' },
@@ -77,9 +76,6 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
           <p className="srca-about__eyebrow">{content('about.title-card.label')}</p>
           <h1 id="about-heading">{content('about.title-card.heading')}</h1>
           <p>{content('about.title-card.intro')}</p>
-          <a href={titleCardLink} onClick={(event) => link(event, titleCardLink)}>
-            {content('about.title-card.link-text')} <span aria-hidden="true">↓</span>
-          </a>
         </div>
       </section>
 
@@ -180,19 +176,11 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
                 <h3 id="education-heading">{content('work.education.2')}</h3>
                 <p>{content('work.education.3')}</p>
                 {content('work.education.blurb').trim() && <p>{content('work.education.blurb')}</p>}
-                <ul>
-                  <li>School fees from Nursery through Form 7</li>
-                  <li>Uniforms, books, and classroom supplies for families without household income</li>
-                  <li>Ongoing mentoring for academic and spiritual growth</li>
-                </ul>
                 {content('work.education.19').trim() && content('work.education.20').trim() && (
                   <p>
                     <strong>{content('work.education.19')}:</strong> {content('work.education.20')}
                   </p>
                 )}
-                <a href={content('work.education.14')} onClick={(event) => link(event, content('work.education.14'))}>
-                  Ask about education →
-                </a>
               </div>
             </div>
           </article>
@@ -209,10 +197,6 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
                     <strong>{content('work.water.17')}:</strong> {content('work.water.18')}
                   </p>
                 )}
-                <p>Local {ORG_SHORT_NAME} crews carry out the building and repairs, creating local work at the same time.</p>
-                <a href={content('work.water.22')} onClick={(event) => link(event, content('work.water.22'))}>
-                  Ask about water and shelter →
-                </a>
               </div>
               <div>
                 <LibraryPhoto
@@ -274,15 +258,6 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
                     <strong>{content('work.jobs.13')}:</strong> {content('work.jobs.14')}
                   </p>
                 )}
-                <p id="business-profiles" className="srca-about__businesses-link">
-                  {ORG_SHORT_NAME} is starting pilot workplaces we own and run —{' '}
-                  <a href="/businesses" onClick={(event) => link(event, '/businesses')}>
-                    see where each business stands on Our businesses →
-                  </a>
-                </p>
-                <a href={content('work.jobs.39')} onClick={(event) => link(event, content('work.jobs.39'))}>
-                  Talk about jobs and partnerships →
-                </a>
               </div>
             </div>
           </article>

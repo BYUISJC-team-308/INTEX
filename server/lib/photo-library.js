@@ -18,6 +18,81 @@ import { ORG_SHORT_NAME } from './org-brand.js';
 
 export const PHOTO_LIBRARY = [
   {
+    id: 'home-outdoor-group',
+    src: '/assets/home/hero-outdoor-group.jpg',
+    label: `Outdoor community group under coastal tree (${ORG_SHORT_NAME} photo)`,
+    defaultAlt: 'Community members, children, and local leaders standing and sitting together beneath a coastal tree by the ocean in the Solomon Islands',
+    defaultFocal: 'center 60%',
+    width: 1024,
+    height: 768,
+    source: `${ORG_SHORT_NAME} (client-provided)`,
+    dateAdded: '2026-12-03',
+    location: 'Solomon Islands',
+    containsChildren: true,
+    consentStatus: 'confirmed',
+    consentNote: 'Client-provided community photo approved by project team for Home hero; keep written guardian consent on file with Honiara office.',
+  },
+  {
+    id: 'home-village-group',
+    src: '/assets/home/village-group.jpg',
+    label: `Village families outside thatched leaf house (${ORG_SHORT_NAME} photo)`,
+    defaultAlt: 'Smiling Solomon Islands families and children gathered along a village path outside a thatched leaf house',
+    defaultFocal: 'center 50%',
+    width: 1024,
+    height: 768,
+    source: `${ORG_SHORT_NAME} (client-provided)`,
+    dateAdded: '2026-12-03',
+    location: 'Solomon Islands',
+    containsChildren: true,
+    consentStatus: 'confirmed',
+    consentNote: 'Client-provided village community photo approved by project team for Home intro; keep written guardian consent on file with Honiara office.',
+  },
+  {
+    id: 'home-mother-boardwalk',
+    src: '/assets/home/mother-boardwalk.jpg',
+    label: `Mother carrying child on wooden walkway (${ORG_SHORT_NAME} photo)`,
+    defaultAlt: 'A smiling Solomon Islands mother carrying her young child on her shoulders along a wooden plank walkway',
+    defaultFocal: 'center 25%',
+    width: 768,
+    height: 1024,
+    source: `${ORG_SHORT_NAME} (client-provided)`,
+    dateAdded: '2026-12-03',
+    location: 'Solomon Islands',
+    containsChildren: true,
+    consentStatus: 'confirmed',
+    consentNote: 'Client-provided family photo approved by project team for Home; keep written guardian consent on file with Honiara office.',
+  },
+  {
+    id: 'home-hammock-children',
+    src: '/assets/home/hammock-children.jpg',
+    label: `Three smiling children in blue hammock (${ORG_SHORT_NAME} photo)`,
+    defaultAlt: 'Three smiling Solomon Islands children sitting together in a blue woven hammock beneath banana leaves',
+    defaultFocal: 'center 36%',
+    width: 768,
+    height: 1024,
+    source: `${ORG_SHORT_NAME} (client-provided)`,
+    dateAdded: '2026-12-03',
+    location: 'Solomon Islands',
+    containsChildren: true,
+    consentStatus: 'confirmed',
+    consentNote: 'Client-provided photo approved by project team for Home; keep written guardian consent on file with Honiara office.',
+  },
+  {
+    id: 'home-shoreline-children',
+    src: '/assets/home/shoreline-children.jpg',
+    label: `Children on dark-sand shoreline (${ORG_SHORT_NAME} photo)`,
+    defaultAlt: 'Solomon Islands children gathered together on a dark-sand beach with coastal hills and the ocean behind them',
+    defaultFocal: 'center 45%',
+    width: 1024,
+    height: 768,
+    source: `${ORG_SHORT_NAME} (client-provided)`,
+    dateAdded: '2026-12-03',
+    location: 'Solomon Islands',
+    containsChildren: true,
+    consentStatus: 'confirmed',
+    consentNote: 'Client-provided shoreline photo approved by project team for Home; keep written guardian consent on file with Honiara office.',
+  },
+  {
     id: 'team-honiara',
     src: '/assets/about/team.webp',
     label: `Honiara office team portrait (${ORG_SHORT_NAME} photo)`,
@@ -240,12 +315,12 @@ export function resolvePublicPhoto(src, fallbackSrc = '/assets/about/team.webp',
 }
 
 /**
- * Approved adult / landscape photo options + brand graphics for page banners and Hero.
- * Excludes pending child photos so they cannot be picked as unconsented backdrops.
+ * Approved photo options + brand graphics for page banners and Hero.
+ * Excludes pending child photos and withdrawn photos via isPhotoPublishable.
  */
 export const APPROVED_BANNER_OPTIONS = [
   ...PHOTO_LIBRARY
-    .filter((item) => !item.containsChildren && item.consentStatus !== 'withdrawn')
+    .filter((item) => isPhotoPublishable(item))
     .map((item) => ({ value: item.src, label: item.label })),
   { value: 'graphic:solomon-archipelago', label: 'Solomon Islands archipelago line-art map (graphic)' },
   { value: 'graphic:brand-watermark', label: 'Navy gradient with island blossom watermark (graphic)' },
@@ -257,7 +332,7 @@ export const APPROVED_BANNER_OPTIONS = [
  */
 export const APPROVED_SLOT_PHOTO_OPTIONS = [
   ...PHOTO_LIBRARY
-    .filter((item) => !item.containsChildren && item.consentStatus !== 'withdrawn')
+    .filter((item) => isPhotoPublishable(item))
     .map((item) => ({ value: item.src, label: item.label })),
 ];
 

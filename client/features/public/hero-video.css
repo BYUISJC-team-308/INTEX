@@ -154,6 +154,10 @@
   margin-top: 0;
 }
 
+.src-hero__wave .src-wave-divider {
+  margin-top: 0;
+}
+
 /* Pause / play toggle — visible only once video playback is active */
 .src-hero__control {
   position: absolute;

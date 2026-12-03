@@ -43,9 +43,9 @@
   --space-12: 6rem;    /* 96px */
 
   /* Shared tightened vertical-rhythm tokens (A5 / Section 8.2) */
-  --section-pad-y: clamp(2.25rem, 4.2vw, 3.5rem);
-  --section-pad-tight-y: clamp(1.5rem, 2.8vw, 2.25rem);
-  --heading-gap: 1rem;
+  --section-pad-y: clamp(2rem, 3.6vw, 3rem);
+  --section-pad-tight-y: clamp(1.35rem, 2.5vw, 2rem);
+  --heading-gap: 0.9rem;
 
   /* Radii, shadows & layout bounds */
   --radius-sm: 8px;
@@ -161,6 +161,7 @@ html.src-public-active body {
 }
 
 .src-band--navy :focus-visible,
+.src-band--green :focus-visible,
 .src-footer :focus-visible {
   outline-color: var(--color-gold);
 }
@@ -240,12 +241,22 @@ html.src-public-active body {
   background-color: var(--color-bg);
 }
 
+/* Collapse double vertical padding when two cream sections meet directly */
+.src-band--cream + .src-band--cream {
+  padding-top: 0;
+}
+
 .src-band--sand {
   background-color: var(--color-surface-2);
 }
 
 .src-band--navy {
   background-color: var(--color-navy);
+  color: var(--color-bg);
+}
+
+.src-band--green {
+  background-color: var(--color-green-700);
   color: var(--color-bg);
 }
 
@@ -598,7 +609,7 @@ html.src-public-active body {
   background-color: var(--color-navy);
   color: rgba(245, 241, 230, 0.88);
   padding-block: var(--space-6) var(--space-4);
-  border-top: 3px solid var(--color-green);
+  border-top: 0;
 }
 
 .src-footer__grid {
@@ -1058,13 +1069,50 @@ html.src-public-active body {
   }
 }
 
-/* Closing soft CTA band */
+/* Closing green CTA band — matches About page bottom box (.srca-about__cta) */
+.src-cta-band {
+  text-align: center;
+  border: 0;
+}
+
 .src-cta-band__inner {
   display: block;
 }
 
+.src-cta-band .src-measure {
+  margin-inline: auto;
+}
+
+.src-cta-band .src-eyebrow {
+  color: var(--color-gold);
+}
+
+.src-cta-band h2,
+.src-cta-band .src-lead {
+  color: var(--color-bg);
+  margin-inline: auto;
+}
+
 .src-cta-band__inner .src-lead {
   margin-bottom: 0;
+}
+
+.src-cta-band .src-actions {
+  justify-content: center;
+  margin-top: 1.15rem;
+}
+
+.src-cta-band__btn {
+  background-color: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  color: var(--color-bg);
+  padding: 0.65rem 1.4rem;
+}
+
+.src-cta-band__btn:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--color-bg);
 }
 
 /* --------------------------------------------------------------------------
@@ -1314,7 +1362,7 @@ html.src-public-active body {
    13. Contact Page & Accessible Form (C1: centered wide form)
    -------------------------------------------------------------------------- */
 .src-contact-wrap {
-  max-width: 48rem;
+  max-width: 56rem;
   margin-inline: auto;
 }
 
@@ -1523,7 +1571,8 @@ html.src-public-active body {
   }
 
   .src-home-band-photo {
-    aspect-ratio: 21 / 9;
+    aspect-ratio: 16 / 9;
+    max-height: 440px;
   }
 
   .src-pillars-compact {

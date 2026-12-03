@@ -127,9 +127,9 @@ export function ImpactMap() {
   const showingBaseOnly = approvedMarkers.length === 0 && Boolean(baseMarker);
 
   return (
-    <div className="src-band src-band--cream src-band--ruled">
+    <div className="src-band src-band--cream">
       <div className="src-container">
-        <section className="section impact-map-section" id="impact-map" aria-labelledby="impact-map-title">
+        <section className="impact-map-section" id="impact-map" aria-labelledby="impact-map-title">
           <p className="eyebrow">{content('home.map.label')}</p>
           <h2 id="impact-map-title">{content('home.map.heading')}</h2>
           <p>{content('home.map.body')}</p>

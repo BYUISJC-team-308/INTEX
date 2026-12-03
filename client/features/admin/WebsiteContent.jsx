@@ -491,6 +491,12 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
         </select>
       </label>
       <h3>Edit {groupNames[section] ?? section}</h3>
+      {(section === 'updates' || page === 'updates') && (
+        <p className="admin-feedback">
+          Recent update posts (titles, dates, cover photos, and body text) are created and edited in the{' '}
+          <a href="#updates"><strong>Updates</strong></a> tab.
+        </p>
+      )}
       <fieldset className="editor-form-fields" disabled={!canEdit || saving || checkingShared}>
         {fields.map((field) => {
           const value = working[field.id] ?? draft[field.id]?.value ?? currentChanges[field.id] ?? field.value;

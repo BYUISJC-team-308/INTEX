@@ -6,8 +6,22 @@ import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
  */
 export const IMAGE_CREDITS = [
   {
+    file: 'client/public/assets/home/hero-outdoor-group.jpg, village-group.jpg, mother-boardwalk.jpg, hammock-children.jpg, shoreline-children.jpg',
+    page: 'Home (hero backdrop, intro split, pillar thumbnails, and wide photo band)',
+    title: `${ORG_SHORT_NAME} Solomon Islands community and family photographs`,
+    author: 'Solomon Rise & Care Association (client-provided)',
+    source: `${ORG_SHORT_NAME} (client-provided)`,
+    sourceUrl: '',
+    license: 'Client-provided organizational photographs (approved for Home display by project team; keep written guardian consent on file with Honiara office)',
+    licenseUrl: '',
+    dateChecked: '2026-12-03',
+    location: 'Solomon Islands',
+    edits: 'People-focused focal crops applied across responsive aspect ratios so every person remains prominent.',
+    isThirdParty: false,
+  },
+  {
     file: 'client/public/assets/about/team.webp',
-    page: 'Home (interim hero until outdoor group shot arrives) and About (title card)',
+    page: 'About (title card)',
     title: `${ORG_SHORT_NAME} Honiara office team portrait`,
     author: 'Solomon Rise & Care Association (client-provided)',
     source: `${ORG_SHORT_NAME} (client-provided)`,
