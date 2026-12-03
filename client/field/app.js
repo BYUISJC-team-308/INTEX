@@ -215,10 +215,10 @@ function showPhotos() {
   }));
 }
 
-async function resizePhoto(file) {
+async function resizePhoto(file, maxEdge = 1280) {
   const bitmap = await createImageBitmap(file);
   try {
-    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -228,7 +228,7 @@ async function resizePhoto(file) {
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', .72));
     if (!blob) throw new Error();
-    return blob;
+    return blob.size <= 921600 ? blob : resizePhoto(blob, 800);
   } finally {
     bitmap.close();
   }
@@ -319,9 +319,10 @@ async function syncReports() {
         const uploaded = result.report.uploaded ?? [];
         for (let index = 0; index < report.photoCount; index++) {
           if (uploaded.includes(index + 1)) continue;
-          const blob = localPhotos?.[index];
-          if (!blob || account?.staffId !== staffId) { complete = false; break; }
+          const photo = localPhotos?.[index];
+          if (!photo || account?.staffId !== staffId) { complete = false; break; }
           try {
+            const blob = photo.size > 921600 ? await resizePhoto(photo, 800) : photo;
             const upload = await fetch('/api/field/web/reports/' + report.id + '/photos/' + (index + 1), {
               method: 'PUT', headers: { 'Content-Type': blob.type, 'X-CSRF-Token': csrfToken },
               body: blob, signal: AbortSignal.timeout(45000),

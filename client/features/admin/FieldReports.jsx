@@ -267,7 +267,10 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       if (response.status === 409) {
         setSelected([]);
         setWholeQueue(null);
-        setMessage('This report changed, or your staff account could not be matched. The list has been refreshed.');
+        const conflict = await response.json().catch(() => ({}));
+        setMessage(conflict.error === 'photos_still_syncing'
+          ? 'Photos are still syncing. Refresh the reports when the upload finishes.'
+          : 'This report changed, or your staff account could not be matched. The list has been refreshed.');
         setLoading(true);
         setReload((value) => value + 1);
         return;

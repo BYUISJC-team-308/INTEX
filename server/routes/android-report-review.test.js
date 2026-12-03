@@ -207,6 +207,9 @@ test('an Android report enters staff review once and its decision is returned on
   role = 'viewer';
   assert.equal((await image()).status, 403);
   role = 'admin';
+  role = undefined;
+  assert.equal((await image()).status, 401);
+  role = 'admin';
   const response = await image();
   assert.equal(response.headers.get('content-type'), 'image/png');
   assert.match(response.headers.get('cache-control'), /no-store/);
@@ -215,6 +218,11 @@ test('an Android report enters staff review once and its decision is returned on
   assert.deepEqual((await (await sync(transfer)).json()).report.uploaded, [1, 2]);
   assert.deepEqual((await (await admin('?view=past')).json()).reports.find(r => r.mobileReportId === transfer.id).mobilePhotos, [1, 2]);
 
+  const deniedPhoto = { ...transfer, id: randomUUID(), photoCount: 1 };
+  assert.equal((await sync(deniedPhoto)).status, 201);
+  assert.equal((await upload(deniedPhoto.id, 1)).status, 200);
+  assert.equal((await mobileReview(deniedPhoto, { decision: 'rejected' })).status, 200);
+  assert.equal((await admin('/mobile/' + deniedPhoto.id + '/photos/1')).status, 200);
   const anotherStory = { ...story, id: randomUUID() };
   assert.equal((await sync(anotherStory)).status, 201);
   assert.equal((await mobileReview(anotherStory, { ...mapping, decision: 'approved' })).status, 201);

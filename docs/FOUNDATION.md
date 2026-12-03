@@ -233,9 +233,12 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 - With field review and mobile sync enabled, verified staff can read pending Android submissions
   at `GET /api/admin/reports/mobile`. Admin Field Reports shows these as **Reports from Field Notes**
   under Reports awaiting review, with a separate page list and the original Android report ID.
-- Migration 020 provides the sync table. The existing Android submit contract is unchanged. Uploaded
-  metadata can show the number of photos recorded on the phone. The private inbox includes
-  submitted coordinates and the consent flag. Photo files and consent names stay out of the inbox response.
+- Migration 033 adds private review-photo storage to the mobile receipt from migration 020. Grant the
+  app role SELECT, INSERT and UPDATE(position) on `mobile_report_photo`. The submitting account can
+  PUT a JPEG or PNG to `/api/field/reports/:id/photos/:position` (browser sessions use `/api/field/web`).
+  Replaying the receipt returns completed positions. Admins fetch each photo separately at
+  `/api/admin/reports/mobile/:id/photos/:position`. New submissions that declare photo sync wait for
+  all files before approval. Older count-only reports remain reviewable and can receive photos later.
 - Approve and Deny save the decision in one click and open Past reports. Approval uses the submitted
   project, town and pillar when they match the catalog and the report can be carried into the staff report
   schema. If it cannot, Past reports keeps the approved original private, including cases with

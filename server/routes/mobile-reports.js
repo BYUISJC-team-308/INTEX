@@ -56,7 +56,6 @@ function normalizeReport(body) {
     consent: needsConsent ? consent : null,
     coordinates,
     photoCount,
-    photoUploadStatus: photoCount ? 'not_uploaded' : 'none',
     reviewStatus: 'pending',
   };
   if (currentSchema) {
@@ -152,7 +151,7 @@ export function createMobileReportRouter(pool, verifyStaff, { requireOwner = fal
 
       const existing = await client.query(
         `SELECT id, recorder_sub, client_created_at, project, community, visit_date::text AS visit_date, pillar, entry_type,
-           payload - 'staffReview' AS payload, photo_count, received_at, review_status,
+           payload - 'staffReview' - 'photoUploadStatus' AS payload, photo_count, received_at, review_status,
            ARRAY(SELECT position FROM mobile_report_photo WHERE report_id = $1 ORDER BY position) AS uploaded
          FROM mobile_field_reports WHERE id = $1 FOR SHARE`,
         [report.id],
