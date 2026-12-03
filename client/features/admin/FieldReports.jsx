@@ -396,7 +396,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
             <option value="rejected">Denied</option>
           </select></label>
           <label>Sort by <select value={sort} disabled={busy || Boolean(form)} onChange={(event) => changeList(view, event.target.value)}>
-            <option value="recent">Most recent</option><option value="name">Name</option><option value="location">Location</option>
+            <option value="recent">Most recent</option><option value="name">Project title</option><option value="location">Location</option>
             <option value="date">Report date</option><option value="creator">Creator</option>
           </select></label>
         </div>}
@@ -415,7 +415,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       {!queue.reports.length && (isPending || (!mobileLoading && !mobileQueue?.reports?.length)) && <p>{emptyMessages[view]}</p>}
       {queue.reports.map((report) => <div className="admin-report-row" key={report.id}>
         {view === 'pending' && queue.canReview && <input className="admin-report-checkbox" type="checkbox"
-          aria-label={`Select ${report.activity || report.project} (report ${report.id})`} disabled={busy || Boolean(form)}
+          aria-label={`Select ${report.title} (report ${report.id})`} disabled={busy || Boolean(form)}
           checked={selected.includes(report.id)} onChange={(event) => {
             if (wholeQueue) setWholeQueue(event.target.checked ? [...wholeQueue, { id: report.id, revision: report.revision }]
               : wholeQueue.filter(({ id }) => id !== report.id));
@@ -423,10 +423,11 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
           }} />}
         <details className="admin-detail" id={'staff-report-' + report.id}>
         <summary>
-          <span><strong>{report.activity || report.project}</strong><small>{typeLabels[report.type]} · <time dateTime={report.date}>{staffDate.format(new Date(report.date))}</time></small></span>
+          <span><strong>{report.title}</strong><small>{typeLabels[report.type]} · <time dateTime={report.date}>{staffDate.format(new Date(report.date))}</time></small></span>
           <span className={report.status === 'pending' ? 'admin-pill admin-pill-pending' : 'admin-pill'}>{labels[report.status]}</span>
         </summary>
         <p><strong>Project</strong> {report.project} · <strong>Recorded by</strong> {report.recorder}</p>
+        {report.activity && <p><strong>Activity or installation</strong> {report.activity}</p>}
         {report.submittedAt && <p><strong>Submitted</strong>{' '}
           <time dateTime={report.submittedAt}>{staffDateTime.format(new Date(report.submittedAt))}</time> Solomon Islands time</p>}
         {report.mobileSource && <p><strong>Field Notes submission</strong> {report.mobileReportId}<br />

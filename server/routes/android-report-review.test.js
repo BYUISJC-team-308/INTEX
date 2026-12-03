@@ -51,7 +51,7 @@ test('an Android report enters staff review once and its decision is returned on
   const admin = (route = '', body, method) => request('admin/reports' + route, body, method);
   const sync = (body) => request('field/reports', body);
   const visit = {
-    id: suffix, project: 'Fictional project from phone', community: 'Fictional community',
+    id: suffix, project: 'A fictional project from phone', community: 'Fictional community',
     pillar: 'Education', visitDate: '2026-12-02', entryType: 'Visit', createdAt: Date.now(), photoCount: 0,
     payload: { notes: 'Private Android fixture ' + suffix, hours: '2.50', coordinates: { latitude: 1, longitude: 2 } },
   };
@@ -77,6 +77,7 @@ test('an Android report enters staff review once and its decision is returned on
     [first.id, 'pending', 'Android Recorder', 'honiara', null, visit.payload.notes]);
   assert.notEqual(Number(linked[0].latitude), visit.payload.coordinates.latitude);
   assert.deepEqual(linked[0].mobileSource, { project: visit.project, community: visit.community, pillar: visit.pillar });
+  assert.equal(linked[0].title, visit.project);
   const { rows: [received] } = await pool.query('SELECT received_at FROM mobile_field_reports WHERE id=$1', [visit.id]);
   assert.equal(linked[0].submittedAt, received.received_at.toISOString());
   assert.deepEqual(linked[0].categoryIds, [project.pillarId]);
@@ -132,6 +133,9 @@ test('an Android report enters staff review once and its decision is returned on
   })).status, 200);
   const past = await (await admin('?view=past')).json();
   assert.ok(past.reports.some((report) => report.mobileReportId === fictionalVisit.id && report.status === 'approved'));
+  const titleSortedPast = await (await admin('?view=past&sort=name')).json();
+  assert.deepEqual(titleSortedPast.reports.filter(({ id }) => id === first.id || id === fictional.id)
+    .map(({ title }) => title), [visit.project, fictionalVisit.project]);
   assert.equal((await (await sync(fictionalVisit)).json()).report.review_status, 'approved');
   assert.deepEqual(await publicImpact(), impactBeforeTest);
 
@@ -257,6 +261,7 @@ test('an Android report enters staff review once and its decision is returned on
   assert.deepEqual([linkedPast.mobileReportId, linkedPast.cityKey, linkedPast.categoryIds],
     [automatic.id, 'honiara', [mapping.pillarId]]);
   assert.equal(linkedPast.publicSummary, null);
+  assert.equal(linkedPast.title, automatic.project);
   const impactAfterAutomatic = await publicImpact();
   assert.equal(impactAfterAutomatic[0].metrics.find(({ key }) => key === 'field-visits').value,
     impactBeforeTest[0].metrics.find(({ key }) => key === 'field-visits').value + 1);
