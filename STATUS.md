@@ -1,5 +1,9 @@
 # Status
 
+## M6 & S12 live representative reports & public site — December 2, 2026
+
+Seeded 3 representative `project_or_business` rows (`Education Support (Representative)`, `Clean Water & Housing Repair (Representative)`, `Small Business Training (Representative)`) in `intex-postgres-r12` and submitted 3 representative field reports through the authenticated `/admin` workflow on `https://intex.3-08.is404.net/admin` (Cognito Email-OTP). Approved the Honiara (4 hours, 24 people served) and Gizo (6 hours, 35 people served) visits while leaving the Auki visit (3 hours, 15 people served) as `Pending`. Verified live on `https://intex.3-08.is404.net/` that `/api/public/overview` reports `status: "published"`, `asOf: "2026-12-02"`, `2` verified field visits, `59` people served, and `10 hours` logged, and `/api/public/map` shows only `Gizo, Western Province` and `Honiara` (with Auki excluded). Moved **M6** and **S12** to `Done` on Trello (`16` cards in `Done`) after Matthew and Bryce reviewed.
+
 ## M25 live audit verification and CRM coverage — December 2, 2026
 
 Read-only Oregon PostgreSQL inspection confirmed migration `022`'s generated audit columns and found two earlier `staff.invite` events. A fictional production CRM contact (`supporter_id=4`) was created and edited, and an admin CSV export was requested. PostgreSQL readback found `crm.contact_create`, `crm.contact_update`, and `crm.export` events and the edited contact row. Signed-out GET contacts, POST export, and forged-role PATCH contact returned 401. The older CRM assignment/status, note, draft, additional-contact, and response mutations still lacked audit records on `main`; this branch adds transaction-bound audit writes and a rollback/role test. M25 stays In progress pending deployment verification of those routes, live expired-session and role checks, and Bryce's threat-model review.
