@@ -1,5 +1,12 @@
 # Status
 
+## Public site redundancy purge, Home trim, UI cleanup & PageBanner — December 3, 2026
+
+Completed the polish-and-edit pass on `feature/page-backdrops-and-cleanup` branched from `main` (`507a780`):
+- **Redundancy purge & Home trim:** Removed Home's duplicated mission blockquote, verbose white pillar cards, `"What we learned"` box, `"Plainly stated"` box, and teaser paragraphs (trimming Home from 571 to ~220 visible words with the locked intro intact); removed About's duplicated 3-business accordion and legacy `UniversityProjects.jsx` widget; removed the redundant `"Contact"` link from the top nav bar in favor of the `"Get in contact"` button.
+- **UI cleanup & shared PageBanner:** Standardized section spacing and cream base background, removed dead `.src-model-card`/`.src-who-strip` CSS, added a two-column overview on University Projects, and added `PageBanner` across Businesses (SR&C `cafe-team-meeting` WebP/JPEG capped at native width), University Projects (inline SVG Solomon Islands archipelago line-art map + 5-star motif), and Contact/Credits (intentional navy hibiscus-and-star watermark fallback). Left About's title card photo untouched and kept Home's `useHeroVideo` hook + `/assets/about/islands.webp` poster intact.
+- **Credits & safety:** Added `docs/IMAGE_CREDITS.md`, `client/features/public/imageCredits.js`, and `/credits` linked from the footer; excluded `children-community.jpg` (no guardian consent). Only one admin-side test line changed (`client/features/admin/publicContent.test.js` line 46, flagged for Bryce); zero server/DB files modified.
+
 ## C9 30-Inquiry Bedrock Evaluation — December 2, 2026
 
 Ran [scripts/run-c9-eval.js](scripts/run-c9-eval.js) against all 30 synthetic, PII-free cases in `docs/ai-evaluation/cases.json` (`sha256: 0cac29cb4f6dc29c5577e72ce3809ca381c78b9783de0b0fd2faa8d56250b612`) using `mistral.ministral-3-8b-instruct` in `us-west-2` (saved in `docs/ai-evaluation/c9-bedrock-report.json`):

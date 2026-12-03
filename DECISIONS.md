@@ -1,5 +1,12 @@
 # Decisions
 
+## Public site redundancy purge, Home trim, and shared PageBanner — December 3, 2026
+
+- Enforce one canonical home per public fact across the site: removed the duplicated mission blockquote, verbose pillar cards, `"What we learned"` box, `"Plainly stated"` box, and multi-sentence teaser copy from `HomePage.jsx` (bringing Home to ~220 visible words while preserving the locked 126-word intro word-for-word), and removed the duplicated business-pilots accordion and legacy `UniversityProjects.jsx` widget from `CombinedAboutPage.jsx` (replaced with one plain link to `/businesses`).
+- Removed the redundant `"Contact"` text link from the header navigation bar in `PublicLayout.jsx` so the header has four navigation links (`Home · About · Businesses · University projects`) plus the `"Get in contact"` CTA button (keeping `/contact` intact for the live inquiry form and footer).
+- Added a shared `PageBanner` component (`PageBanner.jsx`, `page-banner.css`) for Businesses (SR&C `cafe-team-meeting` photo capped at native 844px width so it never upscales), University Project Board (original <4 KB inline SVG line-art map of the Solomon Islands archipelago with five-pointed star motif), Contact & Photo Credits (intentional navy-to-blue gradient with faint hibiscus-and-star watermark fallback), while leaving About's existing title card photo untouched and keeping Home's `useHeroVideo` progressive video + `/assets/about/islands.webp` poster intact.
+- Added `/credits` (`CreditsPage.jsx`, `imageCredits.js`) linked from the footer and documented all assets and exclusions (including excluding `children-community.jpg` without guardian consent) in `docs/IMAGE_CREDITS.md`.
+
 ## AI Inquiry Triage, Reply Drafts, Donor Updates & Safeguards (S13, C4–C8) — December 2, 2026
 
 - Implemented the opt-in AI assistance suite behind `INTEX_ENABLE_AI_ASSISTANCE=true` (`server/routes/ai.js`, `server/lib/ai-provider.js`, `server/lib/ai-store.js`, `db/migrations/028_ai_assistance.sql`), keeping production AI disabled until Bryce/SRCA approve Bedrock activation and cost/budget limits.

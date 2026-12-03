@@ -25,17 +25,21 @@ client/
 │   └── sitemap.xml
 └── features/public/
     ├── PublicApp.jsx                   # Public router, View Transitions API, IntersectionObserver reveals
-    ├── PublicLayout.jsx                # Sticky header, mobile disclosure nav, footer, WaveDivider, PhotoPlaceholder
-    ├── HomePage.jsx                    # Full-bleed video/poster hero, heartfelt intro, metrics band, pillars, job-first band, CTA
+    ├── PublicLayout.jsx                # Sticky header (4 nav links + Get in contact CTA), mobile nav, footer with Photo credits
+    ├── PageBanner.jsx                  # Shared page-header banner (photo, Solomon Islands archipelago SVG, or brand watermark fallback)
+    ├── page-banner.css                 # Shared PageBanner dimensions, WCAG AA scrims, native-width cap, and /credits styles
+    ├── HomePage.jsx                    # Trimmed Home (~220 words): hero video/poster, locked intro, metrics, compact pillars, map, quiet links, CTA
     ├── useHeroVideo.js                 # Progressive hero video loader, bandwidth/motion gates, loop dissolve, pause control
     ├── hero-video.css                  # Full-bleed hero backdrop layers, navy scrim, fade transitions, pause pill
     ├── ImpactMap.jsx                   # Public map shell; empty until approved location projection is integrated
-    ├── CombinedAboutPage.jsx           # Story, three pillars, approved results, accountability
+    ├── CombinedAboutPage.jsx           # Story, three pillars, approved results, accountability (business/university links point to canonical pages)
     ├── combined-about.css              # Combined About layout
-    ├── BusinessesPage.jsx              # /businesses index and /businesses/:slug profiles
-    ├── UniversityBoardPages.jsx        # /university-projects board, /:slug detail, /apply 14-field form
-    ├── businesses-university.css       # Focused styles for Businesses, University Board, and Home teasers
-    ├── ContactPage.jsx                 # Inquiry form foundation; unavailable until persistence is connected
+    ├── BusinessesPage.jsx              # /businesses index and /businesses/:slug profiles with SR&C cafe-team banner
+    ├── UniversityBoardPages.jsx        # /university-projects board, /:slug detail, /apply form with archipelago SVG banner
+    ├── businesses-university.css       # Focused styles for Businesses and University Project Board
+    ├── ContactPage.jsx                 # Inquiry form foundation with PageBanner brand fallback
+    ├── CreditsPage.jsx                 # /credits attribution page rendered from imageCredits.js
+    ├── imageCredits.js                 # Single source of truth for public photo and graphic credits (mirrors docs/IMAGE_CREDITS.md)
     ├── config.js                       # Public metrics and inquiry endpoints
     ├── metricsData.js                  # Approved-results fetch loader + empty fallback + Intl.NumberFormat
     ├── public.css                      # Design tokens, base, layout, components, pages, reduced-motion overrides

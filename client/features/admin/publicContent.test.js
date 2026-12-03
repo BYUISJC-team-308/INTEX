@@ -43,7 +43,7 @@ test('public renderers use existing catalog fields, including the single mission
   for (const name of renderers) {
     const jsx = readFileSync(new URL('../public/' + name + '.jsx', import.meta.url), 'utf8');
     for (const [, id] of jsx.matchAll(/content\(['"]([^'"]+)['"]\)/g)) assert.ok(ids.has(id), name + ' is missing ' + id);
-    if (['HomePage', 'CombinedAboutPage', 'PublicLayout'].includes(name)) assert.match(jsx, /shared\.identity\.mission/);
+    if (['CombinedAboutPage', 'PublicLayout'].includes(name)) assert.match(jsx, /shared\.identity\.mission/);
   }
 });
 

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { usePublicContent } from './PublicContent.jsx';
-import { UniversityProjects } from './UniversityProjects.jsx';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
 import './combined-about.css';
 
@@ -14,7 +13,16 @@ function VerifiedActivity({ activities }) {
 }
 
 function PagePhoto({ name, alt, className = '' }) {
-  return <img className={className} src={photo(name)} alt={alt} loading="lazy" decoding="async" />;
+  return (
+    <img
+      className={className}
+      src={photo(name)}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      data-consent-id="srca-client-approved"
+    />
+  );
 }
 
 export function CombinedAboutPage({ onNavigate, stories }) {
@@ -101,23 +109,12 @@ export function CombinedAboutPage({ onNavigate, stories }) {
         <div><span className="srca-about__number">03</span><h2 id="jobs-heading">{content('work.jobs.2')}</h2>
           <p>{content('work.jobs.3')}</p>
           <VerifiedActivity activities={pillars.jobs} />
-          <p>Local crews and proposed SRCA-owned business pilots put practical learning at the center.</p>
-          <details id="business-profiles"><summary>Explore the proposed pilots</summary>
-            <p>{content('work.jobs.28')}</p>
-            {['cafe', 'farm', 'her'].map((business, index) => {
-              const offsets = [29, 32, 35];
-              const base = offsets[index];
-              const employees = content(`work.business.${business}.employees`);
-              const start = content(`work.business.${business}.start`);
-              const progress = content(`work.business.${business}.progress`);
-              return <div className="srca-about__business" key={business}>
-                <h3>{content(`work.jobs.${base + 1}`)}</h3><p>{content(`work.jobs.${base + 2}`)}</p>
-                <p>Status: {content(`work.jobs.${base}`)} · Employees: {employees || 'Awaiting confirmation'}
-                  {' · '}Start: {start || 'Awaiting confirmation'}</p>
-                <p>Progress toward self-sustaining: {progress || 'No verified update yet'}</p>
-              </div>;
-            })}
-          </details>
+          <p id="business-profiles" className="srca-about__businesses-link">
+            SR&amp;C is starting pilot workplaces we own and run —{' '}
+            <a href="/businesses" onClick={(event) => link(event, '/businesses')}>
+              see where each business stands on Our businesses →
+            </a>
+          </p>
           <a href={content('work.jobs.39')} onClick={(event) => link(event, content('work.jobs.39'))}>Talk about jobs and partnerships →</a>
         </div></div><p className="srca-about__note">Photo: small business training. This image does not show a confirmed pilot workplace.</p>
     </section>
@@ -135,7 +132,6 @@ export function CombinedAboutPage({ onNavigate, stories }) {
           <details><summary>Reports and verified results</summary><p>Approved field entries supply results and stories. Annual reports and governance documents will be linked when available.</p></details>
         </div></div>
     </section>
-    <UniversityProjects />
     <section id="sr-contact" className="srca-about__section srca-about__cta" aria-labelledby="contact-callout-heading">
       <p className="srca-about__eyebrow">Get Involved</p><h2 id="contact-callout-heading">{content('about.closing-callout.1')}</h2>
       <p>{content('about.closing-callout.2')}</p>

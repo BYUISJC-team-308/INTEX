@@ -7,7 +7,8 @@ The current public pages are Home, combined About and Our Work, Our Businesses (
 | Board and leadership | Founder names and local team context appear on About | Confirm board names, roles, and approved biographies |
 | Legal status | About cites the client profile's CT 134 of 2026 | Confirm registration document before presenting it as verified |
 | Partners | Current funding context is summarized | Confirm partner names, descriptions, and publication permission |
-| Organization photos | Eight optimized organization-supplied photos appear on About with Lot's permission | Record individual consent/guardian details and provide a withdrawal path for each image |
+| Organization photos | Eight optimized organization-supplied photos appear on About with Lot's permission, plus the SR&C café team photo (`businesses-cafe-844.webp`/`.jpg`) on Our Businesses (`children-community` excluded) | Record individual consent/guardian details and provide a withdrawal path for each image |
+| Contact & Credits page banners (brand fallback) | `/contact` and `/credits` use the intentional navy-to-blue gradient with a faint hibiscus-and-star watermark (`PageBanner` `graphic="brand-watermark"`) instead of an unverified stock photo | Optionally swap in a verified CC0 / Public Domain / CC BY Solomon Islands shoreline photograph (>= 1600px, WebP + JPEG) and add its credit row to `docs/IMAGE_CREDITS.md` and `client/features/public/imageCredits.js` |
 | Project stories | Published, consent-reviewed stories appear when available | Attach pillar relationships and verified project details |
 | Results and reports | Only approved dated metrics appear; reports are pending | Connect annual reports and governance documents when supplied |
 | Contact | Contact form follows the server's availability gate | Confirm named staff contact and any response-time promise |
