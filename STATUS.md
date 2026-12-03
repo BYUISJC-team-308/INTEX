@@ -13,7 +13,7 @@ Built the full-stack opt-in AI assistance suite (`INTEX_ENABLE_AI_ASSISTANCE`, d
 - **Migration `028_ai_assistance.sql`:** Added `ai_use_consent` columns to `inquiry` plus `ai_triage_proposal`, `ai_draft`, and `ai_approval` tables.
 - **Backend (`server/lib/ai-provider.js`, `server/lib/ai-store.js`, `server/routes/ai.js`):** Added Amazon Bedrock Runtime adapter with timeout/429/503 outage handling (`C8`), S13 inquiry/newsletter sanitizers, C4 triage proposal + override logging, C6 editable reply drafts, C5 approved-only donor update drafts with source links, and C7 `authorizeAiRelease` send/publish gates.
 - **Admin UI (`client/features/admin/CrmAiPanel.jsx`, `client/features/admin/AiNewsletterPanel.jsx`):** Added inquiry triage/reply review controls in CRM and admin-only donor update drafting/approval.
-- **Verification:** Unit/route tests (`server/lib/ai-provider.test.js`, `server/routes/ai.test.js`) and `vite build` pass; production `INTEX_ENABLE_AI_ASSISTANCE` remains off pending Bryce's review, migration `028` rollout, and Bedrock IAM/budget approval.
+- **Verification:** Unit/route tests (`server/lib/ai-provider.test.js`, `server/routes/ai.test.js`) and `vite build` pass; production `INTEX_ENABLE_AI_ASSISTANCE` is enabled with `mistral.ministral-3-8b-instruct` (`028_ai_assistance.sql` applied), and C5 reads approved `field_entry` sources.
 
 ## C10 SES domain email & DNS authentication verified — December 2, 2026
 
