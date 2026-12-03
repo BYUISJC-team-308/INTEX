@@ -113,6 +113,26 @@ test('an Android report enters staff review once and its decision is returned on
     assert.equal((await (await sync(otherVisit)).json()).report.review_status, decision);
   }
 
+  const publicImpact = () => Promise.all(['overview', 'map', 'pillars'].map(async (surface) => {
+    const response = await request('public/' + surface);
+    assert.equal(response.status, 200);
+    return response.json();
+  }));
+  const impactBeforeTest = await publicImpact();
+  assert.ok(impactBeforeTest[0].metrics.find((metric) => metric.key === 'field-visits').value > 0);
+  const fictionalVisit = { ...visit, id: randomUUID(), project: 'Fictional approval check' };
+  assert.equal((await sync(fictionalVisit)).status, 201);
+  const fictionalMatch = await match(fictionalVisit.id);
+  assert.equal(fictionalMatch.status, 201);
+  const fictional = await fictionalMatch.json();
+  assert.equal((await admin('/' + fictional.id + '/review', {
+    decision: 'approved', revision: fictional.revision, publicMapSummary: 'Fictional test report',
+  })).status, 200);
+  const past = await (await admin('?view=past')).json();
+  assert.ok(past.reports.some((report) => report.mobileReportId === fictionalVisit.id && report.status === 'approved'));
+  assert.equal((await (await sync(fictionalVisit)).json()).report.review_status, 'approved');
+  assert.deepEqual(await publicImpact(), impactBeforeTest);
+
   const photo = {
     ...visit, id: randomUUID(), photoCount: 1, payload: { ...visit.payload, consent: true, peopleNames: 'Fictional person' },
   };

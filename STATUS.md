@@ -1,5 +1,11 @@
 # Status
 
+## Fictional Android approval evidence — December 2, 2026
+
+Keep reports approved with the exact summary `Fictional test report` in staff history and exclude
+them from public map and impact data. This covers the existing live Android rehearsal entry
+and requires only an application deployment.
+
 ## Android report approval — December 2, 2026
 
 Admins can match eligible Android submissions to existing field records and approve or reject

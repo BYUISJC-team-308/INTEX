@@ -1,10 +1,12 @@
 import { getReportCity } from './field-reports.js';
 
-// Keep map pins and public metrics behind the same review and consent checks.
+// Keep public map pins, metrics and pillar activity behind the same review,
+// consent and fictional test report checks.
 const approvedFieldEntries = `
   FROM field_entry e
   JOIN field_entry_review r USING (field_entry_id, revision)
   WHERE e.deleted_at IS NULL AND e.review_status = 'approved' AND r.decision = 'approved'
+    AND r.public_map_summary IS DISTINCT FROM 'Fictional test report'
     AND NOT EXISTS (
       SELECT 1 FROM entry_person_consent c WHERE c.field_entry_id = e.field_entry_id
         AND (NOT c.consent_recorded OR c.withdrawn_at IS NOT NULL)

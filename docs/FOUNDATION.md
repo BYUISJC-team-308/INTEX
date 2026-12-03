@@ -226,7 +226,9 @@ per-inquiry fields. A newsletter request here is distinct from the contact’s s
 - Admins can match a submission to a project, city or town, and impact pillar. The matched report
   opens in Reports awaiting review with the original Android ID and labels. Approve or reject it
   there and find the decision under Past reports. The city match supplies the location for the
-  standard public map rules. Stories and submissions with photos stay in the inbox until the
+  standard public map rules. The exact review summary `Fictional test report` keeps an approved
+  test in Past reports while excluding it from the public map, metrics and pillar activity.
+  Stories and submissions with photos stay in the inbox until the
   required files and consent records are available. Unsupported measurements stay with their
   original report and are surfaced when staff try to match it.
 - Apply migration 026 after 020 before deploying the admin matching workflow. It adds the unique
