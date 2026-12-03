@@ -46,7 +46,11 @@ function parseJsonObject(text) {
       const parsed = JSON.parse(normalized);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
     } catch {
-      // Fall through to AiProviderError.
+      // Fall back to extracting "text" field if the model included unescaped quotes in a reply/draft.
+      const textMatch = candidate.match(/"text"\s*:\s*"([\s\S]*)"\s*(?:,|\})/);
+      if (textMatch) {
+        return { text: textMatch[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') };
+      }
     }
     throw new AiProviderError('ai_invalid_response', 'AI response was not valid JSON');
   }
@@ -193,16 +197,24 @@ export function createAiService({ provider } = {}) {
       const raw = await provider.complete({
         system: [
           'Draft a polite, concise, non-committal SRCA staff reply from privacy-safe category labels only.',
-          'Do not include URLs, links, or email addresses. Keep text on a single JSON string.',
+          'Do not include any URLs, websites, or email addresses. Keep text concise and plain.',
           'Respond ONLY with a single raw JSON object (no markdown, no explanation): {"text":"..."}.',
         ].join(' '),
         user: JSON.stringify(sanitized),
       });
+      const cleanedText = typeof raw?.text === 'string'
+        ? raw.text
+            .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/giu, 'our team')
+            .replace(/\b(?:https?:\/\/|www\.)\S+/giu, '')
+            .replace(/\s+\n/g, '\n')
+            .trim()
+            .slice(0, 2000)
+        : raw?.text;
       try {
         return {
           modelId,
           inputSchema: sanitized.schema,
-          draft: prepareReplyDraft(record, raw, { id, revision }),
+          draft: prepareReplyDraft(record, { ...raw, text: cleanedText }, { id, revision }),
         };
       } catch {
         throw new AiProviderError('ai_invalid_response', 'AI reply draft failed safety validation');
