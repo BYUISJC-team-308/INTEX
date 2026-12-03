@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
 
+const roleLabel = (role) => role === 'admin' ? 'Admin' : 'Staff';
+
 export function StaffInvites({ csrfToken }) {
   const [staff, setStaff] = useState([]);
   const [notice, setNotice] = useState('');
@@ -40,8 +42,7 @@ export function StaffInvites({ csrfToken }) {
         return;
       }
       await loadTeam().catch(() => {
-        setStaff(previous => [...previous, { ...result.invitation,
-          role: result.invitation.role === 'staff' ? 'editor' : 'admin' }]);
+        setStaff(previous => [...previous, result.invitation]);
       });
       setNotice(`Invitation sent to ${result.invitation.email}.`);
       form.reset();
@@ -73,7 +74,7 @@ export function StaffInvites({ csrfToken }) {
       setStaff((previous) => previous.map((item) => (
         item.id === person.id ? { ...item, role: result.member.role } : item
       )));
-      setNotice(`Updated ${person.email} to ${result.member.role === 'admin' ? 'admin' : 'staff (editor)'}.`);
+      setNotice(`Updated ${person.email} to ${roleLabel(result.member.role)}.`);
     } catch {
       setNotice('That staff role could not be updated.');
     } finally {
@@ -132,7 +133,7 @@ export function StaffInvites({ csrfToken }) {
           {staff.map(person => (
             <li key={person.id ?? person.email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', padding: '0.4rem 0' }}>
               <span>
-                <strong>{person.name}</strong> · {person.email} · <span className="admin-pill">{person.role}</span>
+                <strong>{person.name}</strong> · {person.email} · <span className="admin-pill">{roleLabel(person.role)}</span>
                 {person.isYou && <small> (You)</small>}
               </span>
               {!person.isYou && person.id && (
