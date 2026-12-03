@@ -180,6 +180,13 @@
 .admin-milestone-history p { margin: 0 0 0.65rem; }
 .admin-sign-in { max-width: 32rem; margin-inline: auto; }
 .admin-sign-in h1 { margin: 0 0 0.75rem; }
+.admin-sign-in-link {
+  display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; margin-top: 1.5rem;
+  padding: .7rem 1rem; border-radius: var(--radius-sm); background: var(--color-navy);
+  color: #fff; font-weight: 700; text-decoration: none;
+}
+.admin-sign-in-link:hover { background: var(--color-navy-700); color: #fff; }
+.admin-public-link { margin-top: 1.5rem !important; padding-top: 1rem; border-top: 1px solid var(--admin-border); }
 
 .app-shell--admin { background: radial-gradient(ellipse at 85% 0%, #e3ebe5, transparent 52%), var(--color-bg); }
 .admin-home { --admin-border: #d8dfd8; --admin-muted: #4c606c; }
@@ -203,6 +210,14 @@
 }
 .admin-intro .admin-preview-notice :is(h2, strong) { color: #fff; }
 .admin-intro .admin-preview-notice p { color: inherit; }
+.admin-session { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; min-width: 0; }
+.admin-session-identity { min-width: 0; text-align: right; }
+.admin-session-identity strong { display: block; overflow-wrap: anywhere; font-size: .9rem; }
+.admin-intro .admin-session-identity small { color: #c7ddd8; font-size: .78rem; }
+.admin-intro .admin-session button { flex: none; }
+.admin-intro .admin-session p { flex-basis: 100%; margin: 0; color: #fff; text-align: right; }
+.admin-field-install { margin-bottom: 1rem; }
+.admin-field-install h3 { margin: 0; }
 .admin-home .admin-nav {
   display: flex; flex-wrap: wrap; gap: .5rem; padding: .55rem;
   background: #e3ede8; border-color: #cedbd2;
