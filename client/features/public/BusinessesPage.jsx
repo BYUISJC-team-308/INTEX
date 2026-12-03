@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { PhotoPlaceholder, SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
 
@@ -90,13 +91,6 @@ export function BusinessesPage({ onNavigate }) {
           {!state.loading && !state.error && state.businesses.length === 0 && (
             <div className="src-detail-section src-measure">
               <p>There are no published business profiles yet.</p>
-              <a
-                className="src-link"
-                href="/contact?type=business&from=businesses"
-                onClick={(e) => onNavigate(e, '/contact?type=business&from=businesses')}
-              >
-                Get in contact about local jobs and pilots →
-              </a>
             </div>
           )}
 
@@ -275,7 +269,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
                     {business.employeesCount !== null && formattedEmpAsOf ? (
                       <>
                         {business.employeesCount}
-                        <small>As of {formattedEmpAsOf} · Source: Approved SR&amp;C reports</small>
+                        <small>As of {formattedEmpAsOf} · Source: Approved {ORG_SHORT_NAME} reports</small>
                       </>
                     ) : (
                       'Hiring plans in progress'
@@ -359,16 +353,6 @@ export function BusinessDetailPage({ slug, onNavigate }) {
                   </ul>
                 </div>
               )}
-
-              <div className="src-actions">
-                <a
-                  className="src-btn src-btn--primary"
-                  href={`/contact?type=business&from=business-${business.slug}`}
-                  onClick={(e) => onNavigate(e, `/contact?type=business&from=business-${business.slug}`)}
-                >
-                  Get in contact
-                </a>
-              </div>
             </div>
 
             <div>
@@ -397,6 +381,15 @@ export function BusinessDetailPage({ slug, onNavigate }) {
           </div>
         </div>
       </section>
+
+      <SoftCtaBand
+        eyebrow="Work with our team"
+        heading="Connect with our Honiara team."
+        body="Write to our team in Honiara if you have local business experience or want to learn how this pilot is progressing."
+        buttonLabel="Get in contact"
+        href={`/contact?type=business&from=business-${business.slug}`}
+        onNavigate={onNavigate}
+      />
     </>
   );
 }

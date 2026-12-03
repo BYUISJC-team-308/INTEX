@@ -1,4 +1,5 @@
 import { getReportCity } from './field-reports.js';
+import { ORG_SHORT_NAME } from './org-brand.js';
 
 // Keep public map pins, metrics and pillar activity behind the same review,
 // consent and fictional test report checks.
@@ -68,7 +69,7 @@ export async function readApprovedVisitMetric(pool) {
     if (totals.has(name)) metrics.push({ ...definition, value: totals.get(name) });
   }
   return metrics.length ? {
-    status: 'published', asOf, source: 'Reviewed SRCA field reports', metrics,
+    status: 'published', asOf, source: `Reviewed ${ORG_SHORT_NAME} field reports`, metrics,
   } : { status: 'awaiting_approved_reports', asOf: null, metrics: [] };
 }
 

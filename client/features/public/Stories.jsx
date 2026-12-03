@@ -55,8 +55,6 @@ export function StorySection({ posts, selectedId, navigate, archive = false }) {
               </a>;
             })}
           </div>
-          {!archive && posts.length > 0 && <a className="src-link story-archive-link" href="/about#stories"
-            onClick={(event) => navigate(event, '/about#stories')}>See all project stories <span aria-hidden="true">→</span></a>}
         </>}
     </div>
   </section>;

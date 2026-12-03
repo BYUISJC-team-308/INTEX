@@ -5,17 +5,23 @@ import { CrmFollowUps } from './CrmFollowUps.jsx';
 import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
+import { BusinessesAdmin } from './BusinessesAdmin.jsx';
+import { UpdatesAdmin } from './UpdatesAdmin.jsx';
 import { KeyResults } from './KeyResults.jsx';
 import { StaffInvites } from './StaffInvites.jsx';
 import { AiNewsletterPanel } from './AiNewsletterPanel.jsx';
 import { staffDate } from './staffDates.js';
 import { QueueNotification } from './QueueNotification.jsx';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import './admin.css';
 
 const sections = [
   ['overview', 'Overview'],
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
+  ['businesses', 'Businesses'],
+  ['university', 'University'],
+  ['updates', 'Updates'],
   ['crm', 'CRM'],
   ['staff', 'Staff accounts'],
 ];
@@ -122,7 +128,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
 
   return <section className="admin-home">
     <header className="admin-intro">
-      <div><p className="admin-kicker">SRCA staff</p><h1>Admin workspace</h1></div>
+      <div><p className="admin-kicker">{ORG_SHORT_NAME} staff</p><h1>Admin workspace</h1></div>
       {previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">
@@ -147,7 +153,9 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         : <CrmFollowUps />}
       {isAdmin && <AiNewsletterPanel csrfToken={csrfToken} />}
     </>)}
-    {section === 'university' && <UniversityBoard csrfToken={csrfToken} />}
+    {section === 'businesses' && <BusinessesAdmin role={role} csrfToken={csrfToken} preview={preview} />}
+    {section === 'updates' && <UpdatesAdmin role={role} csrfToken={csrfToken} preview={preview} />}
+    {section === 'university' && <UniversityBoard role={role} csrfToken={csrfToken} />}
     {section === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
   </section>;
 }

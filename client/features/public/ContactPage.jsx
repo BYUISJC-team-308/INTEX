@@ -160,6 +160,9 @@ export function ContactPage({ onNavigate }) {
     if (needsOrg && !currentValues.organization_name.trim()) {
       nextErrors.organization_name = 'Please enter your organization or university.';
     }
+    if (needsOrg && !currentValues.organization_role.trim()) {
+      nextErrors.organization_role = 'Please enter your role at your organization.';
+    }
     if (!currentValues.country_state) {
       nextErrors.country_state = 'Please select your state or choose "Other country".';
     }
@@ -301,22 +304,6 @@ export function ContactPage({ onNavigate }) {
     }
   };
 
-  const selectInquiryPath = (event, typeValue) => {
-    event.preventDefault();
-    const nextUrl = `/contact?type=${encodeURIComponent(typeValue)}&from=get-involved`;
-    window.history.replaceState(null, '', nextUrl);
-    setValues((prev) => ({
-      ...prev,
-      inquiry_type: typeValue,
-      source_page: 'get-involved',
-    }));
-    const field = document.getElementById('field-inquiry_type');
-    if (field) {
-      field.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      field.focus();
-    }
-  };
-
   const errorEntries = Object.entries(errors).filter(([, message]) => Boolean(message));
   const namedContact = content("contact.contact.named-contact").trim();
   const banner = resolveBannerProps(content, 'contact', {
@@ -335,78 +322,14 @@ export function ContactPage({ onNavigate }) {
         {...banner}
       />
 
-      {/* Lightweight Get Involved paths (donors/supporters, universities, businesses) */}
-      <section className="src-band src-band--cream src-band--tight" aria-labelledby="get-involved-paths-heading">
-        <div className="src-container">
-          <h2 id="get-involved-paths-heading" className="src-sr-only">{content("contact.paths.heading")}</h2>
-          <div className="src-paths-row">
-            <div className="src-path-item">
-              <h3>{content("contact.paths.donor-title")}</h3>
-              <p className="src-muted src-small">{content("contact.paths.donor-body")}</p>
-              <a
-                className="src-link"
-                href="/contact?type=donor&from=get-involved"
-                onClick={(e) => selectInquiryPath(e, 'donor')}
-              >
-                {content("contact.paths.donor-cta")} →
-              </a>
-            </div>
-
-            <div className="src-path-item">
-              <h3>{content("contact.paths.university-title")}</h3>
-              <p className="src-muted src-small">{content("contact.paths.university-body")}</p>
-              <div className="src-path-item__links">
-                <a
-                  className="src-link"
-                  href="/university-projects"
-                  onClick={(e) => onNavigate(e, '/university-projects')}
-                >
-                  {content("contact.paths.university-cta")} →
-                </a>
-                <a
-                  className="src-link"
-                  href="/contact?type=university&from=get-involved"
-                  onClick={(e) => selectInquiryPath(e, 'university')}
-                >
-                  Ask a question →
-                </a>
-              </div>
-            </div>
-
-            <div className="src-path-item">
-              <h3>{content("contact.paths.business-title")}</h3>
-              <p className="src-muted src-small">{content("contact.paths.business-body")}</p>
-              <a
-                className="src-link"
-                href="/contact?type=business&from=get-involved"
-                onClick={(e) => selectInquiryPath(e, 'business')}
-              >
-                {content("contact.paths.business-cta")} →
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="src-band src-band--cream src-band--ruled" aria-label="Contact form">
-        <div className="src-container src-contact-grid">
-          {/* Left column: warm intro & context matching live intake status */}
-          <div className="src-prose">
-            <p>{intakeAvailable ? content("contact.contact.4") : content("contact.contact.6")}</p>
-            {namedContact && <p><strong>Team contact:</strong> {namedContact}</p>}
-            <p className="src-small src-muted">
-              Read how we handle messages on our{' '}
-              <a
-                className="src-link"
-                href="/privacy"
-                onClick={(e) => onNavigate(e, '/privacy')}
-              >
-                privacy policy
-              </a>.
+      {/* C1, C2, C3: Centered, wider form; removed redundant intro blurb, standalone privacy link, and links block */}
+      <section className="src-band src-band--cream" aria-label="Contact form">
+        <div className="src-container src-contact-wrap">
+          {namedContact && (
+            <p className="src-contact-named">
+              <strong>Team contact:</strong> {namedContact}
             </p>
-          </div>
-
-          {/* Right column: inquiry form or confirmation state */}
+          )}
           <div>
             {!intakeAvailable ? (
               <div className="src-card" role="status">
@@ -639,13 +562,30 @@ export function ContactPage({ onNavigate }) {
                         {errors.organization_name}
                       </p>
                     )}
-                    <label htmlFor="field-organization_role">Role at organization (optional)</label>
-                    <input id="field-organization_role" name="organization_role" type="text"
-                      className="src-input" autoComplete="organization-title" disabled={!showOrgField}
+                    <div className="src-field__label-row" style={{ marginTop: '0.65rem' }}>
+                      <label htmlFor="field-organization_role">Role at organization</label>
+                      <span className="src-required-tag">Required</span>
+                    </div>
+                    <input
+                      id="field-organization_role"
+                      name="organization_role"
+                      type="text"
+                      className="src-input"
+                      autoComplete="organization-title"
+                      disabled={!showOrgField}
+                      required={showOrgField}
                       maxLength={120}
                       value={values.organization_role}
                       onChange={handleChange('organization_role')}
+                      onBlur={handleBlur('organization_role')}
+                      aria-invalid={Boolean(errors.organization_role)}
+                      aria-describedby={errors.organization_role ? 'error-organization_role' : undefined}
                     />
+                    {errors.organization_role && (
+                      <p id="error-organization_role" className="src-field-error">
+                        {errors.organization_role}
+                      </p>
+                    )}
                   </div>
 
                   {/* 10. University and program (conditional) */}
@@ -906,7 +846,14 @@ export function ContactPage({ onNavigate }) {
                       />
                       <span>
                         I consent to Solomon Rise &amp; Care Association contacting me in reply to
-                        this message. <span className="src-required-tag">(Required)</span>
+                        this message, as described in our{' '}
+                        <a
+                          className="src-link"
+                          href="/privacy"
+                          onClick={(e) => onNavigate(e, '/privacy')}
+                        >
+                          privacy policy
+                        </a>. <span className="src-required-tag">(Required)</span>
                       </span>
                     </label>
                     {errors.consent_contact && (
@@ -933,18 +880,6 @@ export function ContactPage({ onNavigate }) {
                       </span>
                     </label>
                   </div>
-
-                  <p className="src-small src-muted" style={{ margin: 0 }}>
-                    We collect only the details you enter here so our team can respond to your note.
-                    We do not sell or share contact details.{' '}
-                    <a
-                      className="src-link"
-                      href="/privacy"
-                      onClick={(e) => onNavigate(e, '/privacy')}
-                    >
-                      Read our privacy policy
-                    </a>.
-                  </p>
 
                   <div>
                     <button

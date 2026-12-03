@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { APPROVED_BANNER_OPTIONS } from '../../../server/lib/website-fields.js';
+import { findForbiddenOrgAbbreviations, ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { editablePublicContent, publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
 import { isPreviewLink, pageDraftIssue, publishPageDraft } from './contentPreviewStore.js';
@@ -15,6 +16,7 @@ const PUBLIC_RENDERERS = [
   'CombinedAboutPage',
   'BusinessesPage',
   'UniversityBoardPages',
+  'UpdatesPages',
   'ContactPage',
   'AccountabilityPage',
   'PrivacyPage',
@@ -26,7 +28,7 @@ const PUBLIC_RENDERERS = [
 test('the editor has one catalog for all public routes and unique field IDs', () => {
   assert.deepEqual(
     Object.values(publicRoutes).map(({ path }) => path),
-    ['/', '/about', '/our-work', '/businesses', '/university-projects', '/contact', '/accountability', '/privacy', '/credits']
+    ['/', '/about', '/our-work', '/businesses', '/university-projects', '/updates', '/contact', '/accountability', '/privacy', '/credits']
   );
   assert.equal(catalog.length, ids.size);
   for (const page of Object.keys(publicRoutes)) assert.ok(publicContent[page]);
@@ -120,14 +122,53 @@ test('locked Home intro copy and mission statement remain exact and unchanged', 
   );
 });
 
-test('public footer omits staff links and robots.txt does not advertise /admin or /field', () => {
+test('public footer omits businesses, university projects, and staff links; robots.txt omits /admin and /field', () => {
   const layout = readFileSync(new URL('../public/PublicLayout.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(layout, /href="\/admin"/);
   assert.doesNotMatch(layout, /href="\/field"/);
+  const footerBlock = layout.slice(layout.indexOf('FOOTER_EXPLORE_ITEMS'), layout.indexOf('];', layout.indexOf('FOOTER_EXPLORE_ITEMS')));
+  assert.doesNotMatch(footerBlock, /\/businesses/);
+  assert.doesNotMatch(footerBlock, /\/university-projects/);
 
   const robots = readFileSync(new URL('../../public/robots.txt', import.meta.url), 'utf8');
   assert.doesNotMatch(robots, /\/admin/i);
   assert.doesNotMatch(robots, /\/field/i);
+});
+
+test('N1: user-visible strings across public, admin, and field app use ORG_SHORT_NAME with zero deprecated variants', () => {
+  assert.equal(ORG_SHORT_NAME, 'SR and C');
+  for (const field of catalog) {
+    assert.deepEqual(
+      findForbiddenOrgAbbreviations(field.value),
+      [],
+      `Catalog field ${field.id} still contains a deprecated abbreviation: ${field.value}`
+    );
+  }
+  const filesToCheck = [
+    '../public/HomePage.jsx',
+    '../public/CombinedAboutPage.jsx',
+    '../public/BusinessesPage.jsx',
+    '../public/UniversityBoardPages.jsx',
+    '../public/UpdatesPages.jsx',
+    '../public/ContactPage.jsx',
+    '../public/ImpactMap.jsx',
+    '../public/imageCredits.js',
+    './AdminApp.jsx',
+    './StaffSignIn.jsx',
+    '../../field/index.html',
+    '../../../field-app-expo/app.json',
+    '../../../field-app-expo/src/app/_layout.tsx',
+  ];
+  for (const rel of filesToCheck) {
+    const source = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    // Strip comments so only user-visible code/JSON strings are checked
+    const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
+    assert.deepEqual(
+      findForbiddenOrgAbbreviations(withoutComments),
+      [],
+      `${rel} still contains a deprecated organization abbreviation`
+    );
+  }
 });
 
 test('approved banner selector excludes photos of children, and public headlines are parallel and accurate', () => {

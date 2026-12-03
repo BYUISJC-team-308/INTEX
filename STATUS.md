@@ -1,5 +1,11 @@
 # Status
 
+## Team Fix List and Final Visual-Friction Pass — December 3, 2026
+
+> **Before launch:** **Replace sample posts with real updates before launch.** (Admins can remove all four seeded sample updates in one click from `/admin#updates` → **Remove all sample posts**.)
+
+Implemented the full team fix list (`H1–H4`, `A1–A9`, `B1`, `U1`, `C1–C4`, `N1`), Section 8 visual-friction pass, client Home & update photos, unified green closing CTA boxes, spacing/link cleanup, and About pillar polish on `feature/team-fix-list-and-friction-pass` (merged cleanly with `origin/main` `dbcc35c`). Full per-item evidence and SR and C confirmation items are recorded in [docs/PROGRESS_SUMMARY.md](docs/PROGRESS_SUMMARY.md). Additive migration `db/migrations/034_admin_management_and_updates.sql` is ready for release application (routes fall back cleanly before migration install).
+
 ## Staff Workspace UX Round 2: Profile Popover Overflow, Super Admin Role Picker & Red Removal Banner — December 3, 2026
 
 Unclipped the `.admin-profile-popover` dropdown in `admin.css`, added Super Admin invitation/promotion/demotion support guarded by `actorIsSuperAdmin` in `server/lib/staff-invites.js` and `server/routes/staff-invites.js`, replaced the native `<select>` in `StaffInvites.jsx` with a color-coded `RoleSelector` (green Staff, blue Admin, purple Super Admin), and styled the removal toast banner in red (`.staff-toast--danger`). Unit/route tests (`126 pass, 0 fail, 12 skipped`) and `vite build` pass.
@@ -62,7 +68,6 @@ The official [Fall 2026 project brief](https://intex.schuetzler.net/projects/int
 Local Chromium and disposable PostgreSQL verified ten offline reports with ten compressed photo files retained across reload, ten unique report receipts in staff review after reconnect, successful ID replay deduplication, and unchanged public totals. At a 360 px viewport with 400 ms simulated latency and 50 kB/s throughput, the signed-in form appeared in 2.3 seconds and the complete cached shell was 37,237 bytes. The fixture used a local verified session and fictional data. It measured receipt of report details only.
 
 This branch adds the web form, shared validation and the browser route into the Field Notes review inbox. App updates, production field and admin sign-in, migration 032 on the hosted database, real low-cost Android performance, upload/resume and the report conflict workflow need their own verification. [M21](https://trello.com/c/JbrE8ziu) remains in Sprint Backlog on Trello, while the [December 3 scope decision](docs/C11_IMPROVEMENTS_AND_PRODUCT_GOAL_DRAFT.md) defers resumable transfer. [M23](https://trello.com/c/1Yap4hA5) still requires the complete device-to-admin photo test. [S11](https://trello.com/c/6oTF5yMP) tracks the staff conflict-selection workflow.
-
 
 ## Admin-Only Staff Access Removal — December 3, 2026
 

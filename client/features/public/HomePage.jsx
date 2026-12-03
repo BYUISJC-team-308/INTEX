@@ -4,6 +4,8 @@ import { FEATURES, HERO_VIDEO } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
 import { PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
 import { useHeroVideo } from './useHeroVideo.js';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
+import { resolvePublicPhoto } from '../../../server/lib/photo-library.js';
 import './hero-video.css';
 import './businesses-university.css';
 
@@ -61,6 +63,31 @@ function MetricNumber({ metricKey, value, suffix }) {
   );
 }
 
+function HomeResponsivePhoto({ src, alt, focal = 'center 50%', className = '', sizes = '(max-width: 768px) 92vw, 44vw' }) {
+  const photo = resolvePublicPhoto(src, '/assets/about/islands.webp');
+  const style = { objectPosition: focal || photo.defaultFocal || 'center 50%' };
+  const webpSrcSet = photo.src800 ? `${photo.src800} 800w, ${photo.src} ${photo.width}w` : undefined;
+  const jpgSrcSet = photo.jpg800 && photo.jpg ? `${photo.jpg800} 800w, ${photo.jpg} ${photo.width}w` : undefined;
+
+  return (
+    <picture className="src-home-picture">
+      {webpSrcSet && <source type="image/webp" srcSet={webpSrcSet} sizes={sizes} />}
+      {jpgSrcSet && <source type="image/jpeg" srcSet={jpgSrcSet} sizes={sizes} />}
+      <img
+        className={className}
+        src={photo.src}
+        alt={alt || photo.defaultAlt}
+        width={photo.width}
+        height={photo.height}
+        style={style}
+        loading="lazy"
+        decoding="async"
+        data-consent-id={photo.id}
+      />
+    </picture>
+  );
+}
+
 export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const content = usePublicContent();
   const metricsData = useHeadlineMetrics();
@@ -71,8 +98,11 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const adminHeroPhoto = content("home.home-hero.8");
   const configuredBackdrop = (content("home.home-hero.backdrop") || HERO_VIDEO.posterWebp || HERO_VIDEO.posterJpg || '').trim();
   const isGraphicBackdrop = configuredBackdrop.startsWith('graphic:');
-  const heroPosterSrc = adminHeroPhoto || (isGraphicBackdrop ? '' : configuredBackdrop);
-  const heroPosterAlt = content("home.home-hero.9").trim();
+  const resolvedHero = isGraphicBackdrop ? null : resolvePublicPhoto(adminHeroPhoto || configuredBackdrop, '/assets/about/team.webp');
+  const heroPosterSrc = resolvedHero?.src || '';
+  const heroPosterAlt = content("home.home-hero.9").trim() || resolvedHero?.defaultAlt || '';
+  const heroFocal = content("home.home-hero.focal").trim() || resolvedHero?.defaultFocal || 'center 36%';
+  const heroScrim = content("home.home-hero.scrim").trim() || 'standard';
   const heroEyebrow = content("home.home-hero.1").trim();
   const hasPosterConfig = Boolean(heroPosterSrc);
 
@@ -95,7 +125,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
     .join(' ');
 
   // Approved field-report totals take precedence when published; otherwise show
-  // admin-editable SR&C program baseline totals honestly labeled as program data.
+  // admin-editable program baseline totals honestly labeled as program data.
   // If both are empty, hide the entire metrics section cleanly.
   const programAsOf = content("home.home-metrics.program-as-of").trim();
   const programSource = content("home.home-metrics.program-source").trim();
@@ -103,7 +133,7 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
     ? [
         { key: 'wash_stations', title: 'WASH stations built', label: 'Water tank, toilet, shower, and sink at members’ homes', raw: content("home.home-metrics.wash-stations").trim() },
         { key: 'children_supported', title: 'Children and youth in school', label: 'Nursery through Form 7 school fees and supplies', raw: content("home.home-metrics.children-school").trim() },
-        { key: 'employees', title: 'Local employees', label: 'Working on SR&C crews and programs in Honiara', raw: content("home.home-metrics.local-employees").trim() },
+        { key: 'employees', title: 'Local employees', label: `Working on ${ORG_SHORT_NAME} crews and programs in Honiara`, raw: content("home.home-metrics.local-employees").trim() },
         { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving regular food support', raw: content("home.home-metrics.food-support").trim() },
         { key: 'microloans', title: 'Microloans made', label: 'Small business loans that led to our job-first model', raw: content("home.home-metrics.microloans").trim() },
       ]
@@ -125,6 +155,16 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
   const activeMetricsAsOf = usingApprovedReports ? metricsData.asOf : programAsOf;
   const activeMetricsSource = usingApprovedReports ? metricsData.source : programSource;
 
+  const introPhotoSrc = content("home.home-intro.photo").trim();
+  const introPhotoAlt = content("home.home-intro.photo-alt").trim();
+  const introPhotoCaption = content("home.home-intro.photo-caption").trim();
+  const introPhotoFocal = content("home.home-intro.photo-focal").trim() || 'center 50%';
+
+  const wideBandSrc = content("home.home-band.photo").trim();
+  const wideBandAlt = content("home.home-band.alt").trim();
+  const wideBandCaption = content("home.home-band.caption").trim();
+  const wideBandFocal = content("home.home-band.focal").trim() || 'center 45%';
+
   const metricByKey = new Map(activeMetrics.map((metric) => [metric.key, metric]));
   const pillarRows = [
     {
@@ -133,6 +173,9 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
       summary: content("home.home-pillars.10"),
       href: content("home.home-pillars.13"),
       metric: metricByKey.get('wash_stations') || null,
+      photoSrc: content("home.home-pillars.water-photo").trim(),
+      photoAlt: content("home.home-pillars.water-photo-alt").trim(),
+      photoFocal: content("home.home-pillars.water-photo-focal").trim() || 'center 45%',
     },
     {
       type: 'education',
@@ -140,6 +183,9 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
       summary: content("home.home-pillars.5"),
       href: content("home.home-pillars.8"),
       metric: metricByKey.get('children_supported') || null,
+      photoSrc: content("home.home-pillars.education-photo").trim(),
+      photoAlt: content("home.home-pillars.education-photo-alt").trim(),
+      photoFocal: content("home.home-pillars.education-photo-focal").trim() || 'center 45%',
     },
     {
       type: 'jobs',
@@ -147,24 +193,32 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
       summary: content("home.home-pillars.15"),
       href: content("home.home-pillars.18"),
       metric: metricByKey.get('employees') || null,
+      photoSrc: content("home.home-pillars.jobs-photo").trim(),
+      photoAlt: content("home.home-pillars.jobs-photo-alt").trim(),
+      photoFocal: content("home.home-pillars.jobs-photo-focal").trim() || 'center 45%',
     },
   ];
 
   return (
     <>
-      {/* 1. Full-bleed Hero with progressive video backdrop & Solomon Islands poster/navy fallback */}
-      <section ref={heroRef} className="src-hero src-hero--backdrop" aria-labelledby="home-hero-heading">
+      {/* 1. Full-bleed Hero with progressive video backdrop & verified team photo / navy fallback */}
+      <section
+        ref={heroRef}
+        className={`src-hero src-hero--backdrop src-hero--scrim-${heroScrim}`}
+        aria-labelledby="home-hero-heading"
+      >
         <div className="src-hero__media" aria-hidden="true">
           {hasPosterConfig && !posterFailed && (
             <picture className="src-hero__poster">
               <img
                 src={heroPosterSrc}
                 alt={heroPosterAlt}
-                width="1280"
-                height="720"
+                width={resolvedHero?.width || 1000}
+                height={resolvedHero?.height || 750}
+                style={{ objectPosition: heroFocal }}
                 fetchPriority="high"
                 decoding="async"
-                data-consent-id="srca-client-approved"
+                data-consent-id={resolvedHero?.id || 'team-honiara'}
                 onError={() => setPosterFailed(true)}
               />
             </picture>
@@ -190,18 +244,6 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
             {heroEyebrow && <p className="src-eyebrow">{heroEyebrow}</p>}
             <h1 id="home-hero-heading">{content("home.home-hero.2")}</h1>
             <p className="src-lead">{content("home.home-hero.3")}</p>
-            <div className="src-actions">
-              <a
-                className="src-btn src-btn--light"
-                href={content("home.home-hero.5")}
-                onClick={(e) => onNavigate(e, content("home.home-hero.5"))}
-              >{content("home.home-hero.4")}</a>
-              <a
-                className="src-link"
-                href={content("home.home-hero.7")}
-                onClick={(e) => onNavigate(e, content("home.home-hero.7"))}
-              >{content("home.home-hero.6")}</a>
-            </div>
           </div>
         </div>
 
@@ -229,15 +271,28 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
         </div>
       </section>
 
-      {/* 2. Heartfelt intro (locked approved copy — narrow readable column, no box) */}
+      {/* 2. Heartfelt intro (locked approved copy — photo beside intro on desktop, stacked on mobile) */}
       <section className="src-band src-band--cream" aria-labelledby="home-intro-heading">
-        <div className="src-container src-measure" data-reveal="">
-          <h2 id="home-intro-heading" className="src-sr-only">{content("home.home-intro.2")}</h2>
-          <div className="src-prose src-home-intro">
-            <p>{content("home.home-intro.3")}</p>
-            <p>{content("home.home-intro.4")}</p>
-            <p>{content("home.home-intro.5")}<strong>{content("home.home-intro.7")}</strong>{content("home.home-intro.6")}</p>
+        <div className={`src-container${introPhotoSrc ? ' src-home-intro-split' : ' src-measure'}`} data-reveal="">
+          <div>
+            <h2 id="home-intro-heading" className="src-sr-only">{content("home.home-intro.2")}</h2>
+            <div className="src-prose src-home-intro">
+              <p>{content("home.home-intro.3")}</p>
+              <p>{content("home.home-intro.4")}</p>
+              <p>{content("home.home-intro.5")}<strong>{content("home.home-intro.7")}</strong>{content("home.home-intro.6")}</p>
+            </div>
           </div>
+          {introPhotoSrc && (
+            <figure className="src-home-intro-figure">
+              <HomeResponsivePhoto
+                src={introPhotoSrc}
+                alt={introPhotoAlt}
+                focal={introPhotoFocal}
+                className="src-home-photo"
+              />
+              {introPhotoCaption && <figcaption className="src-figcaption">{introPhotoCaption}</figcaption>}
+            </figure>
+          )}
         </div>
       </section>
 
@@ -276,30 +331,43 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
         </section>
       )}
 
-      {/* 4. Three compact pillar links (one line each, no cards, no repeated paragraphs) */}
+      {/* 4. Three compact pillar links with consistent swappable thumbnails */}
       <section className="src-band src-band--cream" aria-labelledby="home-pillars-heading">
         <div className="src-container" data-reveal="">
           <h2 id="home-pillars-heading">{content("home.home-pillars.2")}</h2>
 
           <ul className="src-pillars-compact">
-            {pillarRows.map(({ type, title, summary, href, metric }) => (
+            {pillarRows.map(({ type, title, summary, href, metric, photoSrc, photoAlt, photoFocal }) => (
               <li className="src-pillar-row" key={type}>
                 <a
                   className="src-pillar-row__link"
                   href={href}
                   onClick={(e) => onNavigate(e, href)}
                 >
-                  <span className="src-pillar-row__icon">
-                    <PillarIcon type={type} />
-                  </span>
-                  <span className="src-pillar-row__body">
-                    <span className="src-pillar-row__title">{title}</span>
-                    <span className="src-pillar-row__meta">
-                      {metric ? `${formatMetricValue(metric.value, metric.suffix)} · ` : ''}
-                      {summary}
+                  {photoSrc && (
+                    <span className="src-pillar-row__thumb">
+                      <HomeResponsivePhoto
+                        src={photoSrc}
+                        alt={photoAlt}
+                        focal={photoFocal}
+                        className="src-pillar-row__img"
+                        sizes="(max-width: 768px) 92vw, 30vw"
+                      />
                     </span>
+                  )}
+                  <span className="src-pillar-row__content">
+                    <span className="src-pillar-row__icon">
+                      <PillarIcon type={type} />
+                    </span>
+                    <span className="src-pillar-row__body">
+                      <span className="src-pillar-row__title">{title}</span>
+                      <span className="src-pillar-row__meta">
+                        {metric ? `${formatMetricValue(metric.value, metric.suffix)} · ` : ''}
+                        {summary}
+                      </span>
+                    </span>
+                    <span className="src-pillar-row__arrow" aria-hidden="true">→</span>
                   </span>
-                  <span className="src-pillar-row__arrow" aria-hidden="true">→</span>
                 </a>
               </li>
             ))}
@@ -310,33 +378,30 @@ export function HomePage({ onNavigate, stories = null, impactMap = null }) {
       {/* 5. Impact map (existing behavior intact, aligned to cleaned-up layout) */}
       {impactMap}
 
-      {/* 5b. Published stories when available (renders null when empty) */}
+      {/* 6. Approved published stories when present */}
       {stories}
 
-      {/* 6. Quiet single-line row linking to Our businesses and University projects */}
-      <section className="src-band src-band--cream src-band--tight" aria-labelledby="home-teasers-heading">
-        <div className="src-container" data-reveal="">
-          <h2 id="home-teasers-heading" className="src-sr-only">
-            Explore our businesses and university projects
-          </h2>
-          <nav className="src-quiet-links" aria-label="More ways to explore SR&C">
-            <a
-              className="src-link"
-              href={content("home.teasers.4")}
-              onClick={(e) => onNavigate(e, content("home.teasers.4"))}
-            >{content("home.teasers.1")} →</a>
-            <span className="src-quiet-links__sep" aria-hidden="true">·</span>
-            <a
-              className="src-link"
-              href={content("home.teasers.8")}
-              onClick={(e) => onNavigate(e, content("home.teasers.8"))}
-            >{content("home.teasers.5")} →</a>
-          </nav>
-        </div>
-      </section>
+      {/* 7. Optional wide photo band before closing call-to-action */}
+      {wideBandSrc && (
+        <section className="src-band src-band--cream src-band--tight" aria-label="Our local crews in Honiara">
+          <div className="src-container" data-reveal="">
+            <figure className="src-home-band-figure">
+              <HomeResponsivePhoto
+                src={wideBandSrc}
+                alt={wideBandAlt}
+                focal={wideBandFocal}
+                className="src-home-band-photo"
+                sizes="(max-width: 768px) 94vw, 1120px"
+              />
+              {wideBandCaption && <figcaption className="src-figcaption">{wideBandCaption}</figcaption>}
+            </figure>
+          </div>
+        </section>
+      )}
 
-      {/* 7. Closing invitation */}
+      {/* 8. Single closing invitation to get in contact (no donation asks) */}
       <SoftCtaBand
+        eyebrow="Get involved"
         heading={content("home.closing-callout.1")}
         body={content("home.closing-callout.2")}
         buttonLabel={content("home.closing-callout.3")}

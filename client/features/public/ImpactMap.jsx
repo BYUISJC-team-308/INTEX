@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import './impact-map.css';
 import { publicMarkersFromResponse } from './mapData.js';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 
 const SOLOMON_BOUNDS = [[-12.5, 155], [-5, 171]];
 // City-level coordinates for Honiara only (never a street address).
@@ -126,9 +127,9 @@ export function ImpactMap() {
   const showingBaseOnly = approvedMarkers.length === 0 && Boolean(baseMarker);
 
   return (
-    <div className="src-band src-band--cream src-band--ruled">
+    <div className="src-band src-band--cream">
       <div className="src-container">
-        <section className="section impact-map-section" id="impact-map" aria-labelledby="impact-map-title">
+        <section className="impact-map-section" id="impact-map" aria-labelledby="impact-map-title">
           <p className="eyebrow">{content('home.map.label')}</p>
           <h2 id="impact-map-title">{content('home.map.heading')}</h2>
           <p>{content('home.map.body')}</p>
@@ -149,7 +150,7 @@ export function ImpactMap() {
                         }}
                       >
                         <span>{baseMarker.title}</span>
-                        <small>SR&amp;C base</small>
+                        <small>{ORG_SHORT_NAME} base</small>
                       </button>
                     </li>
                   </ul>

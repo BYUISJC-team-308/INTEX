@@ -58,7 +58,7 @@
 }
 
 /* Directional navy scrim: ~78-82% composite opacity behind text (>= 5.9:1 AA
-   even against pure white frames), opening to ~35-40% on the right so footage breathes. */
+   even against pure white frames), opening to ~35-40% on the right so people stay prominent. */
 .src-hero__scrim {
   position: absolute;
   inset: 0;
@@ -67,14 +67,44 @@
   background:
     linear-gradient(
       105deg,
-      rgba(18, 40, 76, 0.74) 0%,
+      rgba(18, 40, 76, 0.78) 0%,
       rgba(18, 40, 76, 0.62) 48%,
-      rgba(18, 40, 76, 0.24) 100%
+      rgba(18, 40, 76, 0.22) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(18, 40, 76, 0.22) 0%,
-      rgba(18, 40, 76, 0.58) 100%
+      rgba(18, 40, 76, 0.18) 0%,
+      rgba(18, 40, 76, 0.62) 100%
+    );
+}
+
+.src-hero--scrim-soft .src-hero__scrim {
+  background:
+    linear-gradient(
+      105deg,
+      rgba(18, 40, 76, 0.70) 0%,
+      rgba(18, 40, 76, 0.52) 48%,
+      rgba(18, 40, 76, 0.16) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(18, 40, 76, 0.12) 0%,
+      rgba(18, 40, 76, 0.50) 100%
+    );
+}
+
+.src-hero--scrim-strong .src-hero__scrim {
+  background:
+    linear-gradient(
+      105deg,
+      rgba(18, 40, 76, 0.88) 0%,
+      rgba(18, 40, 76, 0.76) 52%,
+      rgba(18, 40, 76, 0.42) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(18, 40, 76, 0.30) 0%,
+      rgba(18, 40, 76, 0.74) 100%
     );
 }
 
@@ -121,6 +151,10 @@
 .src-hero__wave {
   position: relative;
   z-index: 3;
+  margin-top: 0;
+}
+
+.src-hero__wave .src-wave-divider {
   margin-top: 0;
 }
 
