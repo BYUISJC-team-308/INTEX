@@ -7,6 +7,7 @@ import {
   prepareNewsletterDraft,
   sanitizeNewsletterSources,
 } from './ai-provider.js';
+import { parseInquiry } from './crm-intake.js';
 
 const consentedInquiry = {
   inquiryType: 'donor',
@@ -89,4 +90,23 @@ test('C5 newsletter sanitizer excludes pending/withdrawn entries and requires ci
   assert.deepEqual(draft.sourceLinks.map((s) => s.id), ['story-1']);
 
   assert.throws(() => prepareNewsletterDraft(sources, { text: 'No citations', sourceIds: ['story-2'] }, { id: 'news-2', revision: 1 }), TypeError);
+});
+
+test('parseInquiry defaults aiUseConsent to false and records explicit opt-in', () => {
+  const base = {
+    inquiry_type: 'donor',
+    email: 'donor@example.org',
+    name: 'Donor Name',
+    country: 'Solomon Islands',
+    giving_range: 'exploring',
+    pillars: ['education'],
+    support_types: ['funding'],
+    message: 'Interested in supporting schools.',
+    newsletter_opt_in: false,
+    consent_contact: true,
+    source_page: 'contact',
+  };
+  assert.equal(parseInquiry(base).aiUseConsent, false);
+  assert.equal(parseInquiry({ ...base, ai_use_consent: true }).aiUseConsent, true);
+  assert.throws(() => parseInquiry({ ...base, ai_use_consent: 'yes' }), TypeError);
 });
