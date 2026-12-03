@@ -30,8 +30,11 @@ function parseJsonObject(text) {
     throw new AiProviderError('ai_invalid_response', 'Empty AI response');
   }
   const trimmed = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const start = trimmed.indexOf('{');
+  const end = trimmed.lastIndexOf('}');
+  const candidate = start >= 0 && end > start ? trimmed.slice(start, end + 1) : trimmed;
   try {
-    const parsed = JSON.parse(trimmed);
+    const parsed = JSON.parse(candidate);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error('Not a JSON object');
     }
