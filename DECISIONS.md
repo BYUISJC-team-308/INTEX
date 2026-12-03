@@ -1,5 +1,11 @@
 # Decisions
 
+## December 2, 2026 — Exclude explicitly labeled test visits from public impact
+
+- Treat the exact approval summary `Fictional test report` as a test marker in the shared public
+  field-report query. Preserve the review decision and its evidence in staff history and Android
+  sync. Use the same filter for the public map, visit count, measurements and pillar activity.
+
 ## December 2, 2026 — Review matched Android reports in the admin queue
 
 - Match Android free text to a canonical project, city or town and impact pillar through an admin
