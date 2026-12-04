@@ -2,6 +2,20 @@
 
 PERN foundation for the Solomon Rise & Care Association project. The released INTEX brief is the product source of truth. The three application areas share one React build and one Express deployment.
 
+## Live sites and reviewer access
+
+The public website and staff workspace use separate URLs:
+
+- **Public website:** [https://intex.3-08.is404.net/](https://intex.3-08.is404.net/) — open to everyone; no sign-in is required.
+- **Staff/admin workspace:** [https://intex.3-08.is404.net/admin](https://intex.3-08.is404.net/admin) — invited staff sign in with their email and verification code. Reviewers without a staff invitation should use the temporary reviewer workspace below.
+- **Android field app and installation instructions:** [https://intex.3-08.is404.net/field/](https://intex.3-08.is404.net/field/)
+
+### Temporary reviewer login
+
+> **TA and judge access:** Open [https://intex.3-08.is404.net/review](https://intex.3-08.is404.net/review), then sign in with username **`reviewer`** and password **`SRCA-Judges-2026!`**.
+
+The reviewer workspace shows all six current staff sections: Overview, Field Reports, Website Content, CRM, University projects, and Staff accounts. Its records are fictional and isolated from production. Website Content can be edited for demonstration, but those changes stay in the reviewer's browser and cannot publish to the live website. This temporary login expires **December 5, 2026 at 11:59 p.m. MST** and must be removed before the system receives real data.
+
 ## Stack
 
 Routine team PRs use [one CI check and GitHub auto-merge](docs/PR_WORKFLOW.md). Codex review is optional; actual course teammate-review evidence remains a separate requirement.
