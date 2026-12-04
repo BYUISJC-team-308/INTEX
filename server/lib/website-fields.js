@@ -432,8 +432,8 @@ export const publicContent = {
   },
   businesses: {
     "meta": [
-      { id: "businesses.meta.title", label: "Browser page title", kind: "text", value: "Our Businesses | Pilot Workplaces in Honiara — Solomon Rise & Care" },
-      { id: "businesses.meta.description", label: "Search description", kind: "multiline", value: "Early pilot businesses owned and run by Solomon Rise & Care in Honiara so local people can hold a steady job and learn daily operations." },
+      { id: "businesses.meta.title", label: "Browser page title", kind: "text", value: "Our Businesses | Planned Pilot Workplaces — Solomon Rise & Care" },
+      { id: "businesses.meta.description", label: "Search description", kind: "multiline", value: "Solomon Rise & Care is planning two six-month pilot businesses in Honiara: a café and shave ice shop, and farming and gardens." },
     ],
     "banner": [
       { id: "businesses.banner.image", label: "Banner image", kind: "text", options: APPROVED_BANNER_OPTIONS, value: "/assets/banners/businesses-cafe-844.webp" },
@@ -453,8 +453,8 @@ export const publicContent = {
       { id: "businesses.businesses-intro.profile-approved", label: "Profile heading \u2014 Approved updates", kind: "text", value: "Approved updates" },
       { id: "businesses.businesses-intro.profile-callout", label: "Profile callout description", kind: "text", value: "Write to our team in Honiara if you have local business experience or want to learn how this pilot is progressing." },
       { id: "businesses.businesses-intro.1", label: "Section label", kind: "text", value: "Local workplaces" },
-      { id: "businesses.businesses-intro.2", label: "Page headline", kind: "text", value: "Local workplaces run by our team" },
-      { id: "businesses.businesses-intro.3", label: "Lead paragraph", kind: "multiline", value: `${ORG_SHORT_NAME} owns and runs early pilot workplaces in Honiara so local people can hold a steady paycheck and learn daily operations.` },
+      { id: "businesses.businesses-intro.2", label: "Page headline", kind: "text", value: "Two pilot workplaces in planning" },
+      { id: "businesses.businesses-intro.3", label: "Lead paragraph", kind: "multiline", value: `${ORG_SHORT_NAME} is planning two six-month pilot businesses in Honiara: a café and shave ice shop led by the women's team, and farming and gardens. The goal is to give local people a first job and practical business experience.` },
       { id: "businesses.businesses-intro.4", label: "Supporting note", kind: "multiline", value: "Each profile shows where the pilot stands today. Headcounts and start dates appear once our Honiara team confirms them." },
     ],
     ...Object.fromEntries(Object.keys(businessProfileNames).map((slug) => [slug, [
