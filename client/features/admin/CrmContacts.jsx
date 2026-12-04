@@ -41,16 +41,15 @@ function InquiryReply({ profile, inquiry, busy, onLog }) {
   }
 
   return <div className="crm-reply">
-    <div className="admin-actions">
-      <button type="button" onClick={openReply}>Reply by email</button>
-      <button type="button" onClick={copyEmail}>Copy email address</button>
-      {phone && /^\+?\d+$/.test(phone) && <AdminNavigationButton className="crm-button" to={`tel:${phone}`}>Call {profile.phone}</AdminNavigationButton>}
-    </div>
-    {notice && <p role="status">{notice}</p>}
-    <div className="admin-actions crm-log-response">
+    <div className="admin-actions crm-reply-actions">
       {!inquiry.respondedAt && <button className="admin-primary" type="button" aria-haspopup="dialog" disabled={busy}
         onClick={() => { setFailed(false); dialog.current.showModal(); }}>Log response</button>}
+      <button type="button" onClick={openReply}>Reply by email</button>
+      {phone && /^\+?\d+$/.test(phone) && <AdminNavigationButton className="crm-button" to={`tel:${phone}`}
+        aria-label={'Call ' + profile.phone}>Call</AdminNavigationButton>}
+      <button type="button" onClick={copyEmail}>Copy email address</button>
     </div>
+    {notice && <p role="status">{notice}</p>}
     {!inquiry.respondedAt && <dialog ref={dialog} className="crm-response-dialog" aria-labelledby={titleId}
       onCancel={(event) => { if (busy) event.preventDefault(); }}>
       <h4 id={titleId}>Log a response to {profile.name}</h4>
@@ -162,15 +161,17 @@ function InquiryCard({ inquiry, profile, directEdit, busy, onLog, children }) {
     className="admin-detail crm-inquiry-detail">
     <header className="crm-inquiry-heading">
       <div><h4>{label(inquiry.type)}</h4><small>{dates.format(new Date(inquiry.submittedAt))}</small></div>
-      <span className={`admin-pill crm-reply-status${inquiry.respondedAt ? ' crm-answered' : inquiry.overdue ? ' crm-overdue' : ''}`}>
-        {replyStatus(inquiry)}
-      </span>
+      <div className="crm-inquiry-follow-up">
+        <span className={`admin-pill crm-reply-status${inquiry.respondedAt ? ' crm-answered' : inquiry.overdue ? ' crm-overdue' : ''}`}>
+          {replyStatus(inquiry)}
+        </span>
+        {inquiry.respondedAt ? <p className="crm-inquiry-timing">First response {dates.format(new Date(inquiry.respondedAt))}
+          {inquiry.respondedBy && ` · ${inquiry.respondedBy}`}
+          {inquiry.responseChannel && ` · ${responseChannels[inquiry.responseChannel]}`}</p>
+          : <p className="crm-inquiry-timing">Due {dates.format(new Date(inquiry.dueAt))} Solomon Islands time</p>}
+      </div>
     </header>
     <p className="crm-inquiry-message">{inquiry.message}</p>
-    {inquiry.respondedAt ? <p className="crm-inquiry-timing">First response {dates.format(new Date(inquiry.respondedAt))}
-      {inquiry.respondedBy && ` · ${inquiry.respondedBy}`}
-      {inquiry.responseChannel && ` · ${responseChannels[inquiry.responseChannel]}`}</p>
-      : <p className="crm-inquiry-timing">Due {dates.format(new Date(inquiry.dueAt))} Solomon Islands time</p>}
     <div>
       {inquiry.organization && <p>{[inquiry.organization, inquiry.roleTitle].filter(Boolean).join(' · ')}</p>}
       <dl className="crm-inquiry-facts">
@@ -194,8 +195,6 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
   const [notice, setNotice] = useState('');
   const [drafts, setDrafts] = useState([]);
   const [selectedInquiryId, setSelectedInquiryId] = useState(inquiryId);
-  const [editing, setEditing] = useState(false);
-  const editId = 'crm-edit-contact-' + contact.id;
   const directEdit = options.canEdit && (!helperMode || options.canExport);
   const loaded = Boolean(state.details);
   useEffect(() => {
@@ -259,30 +258,38 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
   const { contacts: relatedContacts, inquiries, notes, profile } = state.details;
   const selectedInquiry = inquiries.find(({ id }) => id === selectedInquiryId);
   const otherInquiries = inquiries.filter(({ id }) => id !== selectedInquiryId);
-  const assignment = directEdit && (
-    <form className="admin-form crm-assignment" key={'relationship-' + contact.revision} onSubmit={(event) => submit(event, 'PATCH', '',
-      ({ status, owner }) => ({ status, ownerId: owner ? Number(owner) : null, revision: contact.revision }))}>
-      <div className="editor-fields crm-assignment-fields">
-        <fieldset className="crm-status-choices">
-          <legend>Relationship status</legend>
-          <div className="crm-status-options">
-            {options.statuses.filter((status) => status !== 'Partner/Donor' || status === contact.status || !options.statuses.includes('Partner'))
-              .map((status) => <label key={status}>
-                <input type="radio" name="status" value={status} defaultChecked={status === contact.status} required />
-                <span>{status}</span>
-              </label>)}
+  const assignment = <div className="crm-assignment-section">
+    <dl className="crm-inquiry-facts crm-assignment-summary" aria-label="Current assignment and status">
+      <div><dt>Assigned staff</dt><dd>{contact.owner ?? 'Unassigned'}</dd></div>
+      <div><dt>Relationship status</dt><dd>{contact.status}</dd></div>
+    </dl>
+    {directEdit &&
+      <details className="crm-disclosure crm-assignment-disclosure">
+        <summary><strong>Edit assignment and status</strong></summary>
+        <form className="admin-form crm-assignment" key={'relationship-' + contact.revision} onSubmit={(event) => submit(event, 'PATCH', '',
+          ({ status, owner }) => ({ status, ownerId: owner ? Number(owner) : null, revision: contact.revision }))}>
+          <div className="editor-fields crm-assignment-fields">
+            <label className="crm-staff-assignment">Staff member responsible<select name="owner" defaultValue={contact.ownerId ?? ''}>
+              <option value="">Unassigned</option>
+              {contact.ownerId && !options.owners.some(({ id }) => id === contact.ownerId)
+                && <option value={contact.ownerId}>{contact.owner}</option>}
+              {options.owners.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select></label>
+            <fieldset className="crm-status-choices">
+              <legend>Relationship status</legend>
+              <div className="crm-status-options">
+                {options.statuses.filter((status) => status !== 'Partner/Donor' || status === contact.status || !options.statuses.includes('Partner'))
+                  .map((status) => <label key={status}>
+                    <input type="radio" name="status" value={status} defaultChecked={status === contact.status} required />
+                    <span>{status}</span>
+                  </label>)}
+              </div>
+            </fieldset>
           </div>
-        </fieldset>
-        <label>Staff member responsible<select name="owner" defaultValue={contact.ownerId ?? ''}>
-          <option value="">Unassigned</option>
-          {contact.ownerId && !options.owners.some(({ id }) => id === contact.ownerId)
-            && <option value={contact.ownerId}>{contact.owner}</option>}
-          {options.owners.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </select></label>
-      </div>
-      <div className="admin-actions"><button type="submit" disabled={busy}>Save relationship</button></div>
-    </form>
-  );
+          <div className="admin-actions"><button type="submit" disabled={busy}>Save relationship</button></div>
+        </form>
+      </details>}
+  </div>;
   return <div className="admin-form crm-contact-workspace">
     {notice && <p role="status">{notice}</p>}
     {state.error && <p role="alert">{state.error}</p>}
@@ -292,11 +299,9 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
       {assignment}
     </InquiryCard>}
     {!selectedInquiry && assignment}
-    {directEdit && <div className="admin-actions">
-      <button type="button" aria-expanded={editing} aria-controls={editId}
-        onClick={() => setEditing((previous) => !previous)}>Edit contact</button>
-    </div>}
-    {directEdit && <section className="crm-disclosure-body" id={editId} aria-label="Edit contact" hidden={!editing}>
+    {directEdit && <details className="crm-disclosure">
+      <summary><strong>Edit contact</strong></summary>
+      <div className="crm-disclosure-body">
         {profile && <form className="admin-form" key={profile.revision} onSubmit={(event) => submit(event, 'PATCH', '/profile',
           (fields) => ({ ...fields, revision: profile.revision }))}>
           <ProfileFields profile={profile} supportsSecondaryEmail={options.supportsSecondaryEmail} />
@@ -333,7 +338,8 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
           <RelatedContactFields />
           <button type="submit" disabled={busy}>Add related contact</button>
         </form>
-    </section>}
+      </div>
+    </details>}
     {!directEdit && relatedContacts.length > 0 && <section aria-label="Related contacts">
       <h4>Related contacts</h4>
       {relatedContacts.map((related) => <p key={related.id}>
@@ -579,13 +585,12 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
         </table>
       </div>}
       {contact && <>
-        <p className="crm-contact-summary"><span>{contact.email}</span>
-          {contact.phone && <span>{contact.phone}</span>}
-          <span>{directoryCategories.find(([value]) => value === contact.category)?.[1]}</span>
-          <span><strong>Relationship</strong> {contact.status}</span>
-          <span><strong>Owner</strong> {contact.owner ?? 'Unassigned'}</span>
-          {contact.archivedAt && <span className="admin-pill">Archived</span>}
-        </p>
+        <dl className="crm-contact-summary" aria-label="Contact details">
+          <div><dt>Email</dt><dd>{contact.email}</dd></div>
+          {contact.phone && <div><dt>Phone</dt><dd>{contact.phone}</dd></div>}
+          {contact.category && <div><dt>Category</dt><dd>{directoryCategories.find(([value]) => value === contact.category)?.[1]}</dd></div>}
+          {contact.archivedAt && <div><dt>Record status</dt><dd>Archived</dd></div>}
+        </dl>
         <ContactWorkspace key={inquiryId ?? contact.id} contact={contact} inquiryId={inquiryId} options={options} helperMode={helperMode} csrfToken={csrfToken}
           onChange={() => setReload((value) => value + 1)} />
       </>}
