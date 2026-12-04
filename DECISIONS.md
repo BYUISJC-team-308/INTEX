@@ -635,7 +635,7 @@ Lot requested that only an existing admin may approve a new staff or admin accou
 ## Temporary reviewer sign-in — December 3, 2026
 
 - Do not weaken Cognito, issue a staff session, or create an MFA exception for presentation access.
-- Replace the unprompted `/demo` route with a username/password form at `/review`. The reviewer session is browser-tab scoped and opens only the fictional, read-only preview; it cannot call protected production APIs or expose authenticated-only sections.
+- Replace the unprompted `/demo` route with a username/password form at `/review`. The reviewer session is browser-tab scoped and exposes every staff section through fictional preview components; Website Content changes stay in that browser, while protected production APIs and records remain inaccessible.
 - Redirect the removed `/demo` URL to `/review`, close reviewer access automatically after December 5, 2026 at 11:59 p.m. MST, and mark `/review` `noindex, nofollow` in both HTML metadata and HTTP headers.
 
 ## University project fallback slugs — December 3, 2026

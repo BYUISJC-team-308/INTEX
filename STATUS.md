@@ -790,7 +790,7 @@ Created the [Product Backlog card](https://trello.com/c/Dv7XszsC) for admin-appr
 
 ## Temporary reviewer sign-in — December 3, 2026
 
-The unprompted `/demo` workspace is being removed and replaced by `/review`, a real username/password presentation form. A successful login creates only a browser-tab reviewer session and opens fictional, read-only Overview, Field Reports, and CRM data. It creates no Cognito user, MFA exception, or staff session; preview mode makes no protected API requests and authenticated-only hashes fall back to Overview. Access expires automatically after December 5, 2026 at 11:59 p.m. MST. Deployment and live credential verification remain pending.
+The unprompted `/demo` workspace was removed and replaced by `/review`, a username/password presentation form. A successful login creates only a browser-tab reviewer session and exposes Overview, Field Reports, Website Content, CRM, University Projects, and Staff Accounts. Website changes remain in that browser; staff, CRM, report, university, and funding records are fictional preview data. It creates no Cognito user, MFA exception, or staff session and makes no protected API requests. Access expires automatically after December 5, 2026 at 11:59 p.m. MST. Full-workspace deployment and live verification remain pending.
 
 ## University fallback-slug fix — December 3, 2026
 

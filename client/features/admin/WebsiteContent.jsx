@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { businessProfileNames, editablePublicContent, homeIntroBody, homeIntroBodyId, supportsCopyFormatting } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
-import { usesLocalStoryPreview } from '../public/demoStories.js';
 import { canEditWebsite, canPublishWebsite, readSamplePhoto } from './sampleWebsite.js';
 import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { HomepagePosts } from './HomepagePosts.jsx';
@@ -291,13 +290,17 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   }
 
   async function readStories(signal) {
+    if (allowLocalPagePreview) {
+      if (!signal?.aborted) {
+        setSharedPosts(null);
+        setStoryError('');
+      }
+      return;
+    }
     const response = await fetch('/api/admin/stories', { signal, cache: 'no-store' });
     const data = await response.json().catch(() => ({}));
     const storageDisabled = response.status === 503 && data.error === 'story_storage_not_configured';
-    const localPreview = allowLocalPagePreview && usesLocalStoryPreview(window.location.hostname);
-    if (localPreview && response.status === 503 && (storageDisabled || data.error === 'staff_auth_not_configured')) {
-      if (!signal?.aborted) setSharedPosts(null);
-    } else if (response.ok && Array.isArray(data.stories)) {
+    if (response.ok && Array.isArray(data.stories)) {
       if (!signal?.aborted) setSharedPosts(data.stories);
     } else {
       throw new Error(storageDisabled ? 'Shared story publishing is disabled on this site.'
@@ -332,6 +335,11 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     setLocalPagePreview(false);
     setCheckingShared(true);
     if (!canPublish) return;
+    if (allowLocalPagePreview) {
+      setLocalPagePreview(true);
+      setCheckingShared(false);
+      return;
+    }
     const controller = new AbortController();
     async function load() {
       const response = await fetch('/api/admin/site-content', { signal: controller.signal, cache: 'no-store' });
