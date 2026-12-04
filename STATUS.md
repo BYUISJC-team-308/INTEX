@@ -788,6 +788,10 @@ Created the [Product Backlog card](https://trello.com/c/Dv7XszsC) for admin-appr
 
 PR #193 adds a temporary `/demo` presentation workspace with fictional, read-only Overview, Field Reports, and CRM data. It creates no Cognito user, MFA bypass, or staff session; preview mode makes no protected API requests and direct authenticated-only hashes fall back to Overview. Access expires automatically after December 5, 2026 at 11:59 p.m. MST. Local verification passed 158 tests (145 pass, 13 database-dependent skips), the documentation check, production build, a 390 px mobile overflow check, and an axe scan with zero violations. Merge, GitHub Actions deployment, and live verification remain pending.
 
+## University fallback-slug fix — December 3, 2026
+
+PR #192 makes the public project detail and application routes accept the same `problem-<id>` fallback returned by the project list when a database slug is absent. Parser tests cover numeric IDs, fallback slugs, ordinary named slugs, zero, empty, and values outside PostgreSQL `integer` range. S3/C2 live acceptance remains pending until this PR passes CI, merges, deploys, and the signed-in workflows are exercised.
+
 ## Field Notes photo review and Android installation
 
 The web and Android clients sync consented review copies and retry missing photo positions. Admins can open them before recording their decision. Migration 033 adds private storage in the existing database. The Android installation button and expandable steps use the field page’s existing palette.

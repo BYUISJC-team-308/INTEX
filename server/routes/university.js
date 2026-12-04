@@ -297,7 +297,8 @@ const SLUG_OR_ID = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*|[1-9][0-9]*)$/;
 export function parseProjectNumericId(slugOrId) {
   const raw = String(slugOrId || '').trim().toLowerCase();
   const match = /^(?:problem-)?([1-9][0-9]*)$/.exec(raw);
-  return match ? Number(match[1]) : null;
+  const id = match ? Number(match[1]) : null;
+  return Number.isInteger(id) && id <= 2147483647 ? id : null;
 }
 
 function mapProjectRow(row) {

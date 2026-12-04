@@ -292,5 +292,6 @@ test('parseProjectNumericId resolves numeric IDs and synthesized problem-<id> sl
   assert.equal(parseProjectNumericId('PROBLEM-42'), 42);
   assert.equal(parseProjectNumericId('solar-pump-guide'), null);
   assert.equal(parseProjectNumericId('problem-0'), null);
+  assert.equal(parseProjectNumericId('problem-2147483648'), null);
   assert.equal(parseProjectNumericId(''), null);
 });
