@@ -294,6 +294,12 @@ export function createStaffUniversityRouter(pool, verifyStaff, options = {}) {
 
 const SLUG_OR_ID = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*|[1-9][0-9]*)$/;
 
+export function parseProjectNumericId(slugOrId) {
+  const raw = String(slugOrId || '').trim().toLowerCase();
+  const match = /^(?:problem-)?([1-9][0-9]*)$/.exec(raw);
+  return match ? Number(match[1]) : null;
+}
+
 function mapProjectRow(row) {
   return {
     id: row.problem_id,
@@ -406,7 +412,7 @@ export function createPublicUniversityProjectsRouter({
         if (!match) return res.status(404).json({ error: 'project_not_found' });
         return res.json({ project: match, intakeAvailable: false, sampleMode: true });
       }
-      const numericId = /^[1-9][0-9]*$/.test(rawSlug) ? Number(rawSlug) : null;
+      const numericId = parseProjectNumericId(rawSlug);
       const { rows } = await pool.query(
         `${PUBLIC_PROJECT_SELECT} AND ($1::boolean = TRUE OR p.is_sample = FALSE) AND (p.slug = $2 OR ($3::int IS NOT NULL AND p.problem_id = $3::int)) LIMIT 1`,
         [allowSamples, rawSlug, numericId]
@@ -486,7 +492,7 @@ export function createPublicUniversityProjectsRouter({
     }
 
     const appData = validation.data;
-    const numericId = /^[1-9][0-9]*$/.test(appData.projectId) ? Number(appData.projectId) : null;
+    const numericId = parseProjectNumericId(appData.projectId);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
