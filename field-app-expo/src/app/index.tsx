@@ -76,6 +76,9 @@ const readReviewStatus = (payload: string): ReviewStatus => {
 const withReviewStatus = ({ payload, ...report }: StoredReportRow): ReportRow => ({ ...report, reviewStatus: readReviewStatus(payload) });
 const reviewStatusLabel: Record<ReviewStatus, string> = { pending: 'Pending review', approved: 'Approved', rejected: 'Rejected' };
 
+const historyTabs = { waiting: 'Waiting to sync', synced: 'In database' } as const;
+type HistoryTab = keyof typeof historyTabs;
+
 const entryChoices = Object.keys(entryTypes);
 
 function Field({
@@ -201,6 +204,7 @@ export default function FieldReportScreen() {
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
+  const [historyTab, setHistoryTab] = useState<HistoryTab>('waiting');
   const [historyLimit, setHistoryLimit] = useState(20);
   const network = Network.useNetworkState();
   const online = network.isConnected === true && network.isInternetReachable !== false;
@@ -213,7 +217,14 @@ export default function FieldReportScreen() {
   const pickingPhotos = useRef(false);
   useEffect(() => { activeStaff.current = staffSubject; }, [staffSubject]);
   const requiresConsent = photos.length > 0 || entryType === 'Story';
-  const pendingCount = reports.filter((report) => report.syncStatus === 'pending' || report.syncStatus === 'syncing' || report.photosStatus === 'pending' && report.syncStatus === 'synced').length;
+  const historyGroups = useMemo(() => {
+    const groups: Record<HistoryTab, ReportRow[]> = { waiting: [], synced: [] };
+    for (const report of reports) {
+      const complete = report.syncStatus === 'synced' && (report.photosStatus === 'uploaded' || report.photosStatus === 'none');
+      groups[complete ? 'synced' : 'waiting'].push(report);
+    }
+    return groups;
+  }, [reports]);
 
   const refreshReports = useCallback(async () => {
     const rows = staffSubject ? await db.getAllAsync<StoredReportRow>(
@@ -306,7 +317,8 @@ export default function FieldReportScreen() {
 
   const communities = useMemo(() => [...new Set(reports.map((report) => report.community))]
     .sort((a, b) => a.localeCompare(b)), [reports]);
-  const visibleReports = reports.filter((report) => (
+  const tabReports = historyGroups[historyTab];
+  const visibleReports = tabReports.filter((report) => (
     (!dateFilter || report.visitDate === dateFilter.trim())
     && (!locationFilter || report.community === locationFilter)
     && [report.project, report.community, report.entryType, report.id].some((value) => value.toLowerCase().includes(search.trim().toLowerCase()))
@@ -446,7 +458,7 @@ export default function FieldReportScreen() {
                 {!isConfigured ? 'AWS sign-in setup is not finished yet.'
                   : !apiUrl ? 'Report sync is not set up yet. Reports stay on this phone.'
                   : isSyncing ? 'Syncing saved reports…'
-                  : isSignedIn ? `${pendingCount} waiting to sync` : 'Use your staff account. An admin can invite you if you need access.'}
+                  : isSignedIn ? `${historyGroups.waiting.length} waiting to sync` : 'Use your staff account. An admin can invite you if you need access.'}
               </Text>
             </View>
             <Pressable style={({ pressed }) => [styles.authButton, pressed && styles.pressedSurface, isAuthLoading && styles.buttonDisabled]} onPress={isSignedIn ? () => { resetForm(); setFeedback(null); void signOut(); } : signIn} disabled={isAuthLoading} accessibilityRole="button">
@@ -526,7 +538,17 @@ export default function FieldReportScreen() {
         {isSignedIn ? <>
         <View style={styles.queueHeader}>
           <View><Text style={styles.eyebrow} selectable>THIS DEVICE</Text><Text style={styles.queueTitle} selectable>Saved reports</Text></View>
-          <Text style={styles.queueCount} selectable>{reports.length} {reports.length === 1 ? 'report' : 'reports'}</Text>
+        </View>
+        <View style={styles.historyTabs} accessibilityRole="tablist">
+          {(Object.keys(historyTabs) as HistoryTab[]).map((tab) => (
+            <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: historyTab === tab }}
+              onPress={() => { setHistoryTab(tab); setHistoryLimit(20); }}
+              style={[styles.historyTab, historyTab === tab && styles.historyTabSelected]}>
+              <Text style={[styles.historyTabText, historyTab === tab && styles.historyTabTextSelected]}>
+                {historyTabs[tab]} ({historyGroups[tab].length})
+              </Text>
+            </Pressable>
+          ))}
         </View>
         {storageError ? <Text style={styles.storageError} selectable>Local storage could not be opened. Reports may not load or save on this device.</Text> : null}
         {reports.length ? <>
@@ -546,11 +568,14 @@ export default function FieldReportScreen() {
               {report.syncStatus === 'synced' ? <Text style={styles.reportMeta} selectable>Report ID: {report.id}</Text> : null}
             </View>
             <View style={styles.reportActions}>
-              <Text style={styles.reportStatus} selectable>{report.syncStatus === 'synced' ? 'In team database'
+              <Text style={styles.reportStatus} selectable>{historyTab === 'synced' ? 'In team database'
+                : report.syncStatus === 'synced' ? 'Report received'
+                : report.syncStatus === 'local-only' ? 'Saved on this device'
                 : report.syncStatus === 'blocked' ? 'Saved locally · sync needs attention' : 'Waiting to sync'}</Text>
             </View>
           </View>
-        )) : <Text style={styles.emptyQueue} selectable>{reports.length ? 'No reports match these filters.' : 'Your saved field notes will appear here.'}</Text>}
+        )) : <Text style={styles.emptyQueue} selectable>{tabReports.length ? 'No reports match these filters.'
+          : historyTab === 'waiting' ? 'No reports waiting to sync.' : 'Fully synced reports will appear here.'}</Text>}
         {visibleReports.length > historyLimit ? <Pressable style={styles.queueButton} accessibilityRole="button" onPress={() => setHistoryLimit((limit) => limit + 20)}>
           <Text style={styles.queueButtonText}>Show more reports</Text>
         </Pressable> : null}
@@ -643,7 +668,11 @@ const styles = StyleSheet.create({
   feedbackText: { ...type.caption, color: colors.text },
   queueHeader: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: spacing.xs },
   queueTitle: { ...type.heading, color: colors.brand },
-  queueCount: { ...type.caption, color: colors.muted, paddingBottom: spacing.xs, fontVariant: ['tabular-nums'] },
+  historyTabs: { flexDirection: 'row', gap: spacing.xs },
+  historyTab: { flex: 1, minHeight: size.control, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: colors.separator, padding: spacing.sm },
+  historyTabSelected: { borderBottomColor: colors.brand, backgroundColor: colors.surfaceSoft },
+  historyTabText: { ...type.caption, color: colors.muted, textAlign: 'center' },
+  historyTabTextSelected: { color: colors.brand, fontWeight: '700' },
   reportRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
   reportMain: { flex: 1, gap: spacing.xs },
   reportProject: { ...type.label, color: colors.text, fontWeight: '600' },
