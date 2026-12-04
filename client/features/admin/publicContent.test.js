@@ -139,9 +139,9 @@ test('Home intro copy stays aligned with the client presentation', () => {
   assert.equal(byId.get('home.home-intro.6'), '');
 });
 
-test('public footer omits businesses, university projects, and staff links; robots.txt omits /admin and /field', () => {
+test('public footer links to admin sign in, omits other staff links, and robots.txt omits /admin and /field', () => {
   const layout = readFileSync(new URL('../public/PublicLayout.jsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(layout, /href="\/admin"/);
+  assert.match(layout, /href="\/admin">Admin sign in<\/a>/);
   assert.doesNotMatch(layout, /href="\/field"/);
   const footerBlock = layout.slice(layout.indexOf('FOOTER_EXPLORE_ITEMS'), layout.indexOf('];', layout.indexOf('FOOTER_EXPLORE_ITEMS')));
   assert.doesNotMatch(footerBlock, /\/businesses/);
