@@ -12,17 +12,19 @@ has an `activities` array containing dated summaries. The optional public summar
 from the private activity and notes. The map uses a report-type label when a reviewer leaves the summary blank.
 Reports without a recognized city remain outside the map. The current review revision must be approved.
 Pending, rejected, deleted, withdrawn, and missing-photo-consent entries are excluded. A story also needs
-active report-level consent. The projection contains no photos or private report fields. Migration 005 adds
-the public copy to the review record. The default deployment still uses the empty response until activation.
+active report-level consent. The projection contains no private report fields. It may include one same-origin
+photo URL per town after the image and whole report pass adult or guardian publication-consent checks.
+Migration 005 adds the public copy to the review record. Production uses this approved-report projection.
 
 ## Existing display fields
 
-The public map renderer supports these fields. The review branch uses town titles and dated `activities`.
-Optional photo fields remain reserved for the later public media contract.
+The public map renderer supports these fields. Town cards use dated activities, project and pillar labels,
+and a report count. An approved photo is optional and disappears immediately when its publication consent is withdrawn.
 
 | Field | Purpose |
 | --- | --- |
-| `id`, `title`, `pillar`, `summary` | Public identifier and approved descriptive text. No private beneficiary names or notes. |
+| `id`, `title`, `summary` | Public identifier and approved descriptive text. No private beneficiary names or notes. |
+| `reportCount`, `pillars`, `activities[].project` | Reviewed activity context used for totals, filters and location cards. |
 | `latitude`, `longitude` | Community-level display coordinates derived from a safe public location; never raw field GPS. |
 | `status: "approved"`, `visibility: "public"` | Server-verified approval and publication state. |
 | `consentGranted: true`, `withdrawnAt: null` | Current consent and withdrawal state for location and description. |
@@ -34,14 +36,15 @@ The browser applies a defensive display filter, but this cannot protect data alr
 ## Map behavior and external tiles
 
 The map uses Leaflet and OpenStreetMap standard tiles, shows attribution and loads the current view.
-Hovering over a pin shows the town and up to three recent activities. Selecting a pin or a town in the
-keyboard-accessible list shows all dated activities for that town.
+Pins show the number of verified reports at each town. Selecting a pin or a town in the keyboard-accessible
+list opens the same card with approved summaries, dates, project names, program areas and an eligible photo.
+Program-area controls filter the pins and list together. The map automatically frames the visible towns.
 
 OpenStreetMap's [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) requires attribution, a browser referrer, normal caching, and no bulk/offline tile downloads. It offers no service guarantee. Before a production launch with meaningful traffic, the team should confirm this service meets its expected usage and switch to an appropriate provider or self-hosted tiles if needed. [Leaflet's stable API reference](https://leafletjs.com/reference-1.9.4.html) documents the map layer behavior.
 
-## Remaining M6 integration
+## Ongoing M6 operations
 
-- Bryce M22: review and activate the approved-town read path with Lot. S8 handles withdrawal across stories/photos.
-- Jacob M19–M21: provide durable field entries, safe location source, and approved photo data; M23 adds offline reliability evidence.
-- Bryce M7: provide business details if business markers are selected.
-- Matthew: review the public layout and navigation. Approval-to-map and negative cases passed locally. Final acceptance still needs the deployed workflow and human review.
+- Admin reviewers keep the map current by approving reports with a recognized town and a reviewed public summary.
+- Photos require both whole-report and per-photo publication consent; minors also require guardian consent.
+- S8 withdrawal handling removes affected reports and photos from the next public response.
+- Matthew reviews the public layout and navigation after significant map changes.

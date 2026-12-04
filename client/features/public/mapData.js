@@ -17,13 +17,24 @@ export function publicMarkersFromResponse(payload) {
   ).map((entry) => ({
     id: entry.id,
     title: entry.title,
-    pillar: typeof entry.pillar === 'string' ? entry.pillar : '',
+    pillars: Array.isArray(entry.pillars)
+      ? entry.pillars.filter((pillar) => typeof pillar === 'string' && pillar.length > 0 && pillar.length <= 80)
+      : [],
     summary: typeof entry.summary === 'string' ? entry.summary : '',
+    reportCount: Number.isInteger(entry.reportCount) && entry.reportCount > 0
+      ? entry.reportCount : entry.activities?.length ?? 0,
     activities: Array.isArray(entry.activities) ? entry.activities.filter((item) =>
       typeof item?.summary === 'string' && item.summary.length > 0
       && typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date)
       && Number.isFinite(Date.parse(item.date + 'T00:00:00Z'))
-    ).map(({ summary, date }) => ({ summary, date })) : [],
+    ).map(({ summary, date, project, pillars }) => ({
+      summary,
+      date,
+      project: typeof project === 'string' && project.length <= 160 ? project : '',
+      pillars: Array.isArray(pillars)
+        ? pillars.filter((pillar) => typeof pillar === 'string' && pillar.length > 0 && pillar.length <= 80)
+        : [],
+    })) : [],
     latitude: entry.latitude,
     longitude: entry.longitude,
     photoUrl: entry.photoConsentGranted === true

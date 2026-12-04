@@ -10,7 +10,8 @@ const approvedFieldEntries = `
     AND r.public_map_summary IS DISTINCT FROM 'Fictional test report'
     AND NOT EXISTS (
       SELECT 1 FROM entry_person_consent c WHERE c.field_entry_id = e.field_entry_id
-        AND (NOT c.consent_recorded OR c.withdrawn_at IS NOT NULL)
+        AND (NOT c.consent_recorded OR c.withdrawn_at IS NOT NULL
+          OR (c.is_minor AND NOT c.guardian_consent_recorded))
     )
     AND NOT EXISTS (
       SELECT 1 FROM entry_photo p
@@ -19,12 +20,14 @@ const approvedFieldEntries = `
           SELECT 1 FROM entry_person_consent c
           WHERE c.field_entry_id = e.field_entry_id AND c.photo_id = p.photo_id
             AND c.consent_recorded AND c.withdrawn_at IS NULL
+            AND (NOT c.is_minor OR c.guardian_consent_recorded)
         )
     )
     AND (e.entry_type <> 'story' OR EXISTS (
       SELECT 1 FROM entry_person_consent c
       WHERE c.field_entry_id = e.field_entry_id AND c.photo_id IS NULL
         AND c.consent_recorded AND c.withdrawn_at IS NULL
+        AND (NOT c.is_minor OR c.guardian_consent_recorded)
     ))
 `;
 
@@ -83,11 +86,42 @@ const activityLabels = new Map([
 const activity = (row) => ({
   summary: row.public_map_summary || activityLabels.get(row.entry_type) || 'Field activity',
   date: row.date,
+  project: row.project_name || '',
+  pillars: Array.isArray(row.pillars) ? row.pillars : [],
 });
 
 export async function readApprovedFieldMap(pool) {
   const { rows } = await pool.query(`
-    SELECT e.city_key, e.entry_type, e.entry_date::text AS date, r.public_map_summary
+    SELECT e.field_entry_id, e.city_key, e.entry_type, e.entry_date::text AS date,
+      r.public_map_summary,
+      (SELECT project_name FROM project_or_business WHERE project_id = e.project_id) AS project_name,
+      ARRAY(
+        SELECT p.pillar_name FROM pillar p
+        WHERE p.pillar_id = ANY(coalesce(
+          (SELECT array_agg(fep.pillar_id) FROM field_entry_pillar fep WHERE fep.field_entry_id = e.field_entry_id),
+          ARRAY[(SELECT pillar_id FROM project_or_business WHERE project_id = e.project_id)]
+        ))
+        ORDER BY p.pillar_name
+      ) AS pillars,
+      (
+        SELECT photo.photo_id
+        FROM entry_photo photo
+        WHERE photo.field_entry_id = e.field_entry_id AND photo.inline_jpeg IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM entry_person_consent consent
+            WHERE consent.field_entry_id = e.field_entry_id AND consent.photo_id = photo.photo_id
+              AND consent.consent_recorded AND consent.withdrawn_at IS NULL
+              AND (NOT consent.is_minor OR consent.guardian_consent_recorded)
+          )
+          AND EXISTS (
+            SELECT 1 FROM entry_person_consent consent
+            WHERE consent.field_entry_id = e.field_entry_id AND consent.photo_id IS NULL
+              AND consent.consent_recorded AND consent.withdrawn_at IS NULL
+              AND (NOT consent.is_minor OR consent.guardian_consent_recorded)
+          )
+        ORDER BY photo.photo_id
+        LIMIT 1
+      ) AS photo_id
     ${approvedFieldEntries}
       AND e.city_key IS NOT NULL
     ORDER BY e.entry_date DESC, e.field_entry_id DESC
@@ -102,16 +136,56 @@ export async function readApprovedFieldMap(pool) {
       groups.set(city.key, {
         id: city.key, title: city.name, latitude: city.latitude, longitude: city.longitude,
         status: 'approved', visibility: 'public', consentGranted: true, locationPrecision: 'community',
-        activities: [],
+        reportCount: 0, pillars: [], activities: [],
       });
     }
-    groups.get(city.key).activities.push(activity(row));
+    const group = groups.get(city.key);
+    group.activities.push(activity(row));
+    group.reportCount += 1;
+    group.pillars = [...new Set([...group.pillars, ...(row.pillars || [])])].sort();
+    if (!group.photoUrl && row.photo_id) {
+      group.photoUrl = `/media/public/field-reports/${row.field_entry_id}/photos/${row.photo_id}.jpg`;
+      group.photoConsentGranted = true;
+    }
   }
   return {
     status: groups.size ? 'published' : 'awaiting_approved_reports',
     asOf,
     entries: [...groups.values()].sort((a, b) => a.title.localeCompare(b.title)),
   };
+}
+
+export async function readApprovedFieldPhoto(pool, fieldEntryId, photoId) {
+  const { rows } = await pool.query(`
+    SELECT photo.inline_jpeg
+    FROM entry_photo photo
+    JOIN field_entry e USING (field_entry_id)
+    JOIN field_entry_review review USING (field_entry_id, revision)
+    WHERE e.field_entry_id = $1 AND photo.photo_id = $2
+      AND e.deleted_at IS NULL AND e.review_status = 'approved' AND review.decision = 'approved'
+      AND review.public_map_summary IS DISTINCT FROM 'Fictional test report'
+      AND photo.inline_jpeg IS NOT NULL
+      AND EXISTS (
+        SELECT 1 FROM entry_person_consent consent
+        WHERE consent.field_entry_id = e.field_entry_id AND consent.photo_id = photo.photo_id
+          AND consent.consent_recorded AND consent.withdrawn_at IS NULL
+          AND (NOT consent.is_minor OR consent.guardian_consent_recorded)
+      )
+      AND EXISTS (
+        SELECT 1 FROM entry_person_consent consent
+        WHERE consent.field_entry_id = e.field_entry_id AND consent.photo_id IS NULL
+          AND consent.consent_recorded AND consent.withdrawn_at IS NULL
+          AND (NOT consent.is_minor OR consent.guardian_consent_recorded)
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM entry_person_consent consent
+        WHERE consent.field_entry_id = e.field_entry_id
+          AND (consent.photo_id = photo.photo_id OR consent.photo_id IS NULL)
+          AND (NOT consent.consent_recorded OR consent.withdrawn_at IS NOT NULL
+            OR (consent.is_minor AND NOT consent.guardian_consent_recorded))
+      )
+  `, [fieldEntryId, photoId]);
+  return rows[0]?.inline_jpeg ?? null;
 }
 
 const pillarKeys = new Map([['Education', 'education'], ['Basic Human Needs', 'water-shelter'], ['Job Creation', 'jobs']]);

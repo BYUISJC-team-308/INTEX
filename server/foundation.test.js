@@ -37,7 +37,7 @@ test('public map remains empty until the approved projection is integrated', asy
 
 test('map display filter rejects private or withdrawn fixtures', () => {
   const approved = {
-    id: 'sample-1', title: 'Illustrative community project', pillar: 'Education',
+    id: 'sample-1', title: 'Illustrative community project', pillars: ['Education'], reportCount: 1,
     summary: 'Fixture only', latitude: -9.4, longitude: 160,
     status: 'approved', consentGranted: true, photoConsentGranted: true,
     visibility: 'public', locationPrecision: 'community', withdrawnAt: null,
@@ -54,7 +54,7 @@ test('map display filter rejects private or withdrawn fixtures', () => {
     { ...approved, id: 'outside-region', longitude: 180 },
   ];
   assert.deepEqual(publicMarkersFromResponse({ entries }), [{
-    id: approved.id, title: approved.title, pillar: approved.pillar,
+    id: approved.id, title: approved.title, pillars: approved.pillars, reportCount: 1,
     summary: approved.summary, latitude: approved.latitude, longitude: approved.longitude,
     photoUrl: approved.photoUrl, activities: [],
   }]);
