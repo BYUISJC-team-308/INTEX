@@ -11,6 +11,10 @@ END $$;
 
 SELECT pg_advisory_xact_lock(40713, hashtext('crm-rehearsal-fixture'));
 
+-- This smoke-test contact exists only after a local R11 rehearsal.
+UPDATE supporter SET full_name = 'Avery Cole', phone = '+12085550108'
+WHERE email = 'r11-check@example.test';
+
 INSERT INTO country_state (country, state_province)
 VALUES ('United States', 'Idaho'), ('Solomon Islands', 'Guadalcanal')
 ON CONFLICT (country, state_province) DO NOTHING;

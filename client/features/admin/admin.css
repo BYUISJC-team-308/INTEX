@@ -339,7 +339,9 @@
 .crm-inquiry-detail:focus { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
 .crm-inquiry-detail p { padding-inline-start: 0; }
 .crm-inquiry-metadata > summary { justify-content: flex-start; }
-.crm-inquiry-message, .crm-note-text, .admin-crm-inquiry > p {
+.admin-home .crm-inquiry-detail .crm-inquiry-message,
+.admin-home .crm-contact-workspace .crm-note-text,
+.admin-home .admin-crm-inquiry > p {
   color: var(--color-navy, #132747);
   font-size: 1.05rem;
   line-height: 1.65;
