@@ -1,5 +1,9 @@
 # Status
 
+## Public cookie notice — December 3, 2026
+
+Public pages now explain that secure cookies are used only for staff sign-in and that the public site has no advertising or analytics cookies. The accessible notice links to the existing privacy policy and remembers dismissal in browser-local storage without adding a tracking or consent cookie.
+
 ## CRM inquiry workspace and filtering
 
 Added inquiry-type filters in the follow-up queue, a Filters control in the directory, readable inquiry text, phone numbers on contact records, and a bottom-left response action. Relationship and staff assignment controls sit below inquiry facts. Removed the CRM AI and newsletter drafting panels. Fictional contacts and reserved phone numbers are confined to rehearsal fixtures. Migration 036 enables separate Partner and Donor choices and is independent of the rest of the CRM release.

@@ -1,6 +1,7 @@
 import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { hasAccountabilityContent } from './AccountabilityPage.jsx';
+import { CookieNotice } from './CookieNotice.jsx';
 
 const NAV_ITEMS = [
   { path: '/', field: 'shared.header.nav-home' },
@@ -357,6 +358,7 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
           </div>
         </div>
       </footer>
+      <CookieNotice onNavigate={onNavigate} />
     </div>
   );
 }

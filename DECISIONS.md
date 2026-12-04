@@ -1,5 +1,9 @@
 # Decisions
 
+## Public cookie notice — December 3, 2026
+
+Show a plain-language notice about the existing essential staff authentication cookies. Do not present advertising or analytics consent controls while the site has no such cookies or trackers. Remember notice dismissal in browser-local storage so the public privacy statement remains accurate: public pages do not set cookies.
+
 ## CRM inquiry workspace
 
 Contact categories use the latest inquiry type. The follow-up queue filters by inquiry type before pagination and combines those filters with its existing owner and due-date views. The directory shares the same type labels as the public form. Keep one relationship status per contact and show the existing combined Partner/Donor option until migration 036 adds separate choices.
