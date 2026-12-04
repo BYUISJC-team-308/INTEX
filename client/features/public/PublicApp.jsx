@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import './public.css';
 import { FEATURES } from './config.js';
 import { PublicLayout } from './PublicLayout.jsx';
@@ -135,6 +135,7 @@ export function PublicApp() {
   const [locationKey, setLocationKey] = useState(
     () => `${window.location.pathname}${window.location.search}${window.location.hash}`
   );
+  const routeFocusPending = useRef(false);
 
   const currentPath = normalizePublicPath(window.location.pathname);
   useEffect(() => {
@@ -209,6 +210,7 @@ export function PublicApp() {
   // Support browser back/forward navigation seamlessly.
   useEffect(() => {
     const onPopState = () => {
+      routeFocusPending.current = true;
       setLocationKey(`${window.location.pathname}${window.location.search}${window.location.hash}`);
     };
     window.addEventListener('popstate', onPopState);
@@ -218,16 +220,16 @@ export function PublicApp() {
   // Scroll to hash anchor or top of page whenever the route changes.
   useEffect(() => {
     const hash = window.location.hash.replace(/^#/, '');
-    if (hash) {
-      window.requestAnimationFrame(() => {
-        const target = document.getElementById(hash);
-        if (target) {
-          target.scrollIntoView({ behavior: 'auto' });
-        }
-      });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
+    window.requestAnimationFrame(() => {
+      const target = hash ? document.getElementById(hash) : document.getElementById('main-content');
+      const focusTarget = target || document.getElementById('main-content');
+      if (hash && target) target.scrollIntoView({ behavior: 'auto' });
+      else window.scrollTo({ top: 0, behavior: 'auto' });
+      if (!routeFocusPending.current) return;
+      if (hash && target && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      focusTarget?.focus({ preventScroll: true });
+      routeFocusPending.current = false;
+    });
   }, [locationKey, Boolean(storyFeed)]);
 
   // One-time IntersectionObserver scroll reveals (opacity + transform only, never display:none).
@@ -287,6 +289,7 @@ export function PublicApp() {
 
     const nextKey = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
     const applyUpdate = () => {
+      routeFocusPending.current = true;
       window.history.pushState(null, '', nextKey);
       setLocationKey(nextKey);
     };

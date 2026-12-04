@@ -144,7 +144,7 @@ export function UniversityBoardPage({ onNavigate, editorialProblems }) {
             </div>
           </div>
 
-          <div className="src-detail-section" aria-labelledby="open-problems-heading">
+          <section className="src-detail-section" aria-labelledby="open-problems-heading">
             <h2 id="open-problems-heading">Open problems</h2>
             {editorialProblems}
 
@@ -246,7 +246,7 @@ export function UniversityBoardPage({ onNavigate, editorialProblems }) {
                 })}
               </div>
             )}
-          </div>
+          </section>
         </div>
       </section>
 

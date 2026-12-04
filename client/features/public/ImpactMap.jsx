@@ -143,7 +143,7 @@ export function ImpactMap() {
           </div>
         </div>
 
-        {pillars.length > 1 && <div className="impact-map-filters" aria-label="Filter map by program area">
+        {pillars.length > 1 && <div className="impact-map-filters" role="group" aria-label="Filter map by program area">
           <button type="button" aria-pressed={activePillar === 'all'} onClick={() => setActivePillar('all')}>All work</button>
           {pillars.map((pillar) => <button key={pillar} type="button" aria-pressed={activePillar === pillar}
             onClick={() => setActivePillar(pillar)}>{publicPillarLabel(pillar)}</button>)}
