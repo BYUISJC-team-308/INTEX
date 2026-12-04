@@ -24,6 +24,8 @@ Local verification passed `npm run docs:check`, all 136 runnable web/server test
 
 The Android adaptive icon now uses the navy color directly. Expo had been using the old light-blue image as the background because the image took precedence over the color. The GitHub prerelease is gated on verifying the rebuilt APK on a phone.
 
+Windows verification passed all 154 tests with disposable PostgreSQL databases, including the revision-aware Android edit test. A separate local rehearsal sent ten synthetic reports with photos, replayed each upload, and confirmed exactly ten reports and ten attachments were visible to staff.
+
 ## Professional impact map — December 3, 2026
 
 The public impact map now frames approved towns automatically and shows branded report-count markers, program-area filters, location/report totals, project and pillar context, dated activity cards and an accessible town list. The public API remains limited to approved field reports at community-level coordinates. A same-origin image route serves a selected field-report photo only while all publication and guardian-consent checks pass; production currently has no photo that meets that full rule, so no substitute image is presented as report evidence.

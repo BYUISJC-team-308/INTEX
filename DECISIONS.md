@@ -1,5 +1,11 @@
 # Decisions
 
+## Windows verification and Android launcher
+
+Intercept the Bedrock runner's subprocess only inside its test. This exercises the CLI argument and payload contract without relying on an executable shell fixture. Compare the generated project map after normalizing checkout line endings. The field-review tests use the current rehearsal staff fixture and independent identifiers for private Android data and public project names.
+
+Use a solid navy color resource for the Android adaptive icon background. Expo gives an image layer precedence over the color, so the previous light-blue background image must be omitted from the configuration.
+
 ## Offline Android report editing
 
 Android downloads an editable snapshot of an owned report by ID. The server exposes only editable fields and the content revision. Pending, unlinked reports can be edited while preserving entry type, location evidence, photos, and consent. A PostgreSQL row lock serializes edits. A receipt keyed by report and operation ID preserves the result across reconnects. The revision advances on content changes, including when an admin chooses an incoming version.
