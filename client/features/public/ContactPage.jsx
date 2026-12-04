@@ -421,7 +421,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   <div className="src-field">
                     <div className="src-field__label-row">
                       <label htmlFor="field-inquiry_type"><PageCopy fieldId="contact.form.inquiry_type" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <select
                       id="field-inquiry_type"
@@ -452,7 +452,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   <div className="src-field">
                     <div className="src-field__label-row">
                       <label htmlFor="field-name"><PageCopy fieldId="contact.form.name" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <input
                       id="field-name"
@@ -479,7 +479,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   <div className="src-field">
                     <div className="src-field__label-row">
                       <label htmlFor="field-email"><PageCopy fieldId="contact.form.email" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <input
                       id="field-email"
@@ -507,7 +507,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   <div className="src-field">
                     <div className="src-field__label-row">
                       <label htmlFor="field-phone"><PageCopy fieldId="contact.form.phone" /></label>
-                      <span className="src-optional-tag">Optional</span>
+                      <span className="src-optional-tag"><PageCopy fieldId="contact.form.optional" /></span>
                     </div>
                     <input
                       id="field-phone"
@@ -530,7 +530,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   >
                     <div className="src-field__label-row">
                       <label htmlFor="field-organization_name"><PageCopy fieldId="contact.form.organization_name" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <input
                       id="field-organization_name"
@@ -554,7 +554,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                     )}
                     <div className="src-field__label-row" style={{ marginTop: '0.65rem' }}>
                       <label htmlFor="field-organization_role"><PageCopy fieldId="contact.form.organization_role" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <input
                       id="field-organization_role"
@@ -586,7 +586,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   >
                     <div className="src-field__label-row">
                       <label htmlFor="field-university_program"><PageCopy fieldId="contact.form.university_program" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <input
                       id="field-university_program"
@@ -619,7 +619,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   >
                     <div className="src-field__label-row">
                       <label htmlFor="field-giving_range"><PageCopy fieldId="contact.form.giving_range" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <select
                       id="field-giving_range"
@@ -651,7 +651,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   <div className="src-field">
                     <div className="src-field__label-row">
                       <label htmlFor="field-country_state"><PageCopy fieldId="contact.form.country_state" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <select
                       id="field-country_state"
@@ -687,7 +687,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   >
                     <div className="src-field__label-row">
                       <label htmlFor="field-country_other"><PageCopy fieldId="contact.form.country_other" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <input
                       id="field-country_other"
@@ -719,7 +719,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                     aria-describedby={errors.pillars ? 'error-pillars' : undefined}
                   >
                     <legend>
-                      <PageCopy fieldId="contact.form.areas" /> <span className="src-required-tag">(Required — choose at least one)</span>
+                      <PageCopy fieldId="contact.form.areas" /> <span className="src-required-tag"><PageCopy fieldId="contact.form.choose" /></span>
                     </legend>
                     <div className="src-check-grid">
                       {PILLAR_OPTIONS.map((option) => (
@@ -732,7 +732,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                             onChange={handleGroupToggle('pillars', option.value)}
                             onBlur={handleBlur('pillars')}
                           />
-                          <span>{option.label}</span>
+                          <PageCopy fieldId={'contact.form.option-' + option.value} fallback={option.label} />
                         </label>
                       ))}
                     </div>
@@ -752,7 +752,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   >
                     <legend>
                       <PageCopy fieldId="contact.form.support" />{' '}
-                      <span className="src-required-tag">(Required — choose at least one)</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.choose" /></span>
                     </legend>
                     <div className="src-check-grid">
                       {SUPPORT_OPTIONS.map((option) => (
@@ -765,7 +765,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                             onChange={handleGroupToggle('support_types', option.value)}
                             onBlur={handleBlur('support_types')}
                           />
-                          <span>{option.label}</span>
+                          <PageCopy fieldId={'contact.form.option-' + option.value} fallback={option.label} />
                         </label>
                       ))}
                     </div>
@@ -780,7 +780,7 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                   <div className="src-field">
                     <div className="src-field__label-row">
                       <label htmlFor="field-message"><PageCopy fieldId="contact.form.message" /></label>
-                      <span className="src-required-tag">Required</span>
+                      <span className="src-required-tag"><PageCopy fieldId="contact.form.required" /></span>
                     </div>
                     <textarea
                       id="field-message"
@@ -812,8 +812,8 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                         onChange={handleChange('newsletter_opt_in')}
                       />
                       <span>
-                        Send me occasional updates from Solomon Rise &amp; Care Association{' '}
-                        <span className="src-optional-tag">(Optional)</span>
+                        <PageCopy fieldId="contact.form.newsletter" />{' '}
+                        <span className="src-optional-tag"><PageCopy fieldId="contact.form.optional-inline" /></span>
                       </span>
                     </label>
                   </div>
@@ -835,15 +835,14 @@ export function ContactPage({ onNavigate, editingPreview = false }) {
                         }
                       />
                       <span>
-                        I consent to Solomon Rise &amp; Care Association contacting me in reply to
-                        this message, as described in our{' '}
+                        <PageCopy fieldId="contact.form.consent" />{' '}
                         <a
                           className="src-link"
                           href="/privacy"
                           onClick={(e) => onNavigate(e, '/privacy')}
                         >
-                          privacy policy
-                        </a>. <span className="src-required-tag">(Required)</span>
+<PageCopy fieldId="contact.form.policy" />
+                        </a>. <span className="src-required-tag"><PageCopy fieldId="contact.form.required-inline" /></span>
                       </span>
                     </label>
                     {errors.consent_contact && (

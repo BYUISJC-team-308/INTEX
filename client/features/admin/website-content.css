@@ -149,3 +149,4 @@
 
 .content-post-row .post-status--published { color: var(--color-green-700); background: var(--color-green-soft); }
 .content-post-row .post-status--draft { color: var(--color-gold-700); background: var(--color-gold-soft); }
+.content-render-preview--live .src-check [data-preview-field] { display: inline-block; }

@@ -406,7 +406,7 @@ export function HomePage({ onNavigate, impactMap = null }) {
 
       {/* 7. Single closing invitation to get in contact (no donation asks) */}
       <SoftCtaBand
-        eyebrow="Get involved"
+        eyebrow={<PageCopy fieldId="home.closing-callout.label" />}
         heading={<PageCopy fieldId="home.closing-callout.1" />}
         body={<PageCopy fieldId="home.closing-callout.2" />}
         buttonLabel={<PageCopy fieldId="home.closing-callout.3" />}
