@@ -1,5 +1,9 @@
 # Decisions
 
+## Field report photo review
+
+Show uploaded photos inline in staff review. Limit Field Notes photo access to admins with the existing consent checks. Staff attach photos to pending reports through Edit report, and the editor uses the saved revision returned by the attachment endpoint so it can reject stale edits.
+
 ## December 3, 2026 — Shared public, Admin, and Field Notes theme
 
 - Treat the public website as the visual source of truth across the product: warm cream page backgrounds, white elevated cards, navy headings and primary actions, green success/staff accents, and gold highlights.

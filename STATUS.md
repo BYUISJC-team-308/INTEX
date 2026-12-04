@@ -1,5 +1,9 @@
 # Status
 
+## Field report review layout and photo upload
+
+Field report review uses the CRM card layout with readable notes, grouped facts, and separate review controls. Received photos appear inline with a full-size option. Reports with incomplete transfers show the received count and how to retry sync. Photo attachments can be added in Edit report without losing unsaved notes. Local browser and PostgreSQL checks verified these flows and rejection of stale attachment requests.
+
 ## Accountability page — December 3, 2026
 
 The public Accountability page uses the approved SR&C Company Profile supplied in the shared Google Drive. It publishes a local copy of the three-page profile without assigning it an unsupported publication date, summarizes only its stated accounting and expenditure-approval practices, identifies its registration reference and committee decision process, and explicitly lists the annual report, audited figures, spending totals, constitution, bylaws, and separate governance records that were not provided. The page and footer link no longer depend on Drive permissions.
