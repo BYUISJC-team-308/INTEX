@@ -55,7 +55,6 @@ export function ImpactMap() {
     ? markers : markers.filter((marker) => marker.pillars.includes(activePillar));
   const shouldHideSection = (payload !== null || error) && markers.length === 0;
   const selected = visibleMarkers.find((item) => item.id === selectedId) || visibleMarkers[0] || null;
-  const reportTotal = approvedMarkers.reduce((total, marker) => total + marker.reportCount, 0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -141,13 +140,7 @@ export function ImpactMap() {
           <div>
             <p className="eyebrow"><PageCopy fieldId="home.map.label" /></p>
             <h2 id="impact-map-title"><PageCopy fieldId="home.map.heading" /></h2>
-            <p><PageCopy fieldId="home.map.body" /></p>
           </div>
-          {!showingBaseOnly && approvedMarkers.length > 0 && <dl className="impact-map-stats">
-            <div><dt>Locations</dt><dd>{approvedMarkers.length}</dd></div>
-            <div><dt>Verified reports</dt><dd>{reportTotal}</dd></div>
-            {payload?.asOf && <div><dt>Updated</dt><dd>{displayDate.format(new Date(`${payload.asOf}T00:00:00Z`))}</dd></div>}
-          </dl>}
         </div>
 
         {pillars.length > 1 && <div className="impact-map-filters" aria-label="Filter map by program area">

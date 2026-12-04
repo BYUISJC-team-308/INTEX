@@ -113,7 +113,7 @@ test('no bracketed all-caps placeholder or coming-soon apology appears in public
   }
 });
 
-test('locked Home intro copy and mission statement remain exact and unchanged', () => {
+test('Home intro copy stays aligned with the client profile', () => {
   const byId = new Map(catalog.map((f) => [f.id, f.value]));
   assert.equal(
     byId.get('shared.identity.mission'),
@@ -121,20 +121,20 @@ test('locked Home intro copy and mission statement remain exact and unchanged', 
   );
   assert.equal(
     byId.get('home.home-intro.3'),
-    "Solomon Rise & Care began in Honiara in 2025. We're a young organization, and we're grateful for every family who's welcomed us in and taught us lessons along the way."
+    "Solomon Rise & Care began in the Solomon Islands in 2025 to bridge the gap between need and opportunity, helping families build lives of dignity, faith, and self-reliance."
   );
   assert.equal(
     byId.get('home.home-intro.4'),
-    "The families here in the Solomon Islands work hard. But school fees can be more than those people can manage, many homes still don't have clean water, and there aren't enough jobs for all the young people who need one."
+    'We serve vulnerable families and communities through educational support, housing repair and home improvement, clean water and sanitation, and humanitarian assistance.'
   );
   assert.equal(
     byId.get('home.home-intro.5'),
-    "We started with small business loans. Many of those businesses didn't last. We found that most people we lent to had never held a job, so we decided to try a new approach: "
+    'Our work is guided by faith in action, compassion, integrity, self-reliance, and family-centred support. Together, we strengthen communities through '
   );
-  assert.equal(byId.get('home.home-intro.7'), 'a job first, then a business.');
+  assert.equal(byId.get('home.home-intro.7'), 'faith, service, and sustainable change');
   assert.equal(
     byId.get('home.home-intro.6'),
-    " We're doing our best to help build a better foundation for a place and people we love."
+    ', one family at a time.'
   );
 });
 
