@@ -348,6 +348,9 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
                     Photo credits
                   </a>
                 </li>
+                <li>
+                  <a href="/admin">Admin sign in</a>
+                </li>
               </ul>
             </div>
           </div>
