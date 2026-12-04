@@ -52,12 +52,17 @@ export function createApp({ fieldReview, crm, businesses, university, updates, s
       res.status(503).json({ status: 'unavailable' });
     }
   });
-  const verifyStaff = staffAuth ? createStaffIdentityAdapter(
-    staffAuth.pool,
-    createStaffSessionIdentityVerifier(staffAuth.sessionStore,
-      { origin: staffAuth.origin, csrfSecret: staffAuth.csrfSecret }),
-  ) : null;
+  const verifyWebSession = staffAuth && createStaffSessionIdentityVerifier(staffAuth.sessionStore,
+    { origin: staffAuth.origin, csrfSecret: staffAuth.csrfSecret });
+  const verifyStaff = staffAuth
+    ? createStaffIdentityAdapter(staffAuth.pool, verifyWebSession, { allowTemporaryTa: true })
+    : null;
   if (staffAuth) {
+    if (staffAuth.temporaryTaProvider) {
+      app.use('/api/auth/ta', createStaffLoginRouter({ oauthStore: staffAuth.oauthStore,
+        provider: staffAuth.temporaryTaProvider, sessionStore: staffAuth.sessionStore,
+        loginLimiter: staffAuth.loginLimiter }));
+    }
     app.use('/api/auth', createStaffLoginRouter({ oauthStore: staffAuth.oauthStore,
       provider: staffAuth.provider, sessionStore: staffAuth.sessionStore,
       loginLimiter: staffAuth.loginLimiter }));
@@ -198,7 +203,10 @@ export function createApp({ fieldReview, crm, businesses, university, updates, s
   app.use('/api/admin', adminRouter);
   if (mobileReports) {
     const { pool, verifyIdentity } = mobileReports;
-    if (verifyStaff) app.use('/api/field/web', createMobileReportRouter(pool, verifyStaff, { requireOwner: true }));
+    if (staffAuth) {
+      const verifyFieldStaff = createStaffIdentityAdapter(staffAuth.pool, verifyWebSession);
+      app.use('/api/field/web', createMobileReportRouter(pool, verifyFieldStaff, { requireOwner: true }));
+    }
     app.use('/api/field', createMobileReportRouter(pool, createStaffIdentityAdapter(pool, verifyIdentity)));
   }
   app.use('/api/field', fieldRouter);

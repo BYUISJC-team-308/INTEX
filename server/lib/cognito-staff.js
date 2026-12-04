@@ -2,7 +2,7 @@ import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { CognitoIdentityProviderClient, GetUserCommand } from '@aws-sdk/client-cognito-identity-provider';
 
 export function createCognitoStaffProvider({ userPoolId, clientId, domain, redirectUri,
-  fetchImpl = fetch, idVerifier, accessVerifier, getUser } = {}) {
+  temporaryTaSubject, fetchImpl = fetch, idVerifier, accessVerifier, getUser } = {}) {
   const region = typeof userPoolId === 'string' ? userPoolId.split('_')[0] : '';
   if (!/^[a-z]{2}-[a-z]+-\d$/u.test(region)
     || typeof clientId !== 'string' || !/^[A-Za-z0-9]+$/u.test(clientId)
@@ -31,6 +31,7 @@ export function createCognitoStaffProvider({ userPoolId, clientId, domain, redir
         state, nonce, code_challenge: challenge, code_challenge_method: 'S256' })) {
         url.searchParams.set(key, value);
       }
+      if (temporaryTaSubject) url.searchParams.set('prompt', 'login');
       return url.toString();
     },
     async exchangeAndVerify(code, verifier, nonce) {
@@ -50,6 +51,14 @@ export function createCognitoStaffProvider({ userPoolId, clientId, domain, redir
       ]);
       if (!id.sub || id.sub !== access.sub || id.nonce !== nonce) {
         throw new Error('Cognito subject or nonce mismatch');
+      }
+      if (temporaryTaSubject) {
+        const passwordVerified = [id, access].every((token) =>
+          Array.isArray(token.amr) && token.amr.includes('pwd'));
+        if (id.sub !== temporaryTaSubject || !passwordVerified) {
+          throw new Error('The approved TA identity and password are required');
+        }
+        return { subject: id.sub, sessionActive: true, temporaryTa: true };
       }
       // Managed login can issue a first-sign-in token before MFA enrollment is complete.
       // Require evidence of both factors in the verified tokens for this login.

@@ -1,5 +1,9 @@
 # Decisions
 
+## Temporary password-only TA sign-in
+
+Use an invite-only Cognito pool separate from the staff pool for the instructor-approved grading period. The live web app accepts only the configured TA subject and enforces the same fixed deadline for logins and active sessions. The staff pool and field sign-in still require MFA. The temporary account cannot administer staff access.
+
 ## Super Admin permissions
 
 A staff identity with the verified Super Admin flag gets the effective Admin role for all staff routes and clients. The stored staff role remains available for account management. MFA, session, CSRF, and Super Admin–only checks still apply.

@@ -12,7 +12,7 @@ export function createStaffSessionRouter({ pool, store, origin, csrfSecret }) {
   const verifyIdentity = createStaffSessionIdentityVerifier(store, { origin, csrfSecret });
   if (!origin || !csrfSecret) throw new TypeError('CSRF protection is required');
   const router = Router();
-  router.use(createStaffIdentityAdapter(pool, verifyIdentity));
+  router.use(createStaffIdentityAdapter(pool, verifyIdentity, { allowTemporaryTa: true }));
   router.use(requireStaffRoles('admin', 'editor', 'viewer'));
 
   router.get('/session', (req, res) => {

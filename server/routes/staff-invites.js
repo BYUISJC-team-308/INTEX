@@ -6,7 +6,12 @@ export function createStaffInviteRouter(pool, verifyStaff, invite, { remove, upd
     throw new TypeError('Verified staff and an invitation service are required');
   }
   const router = Router();
-  router.use(verifyStaff, requireStaffRoles('admin'));
+  router.use(verifyStaff, requireStaffRoles('admin'), (req, res, next) => {
+    if (getVerifiedStaff(res).temporaryTa && !['GET', 'HEAD'].includes(req.method)) {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    return next();
+  });
   router.get('/', async (_req, res) => {
     try {
       const actor = getVerifiedStaff(res);

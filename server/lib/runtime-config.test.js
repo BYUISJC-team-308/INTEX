@@ -156,3 +156,22 @@ test('university board and public intake opt in via INTEX_ENABLE_UNIVERSITY with
   assert.equal(options.university.intakeEnabled, true);
   assert.equal(typeof options.university.rateLimiter.consume, 'function');
 });
+
+test('TA sign-in has a different provider and only mounts within the access window', () => {
+  const ta = {
+    userPoolId: 'us-west-2_TA', clientId: 'temporaryTaClient',
+    domain: 'int-ex-ta.auth.us-west-2.amazoncognito.com',
+    subject: '12345678-1234-1234-1234-123456789abc',
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+  };
+  const configure = (grant) => createRuntimeAppOptions({
+    ...validStaffEnv, INTEX_TEMPORARY_TA_ACCESS: JSON.stringify(grant),
+  }, { getDatabase: () => mockPool }).staffAuth;
+  const { provider, temporaryTaProvider } = configure(ta);
+  assert.equal(new URL(provider.authorizeUrl({})).hostname, validStaffEnv.COGNITO_DOMAIN);
+  assert.equal(new URL(temporaryTaProvider.authorizeUrl({})).searchParams.get('redirect_uri'),
+    'https://intex.3-08.is404.net/api/auth/ta/callback');
+  assert.equal(configure({ ...ta, expiresAt: '2000-01-01T00:00:00.000Z' }).temporaryTaProvider, undefined);
+  assert.throws(() => configure({ ...ta, userPoolId: validStaffEnv.COGNITO_USER_POOL_ID }), /separate pool/u);
+  assert.throws(() => configure({ ...ta, expiresAt: new Date(Date.now() + 8 * 86_400_000).toISOString() }), /seven days/u);
+});

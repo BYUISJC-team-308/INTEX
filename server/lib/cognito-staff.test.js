@@ -47,3 +47,29 @@ test('Cognito provider rejects a non-Cognito domain', () => {
   assert.throws(() => createCognitoStaffProvider({ userPoolId: 'us-west-2_EXAMPLE',
     clientId: 'exampleclient', domain: 'attacker.example', redirectUri: 'https://example.org/callback' }), TypeError);
 });
+
+test('temporary TA sign-in accepts only the configured subject with a verified password', async () => {
+  let subject = 'approved-ta';
+  let methods = ['pwd'];
+  const provider = createCognitoStaffProvider({
+    userPoolId: 'us-west-2_TAEXAMPLE',
+    clientId: 'temporaryclient',
+    domain: 'intex-ta.auth.us-west-2.amazoncognito.com',
+    redirectUri: 'https://example.org/api/auth/ta/callback',
+    temporaryTaSubject: 'approved-ta',
+    fetchImpl: async () => ({ ok: true, json: async () => ({ id_token: 'id', access_token: 'access' }) }),
+    idVerifier: { verify: async () => ({ sub: subject, nonce: 'nonce', amr: methods }) },
+    accessVerifier: { verify: async () => ({ sub: subject, amr: methods }) },
+    getUser: async () => assert.fail('TA sign-in does not consult the staff pool'),
+  });
+  assert.equal(new URL(provider.authorizeUrl({})).searchParams.get('prompt'), 'login');
+  assert.deepEqual(await provider.exchangeAndVerify('code', 'pkce', 'nonce'), {
+    subject: 'approved-ta', sessionActive: true, temporaryTa: true,
+  });
+  await assert.rejects(provider.exchangeAndVerify('code', 'pkce', 'wrong nonce'), /nonce mismatch/u);
+  subject = 'different-account';
+  await assert.rejects(provider.exchangeAndVerify('code', 'pkce', 'nonce'), /approved TA identity/u);
+  subject = 'approved-ta';
+  methods = ['email_otp'];
+  await assert.rejects(provider.exchangeAndVerify('code', 'pkce', 'nonce'), /password are required/u);
+});

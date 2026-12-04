@@ -12,7 +12,9 @@ test('only a verified admin can list or invite staff', async t => {
   app.use('/api/admin/staff', createStaffInviteRouter({ query: async () => ({ rows: [] }) },
     (req, res, next) => {
       if (req.headers.authorization) setVerifiedStaff(res, { staffId: 'staff-1',
-        role: req.headers.authorization, sessionActive: true, mfaComplete: true });
+        role: req.headers.authorization === 'ta' ? 'admin' : req.headers.authorization,
+        sessionActive: true, mfaComplete: req.headers.authorization !== 'ta',
+        temporaryTa: req.headers.authorization === 'ta' });
       next();
     }, async input => { calls++; return { email: input.email, name: input.name, role: input.role }; }));
   const server = app.listen(0, '127.0.0.1');
@@ -22,6 +24,8 @@ test('only a verified admin can list or invite staff', async t => {
   const body = JSON.stringify({ email: 'new@example.org', name: 'New', role: 'admin' });
   assert.equal((await fetch(url)).status, 401);
   assert.equal((await fetch(url, { method: 'POST', headers: { authorization: 'editor',
+    'content-type': 'application/json' }, body })).status, 403);
+  assert.equal((await fetch(url, { method: 'POST', headers: { authorization: 'ta',
     'content-type': 'application/json' }, body })).status, 403);
   assert.equal(calls, 0);
   const response = await fetch(url, { method: 'POST', headers: { authorization: 'admin',

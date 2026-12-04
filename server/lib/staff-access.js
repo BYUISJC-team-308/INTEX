@@ -6,21 +6,24 @@ export function getVerifiedStaff(res) {
 }
 
 // An authentication adapter may set this only after it verifies a server-side
-// session and MFA. Request headers, body fields, and decoded client claims do
+// session and its authentication policy. Request headers and decoded client claims do
 // not become a principal merely because they contain a role.
 export function setVerifiedStaff(res, principal) {
   verifiedStaff.delete(res);
   if (!principal || typeof principal !== 'object'
     || typeof principal.staffId !== 'string' || principal.staffId.trim() === ''
     || !STAFF_ROLES.has(principal.role)
-    || principal.sessionActive !== true || principal.mfaComplete !== true) {
-    throw new TypeError('A verified staff session with completed MFA is required');
+    || principal.sessionActive !== true
+    || (principal.mfaComplete !== true
+      && !(principal.temporaryTa === true && principal.role === 'admin' && principal.isSuperAdmin !== true))) {
+    throw new TypeError('A verified staff session is required');
   }
   const isSuperAdmin = principal.isSuperAdmin === true;
   verifiedStaff.set(res, Object.freeze({
     staffId: principal.staffId,
     role: isSuperAdmin ? 'admin' : principal.role,
     isSuperAdmin,
+    temporaryTa: principal.temporaryTa === true,
     ...(typeof principal.name === 'string' && principal.name.trim() ? { name: principal.name.trim() } : {}),
     ...(typeof principal.email === 'string' && principal.email.trim() ? { email: principal.email.trim() } : {}),
   }));

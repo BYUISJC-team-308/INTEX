@@ -2,7 +2,7 @@ import { setVerifiedStaff } from './staff-access.js';
 
 // verifyIdentity must be a trusted server-side session/MFA verifier. This
 // adapter never interprets client-supplied roles or unverified JWT claims.
-export function createStaffIdentityAdapter(pool, verifyIdentity) {
+export function createStaffIdentityAdapter(pool, verifyIdentity, { allowTemporaryTa = false } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof verifyIdentity !== 'function') {
     throw new TypeError('A database pool and trusted identity verifier are required');
   }
@@ -16,7 +16,8 @@ export function createStaffIdentityAdapter(pool, verifyIdentity) {
       return res.status(503).json({ error: 'staff_auth_unavailable' });
     }
     if (!identity || typeof identity.subject !== 'string' || !identity.subject.trim()
-      || identity.sessionActive !== true || identity.mfaComplete !== true) {
+      || identity.sessionActive !== true
+      || (identity.mfaComplete !== true && !(allowTemporaryTa && identity.temporaryTa === true))) {
       return res.status(401).json({ error: 'authentication_required' });
     }
     try {
@@ -35,6 +36,10 @@ export function createStaffIdentityAdapter(pool, verifyIdentity) {
       if (rows.length !== 1 || !['admin', 'editor', 'viewer'].includes(rows[0].access_role)) {
         return res.status(403).json({ error: 'forbidden' });
       }
+      if (identity.temporaryTa === true
+        && (rows[0].access_role !== 'admin' || rows[0].is_super_admin === true)) {
+        return res.status(403).json({ error: 'forbidden' });
+      }
       setVerifiedStaff(res, {
         staffId: identity.subject,
         role: rows[0].access_role,
@@ -42,7 +47,8 @@ export function createStaffIdentityAdapter(pool, verifyIdentity) {
         name: rows[0].staff_name,
         email: rows[0].staff_email,
         sessionActive: true,
-        mfaComplete: true,
+        mfaComplete: identity.mfaComplete === true,
+        temporaryTa: identity.temporaryTa === true,
       });
       return next();
     } catch {
