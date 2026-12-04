@@ -38,7 +38,7 @@ export const publicContent = {
     "home-hero": [
       { id: "home.home-hero.1", label: "Section label", kind: "text", hint: "Optional small label above the headline (leave blank to hide).", value: "" },
       { id: "home.home-hero.2", label: "Page headline", kind: "text", hint: "Keep concrete and parallel (under 80 characters).", value: "Rising together in the Solomon Islands." },
-      { id: "home.home-hero.3", label: "Supporting line", kind: "multiline", hint: "One plain sentence explaining what the Honiara team does.", value: "Clean water, education, and first jobs." },
+      { id: "home.home-hero.3", label: "Supporting line", kind: "multiline", hint: "Optional short sentence below the headline (leave blank to hide).", value: "" },
       { id: "home.home-hero.4", label: "Primary button label", kind: "text", value: "How we work" },
       { id: "home.home-hero.5", label: "Primary button destination", kind: "link", value: "/about" },
       { id: "home.home-hero.6", label: "Secondary link text", kind: "text", value: "Send us a note →" },
