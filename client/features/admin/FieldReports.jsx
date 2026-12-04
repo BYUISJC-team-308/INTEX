@@ -44,9 +44,9 @@ function ConsentForm({ report, busy, onRecord }) {
   </details>;
 }
 
-function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
+function ReportForm({ report, initialDraft, options, busy, onSave, onCancel, onAttach }) {
   const [values, setValues] = useState(() => ({
-    clientEntryId: report ? undefined : crypto.randomUUID(), revision: report?.revision,
+    clientEntryId: report ? undefined : crypto.randomUUID(),
     projectId: report?.projectId ?? '', type: report?.type ?? 'visit',
     date: report?.date ?? dayInSolomonIslands(), activity: report?.activity ?? initialDraft?.activity ?? '',
     cityKey: report?.cityKey ?? '', categoryIds: report?.categoryIds ?? [],
@@ -65,7 +65,7 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
     }
     setError('');
     onSave({
-      ...values,
+      ...values, revision: report?.revision,
       projectId: Number(values.projectId), cityKey: values.cityKey || null,
       metrics: applicable.filter(({ id }) => values.metrics[id] !== '' && values.metrics[id] != null)
         .map(({ id }) => ({ id, value: Number(values.metrics[id]) })),
@@ -124,6 +124,9 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
       <label>Visit notes
         <textarea rows="3" maxLength={4000} value={values.note} onChange={(event) => update('note', event.target.value)} />
       </label>
+      {report?.status === 'pending' && <label className="admin-photo-upload">Attach a photo
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={onAttach} />
+      </label>}
       <div className="admin-actions">
         <button className="admin-primary" type="submit">Save pending report</button>
         <button type="button" onClick={onCancel}>Cancel</button>
@@ -134,23 +137,61 @@ function ReportForm({ report, initialDraft, options, busy, onSave, onCancel }) {
 
 const mobileMeasurements = Object.fromEntries(Object.entries(fieldMetrics).map(([key, { label }]) => [key, label]));
 
-function MobileEvidence({ reportId, photoCount, consent, story, slots = [], canReview }) {
+function ReportCard({ id, title, subtitle, status, children }) {
+  return <details id={id} className="admin-report-card">
+    <summary>
+      <span className="admin-report-title"><strong>{title}</strong><small>{subtitle}</small></span>
+      <span className={status === 'pending' ? 'admin-pill admin-pill-pending' : 'admin-pill'}>{labels[status] ?? status}</span>
+    </summary>
+    <div className="admin-report-body">{children}</div>
+  </details>;
+}
+
+function ReportFact({ label, children }) {
+  return <div><dt>{label}</dt><dd>{children}</dd></div>;
+}
+
+function ReportNotes({ children }) {
+  return <p className="admin-report-notes">{children || 'No notes were recorded.'}</p>;
+}
+
+function ReportPhoto({ label, src }) {
+  const [failed, setFailed] = useState(false);
+  return <figure className="admin-report-photo">
+    {failed ? <p role="status">This photo could not be loaded.</p> : (
+      <img src={src} loading="lazy" alt={label} onError={() => setFailed(true)} />
+    )}
+    <figcaption>
+      {failed ? <button type="button" onClick={() => setFailed(false)}>Retry {label.toLowerCase()}</button> : (
+        <AdminNavigationButton to={src} newTab>Open {label.toLowerCase()} at full size</AdminNavigationButton>
+      )}
+    </figcaption>
+  </figure>;
+}
+
+function MobileEvidence({ reportId, photoCount, consent, story, slots = [], canReview, expectsPhotos }) {
   if (!photoCount && !story) return null;
+  const missing = Math.max(0, photoCount - slots.length);
   return <>
     <p><strong>{photoCount ? 'Photo consent' : 'Story consent'}</strong> {consent ? 'Confirmed by field staff' : 'Not recorded'}</p>
-    {photoCount > 0 && <p><strong>Photo files</strong> {slots.length} of {photoCount} received. Publishing photos requires separate permission.</p>}
-    {canReview && consent && slots.length > 0 && <div className="admin-report-photos">{slots.map((position) => {
-      const src = endpoint + '/mobile/' + encodeURIComponent(reportId) + '/photos/' + position;
-      return <AdminNavigationButton key={position} to={src} newTab aria-label={'Open full photo ' + position}>
-        <img src={src} loading="lazy" alt={'Field report photo ' + position} />
-      </AdminNavigationButton>;
-    })}</div>}
+    {photoCount > 0 && <section className="admin-report-evidence" aria-label="Submitted photos">
+      <h4>Submitted photos</h4>
+      <p>{slots.length} of {photoCount} received.</p>
+      {missing > 0 && <p>{expectsPhotos ? 'Waiting for Field Notes to finish uploading the photos.'
+        : 'Field Notes sent the photo count, but some photo files are missing.'}
+        {' '}Ask the submitter to reopen Field Notes on the original device while connected, then refresh reports.</p>}
+      {!consent && <p>Photo consent is required to display these photos.</p>}
+      {canReview && consent && slots.length > 0 && <div className="admin-report-photos">
+        {slots.map((position) => <ReportPhoto key={position} label={'Photo ' + position}
+          src={endpoint + '/mobile/' + encodeURIComponent(reportId) + '/photos/' + position} />)}
+      </div>}
+    </section>}
   </>;
 }
 
 function ReportReviewActions({ disabled, waitingForPhotos = false, onReview }) {
   return <>
-    <button type="button" disabled={disabled || waitingForPhotos} onClick={() => onReview('approved')}>Approve report</button>
+    <button type="button" className="admin-primary" disabled={disabled || waitingForPhotos} onClick={() => onReview('approved')}>Approve report</button>
     <button type="button" disabled={disabled} onClick={() => onReview('rejected')}>Deny report</button>
   </>;
 }
@@ -221,25 +262,32 @@ function MobileReportQueue({ page, offset, loading, onPage, canReview, disabled,
 
   return <section className="admin-panel" aria-labelledby="mobile-report-heading">
     <h3 id="mobile-report-heading">{past ? 'Field Notes review history' : 'Reports from Field Notes'}</h3>
-    {page.reports.map((report) => <details className="admin-detail" key={report.id}>
-      <summary>
-        <span><strong>{report.project}</strong><small>{report.entryType} · {report.visitDate}</small></span>
-        <span className={past ? 'admin-pill' : 'admin-pill admin-pill-pending'}>{labels[report.status]}</span>
-      </summary>
-      <p><strong>Field Notes report ID</strong> {report.id}</p>
-      <p><strong>Community / location</strong> {report.community} · <strong>Impact pillar</strong> {report.pillar}{report.otherPillar ? ' · ' + report.otherPillar : ''}</p>
-      {Number.isFinite(report.coordinates?.latitude) && Number.isFinite(report.coordinates?.longitude) &&
-        <p><strong>Submitted GPS</strong> {report.coordinates.latitude.toFixed(5)}, {report.coordinates.longitude.toFixed(5)}</p>}
-      <p><strong>Synced</strong> {staffDateTime.format(new Date(report.receivedAt))} (Solomon Islands time)</p>
-      {report.notes && <p><strong>Visit notes</strong> {report.notes}</p>}
-      {Object.entries(mobileMeasurements).map(([key, label]) => report[key] && <p key={key}><strong>{label}</strong> {report[key]}</p>)}
-      <MobileEvidence reportId={report.id} slots={report.mobilePhotos} canReview={canReview} photoCount={report.photoCount} consent={report.consent} story={report.entryType === 'Story'} />
+    {page.reports.map((report) => <ReportCard key={report.id} title={report.project} status={report.status}
+      subtitle={<>{report.entryType} · <time dateTime={report.visitDate}>{staffDate.format(new Date(report.visitDate))}</time>
+        {report.photoCount > 0 && ` · ${report.mobilePhotos.length}/${report.photoCount} photos received`}</>}>
+      <ReportNotes>{report.notes}</ReportNotes>
+      <dl className="admin-report-facts" aria-label="Report details">
+        <ReportFact label="Community / location">{report.community}</ReportFact>
+        <ReportFact label="Impact pillar">{report.pillar}{report.otherPillar && ' · ' + report.otherPillar}</ReportFact>
+        {Object.entries(mobileMeasurements).map(([key, label]) => report[key] && <ReportFact key={key} label={label}>{report[key]}</ReportFact>)}
+      </dl>
+      <MobileEvidence reportId={report.id} slots={report.mobilePhotos} canReview={canReview}
+        photoCount={report.photoCount} consent={report.consent} story={report.entryType === 'Story'} expectsPhotos={report.expectsPhotos} />
       {report.status === 'approved' && <p>This report is approved for staff records only.</p>}
       {report.denialReason && <p><strong>Reason for denial</strong> {report.denialReason}</p>}
-      {!past && canReview && <div className="admin-actions">
+      <details className="crm-disclosure admin-report-metadata">
+        <summary>Submission details</summary>
+        <div className="crm-disclosure-body">
+          <p><strong>Field Notes report ID</strong> {report.id}</p>
+          <p><strong>Synced</strong> {staffDateTime.format(new Date(report.receivedAt))} (Solomon Islands time)</p>
+          {Number.isFinite(report.coordinates?.latitude) && Number.isFinite(report.coordinates?.longitude) &&
+            <p><strong>Submitted GPS</strong> {report.coordinates.latitude.toFixed(5)}, {report.coordinates.longitude.toFixed(5)}</p>}
+        </div>
+      </details>
+      {!past && canReview && <div className="admin-actions admin-report-actions">
         <ReportReviewActions disabled={disabled} waitingForPhotos={report.expectsPhotos && report.mobilePhotos.length < report.photoCount} onReview={(decision) => onReview(report.id, decision)} />
       </div>}
-    </details>)}
+    </ReportCard>)}
     {(offset > 0 || page.next !== null) && <div className="admin-actions">
       <button type="button" disabled={disabled || loading || offset === 0} onClick={() => onPage(Math.max(0, offset - 25))}>Previous mobile reports</button>
       <button type="button" disabled={disabled || loading || page.next === null} onClick={() => onPage(page.next)}>More mobile reports</button>
@@ -398,12 +446,27 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   async function attach(event, report) {
     const file = event.target.files[0];
     event.target.value = '';
-    if (!file) return;
+    if (!file || busy) return;
+    setBusy(true);
+    setMessage('');
     try {
       const photo = await readSamplePhoto(file);
-      await send('POST', `/${report.id}/photos`, { image: photo.src }, 'Photo attached to the report.');
+      const response = await fetch(`${endpoint}/${report.id}/photos`, {
+        method: 'POST', headers: staffJsonHeaders(csrfToken),
+        body: JSON.stringify({ image: photo.src, revision: report.revision }),
+      });
+      if (response.status === 409) throw new Error('The report changed. Reopen the editor before attaching a photo.');
+      if (!response.ok) throw new Error('The photo could not be attached.');
+      const { revision } = await response.json();
+      setForm({ report: { ...report, revision } });
+      setSelected([]);
+      setWholeQueue(null);
+      setMessage('Photo attached to the report.');
+      setReload((value) => value + 1);
     } catch (error) {
       setMessage(error.message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -448,6 +511,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
     {message && <p role="status" className="admin-feedback">{message}</p>}
     {queue && form && <ReportForm key={form.report?.id ?? 'new'} report={form.report}
       initialDraft={form.report ? null : initialDraft} options={options} busy={busy}
+      onAttach={(event) => attach(event, form.report)}
       onCancel={() => setForm(null)} onSave={(body) => send(form.report ? 'PATCH' : 'POST',
         form.report ? '/' + form.report.id : '', body, 'Report saved as Pending.')} />}
     {isPending && <MobileConflictQueue conflicts={mobileConflicts} canReview={queue?.canReview}
@@ -455,8 +519,8 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       onResolve={(conflictId, choice) => send('POST', `/mobile/conflicts/${conflictId}/resolve`,
         { choice }, choice === 'use_incoming' ? 'Updated report with incoming offline version.' : 'Kept existing report version.')} />}
     {showMobileQueue && <MobileReportQueue page={mobileQueue} offset={mobileOffset}
-      loading={mobileLoading} onPage={setMobileOffset} canReview={queue?.canReview}
-      disabled={busy || loading || Boolean(form)} past={!isPending}
+      loading={mobileLoading} onPage={setMobileOffset} canReview={mobileQueue?.canReview ?? queue?.canReview}
+      disabled={busy || mobileLoading || Boolean(form)} past={!isPending}
       onReview={(id, decision) => send('POST', '/mobile/' + encodeURIComponent(id) + '/review',
         { decision }, decision === 'approved' ? 'Report approved.' : 'Report denied.', true)} />}
     {loading ? <p role="status">Loading field reports…</p> : queue ? <section className="admin-panel" aria-label="Staff field reports">
@@ -495,36 +559,30 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
               : wholeQueue.filter(({ id }) => id !== report.id));
             setSelected(event.target.checked ? [...selected, report.id] : selected.filter((id) => id !== report.id));
           }} />}
-        <details className="admin-detail" id={'staff-report-' + report.id}>
-        <summary>
-          <span><strong>{report.title}</strong><small>{typeLabels[report.type]} · <time dateTime={report.date}>{staffDate.format(new Date(report.date))}</time></small></span>
-          <span className={report.status === 'pending' ? 'admin-pill admin-pill-pending' : 'admin-pill'}>{labels[report.status]}</span>
-        </summary>
-        <p><strong>Project</strong> {report.project} · <strong>Recorded by</strong> {report.recorder}</p>
-        {report.activity && <p><strong>Activity or installation</strong> {report.activity}</p>}
-        {report.submittedAt && <p><strong>Submitted</strong>{' '}
-          <time dateTime={report.submittedAt}>{staffDateTime.format(new Date(report.submittedAt))}</time> Solomon Islands time</p>}
-        {report.mobileSource && <p><strong>Field Notes submission</strong> {report.mobileReportId}<br />
-          {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}
-          {report.submittedOtherPillar ? ' · ' + report.submittedOtherPillar : ''}
-          {Number.isFinite(report.submittedCoordinates?.latitude) && Number.isFinite(report.submittedCoordinates?.longitude) &&
-            <><br />Submitted GPS {report.submittedCoordinates.latitude.toFixed(5)}, {report.submittedCoordinates.longitude.toFixed(5)}</>}
-        </p>}
+        <ReportCard id={'staff-report-' + report.id} title={report.title} status={report.status}
+          subtitle={<>{typeLabels[report.type]} · <time dateTime={report.date}>{staffDate.format(new Date(report.date))}</time></>}>
+        <ReportNotes>{report.note}</ReportNotes>
+        <dl className="admin-report-facts" aria-label="Report details">
+          <ReportFact label="Project">{report.project}</ReportFact>
+          <ReportFact label="Recorded by">{report.recorder}</ReportFact>
+          <ReportFact label="Location">{location(report) ?? 'Field GPS'}</ReportFact>
+          <ReportFact label="Categories">{options.categories.filter(({ id }) => report.categoryIds.includes(id)).map(({ name }) => name).join(', ')}</ReportFact>
+          {report.activity && <ReportFact label="Activity or installation">{report.activity}</ReportFact>}
+          {report.metrics.map(({ id, value }) => {
+            const metric = options.metrics.find((item) => item.id === id);
+            return <ReportFact key={id} label={metric?.name ?? 'Measurement'}>{value} {metric?.unit}</ReportFact>;
+          })}
+        </dl>
         {report.mobileSource && <MobileEvidence reportId={report.mobileReportId} slots={report.mobilePhotos} canReview={queue.canReview} photoCount={report.mobilePhotoCount} consent={report.mobileConsent}
+          expectsPhotos={report.mobileExpectsPhotos}
           story={report.type === 'story'} />}
-        <p><strong>Location</strong> {location(report) ?? 'Field GPS'} · {Number(report.latitude)}, {Number(report.longitude)}</p>
-        <p><strong>Categories</strong> {options.categories.filter(({ id }) => report.categoryIds.includes(id)).map(({ name }) => name).join(', ')}</p>
-        <p>{report.note || 'No notes were recorded.'}</p>
-        {report.metrics.length > 0 && <ul>{report.metrics.map(({ id, value }) => {
-          const metric = options.metrics.find((item) => item.id === id);
-          return <li key={id}>{metric?.name ?? 'Measurement'} {value} {metric?.unit}</li>;
-        })}</ul>}
         {(!report.mobilePhotoCount || report.photos.length > 0) && <p><strong>Photos</strong> {report.photos.length
           ? report.photos.map((id) => 'Photo #' + id).join(', ') : 'No photos attached'}</p>}
-        {report.viewablePhotos?.length > 0 && <div className="admin-report-photos">{report.viewablePhotos.map((id) =>
-          <img key={id} src={`${endpoint}/${report.id}/photos/${id}`} loading="lazy" alt={`Attachment ${id}`} />)}</div>}
-        {queue.canAdd && report.status === 'pending' && <label className="admin-photo-upload">Attach a photo
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => attach(event, report)} /></label>}
+        {report.viewablePhotos?.length > 0 && <section className="admin-report-evidence" aria-label="Attached photos">
+          <h4>Attached photos</h4>
+          <div className="admin-report-photos">{report.viewablePhotos.map((id, index) =>
+            <ReportPhoto key={id} src={`${endpoint}/${report.id}/photos/${id}`} label={`Attachment ${index + 1}`} />)}</div>
+        </section>}
         <p><strong>{report.mobileSource ? 'Publication consent' : 'Consent'}</strong> {report.consents.length ? '' : 'No consent records'}</p>
         {report.consents.length > 0 && <ul>{report.consents.map((item) => <li key={item.id}>
           {item.person}{item.minor && (' · Guardian ' + (item.guardian ?? 'unrecorded') +
@@ -540,7 +598,21 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
         </li>)}</ul>}
         {queue.canAdd && report.status === 'pending' && !form && <ConsentForm report={report} busy={busy}
           onRecord={(body) => send('POST', `/${report.id}/consents`, body, 'Consent recorded.')} />}
-        {queue.canReview && <div className="admin-actions">
+        <details className="crm-disclosure admin-report-metadata">
+          <summary>Submission details</summary>
+          <div className="crm-disclosure-body">
+            {report.submittedAt && <p><strong>Submitted</strong>{' '}
+              <time dateTime={report.submittedAt}>{staffDateTime.format(new Date(report.submittedAt))}</time> Solomon Islands time</p>}
+            <p><strong>Report coordinates</strong> {Number(report.latitude)}, {Number(report.longitude)}</p>
+            {report.mobileSource && <p><strong>Field Notes submission</strong> {report.mobileReportId}<br />
+              {report.mobileSource.project} · {report.mobileSource.community} · {report.mobileSource.pillar}
+              {report.submittedOtherPillar ? ' · ' + report.submittedOtherPillar : ''}
+              {Number.isFinite(report.submittedCoordinates?.latitude) && Number.isFinite(report.submittedCoordinates?.longitude) &&
+                <><br />Submitted GPS {report.submittedCoordinates.latitude.toFixed(5)}, {report.submittedCoordinates.longitude.toFixed(5)}</>}
+            </p>}
+          </div>
+        </details>
+        {queue.canReview && <div className="admin-actions admin-report-actions">
           {report.status === 'approved' && <button type="button" disabled={busy || Boolean(form)}
             onClick={() => makePost(report)}>Draft website post</button>}
           {report.status === 'pending' && <ReportReviewActions disabled={busy || Boolean(form)}
@@ -553,17 +625,16 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
             }
           }}>Delete report</button>
         </div>}
-      </details></div>)}
+      </ReportCard></div>)}
       {(offset > 0 || queue.next !== null) && <div className="admin-actions admin-pagination">
         <button type="button" disabled={!offset || busy || Boolean(form)} onClick={() => changeList(view, sort, offset - 50)}>Previous</button>
         <button type="button" disabled={queue.next === null || busy || Boolean(form)} onClick={() => changeList(view, sort, queue.next)}>Next</button>
       </div>}
     </section> : !message && samples && <section className="admin-panel" aria-label="Sample field reports">
-      {samples.map((report) => <details className="admin-detail" key={report.id}>
-        <summary><span><strong>{report.title}</strong><small>{report.location} · {report.date}</small></span>
-          <span className="admin-pill">{report.status}</span></summary>
-        <p>{report.notes}</p>
-      </details>)}
+      {samples.map((report) => <ReportCard key={report.id} title={report.title} status={report.status}
+        subtitle={`${report.location} · ${report.date}`}>
+        <ReportNotes>{report.notes}</ReportNotes>
+      </ReportCard>)}
     </section>}
   </>;
 }

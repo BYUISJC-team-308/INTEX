@@ -99,7 +99,8 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
              END AS "mobileSource",
              m.payload->>'otherPillar' AS "submittedOtherPillar", m.payload->'coordinates' AS "submittedCoordinates",
              ARRAY(SELECT position FROM mobile_report_photo WHERE report_id = m.id ORDER BY position) AS "mobilePhotos",
-             m.photo_count AS "mobilePhotoCount", m.payload->'consent' = 'true'::jsonb AS "mobileConsent",
+               m.photo_count AS "mobilePhotoCount", m.expects_photo_upload AS "mobileExpectsPhotos",
+               m.payload->'consent' = 'true'::jsonb AS "mobileConsent",
              (SELECT public_map_summary FROM field_entry_review r WHERE r.field_entry_id = e.field_entry_id
                AND r.revision = e.revision AND r.decision = 'approved') AS "publicSummary",
              e.latitude, e.longitude, s.staff_name AS recorder,
@@ -165,6 +166,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
       reports: page.rows.slice(0, pageSize),
       pending: count.rows[0].pending,
       next: page.rows.length > pageSize ? offset + pageSize : null,
+      canReview: getVerifiedStaff(res).role === 'admin',
     });
   });
 
@@ -462,8 +464,9 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
   });
   router.post('/reports/:id/photos', addReports, async (req, res) => {
     const id = Number(req.params.id);
-    const { image } = req.body ?? {};
-    if (!positiveId(id) || typeof image !== 'string' || image.length > 533360
+    const { image, revision } = req.body ?? {};
+    if (!positiveId(id) || (revision !== undefined && !positiveId(revision))
+      || typeof image !== 'string' || image.length > 533360
       || !/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+={0,2}$/.test(image)) {
       return res.status(400).json({ error: 'invalid_report_photo' });
     }
@@ -473,12 +476,16 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
     const { rows } = await auditedQuery(res, 'report.photo_add', id, `
       WITH pending AS (
         UPDATE field_entry SET revision = revision + 1
-        WHERE field_entry_id = $1 AND deleted_at IS NULL AND review_status = 'pending' RETURNING field_entry_id
+        WHERE field_entry_id = $1 AND deleted_at IS NULL AND review_status = 'pending'
+          AND ($4::int IS NULL OR revision = $4)
+        RETURNING field_entry_id, revision
+      ), attached AS (
+        INSERT INTO entry_photo (field_entry_id, photo_url, inline_jpeg)
+        SELECT field_entry_id, $2, $3 FROM pending
+        RETURNING photo_id AS id, field_entry_id
       )
-      INSERT INTO entry_photo (field_entry_id, photo_url, inline_jpeg)
-      SELECT field_entry_id, $2, $3 FROM pending
-      RETURNING photo_id AS id
-    `, [id, 'private-upload:' + randomUUID(), bytes]);
+      SELECT id, revision FROM attached JOIN pending USING (field_entry_id)
+    `, [id, 'private-upload:' + randomUUID(), bytes, revision ?? null]);
     if (!rows.length) return res.status(409).json({ error: 'report_changed' });
     return res.status(201).json(rows[0]);
   });

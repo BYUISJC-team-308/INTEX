@@ -261,10 +261,33 @@
 .admin-bulk, .admin-filter-bar { border: 1px solid var(--admin-border); padding: .8rem; background: #edf3ef; border-radius: .65rem; }
 .admin-bulk label { display: flex; align-items: center; gap: .5rem; }
 .admin-report-row { position: relative; }
-.admin-report-checkbox { position: absolute; left: .7rem; top: 1.15rem; z-index: 1; }
-.admin-report-checkbox + details { padding-left: 2rem; }
-.admin-report-photos, .admin-photo-upload { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: .8rem 0; }
-.admin-report-photos img { border-radius: .5rem; width: min(10rem, 100%); aspect-ratio: 4 / 3; object-fit: cover; }
+.admin-report-checkbox { position: absolute; inset-inline-start: .8rem; inset-block-start: 1rem; margin: 0; z-index: 1; }
+.admin-report-checkbox + .admin-report-card > summary { padding-inline-start: 2.25rem; }
+.admin-report-card { margin-block: .65rem; }
+.admin-report-title { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.admin-report-title strong { display: block; font-family: var(--font-serif); font-size: 1.1rem; }
+.admin-report-title small { display: block; font-size: .85rem; }
+.admin-report-card > summary .admin-report-title small { text-align: start; margin: .15rem 0 0; }
+.admin-report-body { padding: clamp(.8rem, 2.5vw, 1.2rem); }
+.admin-report-notes { margin: 0; color: var(--color-navy); font-size: 1.05rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-report-metadata { margin-block: .9rem 0; }
+.admin-report-metadata p { overflow-wrap: anywhere; }
+.admin-report-metadata p:first-child { margin-top: 0; }
+.admin-report-metadata p:last-child { margin-bottom: 0; }
+.admin-report-actions { border-block-start: 1px solid var(--admin-border); padding-block-start: .9rem; margin-block-start: 1.1rem; }
+.admin-photo-upload { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: .8rem 0; }
+.admin-report-evidence { margin-block: 1rem; }
+.admin-report-evidence h4 { margin: 0 0 .4rem; }
+.admin-report-photos {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .75rem; margin-top: .75rem; max-width: 54rem;
+}
+.admin-report-photo { margin: 0; padding: .55rem; border: 1px solid var(--admin-border); border-radius: .5rem; }
+.admin-report-photo img {
+  display: block; width: 100%; height: clamp(12rem, 36vw, 20rem); object-fit: contain; border-radius: .25rem;
+  background: var(--color-surface-alt, #f0eee8);
+}
+.admin-report-photo figcaption { margin-top: .5rem; }
 .admin-directory > .admin-panel-heading { margin-bottom: 1rem; }
 .admin-directory details:nth-of-type(even) { background: #f4f7f3; }
 .admin-directory .admin-detail { padding-inline: .65rem; }
@@ -288,7 +311,7 @@
 .crm-follow-up-rows small { text-transform: none; }
 .admin-home .crm-overdue { background: #f8e3d8; color: #823c21; }
 .crm-contact-workspace { margin: 0; }
-.crm-contact-summary {
+:is(.crm-contact-summary, .admin-report-facts) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: .85rem 1.25rem;
@@ -300,8 +323,8 @@
   background: #eef4ef;
   color: var(--color-navy);
 }
-.crm-contact-summary dt { font-size: .875rem; font-weight: 700; }
-.crm-contact-summary dd {
+:is(.crm-contact-summary, .admin-report-facts) dt { font-size: .875rem; font-weight: 700; }
+:is(.crm-contact-summary, .admin-report-facts) dd {
   margin: .2rem 0 0;
   font-size: 1.05rem;
   font-weight: 650;
@@ -320,23 +343,23 @@
 .crm-directory-table button { color: var(--admin-accent); font-weight: 750; }
 .crm-directory-table small { display: block; margin-top: .15rem; color: var(--admin-muted); font-weight: 400; }
 .crm-directory-table .admin-pill { white-space: normal; }
-.crm-disclosure {
+:is(.crm-disclosure, .admin-report-card) {
   min-width: 0; border: 1px solid var(--admin-border); border-radius: .75rem; background: var(--color-surface);
 }
-.crm-disclosure > summary {
+:is(.crm-disclosure, .admin-report-card) > summary {
   display: flex; align-items: center; gap: .7rem; padding: .7rem .85rem; list-style: none;
   cursor: pointer; color: var(--color-navy); min-height: 44px;
 }
-.crm-disclosure > summary::-webkit-details-marker { display: none; }
-.crm-disclosure > summary::before {
+:is(.crm-disclosure, .admin-report-card) > summary::-webkit-details-marker { display: none; }
+:is(.crm-disclosure, .admin-report-card) > summary::before {
   content: ''; width: .48rem; height: .48rem; margin: 0 .2rem;
   border-right: 2px solid var(--admin-accent); border-bottom: 2px solid var(--admin-accent);
   transform: rotate(-45deg); flex: none;
 }
-.crm-disclosure[open] > summary::before { transform: translateY(-.1rem) rotate(45deg); }
-.crm-disclosure[open] > summary { background: #e9f1ea; border-bottom: 1px solid var(--admin-border); border-radius: .72rem .72rem 0 0; }
-.crm-disclosure > summary:hover { background: #edf3ef; border-radius: .72rem; }
-.crm-disclosure > summary small { color: var(--admin-muted); text-align: right; margin-inline-start: auto; }
+:is(.crm-disclosure, .admin-report-card)[open] > summary::before { transform: translateY(-.1rem) rotate(45deg); }
+:is(.crm-disclosure, .admin-report-card)[open] > summary { background: #e9f1ea; border-bottom: 1px solid var(--admin-border); border-radius: .72rem .72rem 0 0; }
+:is(.crm-disclosure, .admin-report-card) > summary:hover { background: #edf3ef; border-radius: .72rem; }
+:is(.crm-disclosure, .admin-report-card) > summary small { color: var(--admin-muted); text-align: right; margin-inline-start: auto; }
 .crm-disclosure-body { padding: .8rem; }
 .crm-profile-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .85rem; }
 .crm-profile-fields fieldset, .crm-assignment fieldset {
@@ -764,6 +787,7 @@
 }
 .admin-home .admin-nav button:hover,
 .crm-disclosure > summary:hover,
+.admin-report-card > summary:hover,
 .admin-directory details:nth-of-type(even) { background: var(--color-bg); border-color: var(--color-border); }
 .admin-home .admin-panel { box-shadow: var(--shadow-card); }
 .admin-queue-card { border-top-color: var(--color-green); }
@@ -775,8 +799,10 @@
 .admin-bulk,
 .admin-filter-bar,
 .crm-contact-summary,
+.admin-report-facts,
 .crm-directory-table thead,
 .crm-disclosure[open] > summary,
+.admin-report-card[open] > summary,
 .admin-key-result { background: var(--color-green-soft); border-color: var(--color-border); }
 .crm-inquiry-detail { border-color: var(--pill-border); }
 .admin-home .crm-answered { background: var(--color-green-soft); color: var(--color-green-700); }
