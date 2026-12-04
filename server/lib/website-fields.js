@@ -514,22 +514,27 @@ export const publicContent = {
     "intro": [
       { id: "accountability.intro.eyebrow", label: "Section label", kind: "text", value: "Accountability" },
       { id: "accountability.intro.heading", label: "Page headline", kind: "text", value: "Where funds go and published records" },
-      { id: "accountability.intro.subtitle", label: "Subtitle", kind: "multiline", value: "Annual reports, financial summaries, and governance documents published by Solomon Rise & Care Association." },
+      { id: "accountability.intro.subtitle", label: "Subtitle", kind: "multiline", value: "The financial oversight and organizational records currently available from Solomon Rise & Care Association." },
     ],
     "money": [
       { id: "accountability.money.heading", label: "Financial summary heading (optional)", kind: "text", value: "Where funds go" },
-      { id: "accountability.money.body", label: "Where funds go summary (optional)", kind: "multiline", hint: "Page and footer link stay hidden publicly until this or at least one document is filled in.", value: "" },
+      { id: "accountability.money.body", label: "Where funds go summary (optional)", kind: "multiline", hint: "Page and footer link stay hidden publicly until this or at least one document is filled in.", value: "SR&C directs resources to education support, housing repairs and home improvement, clean water and sanitation, and humanitarian assistance. Its 2026 company profile says the organization uses cash-based accounting, submits monthly reports to donors and authorities, and reviews and approves all expenditures. The profile does not include a public spending breakdown or audited financial figures, so none are presented here." },
     ],
     "docs": [
-      { id: "accountability.docs.1-title", label: "Document 1 title (optional)", kind: "text", hint: "Leave empty to hide.", value: "" },
+      { id: "accountability.docs.1-title", label: "Document 1 title (optional)", kind: "text", hint: "Leave empty to hide.", value: "SR&C Company Profile" },
       { id: "accountability.docs.1-date", label: "Document 1 date (optional)", kind: "date", value: "" },
-      { id: "accountability.docs.1-url", label: "Document 1 link or file path (optional)", kind: "text", hint: "Use a site path (/assets/...) or https:// URL.", value: "" },
+      { id: "accountability.docs.1-url", label: "Document 1 link or file path (optional)", kind: "text", hint: "Use a site path (/assets/...) or https:// URL.", value: "/assets/srca-company-profile-2026.pdf" },
       { id: "accountability.docs.2-title", label: "Document 2 title (optional)", kind: "text", value: "" },
       { id: "accountability.docs.2-date", label: "Document 2 date (optional)", kind: "date", value: "" },
       { id: "accountability.docs.2-url", label: "Document 2 link or file path (optional)", kind: "text", value: "" },
       { id: "accountability.docs.3-title", label: "Document 3 title (optional)", kind: "text", value: "" },
       { id: "accountability.docs.3-date", label: "Document 3 date (optional)", kind: "date", value: "" },
       { id: "accountability.docs.3-url", label: "Document 3 link or file path (optional)", kind: "text", value: "" },
+    ],
+    "availability": [
+      { id: "accountability.availability.heading", label: "Unavailable records heading", kind: "text", value: "Records not yet available" },
+      { id: "accountability.availability.body", label: "Unavailable records explanation", kind: "multiline", value: "The materials provided for this website do not include an annual report, audited financial statements, detailed spending totals, a constitution, bylaws, or separate governance records. These records will be added if SR&C publishes them." },
+      { id: "accountability.availability.governance", label: "Available governance summary", kind: "multiline", value: "The company profile identifies SR&C as CT 134 of 2026 under the Solomon Islands Charitable Trust Act. It says a committee guides decisions in consultation with donors and partners." },
     ],
   },
   privacy: {

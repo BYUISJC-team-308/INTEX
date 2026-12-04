@@ -41,6 +41,9 @@ export function AccountabilityPage({ onNavigate }) {
   const moneyHeading = content('accountability.money.heading').trim() || 'Where funds go';
   const moneyBody = content('accountability.money.body').trim();
   const docs = readAccountabilityDocuments(content);
+  const availabilityHeading = content('accountability.availability.heading').trim();
+  const availabilityBody = content('accountability.availability.body').trim();
+  const governanceSummary = content('accountability.availability.governance').trim();
   const banner = resolveBannerProps(content, 'accountability', {
     image: 'graphic:brand-watermark',
     focal: 'center 50%',
@@ -70,7 +73,7 @@ export function AccountabilityPage({ onNavigate }) {
 
           {docs.length > 0 && (
             <div className={moneyBody ? 'src-detail-section' : ''}>
-              <h2>Annual reports and governance documents</h2>
+              <h2>Published organizational records</h2>
               <ul className="src-credits-list" style={{ listStyle: 'none', padding: 0 }}>
                 {docs.map((doc) => (
                   <li className="src-credits-item" key={doc.id}>
@@ -92,6 +95,22 @@ export function AccountabilityPage({ onNavigate }) {
                 ))}
               </ul>
             </div>
+          )}
+
+          {governanceSummary && (
+            <div className="src-detail-section src-prose">
+              <h2>Governance information</h2>
+              <p><PageCopy fieldId="accountability.availability.governance" /></p>
+            </div>
+          )}
+
+          {availabilityBody && (
+            <aside className="src-detail-section src-prose" aria-labelledby="accountability-availability-heading">
+              <h2 id="accountability-availability-heading" data-preview-field="accountability.availability.heading">
+                {availabilityHeading || 'Records not yet available'}
+              </h2>
+              <p><PageCopy fieldId="accountability.availability.body" /></p>
+            </aside>
           )}
 
           {!moneyBody && docs.length === 0 && (

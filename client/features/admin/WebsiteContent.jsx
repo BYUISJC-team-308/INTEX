@@ -26,6 +26,7 @@ const groupNames = {
   work: 'What we do introduction', education: 'Education', water: 'Clean water and shelter',
   jobs: 'Job creation', 'business-profiles': 'Business profiles',
   'businesses-intro': 'Businesses introduction', 'university-intro': 'University board & deadlines',
+  availability: 'Available and unavailable records',
   'updates-intro': 'Updates introduction',
   contact: 'Contact intro & named contact',
   paths: 'Ways to connect (Get involved)',
