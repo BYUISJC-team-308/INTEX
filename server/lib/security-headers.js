@@ -4,14 +4,14 @@
  * - Behind Elastic Beanstalk / ALB, relies on `trust proxy` + `X-Forwarded-Proto`.
  * - HSTS omits `includeSubDomains` and `preload` because the class hostname is shared.
  * - Permissions-Policy grants geolocation only to the field app (`/field`), never public/admin.
- * - Admin, demo, and field routes emit `X-Robots-Tag: noindex, nofollow` so robots do not index them.
+ * - Admin, reviewer, and field routes emit `X-Robots-Tag: noindex, nofollow` so robots do not index them.
  * - `/admin/content-preview` allows same-origin framing so the Website Content preview iframe works;
  *   every other route sends `X-Frame-Options: DENY` and `frame-ancestors 'none'`.
  */
 
 const INTERNAL_NOINDEX_PREFIXES = [
   '/admin',
-  '/demo',
+  '/review',
   '/field',
   '/api/admin',
   '/api/field',

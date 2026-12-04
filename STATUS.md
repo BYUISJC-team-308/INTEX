@@ -784,9 +784,9 @@ Prepared the shared backend intake, migration, access guard and retry handling. 
 
 Created the [Product Backlog card](https://trello.com/c/Dv7XszsC) for admin-approved staff and admin accounts. The new opt-in server route, Cognito invitation service, audit write and hosted admin form are on `feature/admin-approved-staff-invites`. Local tests and build pass. The live feature remains off pending Bryce/Jacob review, Lot's approval of the Beanstalk role's Cognito permissions, and a real email/MFA acceptance test. See [the activation guide](docs/STAFF_INVITATIONS.md).
 
-## Temporary judge demo — December 3, 2026
+## Temporary reviewer sign-in — December 3, 2026
 
-PR #193 adds a temporary `/demo` presentation workspace with fictional, read-only Overview, Field Reports, and CRM data. It creates no Cognito user, MFA bypass, or staff session; preview mode makes no protected API requests and direct authenticated-only hashes fall back to Overview. Access expires automatically after December 5, 2026 at 11:59 p.m. MST. Local verification passed 158 tests (145 pass, 13 database-dependent skips), the documentation check, production build, a 390 px mobile overflow check, and an axe scan with zero violations. Merge, GitHub Actions deployment, and live verification remain pending.
+The unprompted `/demo` workspace is being removed and replaced by `/review`, a real username/password presentation form. A successful login creates only a browser-tab reviewer session and opens fictional, read-only Overview, Field Reports, and CRM data. It creates no Cognito user, MFA exception, or staff session; preview mode makes no protected API requests and authenticated-only hashes fall back to Overview. Access expires automatically after December 5, 2026 at 11:59 p.m. MST. Deployment and live credential verification remain pending.
 
 ## University fallback-slug fix — December 3, 2026
 
