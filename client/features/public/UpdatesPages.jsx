@@ -116,7 +116,7 @@ function UpdateCoverThumb({ coverImage, featured = false }) {
   );
 }
 
-export function UpdateListRow({ update, onNavigate, featured = false }) {
+export function UpdateListRow({ update, onNavigate, featured = false, titleAs: Title = 'h3' }) {
   const hasImage = Boolean(update.coverImage?.url);
   const href = `/updates/${update.slug}`;
   return (
@@ -130,11 +130,11 @@ export function UpdateListRow({ update, onNavigate, featured = false }) {
           )}
           {update.pillar && <span className="src-badge">{update.pillar}</span>}
         </div>
-        <h3 className="src-update-row__title">
+        <Title className="src-update-row__title">
           <a href={href} onClick={(e) => onNavigate(e, href)}>
             {update.title}
           </a>
-        </h3>
+        </Title>
         <p className="src-update-row__excerpt">{update.excerpt}</p>
         <a className="src-link src-update-row__more" href={href} onClick={(e) => onNavigate(e, href)}>
           Read update →
@@ -234,6 +234,7 @@ export function UpdatesListPage({ onNavigate }) {
                     update={update}
                     onNavigate={onNavigate}
                     featured={page === 1 && idx === 0}
+                    titleAs="h2"
                   />
                 ))}
               </div>

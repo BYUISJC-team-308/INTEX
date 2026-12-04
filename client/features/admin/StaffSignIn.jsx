@@ -1,5 +1,5 @@
 import { AdminNavigationButton } from './AdminNavigationButton.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AdminApp } from './AdminApp.jsx';
 import AdminPreview from './AdminPreview.jsx';
 import { readStaffSession, staffJsonHeaders } from './staffRequests.js';
@@ -38,6 +38,8 @@ export default function StaffSignIn({ onHeaderChange }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const menuTriggerRef = useRef(null);
   const { account, available, accounts, mfaRequired, fixedCode, hosted } = session ?? {};
 
   useEffect(() => {
@@ -63,6 +65,23 @@ export default function StaffSignIn({ onHeaderChange }) {
     window.addEventListener('focus', checkSession);
     return () => window.removeEventListener('focus', checkSession);
   }, [Boolean(account)]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuTriggerRef.current?.focus();
+    };
+    const closeOutside = (event) => {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    document.addEventListener('pointerdown', closeOutside);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOutside);
+    };
+  }, [menuOpen]);
 
   async function act(path, fields) {
     setBusy(true);
@@ -107,12 +126,13 @@ export default function StaffSignIn({ onHeaderChange }) {
     return <AdminApp key={account.email ?? account.staffId} role={account.role}
       rehearsal={!hosted}
       actor={account.email ?? account.staffId} refreshAccount={refreshAccount} csrfToken={account.csrfToken}
-      previewControls={<div className="admin-profile-menu" aria-label="Staff account">
+      previewControls={<div ref={menuRef} className="admin-profile-menu" aria-label="Staff account">
         <button
+          ref={menuTriggerRef}
           type="button"
           className="admin-profile-trigger"
           aria-expanded={menuOpen}
-          aria-haspopup="menu"
+          aria-controls="staff-account-popover"
           onClick={() => setMenuOpen((prev) => !prev)}
         >
           <span className="admin-profile-avatar" aria-hidden="true">{initials}</span>
@@ -123,14 +143,14 @@ export default function StaffSignIn({ onHeaderChange }) {
           <span aria-hidden="true">▾</span>
         </button>
         {menuOpen && (
-          <div className="admin-profile-popover" role="menu">
+          <div id="staff-account-popover" className="admin-profile-popover">
             <p className="admin-profile-detail">
               <strong>{account.name || privilegeLabel}</strong>
               {account.email && <span>{account.email}</span>}
               <small>{privilegeLabel} privileges</small>
             </p>
             {notice && <p role="alert">{notice}</p>}
-            <button disabled={busy} type="button" role="menuitem" onClick={logout}>
+            <button disabled={busy} type="button" onClick={logout}>
               {hosted ? 'Sign out' : 'Switch account'}
             </button>
           </div>
