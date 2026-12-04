@@ -628,6 +628,12 @@ Keep Android bearer authentication separate from the browser cookie flow. Reuse 
 
 Lot requested that only an existing admin may approve a new staff or admin account. Keep Cognito self-registration disabled. Use the existing Cognito pool and server-verified staff session: an admin invitation creates a user, activates preferred email MFA, adds the field group, and grants `editor` or `admin` in PostgreSQL. The runtime flag and initial scoped IAM policy were activated with Lot's approval on December 2. The first invited staff account reached the workspace after its missing email MFA setting was repaired; Lot then approved adding `AdminSetUserMFAPreference` on the same pool for future invitations. See [staff invitations](docs/STAFF_INVITATIONS.md).
 
+## Temporary judge demo — December 3, 2026
+
+- Do not weaken Cognito, issue a staff session, or create an MFA exception for presentation access.
+- Provide `/demo` as a time-limited, read-only view of fictional preview records only. It must not call protected production APIs or expose authenticated-only sections.
+- Close the route automatically after December 5, 2026 at 11:59 p.m. MST and mark it `noindex, nofollow` in both HTML metadata and HTTP headers.
+
 ## Team merge permissions — December 2, 2026
 
 - Any teammate with repository write access may merge a ready PR or enable squash auto-merge, including workflow, script, dependency, and deployment changes. No separate Lot approval or mandatory AI review is needed.
