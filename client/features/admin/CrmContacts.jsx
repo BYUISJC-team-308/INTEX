@@ -41,7 +41,7 @@ function InquiryReply({ profile, inquiry, busy, onLog }) {
   }
 
   return <div className="crm-reply">
-    <div className="admin-actions crm-reply-actions">
+    <div className="admin-actions crm-reply-actions" role="group" aria-label="Contact actions">
       {!inquiry.respondedAt && <button className="admin-primary" type="button" aria-haspopup="dialog" disabled={busy}
         onClick={() => { setFailed(false); dialog.current.showModal(); }}>Log response</button>}
       <button type="button" onClick={openReply}>Reply by email</button>
