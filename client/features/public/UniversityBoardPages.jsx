@@ -119,33 +119,33 @@ export function UniversityBoardPage({ onNavigate, editorialProblems }) {
 
           <div className="src-detail-section src-board-overview">
             <div>
-              <h2>How it works</h2>
+              <h2><PageCopy fieldId="university.university-intro.how-heading" /></h2>
               <ol className="src-steps-plain">
                 <li>
-                  <strong>Choose a problem</strong> — Read the open problems below and pick one that fits your team’s skills.
+                  <strong><PageCopy fieldId="university.university-intro.process-1-heading" /></strong> — <PageCopy fieldId="university.university-intro.process-1-description" />
                 </li>
                 <li>
-                  <strong>Apply</strong> — Share your approach, proposed milestones, funding request, and how your work fits local phone and data limits.
+                  <strong><PageCopy fieldId="university.university-intro.process-2-heading" /></strong> — <PageCopy fieldId="university.university-intro.process-2-description" />
                 </li>
                 <li>
-                  <strong>Get reviewed</strong> — Our reviewers score each application against a clear rubric before selecting teams.
+                  <strong><PageCopy fieldId="university.university-intro.process-3-heading" /></strong> — <PageCopy fieldId="university.university-intro.process-3-description" />
                 </li>
                 <li>
-                  <strong>Build with milestone check-ins</strong> — Approved teams receive funding at agreed milestones after submitting a short progress report at each step.
+                  <strong><PageCopy fieldId="university.university-intro.process-4-heading" /></strong> — <PageCopy fieldId="university.university-intro.process-4-description" />
                 </li>
               </ol>
             </div>
 
             <div>
-              <h2>Local operating constraints</h2>
+              <h2><PageCopy fieldId="university.university-intro.constraints-heading" /></h2>
               <p className="src-muted">
-                Every project must work in the real conditions our Honiara team faces every day: low-cost Android phones, slow or expensive mobile data, spotty power, and no dependence on video or large downloads.
+                <PageCopy fieldId="university.university-intro.local-constraints" />
               </p>
             </div>
           </div>
 
           <section className="src-detail-section" aria-labelledby="open-problems-heading">
-            <h2 id="open-problems-heading">Open problems</h2>
+            <h2 id="open-problems-heading"><PageCopy fieldId="university.university-intro.problems-heading" /></h2>
             {editorialProblems}
 
             {hasSamples && (
@@ -211,7 +211,7 @@ export function UniversityBoardPage({ onNavigate, editorialProblems }) {
                   const badge = statusBadge(project.status);
                   const deadlineText = formatDate(project.deadline) || globalDeadline;
                   return (
-                    <article className="src-card src-catalog-card" key={project.slug}>
+                    <article className="src-card src-catalog-card" key={project.slug} data-preview-managed="university">
                       <div className="src-meta-row">
                         <span className={badge.className}>{badge.label}</span>
                         {project.isSample && (
@@ -238,7 +238,7 @@ export function UniversityBoardPage({ onNavigate, editorialProblems }) {
                           href={`/university-projects/${project.slug}`}
                           onClick={(e) => onNavigate(e, `/university-projects/${project.slug}`)}
                         >
-                          Read project details →
+                          <PageCopy fieldId="university.university-intro.project-link" />
                         </a>
                       </div>
                     </article>
@@ -251,10 +251,10 @@ export function UniversityBoardPage({ onNavigate, editorialProblems }) {
       </section>
 
       <SoftCtaBand
-        eyebrow="University teams"
-        heading="Bring a student team to Honiara’s real work."
-        body="If your class or student team has questions before applying, write to our team."
-        buttonLabel="Get in contact"
+        eyebrow={<PageCopy fieldId="university.university-intro.cta-eyebrow" />}
+        heading={<PageCopy fieldId="university.university-intro.cta-heading" />}
+        body={<PageCopy fieldId="university.university-intro.cta-body" />}
+        buttonLabel={<PageCopy fieldId="university.university-intro.cta-button" />}
         href="/contact?type=university&from=university-projects"
         onNavigate={onNavigate}
       />

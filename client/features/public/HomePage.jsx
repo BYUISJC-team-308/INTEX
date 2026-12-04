@@ -4,7 +4,6 @@ import { FEATURES, HERO_VIDEO } from './config.js';
 import { formatMetricValue, useHeadlineMetrics } from './metricsData.js';
 import { PillarIcon, SoftCtaBand, WaveDivider } from './PublicLayout.jsx';
 import { useHeroVideo } from './useHeroVideo.js';
-import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { resolvePublicPhoto } from '../../../server/lib/photo-library.js';
 import './hero-video.css';
 import './businesses-university.css';
@@ -132,11 +131,11 @@ export function HomePage({ onNavigate, impactMap = null }) {
   const programSource = content("home.home-metrics.program-source").trim();
   const programBaselineMetrics = (programAsOf && programSource)
     ? [
-        { key: 'wash_stations', title: 'WASH stations built', label: 'Water tank, toilet, shower, and sink at members’ homes', fieldId: 'home.home-metrics.wash-stations' },
-        { key: 'children_supported', title: 'Children and youth in school', label: 'Nursery through Form 7 school fees and supplies', fieldId: 'home.home-metrics.children-school' },
-        { key: 'employees', title: 'Local employees', label: `Working on ${ORG_SHORT_NAME} crews and programs in Honiara`, fieldId: 'home.home-metrics.local-employees' },
-        { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving food support', fieldId: 'home.home-metrics.food-support' },
-        { key: 'microloans', title: 'Microloans made', label: 'Small business loans that led to our job-first model', fieldId: 'home.home-metrics.microloans' },
+        { key: 'wash_stations', fieldId: 'home.home-metrics.wash-stations' },
+        { key: 'children_supported', fieldId: 'home.home-metrics.children-school' },
+        { key: 'employees', fieldId: 'home.home-metrics.local-employees' },
+        { key: 'food_support', fieldId: 'home.home-metrics.food-support' },
+        { key: 'microloans', fieldId: 'home.home-metrics.microloans' },
       ]
         .flatMap((item) => {
           const raw = content(item.fieldId).trim();
@@ -308,14 +307,18 @@ export function HomePage({ onNavigate, impactMap = null }) {
             <div className="src-metrics-grid">
               {activeMetrics.map((metric) => (
                 <article className="src-metric-card" key={metric.key} data-preview-field={metric.fieldId}
-                  data-preview-readonly={usingApprovedReports ? '' : undefined}>
+                  data-preview-managed={usingApprovedReports ? 'reports' : undefined}>
                   <MetricNumber
                     metricKey={metric.key}
                     value={metric.value}
                     suffix={metric.suffix}
                   />
-                  <span className="src-metric-card__title">{metric.title}</span>
-                  {metric.label && <span className="src-metric-card__label">{metric.label}</span>}
+                  <span className="src-metric-card__title">
+                    {metric.fieldId ? <PageCopy fieldId={metric.fieldId + '-title'} /> : metric.title}
+                  </span>
+                  {metric.fieldId ? (
+                    <span className="src-metric-card__label"><PageCopy fieldId={metric.fieldId + '-description'} /></span>
+                  ) : metric.label && <span className="src-metric-card__label">{metric.label}</span>}
                 </article>
               ))}
             </div>
@@ -324,7 +327,7 @@ export function HomePage({ onNavigate, impactMap = null }) {
               <p className="src-metrics-source">
                 <PageCopy fieldId="home.home-metrics.5" />
                 <span data-preview-field={usingApprovedReports ? undefined : 'home.home-metrics.program-as-of'}
-                  data-preview-readonly={usingApprovedReports ? '' : undefined}>{activeMetricsAsOf}</span>
+                  data-preview-managed={usingApprovedReports ? 'reports' : undefined}>{activeMetricsAsOf}</span>
               </p>
             )}
           </div>
@@ -363,7 +366,10 @@ export function HomePage({ onNavigate, impactMap = null }) {
                     <span className="src-pillar-row__body">
                       <span className="src-pillar-row__title"><PageCopy fieldId={titleField} /></span>
                       <span className="src-pillar-row__meta">
-                        {metric ? `${formatMetricValue(metric.value, metric.suffix)} · ` : ''}
+                        {metric && <span data-preview-field={metric.fieldId}
+                          data-preview-managed={usingApprovedReports ? 'reports' : undefined}>
+                          {formatMetricValue(metric.value, metric.suffix)} ·{' '}
+                        </span>}
                         <PageCopy fieldId={summaryField} />
                       </span>
                     </span>

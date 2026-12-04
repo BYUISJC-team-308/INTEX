@@ -55,7 +55,7 @@ export function StorySection({ posts, selectedId, navigate, destination }) {
           <div className="story-grid">
             {posts.map(({ id, post }) => {
               const href = path + '?story=' + encodeURIComponent(id) + '#' + anchor;
-              return <a className="story-card" key={id} href={href} onClick={(event) => navigate(event, href)}>
+              return <a className="story-card" key={id} href={href} data-preview-managed="posts" onClick={(event) => navigate(event, href)}>
                 <StoryImage image={post.images?.[0]} cover />
                 <h3>{post.title}</h3>
               </a>;

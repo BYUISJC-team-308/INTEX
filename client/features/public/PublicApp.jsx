@@ -78,7 +78,7 @@ function RouteDocumentMeta({ currentPath }) {
 }
 
 export function PublicPage({ currentPath, locationKey, navigate, stories = [], updates = [], selectedStoryId,
-  storiesLoading = false, localStories = false, allowHiddenPages = false }) {
+  storiesLoading = false, localStories = false, allowHiddenPages = false, editingPreview = false }) {
   const content = usePublicContent();
   const accountabilityVisible = allowHiddenPages || hasAccountabilityContent(content);
   const resolvedPath = currentPath === '/accountability' && !accountabilityVisible ? '/' : currentPath;
@@ -97,7 +97,7 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], u
   const localPosts = React.useMemo(() => localStories ? stories.filter(({ post }) => postDestination(post) === 'blog') : undefined,
     [localStories, stories]);
   const impactMapSection = <ImpactMap />;
-  return <PublicLayout currentPath={resolvedPath} onNavigate={navigate}
+  return <PublicLayout currentPath={resolvedPath} onNavigate={navigate} editingPreview={editingPreview}
     hasPublishedUpdates={updates.length > 0 || stories.some(({ post }) => postDestination(post) === 'blog')}>
     <RouteDocumentMeta currentPath={resolvedPath} />
     {resolvedPath === '/' && (
@@ -121,7 +121,7 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], u
         <a className="src-link" href="/updates" onClick={(event) => navigate(event, '/updates')}>All updates</a>
       </div></section>)}
     {updateSlug && <UpdateDetailPage key={locationKey} slug={updateSlug} onNavigate={navigate} />}
-    {resolvedPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} editingPreview={editingPreview} />}
     {resolvedPath === '/accountability' && accountabilityVisible && <AccountabilityPage key={locationKey} onNavigate={navigate} />}
     {resolvedPath === '/privacy' && <PrivacyPage key={locationKey} onNavigate={navigate} />}
     {resolvedPath === '/credits' && <CreditsPage key={locationKey} onNavigate={navigate} />}

@@ -27,7 +27,7 @@ const previewSections = {
   'university-projects': '#sr-university',
   updates: '#sr-updates', 'updates-intro': '[aria-labelledby="updates-heading"]',
   'university-intro': '[aria-labelledby="university-board-heading"]',
-  contact: '[aria-labelledby="contact-heading"]',
+  contact: '[aria-labelledby="contact-heading"]', form: '[aria-label="Contact form"]',
   paths: '[aria-labelledby="get-involved-paths-heading"]',
   money: '[aria-label="Accountability details"] .src-prose',
   docs: '[aria-label="Accountability details"] div:has(> .src-credits-list)',
@@ -74,13 +74,13 @@ function observeEditableSections(root, page, businessSlug) {
       const target = fieldTargets.get(element.dataset.previewField);
       const parent = element.parentElement;
       if (!target || parent.closest('[data-preview-field]')?.dataset.previewField === target.fieldId) continue;
-      const useParent = parent.matches('p, h1, h2, h3, h4, a, blockquote')
+      const useParent = parent.matches('p, h1, h2, h3, h4, a, button, blockquote, figcaption, label')
         && !parent.hasAttribute('data-preview-field')
         && parent.querySelectorAll('[data-preview-field]').length === 1;
       next.set(useParent ? parent : element, target);
     }
-    for (const element of root.querySelectorAll('[data-preview-readonly]')) {
-      next.set(element, { readOnly: true });
+    for (const element of root.querySelectorAll('[data-preview-managed]')) {
+      next.set(element, { managed: element.dataset.previewManaged });
     }
     for (const [element, { addedTabStop }] of regions) {
       if (next.has(element)) continue;
@@ -89,7 +89,7 @@ function observeEditableSections(root, page, businessSlug) {
       regions.delete(element);
     }
     for (const [element, target] of next) {
-      const addedTabStop = regions.get(element)?.addedTabStop ?? !element.matches('a[href], [tabindex]');
+      const addedTabStop = regions.get(element)?.addedTabStop ?? !element.matches('a[href], button, input, select, textarea, summary, [tabindex]');
       if (addedTabStop) element.tabIndex = 0;
       element.classList.add('editor-preview-target');
       regions.set(element, { ...target, addedTabStop });
@@ -100,13 +100,14 @@ function observeEditableSections(root, page, businessSlug) {
     if (!(event.target instanceof Element) || event.defaultPrevented) return;
     const region = event.target.closest('.editor-preview-target');
     if (event.type === 'keydown' && (event.target !== region || !['Enter', ' '].includes(event.key))) return;
-    if (event.target.closest('button, input, select, textarea, summary, .leaflet-container')) return;
     const target = regions.get(region);
-    if (!target) return;
+    if (!target || event.target.closest('.leaflet-container')) return;
+    const control = event.target.closest('button, input, select, textarea, summary');
+    if (control && (!target.fieldId || !control.contains(region))) return;
     event.preventDefault();
     event.stopPropagation();
-    if (target.readOnly) {
-      window.parent.postMessage({ type: 'content-editor-report-total' }, window.location.origin);
+    if (target.managed) {
+      window.parent.postMessage({ type: 'content-editor-managed', source: target.managed }, window.location.origin);
       return;
     }
     window.parent.postMessage({
@@ -116,7 +117,7 @@ function observeEditableSections(root, page, businessSlug) {
 
   refresh();
   const observer = new MutationObserver(refresh);
-  observer.observe(root, { childList: true, subtree: true, attributeFilter: ['data-preview-field', 'data-preview-readonly'] });
+  observer.observe(root, { childList: true, subtree: true, attributeFilter: ['data-preview-field', 'data-preview-managed'] });
   root.addEventListener('click', select, true);
   root.addEventListener('keydown', select, true);
   return () => {
@@ -301,7 +302,7 @@ export default function ContentPreview() {
             {article ? <StoryArticle post={article} back={backToContent} /> : <p>This story is unavailable in this preview.</p>}
           </div></section>}
       </PublicLayout> : <PublicPage currentPath={page === 'businesses' && businessSlug ? `/businesses/${businessSlug}` : publicRoutes[page].path} locationKey={page} navigate={navigate}
-        stories={visiblePosts} updates={updates} selectedStoryId={selectedStoryId} localStories={!sharedMode} allowHiddenPages />}
+        stories={visiblePosts} updates={updates} selectedStoryId={selectedStoryId} localStories={!sharedMode} allowHiddenPages editingPreview={live} />}
     </PublicContentProvider>
   </div>;
 }

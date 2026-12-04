@@ -73,7 +73,7 @@ export function AccountabilityPage({ onNavigate }) {
 
           {docs.length > 0 && (
             <div className={moneyBody ? 'src-detail-section' : ''}>
-              <h2>Published organizational records</h2>
+              <h2><PageCopy fieldId="accountability.docs.heading" /></h2>
               <ul className="src-credits-list" style={{ listStyle: 'none', padding: 0 }}>
                 {docs.map((doc) => (
                   <li className="src-credits-item" key={doc.id}>
@@ -99,7 +99,7 @@ export function AccountabilityPage({ onNavigate }) {
 
           {governanceSummary && (
             <div className="src-detail-section src-prose">
-              <h2>Governance information</h2>
+              <h2><PageCopy fieldId="accountability.availability.governance-heading" /></h2>
               <p><PageCopy fieldId="accountability.availability.governance" /></p>
             </div>
           )}
@@ -121,7 +121,7 @@ export function AccountabilityPage({ onNavigate }) {
 
           <p style={{ marginTop: 'var(--space-4)' }}>
             <a className="src-link" href="/about#sr-trust" onClick={(e) => onNavigate(e, '/about#sr-trust')}>
-              ← Back to About
+              <PageCopy fieldId="accountability.availability.about-link" />
             </a>
           </p>
         </div>

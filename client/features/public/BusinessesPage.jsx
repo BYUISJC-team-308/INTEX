@@ -91,7 +91,7 @@ export function BusinessesPage({ onNavigate, businessPosts }) {
 
           {!state.loading && !state.error && state.businesses.length === 0 && (
             <div className="src-detail-section src-measure">
-              <p>There are no published business profiles yet.</p>
+              <p><PageCopy fieldId="businesses.businesses-intro.empty" /></p>
             </div>
           )}
 
@@ -104,7 +104,7 @@ export function BusinessesPage({ onNavigate, businessPosts }) {
                     ? `${business.employeesCount} people employed (as of ${formatDate(business.employeesAsOf)})`
                     : 'Hiring plans in progress';
                 return (
-                  <article className="src-card src-catalog-card" key={business.slug}>
+                  <article className="src-card src-catalog-card" key={business.slug} data-preview-managed="businesses">
                     <div className="src-meta-row">
                       <span className={statusBadgeClass(business.status)}>{business.statusLabel}</span>
                     </div>
@@ -119,7 +119,7 @@ export function BusinessesPage({ onNavigate, businessPosts }) {
                         href={`/businesses/${business.slug}`}
                         onClick={(e) => onNavigate(e, `/businesses/${business.slug}`)}
                       >
-                        View profile →
+                        <PageCopy fieldId="businesses.businesses-intro.view-profile" />
                       </a>
                     </div>
                   </article>
@@ -132,10 +132,10 @@ export function BusinessesPage({ onNavigate, businessPosts }) {
 
       {businessPosts}
       <SoftCtaBand
-        eyebrow="Work with our team"
-        heading="Connect with our Honiara team."
-        body="Write to our team in Honiara if you have local business experience or want to learn how these pilots are progressing."
-        buttonLabel="Get in contact"
+        eyebrow={<PageCopy fieldId="businesses.businesses-intro.cta-eyebrow" />}
+        heading={<PageCopy fieldId="businesses.businesses-intro.cta-heading" />}
+        body={<PageCopy fieldId="businesses.businesses-intro.cta-body" />}
+        buttonLabel={<PageCopy fieldId="businesses.businesses-intro.cta-button" />}
         href="/contact?type=business&from=businesses"
         onNavigate={onNavigate}
       />

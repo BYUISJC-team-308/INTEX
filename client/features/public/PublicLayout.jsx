@@ -164,7 +164,7 @@ export function SoftCtaBand({
   );
 }
 
-export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = false, children }) {
+export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = false, editingPreview = false, children }) {
   const content = usePublicContent();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -314,7 +314,7 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
                 {hasPublishedUpdates && (
                   <li>
                     <a href="/updates" onClick={(e) => handleLinkClick(e, '/updates')}>
-                      Updates
+                      <PageCopy fieldId="shared.footer.updates" />
                     </a>
                   </li>
                 )}
@@ -345,7 +345,7 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
                 )}
                 <li>
                   <a href="/credits" onClick={(e) => handleLinkClick(e, '/credits')}>
-                    Photo credits
+                    <PageCopy fieldId="shared.footer.credits" />
                   </a>
                 </li>
               </ul>
@@ -354,12 +354,12 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
 
           <aside className="src-footer__staff-access" aria-labelledby="footer-staff-access-heading">
             <div>
-              <p className="src-footer__staff-eyebrow">Staff access</p>
-              <h2 id="footer-staff-access-heading">Part of our team?</h2>
-              <p>Head to the secure admin site to manage reports, website content, and community inquiries.</p>
+              <p className="src-footer__staff-eyebrow"><PageCopy fieldId="shared.footer.staff-label" /></p>
+              <h2 id="footer-staff-access-heading"><PageCopy fieldId="shared.footer.staff-heading" /></h2>
+              <p><PageCopy fieldId="shared.footer.staff-body" /></p>
             </div>
             <a className="src-footer__staff-link" href="/admin">
-              Go to admin sign in <span aria-hidden="true">&rarr;</span>
+              <PageCopy fieldId="shared.footer.staff-button" /> <span aria-hidden="true">&rarr;</span>
             </a>
           </aside>
 
@@ -369,7 +369,7 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
           </div>
         </div>
       </footer>
-      <CookieNotice onNavigate={onNavigate} />
+      {!editingPreview && <CookieNotice onNavigate={onNavigate} />}
     </div>
   );
 }
