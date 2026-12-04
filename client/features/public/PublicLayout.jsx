@@ -348,12 +348,20 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
                     Photo credits
                   </a>
                 </li>
-                <li>
-                  <a href="/admin">Admin sign in</a>
-                </li>
               </ul>
             </div>
           </div>
+
+          <aside className="src-footer__staff-access" aria-labelledby="footer-staff-access-heading">
+            <div>
+              <p className="src-footer__staff-eyebrow">Staff access</p>
+              <h2 id="footer-staff-access-heading">Part of our team?</h2>
+              <p>Head to the secure admin site to manage reports, website content, and community inquiries.</p>
+            </div>
+            <a className="src-footer__staff-link" href="/admin">
+              Go to admin sign in <span aria-hidden="true">&rarr;</span>
+            </a>
+          </aside>
 
           <div className="src-footer__meta">
             <p>&copy; {new Date().getFullYear()} <PageCopy fieldId="shared.identity.organization" /><PageCopy fieldId="shared.footer.9" /></p>
