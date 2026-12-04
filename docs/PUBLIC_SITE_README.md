@@ -19,8 +19,8 @@ client/
 ├── index.html                          # Document metadata, Open Graph, favicon, no-JS opt-in script
 ├── public/
 │   ├── assets/brand/
-│   │   ├── logo.svg                    # Placeholder brand mark (replace with final logo)
-│   │   └── favicon.svg                 # Placeholder favicon
+│   │   ├── logo-color.png              # Approved full-color header logo
+│   │   └── srca-icon.png               # Compact full-color mark for browser tabs
 │   ├── robots.txt
 │   └── sitemap.xml
 └── features/public/
