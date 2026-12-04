@@ -30,7 +30,7 @@ export function PrivacyPage({ onNavigate }) {
         eyebrow={content('privacy.policy.eyebrow')}
         title={content('privacy.policy.heading')}
         subtitle={content('privacy.policy.subtitle')}
-        meta={updatedDisplay ? `Last updated: ${updatedDisplay}` : null}
+        meta={updatedDisplay ? <span data-preview-field="privacy.policy.updated">Last updated: {updatedDisplay}</span> : null}
         {...banner}
         compact
       />
@@ -38,19 +38,19 @@ export function PrivacyPage({ onNavigate }) {
       <section className="src-band src-band--cream" aria-label="Privacy policy details">
         <div className="src-container src-measure">
           <div className="src-prose">
-            <h2>What information we collect</h2>
+            <h2><PageCopy fieldId="privacy.policy.collect-heading" /></h2>
             <p><PageCopy fieldId="privacy.policy.collect" /></p>
 
-            <h2>Why we collect it and who can see it</h2>
+            <h2><PageCopy fieldId="privacy.policy.why-heading" /></h2>
             <p><PageCopy fieldId="privacy.policy.why" /></p>
 
-            <h2>How long we keep it</h2>
+            <h2><PageCopy fieldId="privacy.policy.retention-heading" /></h2>
             <p><PageCopy fieldId="privacy.policy.retention" /></p>
 
-            <h2>Cookies and third-party services</h2>
+            <h2><PageCopy fieldId="privacy.policy.cookies-heading" /></h2>
             <p><PageCopy fieldId="privacy.policy.cookies" /></p>
 
-            <h2>Viewing or deleting your information</h2>
+            <h2><PageCopy fieldId="privacy.policy.rights-heading" /></h2>
             <p>
               {contactEmail ? (
                 <>
@@ -61,7 +61,7 @@ export function PrivacyPage({ onNavigate }) {
                     href="/contact?from=privacy"
                     onClick={(e) => onNavigate(e, '/contact?from=privacy')}
                   >
-                    send a note through our contact form
+                    <PageCopy fieldId="privacy.policy.contact-link" />
                   </a>.
                 </>
               ) : (
@@ -73,7 +73,7 @@ export function PrivacyPage({ onNavigate }) {
                     href="/contact?from=privacy"
                     onClick={(e) => onNavigate(e, '/contact?from=privacy')}
                   >
-                    send a note through our contact form
+                    <PageCopy fieldId="privacy.policy.contact-link" />
                   </a>.
                 </>
               )}

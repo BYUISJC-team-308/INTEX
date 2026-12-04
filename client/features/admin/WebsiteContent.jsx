@@ -29,7 +29,7 @@ const groupNames = {
   'businesses-intro': 'Businesses introduction', 'university-intro': 'University board & deadlines',
   availability: 'Available and unavailable records',
   'updates-intro': 'Updates introduction',
-  contact: 'Contact intro & named contact',
+  contact: 'Contact intro & named contact', form: 'Contact form labels',
   paths: 'Ways to connect (Get involved)',
   money: 'Where funds go summary',
   docs: 'Annual reports & governance documents',
@@ -66,19 +66,30 @@ function LinkDestination({ field, value, onChange }) {
   </label>;
 }
 
-function PageEditorPreview({ url, section, label, working, openPreview, previewDisabled, onSelectSection }) {
+const previewSources = {
+  reports: { message: 'This information comes from approved field reports.', button: 'Open Field Reports', to: '#field-reports' },
+  posts: { message: 'This content comes from a published website post.', button: 'Open Edit posts' },
+  updates: { message: 'This entry comes from the published Updates archive.' },
+  university: { message: 'This entry comes from the University Projects board.', button: 'Open University Projects', to: '#website-content/university' },
+  credits: { message: 'These attribution and license details come from the site’s image credits records.' },
+  businesses: { message: 'These details come from the published business profile. Click its summary to edit the summary copy.' },
+};
+
+function PageEditorPreview({ url, section, label, working, openPreview, previewDisabled, onSelectSection, openPosts }) {
   const frame = useRef(null);
   const [ready, setReady] = useState(false);
-  const [reportTotalSelected, setReportTotalSelected] = useState(false);
+  const [source, setSource] = useState(null);
   useEffect(() => {
     function receive(event) {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       if (event.data?.type === 'content-editor-ready') setReady(true);
       if (event.data?.type === 'content-editor-select-section') {
-        setReportTotalSelected(false);
+        setSource(null);
         onSelectSection(event.data.page, event.data.section, event.data.fieldId);
       }
-      if (event.data?.type === 'content-editor-report-total') setReportTotalSelected(true);
+      if (event.data?.type === 'content-editor-managed' && Object.hasOwn(previewSources, event.data.source)) {
+        setSource(previewSources[event.data.source]);
+      }
     }
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
@@ -94,9 +105,14 @@ function PageEditorPreview({ url, section, label, working, openPreview, previewD
       <div><strong>Editing preview</strong><span>{label}</span></div>
       <button type="button" disabled={previewDisabled} onClick={openPreview}>View page preview</button>
     </div>
-    <p className="editor-preview-instruction" role="status">{reportTotalSelected
-      ? 'This total comes from approved field reports. Review its source in Field Reports.'
-      : 'Click editable text or a section in the preview to jump to its controls.'}</p>
+    <p className="editor-preview-instruction" role="status">
+      {source?.message ?? 'Click text or an image in the preview to find its editing controls.'}
+    </p>
+    {source?.button && <div className="editor-preview-source">
+      {source.to
+        ? <AdminNavigationButton to={source.to} disabled={previewDisabled}>{source.button}</AdminNavigationButton>
+        : <button type="button" onClick={openPosts} disabled={previewDisabled}>{source.button}</button>}
+    </div>}
     <iframe ref={frame} title={label + ' editing preview'} className="content-page-preview"
       src={url + '&live=1'} />
   </div>;
@@ -232,6 +248,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   universityProjects = false, universityPreview = false, allowUniversityBoard = true }) {
   const [page, setPage] = useState('home');
   const [section, setSection] = useState('home-hero');
+  const [previewLocation, setPreviewLocation] = useState({ page: 'home', section: 'home-hero' });
   const [editorMode, setEditorMode] = useState(initialPost || !canPublishWebsite(role) ? 'make-post' : 'edit');
   const [saved, setSaved] = useState(loadContentPreview);
   const [working, setWorking] = useState({});
@@ -260,8 +277,10 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const pending = Object.keys(working).length > 0;
   const sharedVersions = shared?.versions?.length ? shared.versions : null;
   const editing = pending || postEditing;
-  const previewUrl = '/admin/content-preview?page=' + page
-    + (page === 'businesses' && Object.hasOwn(businessProfileNames, section) ? '&profile=' + section : '')
+  const previewProfile = previewLocation.page === 'businesses' && Object.hasOwn(businessProfileNames, previewLocation.section)
+    ? previewLocation.section : null;
+  const previewUrl = '/admin/content-preview?page=' + previewLocation.page
+    + (previewProfile ? '&profile=' + previewProfile : '')
     + (shared ? '&shared=1&revision=' + shared.revision : '');
   const legacyDraft = shared ? Object.fromEntries(Object.entries(shared.drafts).map(([id, value]) => [id, { value }]))
     : saved.pageDraft;
@@ -444,8 +463,10 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   }
 
   function selectPage(next) {
+    const nextSection = next === 'shared' ? 'identity' : Object.keys(editablePublicContent[next])[0];
     setPage(next);
-    setSection(next === 'shared' ? 'identity' : Object.keys(editablePublicContent[next])[0]);
+    setSection(nextSection);
+    setPreviewLocation({ page: next, section: nextSection });
     setNotice('');
   }
 
@@ -606,7 +627,7 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       : 'Shared page editing is unavailable. Refresh to try again.'}</p>}
     {canEdit && (mode === 'edit' || mode === 'preview') && <nav className="editor-toolbar content-page-tabs" aria-label="Public pages">
       {Object.entries(pageChoices).map(([key, { label }]) =>
-        <button type="button" key={key} aria-pressed={page === key} disabled={editing || saving || checkingShared}
+        <button type="button" key={key} aria-pressed={previewLocation.page === key} disabled={editing || saving || checkingShared}
           onClick={() => selectPage(key)}>{label}</button>)}
     </nav>}
     {localPagePreview && ['edit', 'preview', 'review'].includes(mode) &&
@@ -615,10 +636,10 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
     {notice && <p role="status" className="admin-feedback">{notice}</p>}
     {canEdit && mode === 'preview' && <div className="editor-full-preview">
       <div className="editor-preview-title">
-        <div><strong>Page preview</strong><span>{pageChoices[page].label}</span></div>
+        <div><strong>Page preview</strong><span>{pageChoices[previewLocation.page].label}</span></div>
         <button type="button" onClick={() => setMode('edit')}>Back to editing</button>
       </div>
-      <iframe key={previewUrl} className="content-page-preview" title={pageChoices[page].label + ' page preview'} src={previewUrl} />
+      <iframe key={previewUrl} className="content-page-preview" title={pageChoices[previewLocation.page].label + ' page preview'} src={previewUrl} />
     </div>}
     {canEdit && mode === 'review' && <PageDraftQueue drafts={drafts} currentChanges={currentChanges}
       pageChoices={pageChoices} groupNames={groupNames} busy={saving} shared={Boolean(shared)} onReview={reviewDrafts} />}
@@ -629,21 +650,26 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       canEdit={canPublish && !drafts.length} busy={saving} onRestore={restore} />}
     {mode === 'history' && canPublish && drafts.length > 0 && <p>Publish or discard page drafts before restoring a version.</p>}
     {canEdit && mode === 'edit' && <div className="content-editor-workspace">
-      <PageEditorPreview key={previewUrl} url={previewUrl} section={section}
+      <PageEditorPreview key={previewUrl} url={previewUrl} section={previewLocation.section}
         label={groupNames[section] ?? section} working={working}
         previewDisabled={editing || saving || checkingShared} openPreview={() => setMode('preview')}
-        onSelectSection={selectFromPreview} />
+        onSelectSection={selectFromPreview} openPosts={() => setMode('edit-posts')} />
       <form ref={editorForm} className="admin-panel admin-form content-fields" onSubmit={save}>
       <label>Page section
-        <select value={section} disabled={pending || saving} onChange={(event) => { setSection(event.target.value); setNotice(''); }}>
+        <select value={section} disabled={pending || saving} onChange={(event) => {
+          const nextSection = event.target.value;
+          setSection(nextSection);
+          if (previewLocation.page === page) setPreviewLocation({ page, section: nextSection });
+          setNotice('');
+        }}>
           {Object.keys(groups).map((key) => <option key={key} value={key}>{groupNames[key] ?? key}</option>)}
         </select>
       </label>
       <h3 ref={editorHeading} tabIndex={-1}>Edit {groupNames[section] ?? section}</h3>
       {(section === 'updates' || page === 'updates') && (
         <p className="admin-feedback">
-          Recent update posts (titles, dates, cover photos, and body text) are created and edited in the{' '}
-          <AdminNavigationButton to="#updates">Updates</AdminNavigationButton> tab.
+          Use <button type="button" onClick={() => setMode('edit-posts')} disabled={editing || saving}>Edit posts</button>{' '}
+          to update published blog posts.
         </p>
       )}
       <fieldset className="editor-form-fields" disabled={!canEdit || saving || checkingShared}>

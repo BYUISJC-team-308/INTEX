@@ -1,7 +1,6 @@
 import React from 'react';
 import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { aboutPhotoFields, publicContent } from './publicContent.js';
-import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 import { resolvePublicPhoto } from '../../../server/lib/photo-library.js';
 import './combined-about.css';
 
@@ -53,9 +52,9 @@ export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
   const content = usePublicContent();
   const link = (event, href) => onNavigate(event, href);
   const context = [
-    { value: content('about.context.context_stats-1-value'), label: 'people across the Solomon Islands' },
-    { value: '~1,000', label: 'islands across the archipelago' },
-    { value: '~75%', label: 'of the population lives in rural areas' },
+    ['about.context.context_stats-1-value', 'about.context.population-label'],
+    ['about.context.islands-value', 'about.context.islands-label'],
+    ['about.context.rural-value', 'about.context.rural-label'],
   ];
 
   const titlePhoto = content('about.title-card.photo');
@@ -85,7 +84,7 @@ export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
 
       <section id="sr-story" className="srca-about__section" aria-labelledby="story-heading">
         <div className="srca-about__inner">
-          <p className="srca-about__eyebrow">Who we are</p>
+          <p className="srca-about__eyebrow"><PageCopy fieldId="about.about.eyebrow" /></p>
           <h2 id="story-heading"><PageCopy fieldId="about.about.2" /></h2>
           <p><PageCopy fieldId="about.about.3" /></p>
           <blockquote>“<PageCopy fieldId="shared.identity.mission" />”</blockquote>
@@ -95,14 +94,14 @@ export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
       <section id="sr-people" className="srca-about__section srca-about__people" aria-labelledby="founders-heading">
         <div className="srca-about__inner srca-about__split">
           <div>
-            <p className="srca-about__eyebrow">Our people</p>
+            <p className="srca-about__eyebrow"><PageCopy fieldId="about.founders.eyebrow" /></p>
             <h2 id="founders-heading"><PageCopy fieldId="about.founders.2" /></h2>
             {content('about.founders.8').trim() && <h3><PageCopy fieldId="about.founders.8" /></h3>}
             <p><PageCopy fieldId="about.founders.9" /></p>
             {content('about.founders.10').trim() && <p><PageCopy fieldId="about.founders.10" /></p>}
             {content('about.founders.board').trim() && (
               <div>
-                <h3>Board and leadership</h3>
+                <h3><PageCopy fieldId="about.founders.board-heading" /></h3>
                 <p><PageCopy fieldId="about.founders.board" /></p>
               </div>
             )}
@@ -126,7 +125,7 @@ export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
         <div className="srca-about__inner">
           <div className="srca-about__split">
             <div>
-              <p className="srca-about__eyebrow">The place we call home</p>
+              <p className="srca-about__eyebrow"><PageCopy fieldId="about.context.eyebrow" /></p>
               <h2 id="context-heading"><PageCopy fieldId="about.context.2" /></h2>
               <p><PageCopy fieldId="about.context.3" /></p>
             </div>
@@ -142,16 +141,15 @@ export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
             </div>
           </div>
           <div className="srca-about__stats">
-            {context.map(({ value, label }) => (
-              <div key={label}>
-                <strong data-preview-field={label === context[0].label ? "about.context.context_stats-1-value" : undefined}>{value}</strong>
-                <span>{label}</span>
+            {context.map(([valueField, labelField]) => (
+              <div key={valueField}>
+                <strong data-preview-field={valueField}>{content(valueField)}</strong>
+                <span data-preview-field={labelField}>{content(labelField)}</span>
               </div>
             ))}
           </div>
           <p className="srca-about__note">
-            Country context from the November 2026 client presentation; underlying sources include World Bank 2024.
-            These are not {ORG_SHORT_NAME} impact totals.
+            <PageCopy fieldId="about.context.source-note" />
           </p>
         </div>
       </section>
@@ -160,7 +158,7 @@ export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
       <section id="sr-work" className="srca-about__section srca-about__work" aria-labelledby="work-heading">
         <div className="srca-about__inner">
           <header className="srca-about__work-intro">
-            <p className="srca-about__eyebrow">What we do</p>
+            <p className="srca-about__eyebrow"><PageCopy fieldId="work.work.1" /></p>
             <h2 id="work-heading"><PageCopy fieldId="work.work.2" /></h2>
             <p><PageCopy fieldId="work.work.3" /></p>
           </header>
@@ -227,7 +225,7 @@ export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
                   focal="center 50%"
                   className="srca-about__photo"
                 />
-                <figcaption>A home needing repairs</figcaption>
+                <figcaption><PageCopy fieldId="work.water.before-caption" /></figcaption>
               </figure>
               <figure>
                 <LibraryPhoto
@@ -238,7 +236,7 @@ export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
                   focal="center 50%"
                   className="srca-about__photo"
                 />
-                <figcaption>A completed home repair</figcaption>
+                <figcaption><PageCopy fieldId="work.water.after-caption" /></figcaption>
               </figure>
             </div>
           </article>
@@ -276,7 +274,7 @@ export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
 
       <section id="sr-contact" className="srca-about__section srca-about__cta" aria-labelledby="contact-callout-heading">
         <div className="srca-about__inner">
-          <p className="srca-about__eyebrow">Get involved</p>
+          <p className="srca-about__eyebrow"><PageCopy fieldId="about.closing-callout.eyebrow" /></p>
           <h2 id="contact-callout-heading"><PageCopy fieldId="about.closing-callout.1" /></h2>
           <p><PageCopy fieldId="about.closing-callout.2" /></p>
           <a href={content('about.closing-callout.4')} onClick={(event) => link(event, content('about.closing-callout.4'))}>

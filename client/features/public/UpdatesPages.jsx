@@ -129,6 +129,7 @@ export function UpdateListRow({ update, onNavigate, featured = false, titleAs: T
   const href = update.storyId ? '/updates?story=' + encodeURIComponent(update.storyId) : `/updates/${update.slug}`;
   return (
     <article
+      data-preview-managed={update.storyId ? 'posts' : 'updates'}
       className={`src-update-row${hasImage ? ' src-update-row--with-image' : ' src-update-row--text-only'}${featured ? ' src-update-row--featured' : ''}`}
     >
       <div className="src-update-row__body">
@@ -145,7 +146,7 @@ export function UpdateListRow({ update, onNavigate, featured = false, titleAs: T
         </Title>
         <p className="src-update-row__excerpt">{update.excerpt}</p>
         <a className="src-link src-update-row__more" href={href} onClick={(e) => onNavigate(e, href)}>
-          Read update →
+          <PageCopy fieldId="updates.updates-intro.read" />
         </a>
       </div>
       {hasImage && <UpdateCoverThumb coverImage={update.coverImage} featured={featured} />}
@@ -235,16 +236,16 @@ export function UpdatesListPage({ onNavigate, localPosts }) {
             <p className="src-muted" role="status">Loading updates…</p>
           ) : feed.updates.length === 0 ? (
             <div className="src-measure">
-              <p>There are no published updates yet.</p>
+              <p><PageCopy fieldId="updates.updates-intro.empty" /></p>
               <a className="src-link" href="/about" onClick={(e) => onNavigate(e, '/about')}>
-                ← Back to About
+                <PageCopy fieldId="updates.updates-intro.about-link" />
               </a>
             </div>
           ) : (
             <>
               <p className="src-update-detail__back">
                 <a className="src-link" href="/about" onClick={(e) => onNavigate(e, '/about')}>
-                  ← Back to About
+                  <PageCopy fieldId="updates.updates-intro.about-link" />
                 </a>
               </p>
               <div className="src-updates-list">
@@ -266,7 +267,7 @@ export function UpdatesListPage({ onNavigate, localPosts }) {
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
-                    ← Newer updates
+                    <PageCopy fieldId="updates.updates-intro.newer" />
                   </button>
                   <span className="src-small src-muted">
                     Page {page} of {feed.totalPages}
@@ -277,7 +278,7 @@ export function UpdatesListPage({ onNavigate, localPosts }) {
                     disabled={page >= feed.totalPages}
                     onClick={() => setPage((p) => Math.min(feed.totalPages, p + 1))}
                   >
-                    Older updates →
+                    <PageCopy fieldId="updates.updates-intro.older" />
                   </button>
                 </nav>
               )}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { usePublicContent } from './PublicContent.jsx';
+import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { IMAGE_CREDITS } from './imageCredits.js';
 
@@ -28,15 +28,14 @@ export function CreditsPage({ onNavigate }) {
         <div className="src-container">
           <div className="src-measure">
             <p className="src-muted">
-              Most photographs on this site were supplied directly by Solomon Rise &amp; Care Association.
-              Where external geographic references or graphics are used, their source and license are listed below.
+              <PageCopy fieldId="credits.credits-intro.explanation" />
             </p>
-            {extraNote && <p className="src-muted">{extraNote}</p>}
+            {extraNote && <p className="src-muted"><PageCopy fieldId="credits.credits-intro.note" /></p>}
           </div>
 
           <div className="src-credits-list">
             {IMAGE_CREDITS.map((entry) => (
-              <article className="src-credits-item" key={entry.file}>
+              <article className="src-credits-item" key={entry.file} data-preview-managed="credits">
                 <h2>{entry.title}</h2>
                 <dl className="src-credits-dl">
                   <div>
@@ -88,7 +87,7 @@ export function CreditsPage({ onNavigate }) {
 
           <p style={{ marginTop: 'var(--space-4)' }}>
             <a className="src-link" href="/" onClick={(e) => onNavigate(e, '/')}>
-              ← Return home
+              <PageCopy fieldId="credits.credits-intro.home-link" />
             </a>
           </p>
         </div>

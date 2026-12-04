@@ -152,11 +152,12 @@ export function ImpactMap() {
         <div className="impact-map-layout">
           <div className="impact-map-canvas" ref={mapElement} role="region"
             aria-label="Interactive map of approved SR&C work across the Solomon Islands; the same locations are listed beside the map" />
-          <aside className="impact-map-details" aria-live="polite">
+          <aside className="impact-map-details" aria-live="polite"
+            data-preview-managed={!showingBaseOnly && selected ? 'reports' : undefined}>
             {showingBaseOnly ? <>
-              <p className="impact-map-card-label">Where our team is based</p>
-              <h3>{baseMarker.title}</h3>
-              <p>{baseMarker.summary}</p>
+              <p className="impact-map-card-label"><PageCopy fieldId="home.map.base-label" /></p>
+              <h3 data-preview-field="home.map.base-title">{baseMarker.title}</h3>
+              <p><PageCopy fieldId="home.map.base-summary" /></p>
               <button type="button" className="impact-map-focus" onClick={() => chooseMarker(baseMarker)}>Show on map</button>
             </> : selected ? <>
               {(selected.photoUrl || illustrativePhoto) && <figure className="impact-map-photo">

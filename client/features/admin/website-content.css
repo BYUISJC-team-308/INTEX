@@ -81,6 +81,7 @@
 .editor-full-preview .content-page-preview { border-width: 1px 0 0; border-radius: 0; }
 .editor-live-preview .content-page-preview { height: clamp(22rem, 64vh, 44rem); border: 0; border-top: 1px solid var(--editor-line); border-radius: 0; }
 .content-render-preview--live .editor-preview-outline { outline: 3px solid var(--color-green); outline-offset: -3px; }
+.editor-preview-source { padding: 0 1rem .75rem; }
 .editor-preview-target { cursor: pointer; }
 .editor-preview-target:focus-visible,
 .editor-preview-target:hover:not(:has(.editor-preview-target:hover)) {
