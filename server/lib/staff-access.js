@@ -16,10 +16,11 @@ export function setVerifiedStaff(res, principal) {
     || principal.sessionActive !== true || principal.mfaComplete !== true) {
     throw new TypeError('A verified staff session with completed MFA is required');
   }
+  const isSuperAdmin = principal.isSuperAdmin === true;
   verifiedStaff.set(res, Object.freeze({
     staffId: principal.staffId,
-    role: principal.role,
-    isSuperAdmin: principal.isSuperAdmin === true,
+    role: isSuperAdmin ? 'admin' : principal.role,
+    isSuperAdmin,
     ...(typeof principal.name === 'string' && principal.name.trim() ? { name: principal.name.trim() } : {}),
     ...(typeof principal.email === 'string' && principal.email.trim() ? { email: principal.email.trim() } : {}),
   }));

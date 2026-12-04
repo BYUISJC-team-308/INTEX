@@ -1,5 +1,9 @@
 # Status
 
+## Super Admin permissions
+
+Verified Super Admins inherit Admin permissions even when their stored role is Editor or Viewer. The staff identity regression test covers the Admin guard, the verified Super Admin flag, and the MFA requirement.
+
 ## Enable University Projects Admin Tab & Public Intake (S3/C2) — December 3, 2026
 
 Restored `UniversityBoard` (`#university`) in `AdminApp.jsx` and wired `INTEX_ENABLE_UNIVERSITY` in `server/lib/runtime-config.js` (with unit test coverage in `runtime-config.test.js`) so both `/admin#university` and `/university-projects` operate end-to-end for `S3` (rubric scoring & approval) and `C2` (milestone tracking & funding releases).

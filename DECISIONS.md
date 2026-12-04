@@ -1,5 +1,9 @@
 # Decisions
 
+## Super Admin permissions
+
+A staff identity with the verified Super Admin flag gets the effective Admin role for all staff routes and clients. The stored staff role remains available for account management. MFA, session, CSRF, and Super Admin–only checks still apply.
+
 ## Enable University Projects Admin Tab & Public Intake (S3/C2) — December 3, 2026
 
 - Restored the **University projects** (`#university` -> `UniversityBoard`) tab in `client/features/admin/AdminApp.jsx` so staff/admins can manage open projects, rubrics, application scoring/approval (`S3`), and approved-team milestones/progress/funding releases (`C2`).
