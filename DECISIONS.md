@@ -1,5 +1,10 @@
 # Decisions
 
+## December 3, 2026 — S11 offline edit conflicts
+
+- When `POST /api/field/reports` receives a conflicting payload or different staff owner for an existing report ID, record the incoming submission in `mobile_field_report_conflict` (`db/migrations/037_mobile_report_conflicts.sql`) and audit it before returning `409 report_id_conflict` (with a savepoint fallback when migration `037` is not yet installed).
+- Admins resolve open conflicts side-by-side in `/admin` (`GET /api/admin/reports/mobile/conflicts` and `POST /api/admin/reports/mobile/conflicts/:conflictId/resolve` with `keep_existing` or `use_incoming`), recording a `report.mobile_conflict_resolve` audit event. The Expo app marks `409` responses as `conflict` (`Conflict sent to admin review`).
+
 ## Public cookie notice — December 3, 2026
 
 Show a plain-language notice about the existing essential staff authentication cookies. Do not present advertising or analytics consent controls while the site has no such cookies or trackers. Remember notice dismissal in browser-local storage so the public privacy statement remains accurate: public pages do not set cookies.

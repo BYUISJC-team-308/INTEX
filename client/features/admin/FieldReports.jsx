@@ -155,6 +155,66 @@ function ReportReviewActions({ disabled, waitingForPhotos = false, onReview }) {
   </>;
 }
 
+function ConflictVersionCard({ heading, project, community, visitDate, pillar, entryType, notes, peopleServed, employees, hours, revenue }) {
+  return <div className="admin-detail" style={{ padding: '0.75rem' }}>
+    <p><strong>{heading}</strong></p>
+    <p><strong>Project</strong> {project} · <strong>Community</strong> {community}</p>
+    <p><strong>Visit date</strong> {visitDate} · <strong>Type</strong> {entryType} · <strong>Pillar</strong> {pillar}</p>
+    {notes && <p><strong>Notes</strong> {notes}</p>}
+    {peopleServed && <p><strong>People served</strong> {peopleServed}</p>}
+    {employees && <p><strong>Employees</strong> {employees}</p>}
+    {hours && <p><strong>Hours</strong> {hours}</p>}
+    {revenue && <p><strong>Revenue</strong> {revenue}</p>}
+  </div>;
+}
+
+function MobileConflictQueue({ conflicts, canReview, disabled, onResolve }) {
+  if (!conflicts?.length) return null;
+
+  return <section className="admin-panel" aria-labelledby="mobile-conflict-heading">
+    <h3 id="mobile-conflict-heading">Offline edit conflicts ({conflicts.length})</h3>
+    <p>Two offline versions were synced with the same report ID. Review both versions and choose which one to keep.</p>
+    {conflicts.map((conflict) => <details className="admin-detail" key={conflict.conflictId} open>
+      <summary>
+        <span><strong>{conflict.existingProject}</strong><small>Report ID: {conflict.reportId} · {staffDateTime.format(new Date(conflict.receivedAt))}</small></span>
+        <span className="admin-pill admin-pill-pending">Needs resolution</span>
+      </summary>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(15rem, 1fr))', gap: '0.75rem', marginTop: '0.75rem' }}>
+        <ConflictVersionCard
+          heading="Existing version in queue"
+          project={conflict.existingProject}
+          community={conflict.existingCommunity}
+          visitDate={conflict.existingVisitDate}
+          pillar={conflict.existingPillar}
+          entryType={conflict.existingEntryType}
+          notes={conflict.existingNotes}
+          peopleServed={conflict.existingPeopleServed}
+          employees={conflict.existingEmployees}
+          hours={conflict.existingHours}
+          revenue={conflict.existingRevenue}
+        />
+        <ConflictVersionCard
+          heading="Incoming offline version"
+          project={conflict.incomingProject}
+          community={conflict.incomingCommunity}
+          visitDate={conflict.incomingVisitDate}
+          pillar={conflict.incomingPillar}
+          entryType={conflict.incomingEntryType}
+          notes={conflict.incomingNotes}
+          peopleServed={conflict.incomingPeopleServed}
+          employees={conflict.incomingEmployees}
+          hours={conflict.incomingHours}
+          revenue={conflict.incomingRevenue}
+        />
+      </div>
+      {canReview && <div className="admin-actions" style={{ marginTop: '0.75rem' }}>
+        <button type="button" disabled={disabled} onClick={() => onResolve(conflict.conflictId, 'keep_existing')}>Keep existing version</button>
+        <button className="admin-primary" type="button" disabled={disabled} onClick={() => onResolve(conflict.conflictId, 'use_incoming')}>Use incoming version</button>
+      </div>}
+    </details>)}
+  </section>;
+}
+
 function MobileReportQueue({ page, offset, loading, onPage, canReview, disabled, onReview, past }) {
   if (page === null) return <p role="status">Field Notes reports could not load. Refresh to try again.</p>;
   if (!page || (!page.reports.length && !offset)) return null;
@@ -199,6 +259,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   const [offset, setOffset] = useState(0);
   const [mobileOffset, setMobileOffset] = useState(0);
   const [mobileQueue, setMobileQueue] = useState();
+  const [mobileConflicts, setMobileConflicts] = useState([]);
   const [mobileLoading, setMobileLoading] = useState(true);
   const [selected, setSelected] = useState([]);
   const [wholeQueue, setWholeQueue] = useState(null);
@@ -241,6 +302,14 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       .then((page) => { if (!controller.signal.aborted) setMobileQueue(page); })
       .catch(() => { if (!controller.signal.aborted) setMobileQueue(null); })
       .finally(() => { if (!controller.signal.aborted) setMobileLoading(false); });
+    if (view === 'pending') {
+      fetch(endpoint + '/mobile/conflicts', { signal: controller.signal })
+        .then((response) => (response.ok ? response.json() : { conflicts: [] }))
+        .then((result) => { if (!controller.signal.aborted) setMobileConflicts(result.conflicts ?? []); })
+        .catch(() => { if (!controller.signal.aborted) setMobileConflicts([]); });
+    } else {
+      setMobileConflicts([]);
+    }
     return () => controller.abort();
   }, [mobileOffset, reload, view]);
 
@@ -381,6 +450,10 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       initialDraft={form.report ? null : initialDraft} options={options} busy={busy}
       onCancel={() => setForm(null)} onSave={(body) => send(form.report ? 'PATCH' : 'POST',
         form.report ? '/' + form.report.id : '', body, 'Report saved as Pending.')} />}
+    {isPending && <MobileConflictQueue conflicts={mobileConflicts} canReview={queue?.canReview}
+      disabled={busy || loading || Boolean(form)}
+      onResolve={(conflictId, choice) => send('POST', `/mobile/conflicts/${conflictId}/resolve`,
+        { choice }, choice === 'use_incoming' ? 'Updated report with incoming offline version.' : 'Kept existing report version.')} />}
     {showMobileQueue && <MobileReportQueue page={mobileQueue} offset={mobileOffset}
       loading={mobileLoading} onPage={setMobileOffset} canReview={queue?.canReview}
       disabled={busy || loading || Boolean(form)} past={!isPending}
