@@ -39,6 +39,10 @@ The map uses Leaflet and OpenStreetMap standard tiles, shows attribution and loa
 Pins show the number of verified reports at each town. Selecting a pin or a town in the keyboard-accessible
 list opens the same card with approved summaries, dates, project names, program areas and an eligible photo.
 Program-area controls filter the pins and list together. The map automatically frames the visible towns.
+When an approved report has no eligible photo, the presentation UI may show a program-matched image from
+the publishable client photo library. It must carry an **Illustrative** badge and a caption saying it is not
+tied to the selected report. This fallback never enters the API, changes verified totals, or replaces the
+consent-gated field-report photo route; a report's own eligible photo always takes precedence.
 
 OpenStreetMap's [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) requires attribution, a browser referrer, normal caching, and no bulk/offline tile downloads. It offers no service guarantee. Before a production launch with meaningful traffic, the team should confirm this service meets its expected usage and switch to an appropriate provider or self-hosted tiles if needed. [Leaflet's stable API reference](https://leafletjs.com/reference-1.9.4.html) documents the map layer behavior.
 

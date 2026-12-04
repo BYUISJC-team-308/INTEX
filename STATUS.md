@@ -1,5 +1,9 @@
 # Status
 
+## Illustrative impact-map photos — December 3, 2026
+
+The public impact map can now demonstrate the intended photo-rich experience before every report has its own publishable image. Missing report photos use program-matched, client-provided images already marked publishable in the central photo registry. Each fallback is visibly labeled **Illustrative** and says it is not tied to the selected report; approved report photos still take priority and verified map data is unchanged.
+
 ## Field report review layout and photo upload
 
 Field report review uses the CRM card layout with readable notes, grouped facts, and separate review controls. Received photos appear inline with a full-size option. Reports with incomplete transfers show the received count and how to retry sync. Photo attachments can be added in Edit report without losing unsaved notes. Local browser and PostgreSQL checks verified these flows and rejection of stale attachment requests.

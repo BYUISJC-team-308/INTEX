@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import './impact-map.css';
 import { publicMarkersFromResponse } from './mapData.js';
+import { illustrativeMapPhoto } from './mapPhotos.js';
+import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 
 const SOLOMON_BOUNDS = [[-12.5, 155], [-5, 171]];
 const HONIARA_BASE_COORDS = { latitude: -9.4333, longitude: 159.95 };
@@ -125,6 +127,7 @@ export function ImpactMap() {
 
   if (shouldHideSection) return null;
   const showingBaseOnly = approvedMarkers.length === 0 && Boolean(baseMarker);
+  const illustrativePhoto = illustrativeMapPhoto(selected);
   const chooseMarker = (marker) => {
     setSelectedId(marker.id);
     mapInstance.current?.setView([marker.latitude, marker.longitude], 9);
@@ -162,9 +165,17 @@ export function ImpactMap() {
               <p>{baseMarker.summary}</p>
               <button type="button" className="impact-map-focus" onClick={() => chooseMarker(baseMarker)}>Show on map</button>
             </> : selected ? <>
-              {selected.photoUrl && <figure className="impact-map-photo">
-                <img src={selected.photoUrl} alt={`Approved field report from ${selected.title}`} loading="lazy" />
-                <figcaption>Approved field-report photo</figcaption>
+              {(selected.photoUrl || illustrativePhoto) && <figure className="impact-map-photo">
+                <div className="impact-map-photo-frame">
+                  <img src={selected.photoUrl || illustrativePhoto.src}
+                    alt={selected.photoUrl ? `Approved field report from ${selected.title}` : illustrativePhoto.alt}
+                    loading="lazy" />
+                  {!selected.photoUrl && <span>Illustrative</span>}
+                </div>
+                <figcaption>{selected.photoUrl
+                  ? 'Approved field-report photo'
+                  : <>Client-provided {ORG_SHORT_NAME} program photo from {illustrativePhoto.location}; not tied to this report.</>}
+                </figcaption>
               </figure>}
               <p className="impact-map-card-label">Selected location</p>
               <h3>{selected.title}</h3>
@@ -188,7 +199,7 @@ export function ImpactMap() {
             </div>}
           </aside>
         </div>
-        <p className="impact-map-note">Pins use community-level locations, never private household coordinates. Photos appear only after publication consent is verified. Map © OpenStreetMap contributors.</p>
+        <p className="impact-map-note">Pins use community-level locations, never private household coordinates. Photos marked illustrative are presentation examples, not evidence from the selected report. Map © OpenStreetMap contributors.</p>
       </section>
     </div>
   </div>;
