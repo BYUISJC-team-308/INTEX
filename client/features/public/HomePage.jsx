@@ -203,87 +203,72 @@ export function HomePage({ onNavigate, impactMap = null }) {
 
   return (
     <>
-      {/* 1. Full-bleed Hero with aspect-locked photo/video stage & copy card */}
+      {/* 1. Full-bleed Hero with uniform aspect-locked photo/video & copy card */}
       <section
         ref={heroRef}
         className={`src-hero src-hero--backdrop src-hero--scrim-${heroScrim}`}
         aria-labelledby="home-hero-heading"
       >
-        {hasPosterConfig && !posterFailed && (
-          <div className="src-hero__ambient" aria-hidden="true">
-            <img
-              src={heroPosterSrc}
-              alt=""
-              width={resolvedHero?.width || 1000}
-              height={resolvedHero?.height || 750}
-              style={{ objectPosition: heroFocal }}
-              decoding="async"
-            />
-          </div>
-        )}
-
-        <div className="src-hero__stage">
-          <div className="src-hero__media" aria-hidden="true" data-preview-field="home.home-hero.8">
-            {hasPosterConfig && !posterFailed && (
-              <picture className="src-hero__poster">
-                <img
-                  src={heroPosterSrc}
-                  alt={heroPosterAlt}
-                  width={resolvedHero?.width || 1000}
-                  height={resolvedHero?.height || 750}
-                  style={{ objectPosition: heroFocal }}
-                  fetchPriority="high"
-                  decoding="async"
-                  data-consent-id={resolvedHero?.id || 'team-honiara'}
-                  onError={() => setPosterFailed(true)}
-                />
-              </picture>
-            )}
-            {!adminHeroPhoto && <video
-              ref={videoRef}
-              className={videoClassName}
-              muted
-              playsInline
-              loop
-              preload="none"
-              aria-hidden="true"
-              tabIndex={-1}
-              disablePictureInPicture
-              disableRemotePlayback
-            />}
-          </div>
-
-          <div className="src-hero__scrim" aria-hidden="true" data-preview-field="home.home-hero.8" />
-
-          <div className="src-hero__content">
-            <div className="src-hero__copy src-hero__copy--card">
-              {heroEyebrow && <p className="src-eyebrow" data-preview-field="home.home-hero.1">{heroEyebrow}</p>}
-              <h1 id="home-hero-heading" data-preview-field="home.home-hero.2"><PageCopy fieldId="home.home-hero.2" /></h1>
-              {content("home.home-hero.3").trim() && (
-                <p className="src-lead" data-preview-field="home.home-hero.3"><PageCopy fieldId="home.home-hero.3" /></p>
-              )}
-            </div>
-          </div>
-
-          {!adminHeroPhoto && heroVideo.showControl && (
-            <button
-              type="button"
-              className="src-hero__control"
-              onClick={heroVideo.togglePause}
-              aria-label={heroVideo.isPaused ? 'Play background video' : 'Pause background video'}
-              aria-pressed={heroVideo.isPaused}
-            >
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                {heroVideo.isPaused ? (
-                  <path d="M4 2.75v10.5L13 8 4 2.75Z" />
-                ) : (
-                  <path d="M3.5 2.75h3v10.5h-3V2.75Zm6 0h3v10.5h-3V2.75Z" />
-                )}
-              </svg>
-              <span>{heroVideo.isPaused ? 'Play' : 'Pause'}</span>
-            </button>
+        <div className="src-hero__media" aria-hidden="true" data-preview-field="home.home-hero.8">
+          {hasPosterConfig && !posterFailed && (
+            <picture className="src-hero__poster">
+              <img
+                src={heroPosterSrc}
+                alt={heroPosterAlt}
+                width={resolvedHero?.width || 1000}
+                height={resolvedHero?.height || 750}
+                style={{ objectPosition: heroFocal }}
+                fetchPriority="high"
+                decoding="async"
+                data-consent-id={resolvedHero?.id || 'team-honiara'}
+                onError={() => setPosterFailed(true)}
+              />
+            </picture>
           )}
+          {!adminHeroPhoto && <video
+            ref={videoRef}
+            className={videoClassName}
+            muted
+            playsInline
+            loop
+            preload="none"
+            aria-hidden="true"
+            tabIndex={-1}
+            disablePictureInPicture
+            disableRemotePlayback
+          />}
         </div>
+
+        <div className="src-hero__scrim" aria-hidden="true" data-preview-field="home.home-hero.8" />
+
+        <div className="src-container src-hero__content">
+          <div className="src-hero__copy src-hero__copy--card">
+            {heroEyebrow && <p className="src-eyebrow" data-preview-field="home.home-hero.1">{heroEyebrow}</p>}
+            <h1 id="home-hero-heading" data-preview-field="home.home-hero.2"><PageCopy fieldId="home.home-hero.2" /></h1>
+            {content("home.home-hero.3").trim() && (
+              <p className="src-lead" data-preview-field="home.home-hero.3"><PageCopy fieldId="home.home-hero.3" /></p>
+            )}
+          </div>
+        </div>
+
+        {!adminHeroPhoto && heroVideo.showControl && (
+          <button
+            type="button"
+            className="src-hero__control"
+            onClick={heroVideo.togglePause}
+            aria-label={heroVideo.isPaused ? 'Play background video' : 'Pause background video'}
+            aria-pressed={heroVideo.isPaused}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              {heroVideo.isPaused ? (
+                <path d="M4 2.75v10.5L13 8 4 2.75Z" />
+              ) : (
+                <path d="M3.5 2.75h3v10.5h-3V2.75Zm6 0h3v10.5h-3V2.75Z" />
+              )}
+            </svg>
+            <span>{heroVideo.isPaused ? 'Play' : 'Pause'}</span>
+          </button>
+        )}
 
         <div className="src-hero__wave">
           <WaveDivider fillBottom="#F5F1E6" />
