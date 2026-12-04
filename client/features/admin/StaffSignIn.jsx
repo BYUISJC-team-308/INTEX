@@ -12,6 +12,8 @@ const errorMessages = {
   try_later: 'Too many attempts. Wait one minute and try again.',
 };
 const endpoint = '/api/staff-auth/';
+const accessRequestEmail = 'lotstarr@gmail.com';
+const accessRequestHref = `mailto:${accessRequestEmail}?subject=${encodeURIComponent('SR&C admin access request')}`;
 const roleName = (role, isSuperAdmin = false) => isSuperAdmin ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Staff';
 
 function getInitials(name, email) {
@@ -196,7 +198,7 @@ export default function StaffSignIn({ onHeaderChange }) {
         </div>
       </form>}
       {!mfaRequired && <div className="admin-welcome-help">
-        <p><strong>Need access?</strong> Please reach out to one of your organization's leaders to send you an invitation.</p>
+        <p><strong>Need access?</strong> Email <a href={accessRequestHref}>{accessRequestEmail}</a> to request an invitation. Lot will review your request before granting access to the admin site.</p>
         <p>Looking for the public website? <AdminNavigationButton to="/">Visit the {ORG_SHORT_NAME} site</AdminNavigationButton>.</p>
       </div>}
     </section>
