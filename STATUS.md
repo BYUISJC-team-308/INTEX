@@ -1,5 +1,9 @@
 # Status
 
+## CRM inquiry workspace and filtering
+
+Added inquiry-type filters in the follow-up queue, a Filters control in the directory, readable inquiry text, phone numbers on contact records, and a bottom-left response action. Relationship and staff assignment controls sit below inquiry facts. Removed the CRM AI and newsletter drafting panels. Fictional contacts and reserved phone numbers are confined to rehearsal fixtures. Migration 036 enables separate Partner and Donor choices and is independent of the rest of the CRM release.
+
 ## New SR&C Brand Logos Across Public, Admin & Field — December 3, 2026
 
 Added `/assets/brand/logo-color.png` and `/assets/brand/logo-white.png` and wired `/assets/brand/logo-color.png` across the public header (`PublicLayout.jsx`, `website-fields.js`), admin header (`client/App.jsx`), and field download page (`client/field/index.html`, `service-worker.js`). Unit tests (`133 pass, 0 fail, 12 skipped`) and `vite build` pass.

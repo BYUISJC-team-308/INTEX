@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { directoryCategories } from './CrmContacts.jsx';
 
 const contacts = [
   {
-    name: 'Demo Donor', email: 'crm-donor@example.test', status: 'New', owner: 'Unassigned',
+    category: 'individuals', name: 'Nora Bennett', email: 'crm-donor@example.test', phone: '+1 208 555 0101', status: 'New', owner: 'Unassigned',
     inquiries: [
       { type: 'Donor', pillar: 'Job Creation', support: 'Mentoring', givingRange: 'Still exploring',
         message: 'I could mentor a team that is learning to plan a small business.',
@@ -13,7 +14,7 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo Foundation Liaison', email: 'crm-funder@example.test', status: 'Contacted', owner: 'Demo Staff',
+    category: 'investors', name: 'Elliot Mercer', email: 'crm-funder@example.test', phone: '+1 208 555 0102', status: 'Contacted', owner: 'Demo Staff',
     inquiries: [
       { type: 'Funder', pillar: 'Basic Human Needs', support: 'Funding', givingRange: '$5,000 to $25,000',
         organization: 'Demo Island Learning Fund', role: 'Grants liaison',
@@ -22,7 +23,7 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo University Coordinator', email: 'crm-university@example.test', status: 'In conversation', owner: 'Demo Staff',
+    category: 'organizations', name: 'Leah Palmer', email: 'crm-university@example.test', phone: '+1 208 555 0103', status: 'In conversation', owner: 'Demo Staff',
     note: 'Agreed to send a checklist outline before discussing a pilot.',
     inquiries: [
       { type: 'University', pillar: 'Basic Human Needs', support: 'Student projects', program: 'Community Engineering',
@@ -32,8 +33,8 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo Business Partner', email: 'crm-business@example.test', status: 'Partner/Donor', owner: 'Demo Admin',
-    additionalContact: 'Demo Workshop Coordinator · crm-workshop@example.test',
+    category: 'organizations', name: 'Miles Sutton', email: 'crm-business@example.test', phone: '+1 208 555 0104', status: 'Partner', owner: 'Demo Admin',
+    additionalContact: 'Iris Morgan · crm-workshop@example.test · +1 208 555 0107',
     inquiries: [
       { type: 'Business', pillar: 'Job Creation', support: 'In-kind',
         organization: 'Demo Harbour Repair Cooperative', role: 'Operations lead',
@@ -42,7 +43,7 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo Volunteer Mentor', email: 'crm-mentor@example.test', status: 'New', owner: 'Unassigned',
+    category: 'individuals', name: 'Clara Hayes', email: 'crm-mentor@example.test', phone: '+1 208 555 0105', status: 'New', owner: 'Unassigned',
     inquiries: [
       { type: 'Volunteer/mentor', pillar: 'Education', support: 'Expertise',
         message: 'I can volunteer to review introductory lessons for adult learners.',
@@ -50,7 +51,7 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo General Contact', email: 'crm-other@example.test', status: 'Closed', owner: 'Demo Admin',
+    category: 'individuals', name: 'Owen Foster', email: 'crm-other@example.test', phone: '+1 208 555 0106', status: 'Closed', owner: 'Demo Admin',
     inquiries: [
       { type: 'Other', pillar: 'Education', support: 'Expertise',
         message: 'Where can I find public information about education projects?',
@@ -66,12 +67,13 @@ const choices = [
   ['pillar', 'Pillar', [...new Set(inquiries.map((inquiry) => inquiry.pillar))]],
   ['owner', 'Owner', [...new Set(contacts.map((contact) => contact.owner))]],
 ];
-const emptyFilters = { type: '', status: '', pillar: '', owner: '' };
+const emptyFilters = { category: '', type: '', status: '', pillar: '', owner: '' };
 
 export function CrmPreview() {
   const [filters, setFilters] = useState(emptyFilters);
   const matches = contacts.filter((contact) =>
-    (!filters.status || contact.status === filters.status)
+    (!filters.category || contact.category === filters.category)
+    && (!filters.status || contact.status === filters.status)
     && (!filters.owner || contact.owner === filters.owner)
     && contact.inquiries.some((inquiry) =>
       (!filters.type || inquiry.type === filters.type)
@@ -83,7 +85,11 @@ export function CrmPreview() {
       <p>Read-only demo with fictional contacts and inquiries.</p>
     </div>
     <section className="admin-panel" aria-labelledby="crm-preview-contacts">
-      <h3 id="crm-preview-contacts">Contacts</h3>
+      <h3 id="crm-preview-contacts">Contact directory</h3>
+      <div className="admin-subnav crm-category-tabs" role="group" aria-label="Contact categories">
+        {directoryCategories.map(([value, name]) => <button type="button" key={value} aria-pressed={filters.category === value}
+          onClick={() => setFilters({ ...filters, category: value, type: '' })}>{name}</button>)}
+      </div>
       <div className="admin-form admin-crm-filters">
         {choices.map(([key, label, values]) => <label key={key}>
           {label}
@@ -96,7 +102,7 @@ export function CrmPreview() {
       <p role="status">{matches.length === 1 ? '1 contact' : `${matches.length} contacts`}</p>
       {matches.map((contact) => <details className="admin-detail" key={contact.email}>
         <summary>
-          <span><strong>{contact.name}</strong><small>{contact.email} · {contact.owner}</small></span>
+          <span><strong>{contact.name}</strong><small>{contact.email} · {contact.phone} · {contact.owner}</small></span>
           <span className="admin-pill">{contact.status}</span>
         </summary>
         <div className="admin-crm-history">
@@ -110,7 +116,6 @@ export function CrmPreview() {
               <dt>Support offered</dt><dd>{inquiry.support}</dd>
               {inquiry.givingRange && <><dt>Giving range</dt><dd>{inquiry.givingRange}</dd></>}
               {inquiry.program && <><dt>University program</dt><dd>{inquiry.program}</dd></>}
-              <dt>Source page</dt><dd>{inquiry.source}</dd>
               <dt>Consent to be contacted</dt><dd>Recorded</dd>
               <dt>Newsletter opt-in on this inquiry</dt><dd>{inquiry.newsletter ? 'Requested' : 'Not requested'}</dd>
             </dl>

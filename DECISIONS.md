@@ -1,5 +1,11 @@
 # Decisions
 
+## CRM inquiry workspace
+
+Contact categories use the latest inquiry type. The follow-up queue filters by inquiry type before pagination and combines those filters with its existing owner and due-date views. The directory shares the same type labels as the public form. Keep one relationship status per contact and show the existing combined Partner/Donor option until migration 036 adds separate choices.
+
+Staff record replies and save notes directly. The CRM and public inquiry form no longer offer AI assistance. The runtime no longer configures AI routes for production CRM sessions. Keep existing consent and draft records in the database for historical review.
+
 ## New SR&C Brand Logos Across Public, Admin & Field — December 3, 2026
 
 - Added transparent, tight-cropped `client/public/assets/brand/logo-color.png` (and `logo-white.png`) from the approved logo files and updated `shared.header.logo` (`server/lib/website-fields.js`), `PublicLayout.jsx`, `client/App.jsx` (admin header), `client/field/index.html`, and `client/public/field/service-worker.js` to use `/assets/brand/logo-color.png` with proportional `.src-brand__logo` sizing.

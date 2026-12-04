@@ -2,15 +2,12 @@ import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { API_ENDPOINT } from './config.js';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
+import { inquiryFundingOptions, inquiryLabels } from './inquiryLabels.js';
 
-const INQUIRY_TYPES = [
-  { value: 'donor', label: 'Individual supporter' },
-  { value: 'funder', label: 'Foundation or institutional funder' },
-  { value: 'university', label: 'University or student group' },
-  { value: 'business', label: 'Business or organization' },
-  { value: 'volunteer_mentor', label: 'Volunteer or mentor' },
-  { value: 'other', label: 'Other' },
-];
+const INQUIRY_TYPES = Object.entries(inquiryLabels).map(([value, label]) => ({
+  value: value === 'volunteer/mentor' ? 'volunteer_mentor' : value,
+  label,
+}));
 
 const US_STATES = [
   'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
@@ -39,13 +36,7 @@ const SUPPORT_OPTIONS = [
 ];
 
 // Neutral funding-scope options for prospective institutional funders and individual supporters.
-const FUNDING_RANGE_OPTIONS = [
-  { value: 'under_1k', label: 'Under $1,000' },
-  { value: '1k_5k', label: '$1,000 to $5,000' },
-  { value: '5k_25k', label: '$5,000 to $25,000' },
-  { value: '25k_plus', label: '$25,000 or more' },
-  { value: 'exploring', label: 'Still exploring' },
-];
+const FUNDING_RANGE_OPTIONS = inquiryFundingOptions.map(([value, label]) => ({ value, label }));
 
 const ORG_REQUIRED_TYPES = new Set(['funder', 'university', 'business']);
 const FUNDING_RANGE_TYPES = new Set(['donor', 'funder']);
@@ -111,7 +102,6 @@ export function ContactPage({ onNavigate }) {
     message: '',
     newsletter_opt_in: false,
     consent_contact: false,
-    ai_use_consent: false,
     source_page: initialRef.current.source_page,
     website_url: '', // Honeypot field — must stay empty
   }));
@@ -268,7 +258,6 @@ export function ContactPage({ onNavigate }) {
       message: String(formData.get('message') || '').trim(),
       newsletter_opt_in: Boolean(formData.get('newsletter_opt_in')),
       consent_contact: Boolean(formData.get('consent_contact')),
-      ai_use_consent: Boolean(formData.get('ai_use_consent')),
       source_page: String(formData.get('source_page') || 'contact'),
       website_url: values.website_url,
     };
@@ -373,7 +362,6 @@ export function ContactPage({ onNavigate }) {
                         ...prev,
                         message: '',
                         consent_contact: false,
-                        ai_use_consent: false,
                       }));
                       setErrors({});
                       setTouched({});
@@ -862,24 +850,6 @@ export function ContactPage({ onNavigate }) {
                         {errors.consent_contact}
                       </p>
                     )}
-                  </div>
-
-                  {/* 14. Optional AI-use consent (S13) */}
-                  <div className="src-field">
-                    <label className="src-check">
-                      <input
-                        id="field-ai_use_consent"
-                        type="checkbox"
-                        name="ai_use_consent"
-                        checked={values.ai_use_consent}
-                        onChange={handleChange('ai_use_consent')}
-                      />
-                      <span>
-                        I consent to Solomon Rise &amp; Care Association using privacy-safe category
-                        labels (no personal details or message text) with AI assistance to help
-                        route and draft a reply. <span className="src-muted">(Optional)</span>
-                      </span>
-                    </label>
                   </div>
 
                   <div>

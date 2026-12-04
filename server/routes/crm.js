@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
 import { createAuditEvent } from '../lib/audit-event.js';
-import { contactCsv, contactDetails, crmFilters, identifier, inquiryTypes, listContacts, listInquiryFollowUps, responseChannels, secondaryEmailAvailable, statuses } from '../lib/crm-contacts.js';
+import { availableRelationshipStatuses, contactCsv, contactDetails, crmFilters, identifier, inquiryTypes, listContacts, listInquiryFollowUps, responseChannels, secondaryEmailAvailable, statuses } from '../lib/crm-contacts.js';
 import { parseInquiry, saveInquiry } from '../lib/crm-intake.js';
 import { normalizeInquiryEmail, normalizeInquiryRetryKey } from '../lib/inquiry-protection.js';
 import { createInquiryNotificationOutbox } from '../lib/inquiry-outbox.js';
@@ -78,13 +78,14 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
   router.use(verifyStaff);
   router.use(createCrmMaintenanceRouter(pool));
   router.get('/options', read, async (_req, res) => {
-    const [owners, pillars, supportsSecondaryEmail] = await Promise.all([
+    const [owners, pillars, supportsSecondaryEmail, relationshipStatuses] = await Promise.all([
       pool.query('SELECT staff_user_id AS id, staff_name AS name FROM staff_user WHERE auth_subject IS NOT NULL ORDER BY staff_name, staff_user_id'),
       pool.query('SELECT pillar_id AS id, pillar_name AS name FROM pillar ORDER BY pillar_name'),
       secondaryEmailAvailable(pool),
+      availableRelationshipStatuses(pool),
     ]);
     const { role } = getVerifiedStaff(res);
-    res.json({ owners: owners.rows, pillars: pillars.rows, statuses, types: inquiryTypes,
+    res.json({ owners: owners.rows, pillars: pillars.rows, statuses: relationshipStatuses, types: inquiryTypes,
       canEdit: role !== 'viewer', canExport: role === 'admin', supportsSecondaryEmail });
   });
   async function sendContacts(query, res) {
@@ -118,13 +119,15 @@ export function createCrmRouter(pool, verifyStaff, { notificationsEnabled = fals
     return res.json({ awaiting: rows[0]?.awaiting ?? 0, inquiries: rows.map(({ awaiting, ...inquiry }) => inquiry) });
   });
   router.get('/inquiries/follow-up', read, async (req, res) => {
-    const { view = 'all' } = req.query;
+    const { view = 'all', type } = req.query;
+    const types = type === undefined ? [] : Array.isArray(type) ? type : [type];
     const offset = req.query.offset === undefined ? 0 : identifier(req.query.offset);
-    if (!['all', 'mine', 'unassigned', 'overdue'].includes(view) || offset === null) {
+    if (!['all', 'mine', 'unassigned', 'overdue'].includes(view) || offset === null
+      || types.length > inquiryTypes.length || types.some((value) => !inquiryTypes.includes(value))) {
       return res.status(400).json({ error: 'invalid_filters' });
     }
     const [rows, { rows: [totals] }] = await Promise.all([
-      listInquiryFollowUps(pool, view, getVerifiedStaff(res).staffId, 26, offset),
+      listInquiryFollowUps(pool, view, getVerifiedStaff(res).staffId, 26, offset, types),
       pool.query('SELECT count(*)::integer AS awaiting FROM inquiry WHERE first_staff_response_at IS NULL'),
     ]);
     return res.json({ inquiries: rows.slice(0, 25), next: rows.length > 25 ? offset + 25 : null, awaiting: totals.awaiting });
