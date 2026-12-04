@@ -240,7 +240,7 @@ export async function saveAiDraft(pool, res, { draft, modelId, inquiryId = null 
     const { rows } = await client.query(`
       INSERT INTO ai_draft (
         draft_id, revision, kind, source, inquiry_id, model_id, draft_text, source_links, status, created_by
-      ) VALUES ($1, $2, $3, $9, $4, $5, $6, $7::jsonb, 'pending_review', $8)
+      ) VALUES ($1, $2, $3, 'ai', $4, $5, $6, $7::jsonb, 'pending_review', $8)
       RETURNING *
     `, [
       draft.id,
@@ -251,7 +251,6 @@ export async function saveAiDraft(pool, res, { draft, modelId, inquiryId = null 
       draft.text,
       JSON.stringify(draft.sourceLinks ?? []),
       staffUserId,
-      draft.source,
     ]);
     await writeAudit(client, res, `ai.draft_create_${draft.kind}`, 'ai_draft', draft.id);
     await client.query('COMMIT');
@@ -264,14 +263,7 @@ export async function saveAiDraft(pool, res, { draft, modelId, inquiryId = null 
   }
 }
 
-export async function latestNewsletterDraft(pool) {
-  const { rows } = await pool.query(
-    "SELECT * FROM ai_draft WHERE kind = 'public_content' AND status IN ('pending_review', 'approved') ORDER BY updated_at DESC, draft_id DESC LIMIT 1",
-  );
-  return mapDraftRow(rows[0]);
-}
-
-export async function updateAiDraftText(pool, res, draftId, text, revision = null) {
+export async function updateAiDraftText(pool, res, draftId, text) {
   if (typeof text !== 'string' || !text.trim() || text.length > 8000 || text.includes('\0')) {
     throw new TypeError('Draft text must be non-empty and under 8000 characters');
   }
@@ -285,9 +277,8 @@ export async function updateAiDraftText(pool, res, draftId, text, revision = nul
           status = 'pending_review',
           updated_at = statement_timestamp()
       WHERE draft_id = $1 AND status IN ('pending_review', 'approved')
-        AND ($3::int IS NULL OR revision = $3) AND ($4::bool OR kind <> 'public_content')
       RETURNING *
-    `, [draftId, text.trim(), revision, getVerifiedStaff(res).role === 'admin']);
+    `, [draftId, text.trim()]);
     if (!rows[0]) {
       await client.query('ROLLBACK');
       return null;
@@ -307,7 +298,7 @@ export async function updateAiDraftText(pool, res, draftId, text, revision = nul
   }
 }
 
-export async function approveAiDraft(pool, res, draftId, { confirmed, revision = null } = {}) {
+export async function approveAiDraft(pool, res, draftId, { confirmed } = {}) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -317,7 +308,6 @@ export async function approveAiDraft(pool, res, draftId, { confirmed, revision =
       await client.query('ROLLBACK');
       return null;
     }
-    if (revision !== null && revision !== draft.revision) throw new Error('draft_revision_changed');
     const approval = createAiApproval(res, draft, { confirmed });
     await client.query(
       "UPDATE ai_draft SET status = 'approved', updated_at = statement_timestamp() WHERE draft_id = $1",
@@ -403,7 +393,7 @@ export async function releaseAndSendInquiryReply(pool, res, draftId, { sendEmail
   }
 }
 
-export async function releaseNewsletterDraft(pool, res, draftId, revision = null) {
+export async function releaseNewsletterDraft(pool, res, draftId) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -422,7 +412,6 @@ export async function releaseNewsletterDraft(pool, res, draftId, revision = null
     const draft = mapDraftRow(row);
     const approval = row.approved_by ? mapApprovalRow(row) : null;
     const authorized = authorizeAiRelease(res, draft, approval);
-    if (revision !== null && revision !== draft.revision) throw new Error('draft_revision_changed');
     if (draft.kind !== 'public_content') {
       throw new Error('Only public_content drafts can be published here');
     }
@@ -448,23 +437,22 @@ export async function releaseNewsletterDraft(pool, res, draftId, revision = null
 export async function listApprovedNewsletterSources(pool) {
   const { rows } = await pool.query(`
     SELECT 'entry-' || e.field_entry_id::text AS id,
-      'Approved field update' AS title,
+      coalesce(nullif(r.public_map_summary, ''), nullif(e.activity, ''), 'Approved field update') AS title,
       coalesce((
         SELECT string_agg(p.pillar_name, ', ' ORDER BY p.pillar_name)
         FROM field_entry_pillar fep
         JOIN pillar p USING (pillar_id)
         WHERE fep.field_entry_id = e.field_entry_id
       ), 'General') AS pillar,
-      trim(r.public_map_summary) AS summary,
+      coalesce(nullif(r.public_map_summary, ''), nullif(e.activity, ''), '') AS summary,
       'approved' AS status,
       'granted' AS "photoConsent",
-      '/about#sr-work' AS "sourceUrl"
+      '/work' AS "sourceUrl"
     FROM field_entry e
     JOIN field_entry_review r USING (field_entry_id, revision)
     WHERE e.deleted_at IS NULL
       AND e.review_status = 'approved'
       AND r.decision = 'approved'
-      AND nullif(trim(r.public_map_summary), '') IS NOT NULL
       AND r.public_map_summary IS DISTINCT FROM 'Fictional test report'
       AND NOT EXISTS (
         SELECT 1 FROM entry_person_consent c WHERE c.field_entry_id = e.field_entry_id

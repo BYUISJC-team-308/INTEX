@@ -6,8 +6,6 @@ import { createStaffLoginRateLimiter } from './staff-login-rate-limit.js';
 import { createStaffOauthStore } from './staff-oauth.js';
 import { createStaffSessionStore } from './staff-session.js';
 import { createStaffInviter, createStaffMemberUpdater, createStaffRemover, createStaffRestorer, createStaffRoleUpdater } from './staff-invites.js';
-import { createAiService, createBedrockAiProvider } from './ai-provider.js';
-import { createInquirySesTransport } from './inquiry-ses.js';
 
 function isEnabled(value) {
   return value === 'true';
@@ -105,25 +103,6 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
 
   if (websiteStoriesEnabled) {
     options.websiteStories = { pool };
-  }
-
-  if (crmEnabled || options.crm) {
-    const aiEnabled = isEnabled(env.INTEX_ENABLE_AI_ASSISTANCE);
-    const aiService = aiEnabled
-      ? createAiService({
-          provider: createBedrockAiProvider({
-            region: env.AWS_REGION || env.AWS_DEFAULT_REGION || 'us-west-2',
-            modelId: env.AI_BEDROCK_MODEL_ID || undefined,
-          }),
-        })
-      : null;
-    const sendEmail = isEnabled(env.INTEX_ENABLE_INQUIRY_NOTIFICATIONS) && env.INQUIRY_FROM_EMAIL
-      ? createInquirySesTransport({
-          region: env.AWS_REGION || env.AWS_DEFAULT_REGION || 'us-west-2',
-          fromEmail: env.INQUIRY_FROM_EMAIL,
-        }).send
-      : null;
-    options.aiAssistant = { pool, enabled: aiEnabled, aiService, sendEmail };
   }
 
   return options;

@@ -196,6 +196,13 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
     assert.ok(inquiry);
     assert.equal((await details()).inquiries.filter((row) => row.message === message).length, 1);
     assert.equal((await call('GET', '/inquiries/follow-up?view=unknown')).status, 400);
+    assert.equal((await call('GET', '/inquiries/follow-up?type=unknown')).status, 400);
+    const typed = await call('GET', '/inquiries/follow-up?type=donor&type=university').then((res) => res.json());
+    assert.ok(typed.inquiries.length > 0);
+    assert.ok(typed.inquiries.every(({ type }) => ['donor', 'university'].includes(type)));
+    const onlyFunder = await call('GET', '/inquiries/follow-up?type=funder').then((res) => res.json());
+    assert.ok(onlyFunder.inquiries.some(({ type }) => type === 'funder'));
+    assert.ok(onlyFunder.inquiries.every(({ type }) => type === 'funder'));
     assert.equal((await call('GET', '/inquiries/follow-up?offset=bad')).status, 400);
     assert.ok((await queue('unassigned')).inquiries.some((row) => row.id === inquiry.id && row.contactId === id));
     assert.ok((await call('GET', '/inquiries/new').then((res) => res.json())).inquiries.some((row) => row.id === inquiry.id));

@@ -1,10 +1,14 @@
 # Decisions
 
-## CRM directory and donor updates
+## CRM inquiry workspace
 
-Classify directory contacts by their latest inquiry. Institutional funders appear under Investors & funders, business and university contacts appear under Organizations & universities, and donors, volunteers, other and newly created contacts appear under Individuals. Category filters apply in PostgreSQL before pagination and CSV export. Keep one relationship status per contact and preserve the combined Partner/Donor status on existing records when adding separate Partner and Donor options.
+Contact categories use the latest inquiry type. The follow-up queue filters by inquiry type before pagination and combines those filters with its existing owner and due-date views. The directory shares the same type labels as the public form. Keep one relationship status per contact and show the existing combined Partner/Donor option until migration 036 adds separate choices.
 
-Website inquiry labels and funding choices are shared with the CRM display. Save internal notes directly and keep previously submitted note drafts available for review. AI still requires inquiry consent and a configured provider. Admins can also save a newsletter template from eligible approved public summaries without calling an AI provider. Template drafts use the same revision-specific review workflow as AI drafts.
+Staff record replies and save notes directly. The CRM and public inquiry form no longer offer AI assistance. The runtime no longer configures AI routes for production CRM sessions. Keep existing consent and draft records in the database for historical review.
+
+## New SR&C Brand Logos Across Public, Admin & Field — December 3, 2026
+
+- Added transparent, tight-cropped `client/public/assets/brand/logo-color.png` (and `logo-white.png`) from the approved logo files and updated `shared.header.logo` (`server/lib/website-fields.js`), `PublicLayout.jsx`, `client/App.jsx` (admin header), `client/field/index.html`, and `client/public/field/service-worker.js` to use `/assets/brand/logo-color.png` with proportional `.src-brand__logo` sizing.
 
 ## December 3, 2026 — Use SR&C as the displayed organization shorthand
 

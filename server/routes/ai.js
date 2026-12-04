@@ -2,10 +2,9 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { identifier } from '../lib/crm-contacts.js';
 import { requireStaffRoles } from '../lib/staff-access.js';
-import { AiProviderError, prepareNewsletterDraft, sanitizeNewsletterSources } from '../lib/ai-provider.js';
+import { AiProviderError } from '../lib/ai-provider.js';
 import {
   approveAiDraft,
-  latestNewsletterDraft,
   listApprovedNewsletterSources,
   listInquiryAiState,
   loadInquiryForAi,
@@ -95,41 +94,24 @@ export function createAiRouter(pool, verifyStaff, { aiService = null, sendEmail 
     }
   });
 
-  router.get('/newsletter-drafts/latest', adminOnly, async (_req, res) => {
-    return res.json({ draft: await latestNewsletterDraft(pool) });
-  });
-
   router.post('/newsletter-draft', adminOnly, async (req, res) => {
-    const template = req.body?.template === true;
-    if (!template && (!enabled || !aiService)) {
+    if (!enabled || !aiService) {
       return res.status(503).json({ error: 'ai_unavailable', manualFallback: true });
     }
-    const periodLabel = typeof req.body?.periodLabel === 'string' && req.body.periodLabel.trim()
-      ? req.body.periodLabel.trim() : 'Recent approved updates';
-    if (periodLabel.length > 80 || periodLabel.includes('\0')) {
-      return res.status(400).json({ error: 'invalid_period_label' });
-    }
-    const entries = await listApprovedNewsletterSources(pool);
-    if (!entries.length) return res.status(422).json({ error: 'approved_sources_required' });
-    const id = `newsletter-${randomUUID().slice(0, 8)}`;
     try {
-      let result;
-      if (template) {
-        const sources = sanitizeNewsletterSources(entries);
-        const text = [periodLabel, ...sources.map(({ pillar, summary }) => '• ' + pillar + ' — ' + summary)].join('\n\n');
-        const draft = prepareNewsletterDraft(sources, { text, sourceIds: sources.map(({ id }) => id) }, { id, revision: 1 });
-        result = { draft: { ...draft, source: 'template' }, modelId: 'approved-source-template' };
-      } else {
-        result = await aiService.draftNewsletter(entries, { id, revision: 1, periodLabel });
-      }
+      const entries = Array.isArray(req.body?.entries) && req.body.entries.length > 0
+        ? req.body.entries
+        : await listApprovedNewsletterSources(pool);
+      const id = `newsletter-${randomUUID().slice(0, 8)}`;
+      const periodLabel = typeof req.body?.periodLabel === 'string' ? req.body.periodLabel : 'Recent approved updates';
+      const result = await aiService.draftNewsletter(entries, { id, revision: 1, periodLabel });
       const saved = await saveAiDraft(pool, res, { draft: result.draft, modelId: result.modelId, inquiryId: null });
       return res.status(201).json({ draft: saved });
     } catch (error) {
       if (error instanceof AiProviderError) {
         return res.status(503).json({ error: error.code, manualFallback: true });
       }
-      if (error instanceof TypeError) return res.status(422).json({ error: 'approved_sources_required' });
-      throw error;
+      return res.status(422).json({ error: 'approved_sources_required' });
     }
   });
 
@@ -137,12 +119,8 @@ export function createAiRouter(pool, verifyStaff, { aiService = null, sendEmail 
     const { draftId } = req.params;
     if (!DRAFT_ID.test(draftId ?? '')) return res.status(400).json({ error: 'invalid_draft' });
     try {
-      const revision = req.body?.revision === undefined ? null : identifier(req.body.revision);
-      if (req.body?.revision !== undefined && !revision) return res.status(400).json({ error: 'invalid_draft_revision' });
-      const updated = await updateAiDraftText(pool, res, draftId, req.body?.text, revision);
-      return updated ? res.json({ draft: updated }) : revision
-        ? res.status(409).json({ error: 'draft_revision_changed' })
-        : res.status(404).json({ error: 'draft_not_found' });
+      const updated = await updateAiDraftText(pool, res, draftId, req.body?.text);
+      return updated ? res.json({ draft: updated }) : res.status(404).json({ error: 'draft_not_found' });
     } catch {
       return res.status(400).json({ error: 'invalid_draft_text' });
     }
@@ -152,15 +130,13 @@ export function createAiRouter(pool, verifyStaff, { aiService = null, sendEmail 
     const { draftId } = req.params;
     if (!DRAFT_ID.test(draftId ?? '')) return res.status(400).json({ error: 'invalid_draft' });
     try {
-      const revision = req.body?.revision === undefined ? null : identifier(req.body.revision);
-      if (req.body?.revision !== undefined && !revision) return res.status(400).json({ error: 'invalid_draft_revision' });
-      const result = await approveAiDraft(pool, res, draftId, { confirmed: req.body?.confirmed, revision });
+      const result = await approveAiDraft(pool, res, draftId, { confirmed: req.body?.confirmed });
       return result ? res.json(result) : res.status(404).json({ error: 'draft_not_found' });
     } catch (error) {
       if (error.message.includes('authorized staff reviewer')) {
         return res.status(403).json({ error: 'forbidden' });
       }
-      return res.status(409).json({ error: error.message === 'draft_revision_changed' ? error.message : 'approval_rejected' });
+      return res.status(409).json({ error: 'approval_rejected' });
     }
   });
 
@@ -185,15 +161,13 @@ export function createAiRouter(pool, verifyStaff, { aiService = null, sendEmail 
     const { draftId } = req.params;
     if (!DRAFT_ID.test(draftId ?? '')) return res.status(400).json({ error: 'invalid_draft' });
     try {
-      const revision = req.body?.revision === undefined ? null : identifier(req.body.revision);
-      if (req.body?.revision !== undefined && !revision) return res.status(400).json({ error: 'invalid_draft_revision' });
-      const result = await releaseNewsletterDraft(pool, res, draftId, revision);
+      const result = await releaseNewsletterDraft(pool, res, draftId);
       return result ? res.json(result) : res.status(404).json({ error: 'draft_not_found' });
     } catch (error) {
       if (error.message.includes('authorized staff reviewer')) {
         return res.status(403).json({ error: 'forbidden' });
       }
-      return res.status(409).json({ error: error.message === 'draft_revision_changed' ? error.message : 'approval_required' });
+      return res.status(409).json({ error: 'approval_required' });
     }
   });
 

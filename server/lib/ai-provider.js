@@ -120,7 +120,7 @@ export function sanitizeNewsletterSources(entries) {
       metricLabel: entry.metricLabel ? cleanSnippet(entry.metricLabel, 60) : null,
       metricValue: Number.isFinite(Number(entry.metricValue)) ? Number(entry.metricValue) : null,
       sourceUrl: typeof entry.sourceUrl === 'string' && entry.sourceUrl.startsWith('/')
-        ? entry.sourceUrl : '/about#sr-work',
+        ? entry.sourceUrl : `/work#${entry.id}`,
     }));
   if (approved.length === 0) {
     throw new TypeError('At least one approved, consented entry is required for a donor update');

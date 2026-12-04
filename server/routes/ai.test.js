@@ -61,7 +61,7 @@ function createMockAiPool() {
           draft_id: params[0],
           revision: params[1],
           kind: params[2],
-          source: params[8],
+          source: 'ai',
           inquiry_id: params[3],
           model_id: params[4],
           draft_text: params[5],
@@ -75,10 +75,7 @@ function createMockAiPool() {
       }
       if (sql.includes('UPDATE ai_draft') && sql.includes('revision = revision + 1')) {
         const d = drafts.get(params[0]);
-        if (!d || !['pending_review', 'approved'].includes(d.status)
-          || (params[2] !== null && params[2] !== d.revision) || (!params[3] && d.kind === 'public_content')) {
-          return { rowCount: 0, rows: [] };
-        }
+        if (!d || !['pending_review', 'approved'].includes(d.status)) return { rowCount: 0, rows: [] };
         d.draft_text = params[1];
         d.revision += 1;
         d.status = 'pending_review';
@@ -180,11 +177,6 @@ function createMockAiPool() {
             supportTypes: ['funding'],
           }],
         };
-      }
-      if (sql.includes("FROM ai_draft WHERE kind = 'public_content'")) {
-        const draft = [...drafts.values()].reverse().find(({ kind, status }) =>
-          kind === 'public_content' && ['pending_review', 'approved'].includes(status));
-        return { rowCount: draft ? 1 : 0, rows: draft ? [draft] : [] };
       }
       if (sql.includes('FROM field_entry e')) {
         return {
@@ -358,43 +350,5 @@ test('C8 outage returns 503 manualFallback without mutating drafts or sending em
     const body = await res.json();
     assert.equal(body.error, 'ai_timeout');
     assert.equal(body.manualFallback, true);
-  });
-});
-
-test('admins can save and reopen an approved-source newsletter template without Bedrock', async () => {
-  const app = createApp({
-    aiAssistant: { pool: createMockAiPool(), verifyStaff: createStaffVerifier('admin'), enabled: false },
-  });
-  await withServer(app, async (base) => {
-    const path = base + '/api/admin/ai';
-    const body = {
-      template: true, periodLabel: 'School delivery update',
-      entries: [{ id: 'forged', title: 'Unapproved client entry', status: 'approved' }],
-    };
-    const create = await fetch(path + '/newsletter-draft', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-    });
-    assert.equal(create.status, 201);
-    const { draft } = await create.json();
-    assert.equal(draft.source, 'template');
-    assert.equal(draft.status, 'pending_review');
-    assert.match(draft.text, /Delivered 120 textbooks/);
-    assert.doesNotMatch(draft.text, /Unapproved client entry/);
-    assert.deepEqual(draft.sourceLinks.map(({ id }) => id), ['story-1']);
-
-    const reopened = await fetch(path + '/newsletter-drafts/latest').then((response) => response.json());
-    assert.equal(reopened.draft.id, draft.id);
-    const staffEdit = await fetch(path + '/drafts/' + draft.id, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json', 'x-test-role': 'editor' },
-      body: JSON.stringify({ text: 'Disallowed edit', revision: draft.revision }),
-    });
-    assert.equal(staffEdit.status, 409);
-    const approve = (revision) => fetch(path + '/drafts/' + draft.id + '/approve', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ confirmed: true, revision }),
-    });
-    assert.equal((await approve(draft.revision + 1)).status, 409);
-    assert.equal((await approve(draft.revision)).status, 200);
-    assert.equal((await fetch(path + '/newsletter-drafts/latest', { headers: { 'x-test-role': 'editor' } })).status, 403);
   });
 });

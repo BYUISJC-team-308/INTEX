@@ -10,7 +10,7 @@ const ROLES = {
 function requireDraft(draft, allowedStatuses) {
   if (!draft || typeof draft !== 'object' || !ID.test(draft.id ?? '')
     || !Number.isSafeInteger(draft.revision) || draft.revision < 1
-    || !Object.hasOwn(ROLES, draft.kind) || (draft.source !== 'ai' && !(draft.kind === 'public_content' && draft.source === 'template'))
+    || !Object.hasOwn(ROLES, draft.kind) || draft.source !== 'ai'
     || !allowedStatuses.includes(draft.status)
     || typeof draft.text !== 'string' || !draft.text.trim()
     || draft.text.length > 8000 || draft.text.includes('\0')) {

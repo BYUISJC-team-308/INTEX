@@ -102,7 +102,6 @@ export function ContactPage({ onNavigate }) {
     message: '',
     newsletter_opt_in: false,
     consent_contact: false,
-    ai_use_consent: false,
     source_page: initialRef.current.source_page,
     website_url: '', // Honeypot field — must stay empty
   }));
@@ -259,7 +258,6 @@ export function ContactPage({ onNavigate }) {
       message: String(formData.get('message') || '').trim(),
       newsletter_opt_in: Boolean(formData.get('newsletter_opt_in')),
       consent_contact: Boolean(formData.get('consent_contact')),
-      ai_use_consent: Boolean(formData.get('ai_use_consent')),
       source_page: String(formData.get('source_page') || 'contact'),
       website_url: values.website_url,
     };
@@ -364,7 +362,6 @@ export function ContactPage({ onNavigate }) {
                         ...prev,
                         message: '',
                         consent_contact: false,
-                        ai_use_consent: false,
                       }));
                       setErrors({});
                       setTouched({});
@@ -853,24 +850,6 @@ export function ContactPage({ onNavigate }) {
                         {errors.consent_contact}
                       </p>
                     )}
-                  </div>
-
-                  {/* 14. Optional AI-use consent (S13) */}
-                  <div className="src-field">
-                    <label className="src-check">
-                      <input
-                        id="field-ai_use_consent"
-                        type="checkbox"
-                        name="ai_use_consent"
-                        checked={values.ai_use_consent}
-                        onChange={handleChange('ai_use_consent')}
-                      />
-                      <span>
-                        I consent to Solomon Rise &amp; Care Association using privacy-safe category
-                        labels (no personal details or message text) with AI assistance to help
-                        route and draft a reply. <span className="src-muted">(Optional)</span>
-                      </span>
-                    </label>
                   </div>
 
                   <div>

@@ -5,12 +5,8 @@ import { CrmContacts } from './CrmContacts.jsx';
 import { CrmFollowUps } from './CrmFollowUps.jsx';
 import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
-import { UniversityBoard } from './UniversityBoard.jsx';
-import { BusinessesAdmin } from './BusinessesAdmin.jsx';
-import { UpdatesAdmin } from './UpdatesAdmin.jsx';
 import { KeyResults } from './KeyResults.jsx';
 import { StaffInvites } from './StaffInvites.jsx';
-import { AiNewsletterPanel } from './AiNewsletterPanel.jsx';
 import { staffDate } from './staffDates.js';
 import { QueueNotification } from './QueueNotification.jsx';
 import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
@@ -20,9 +16,6 @@ const sections = [
   ['overview', 'Overview'],
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
-  ['businesses', 'Businesses'],
-  ['university', 'University'],
-  ['updates', 'Updates'],
   ['crm', 'CRM'],
   ['staff', 'Staff accounts'],
 ];
@@ -37,7 +30,7 @@ function getRoute() {
   const [section, id, inquiry] = window.location.hash.slice(1).split('/');
   const contactId = section === 'crm' && /^[1-9]\d{0,9}$/.test(id ?? '') ? Number(id) : null;
   return {
-    section: section === 'university' || sections.some(([key]) => key === section) ? section : 'overview',
+    section: sections.some(([key]) => key === section) ? section : 'overview',
     contactId,
     inquiryId: contactId && /^[1-9]\d{0,9}$/.test(inquiry ?? '') ? Number(inquiry) : null,
     crmDirectory: section === 'crm' && id === 'contacts',
@@ -84,29 +77,21 @@ function Overview({ isAdmin, csrfToken }) {
       <section className="admin-panel">
         <div className="admin-panel-heading">
           <h3>Inquiries awaiting reply</h3>
-          <QueueNotification as={AdminNavigationButton} className="admin-card-link" to="#crm" count={inquiryQueue?.awaiting} countLabel="unanswered">
+          <AdminNavigationButton className="admin-card-link" to="#crm">
             Open follow-up queue <span aria-hidden="true">→</span>
-          </QueueNotification>
+          </AdminNavigationButton>
         </div>
         {!inquiryQueue && <p role="status">{inquiryQueue === undefined ? 'Loading inquiries…' : 'The follow-up queue is unavailable. Refresh this page to try again.'}</p>}
         {inquiryQueue?.awaiting === 0 && <p>No inquiries are awaiting a reply.</p>}
         {inquiryQueue?.awaiting > 0 && <p className="admin-overview-stat"><strong>{inquiryQueue.awaiting}</strong> awaiting reply</p>}
         <div className="admin-rows">
           {inquiryQueue?.inquiries.map((inquiry) => <AdminNavigationButton className="admin-inquiry-link" to={`#crm/${inquiry.contactId}/${inquiry.id}`} key={inquiry.id}>
-            <span><strong>{inquiry.name}</strong><small>
-              {inquiry.count > 1
-                ? <QueueNotification as="span" count={inquiry.count} countLabel="unanswered">Awaiting reply</QueueNotification>
-                : `${inquiry.type} inquiry`}
-            </small></span>
+            <span><strong>{inquiry.name}</strong><small>{inquiry.count > 1 ? 'Awaiting reply' : `${inquiry.type} inquiry`}</small></span>
             <time dateTime={inquiry.submittedAt}>{staffDate.format(new Date(inquiry.submittedAt))}</time>
           </AdminNavigationButton>)}
         </div>
       </section>
     </div>
-    <section className="admin-panel admin-field-install" aria-labelledby="admin-field-install-heading">
-      <h3 id="admin-field-install-heading">Android field app</h3>
-      <p>On an Android phone, open the <AdminNavigationButton to="/field">Field app download page</AdminNavigationButton> and install the staff testing APK. Open Field Notes and sign in with your invited staff email and verification code.</p>
-    </section>
     <KeyResults canManage={isAdmin} csrfToken={csrfToken} />
   </>;
 }
@@ -152,11 +137,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {crmDirectory || contactId
         ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
-      {isAdmin && <AiNewsletterPanel csrfToken={csrfToken} />}
     </>)}
-    {section === 'businesses' && <BusinessesAdmin role={role} csrfToken={csrfToken} preview={preview} />}
-    {section === 'updates' && <UpdatesAdmin role={role} csrfToken={csrfToken} preview={preview} />}
-    {section === 'university' && <UniversityBoard role={role} csrfToken={csrfToken} />}
     {section === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
   </section>;
 }

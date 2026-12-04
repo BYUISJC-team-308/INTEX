@@ -115,66 +115,49 @@
   transition: opacity 0.9s ease-out;
 }
 
-/* Directional navy scrim: ~78-82% composite opacity behind text (>= 5.9:1 AA
-   even against pure white frames), opening to ~35-40% on the right so people stay prominent. */
-.src-hero__scrim {
+.src-hero__poster img,
+.src-hero__video {
+  filter: saturate(1.08) contrast(1.03);
+}
+
+/* Keep the photo completely vivid and unfiltered; text sits inside .src-hero__copy--card on the right. */
+.src-hero__scrim,
+.src-hero--scrim-soft .src-hero__scrim,
+.src-hero--scrim-strong .src-hero__scrim {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background:
-    linear-gradient(
-      105deg,
-      rgba(18, 40, 76, 0.78) 0%,
-      rgba(18, 40, 76, 0.62) 48%,
-      rgba(18, 40, 76, 0.22) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(18, 40, 76, 0.18) 0%,
-      rgba(18, 40, 76, 0.62) 100%
-    );
-}
-
-.src-hero--scrim-soft .src-hero__scrim {
-  background:
-    linear-gradient(
-      105deg,
-      rgba(18, 40, 76, 0.70) 0%,
-      rgba(18, 40, 76, 0.52) 48%,
-      rgba(18, 40, 76, 0.16) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(18, 40, 76, 0.12) 0%,
-      rgba(18, 40, 76, 0.50) 100%
-    );
-}
-
-.src-hero--scrim-strong .src-hero__scrim {
-  background:
-    linear-gradient(
-      105deg,
-      rgba(18, 40, 76, 0.88) 0%,
-      rgba(18, 40, 76, 0.76) 52%,
-      rgba(18, 40, 76, 0.42) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(18, 40, 76, 0.30) 0%,
-      rgba(18, 40, 76, 0.74) 100%
-    );
+  background: none;
 }
 
 .src-hero__content {
   position: relative;
   z-index: 3;
-  /* Extra bottom clearance keeps text well above the pause/play control on 360px screens */
-  padding-bottom: clamp(2.25rem, 5vw, 3.25rem);
+  display: flex;
+  justify-content: flex-end;
+  /* Extra bottom clearance keeps the card above the pause/play control */
+  padding-bottom: clamp(3.5rem, 6.5vw, 4.5rem);
 }
 
 .src-hero__copy {
   max-width: 40rem;
+}
+
+.src-hero__copy--card {
+  max-width: 16.5rem;
+  padding: clamp(1rem, 2.2vw, 1.35rem) clamp(1.1rem, 2.4vw, 1.5rem);
+  border-radius: var(--radius-lg, 14px);
+  background: rgba(18, 40, 76, 0.76);
+  border: 1px solid rgba(245, 241, 230, 0.22);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 14px 32px rgba(8, 18, 36, 0.34);
+}
+
+.src-hero__copy--card h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  line-height: 1.15;
 }
 
 .src-hero--backdrop .src-eyebrow {

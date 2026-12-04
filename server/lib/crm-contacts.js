@@ -3,7 +3,7 @@ export const inquiryTypes = ['donor', 'funder', 'university', 'business', 'volun
 export const contactCategories = ['individuals', 'investors', 'organizations'];
 export const responseChannels = ['email', 'phone', 'other'];
 
-export async function listInquiryFollowUps(pool, view, actor, limit, offset) {
+export async function listInquiryFollowUps(pool, view, actor, limit, offset, types = []) {
   const { rows } = await pool.query(`
     SELECT i.inquiry_id AS id, s.supporter_id AS "contactId", s.full_name AS name,
       i.inquiry_type AS type, i.submitted_at AS "submittedAt", due.at AS "dueAt",
@@ -13,6 +13,7 @@ export async function listInquiryFollowUps(pool, view, actor, limit, offset) {
     LEFT JOIN staff_user owner ON owner.staff_user_id = s.owner_staff_id
     CROSS JOIN LATERAL (SELECT inquiry_due_at(i.submitted_at) AS at) due
     WHERE i.first_staff_response_at IS NULL
+      AND (cardinality($5::text[]) = 0 OR i.inquiry_type = ANY($5::text[]))
       AND CASE $1::text
         WHEN 'mine' THEN owner.auth_subject = $2
         WHEN 'unassigned' THEN owner.auth_subject IS NULL
@@ -20,7 +21,7 @@ export async function listInquiryFollowUps(pool, view, actor, limit, offset) {
         ELSE true
       END
     ORDER BY i.submitted_at, i.inquiry_id LIMIT $3 OFFSET $4
-  `, [view, actor, limit, offset]);
+  `, [view, actor, limit, offset, types]);
   return rows;
 }
 
@@ -42,7 +43,7 @@ export function crmFilters(query) {
 export async function listContacts(pool, filters, limit, offset = 0, contactId = null, archived = false) {
   const [status, type, pillar, owner, unassigned, search, category] = filters;
   const { rows } = await pool.query(`
-    SELECT s.supporter_id AS id, s.full_name AS name, s.email, s.crm_status AS status,
+    SELECT s.supporter_id AS id, s.full_name AS name, s.email, s.phone, s.crm_status AS status,
            s.owner_staff_id AS "ownerId", owner.staff_name AS owner, s.crm_revision AS revision, s.archived_at AS "archivedAt",
            segment.category, i.submitted_at AS "latestInquiryAt", i.message AS "latestMessage",
            coalesce(i.inquiry_count, 0) AS "inquiryCount",
@@ -81,6 +82,15 @@ export async function listContacts(pool, filters, limit, offset = 0, contactId =
     ORDER BY i.submitted_at DESC NULLS LAST, s.supporter_id DESC LIMIT $7 OFFSET $8
   `, [status, type, pillar, owner, unassigned, search, limit, offset, contactId, archived, category]);
   return rows;
+}
+
+export async function availableRelationshipStatuses(db) {
+  const { rows: [constraint] } = await db.query(`
+    SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+    WHERE conrelid = 'supporter'::regclass AND conname = 'chk_supporter_crm_status'
+  `);
+  return constraint?.definition.includes("'Partner'") ? statuses
+    : statuses.filter((status) => status !== 'Partner' && status !== 'Donor');
 }
 
 export async function secondaryEmailAvailable(db) {

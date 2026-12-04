@@ -2,9 +2,7 @@ import { inquiryFundingOptions, inquiryLabels } from '../public/inquiryLabels.js
 import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { staffJsonHeaders } from './staffRequests.js';
-import { CrmAiPanel } from './CrmAiPanel.jsx';
 import { staffDateTime as dates } from './staffDates.js';
-import { QueueNotification } from './QueueNotification.jsx';
 import { formatContactPhoneInput, normalizeContactPhone } from '../../../server/lib/contact-phone.js';
 
 const endpoint = '/api/admin/crm';
@@ -44,13 +42,15 @@ function InquiryReply({ profile, inquiry, busy, onLog }) {
 
   return <div className="crm-reply">
     <div className="admin-actions">
-      <button type="button" className="admin-primary" onClick={openReply}>Reply by email</button>
-      {!inquiry.respondedAt && <button type="button" aria-haspopup="dialog" disabled={busy}
-        onClick={() => { setFailed(false); dialog.current.showModal(); }}>Log response</button>}
+      <button type="button" onClick={openReply}>Reply by email</button>
       <button type="button" onClick={copyEmail}>Copy email address</button>
       {phone && /^\+?\d+$/.test(phone) && <AdminNavigationButton className="crm-button" to={`tel:${phone}`}>Call {profile.phone}</AdminNavigationButton>}
     </div>
     {notice && <p role="status">{notice}</p>}
+    <div className="admin-actions crm-log-response">
+      {!inquiry.respondedAt && <button className="admin-primary" type="button" aria-haspopup="dialog" disabled={busy}
+        onClick={() => { setFailed(false); dialog.current.showModal(); }}>Log response</button>}
+    </div>
     {!inquiry.respondedAt && <dialog ref={dialog} className="crm-response-dialog" aria-labelledby={titleId}
       onCancel={(event) => { if (busy) event.preventDefault(); }}>
       <h4 id={titleId}>Log a response to {profile.name}</h4>
@@ -157,7 +157,7 @@ function RelatedContactFields({ related = {} }) {
 }
 const givingRanges = Object.fromEntries(inquiryFundingOptions);
 
-function InquiryCard({ inquiry, profile, directEdit, busy, onLog }) {
+function InquiryCard({ inquiry, profile, directEdit, busy, onLog, children }) {
   return <article id={'crm-inquiry-' + inquiry.id} tabIndex={-1} aria-label={label(inquiry.type)}
     className="admin-detail crm-inquiry-detail">
     <header className="crm-inquiry-heading">
@@ -166,7 +166,6 @@ function InquiryCard({ inquiry, profile, directEdit, busy, onLog }) {
         {replyStatus(inquiry)}
       </span>
     </header>
-    {directEdit && profile && inquiry.contactConsent && <InquiryReply profile={profile} inquiry={inquiry} busy={busy} onLog={onLog} />}
     <p className="crm-inquiry-message">{inquiry.message}</p>
     {inquiry.respondedAt ? <p className="crm-inquiry-timing">First response {dates.format(new Date(inquiry.respondedAt))}
       {inquiry.respondedBy && ` · ${inquiry.respondedBy}`}
@@ -180,11 +179,11 @@ function InquiryCard({ inquiry, profile, directEdit, busy, onLog }) {
         {inquiry.givingRange && <div><dt>Approximate funding scope</dt><dd>{givingRanges[inquiry.givingRange] ?? inquiry.givingRange}</dd></div>}
         {inquiry.universityProgram && <div><dt>University program</dt><dd>{inquiry.universityProgram}</dd></div>}
         <div><dt>Contact consent</dt><dd>{inquiry.contactConsent ? 'Recorded' : 'Missing'}</dd></div>
-        <div><dt>AI-assistance consent</dt><dd>{inquiry.aiUseConsent ? 'Recorded' : 'No active consent'}</dd></div>
-        {inquiry.sourcePage && <div><dt>Source page</dt><dd>{inquiry.sourcePage}</dd></div>}
         {inquiry.newsletterRequested && <div><dt>Newsletter</dt><dd>Opted in</dd></div>}
       </dl>
     </div>
+    {children}
+    {directEdit && profile && inquiry.contactConsent && <InquiryReply profile={profile} inquiry={inquiry} busy={busy} onLog={onLog} />}
   </article>;
 }
 
@@ -260,14 +259,39 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
   const { contacts: relatedContacts, inquiries, notes, profile } = state.details;
   const selectedInquiry = inquiries.find(({ id }) => id === selectedInquiryId);
   const otherInquiries = inquiries.filter(({ id }) => id !== selectedInquiryId);
+  const assignment = directEdit && (
+    <form className="admin-form crm-assignment" key={'relationship-' + contact.revision} onSubmit={(event) => submit(event, 'PATCH', '',
+      ({ status, owner }) => ({ status, ownerId: owner ? Number(owner) : null, revision: contact.revision }))}>
+      <div className="editor-fields crm-assignment-fields">
+        <fieldset className="crm-status-choices">
+          <legend>Relationship status</legend>
+          <div className="crm-status-options">
+            {options.statuses.filter((status) => status !== 'Partner/Donor' || status === contact.status || !options.statuses.includes('Partner'))
+              .map((status) => <label key={status}>
+                <input type="radio" name="status" value={status} defaultChecked={status === contact.status} required />
+                <span>{status}</span>
+              </label>)}
+          </div>
+        </fieldset>
+        <label>Staff member responsible<select name="owner" defaultValue={contact.ownerId ?? ''}>
+          <option value="">Unassigned</option>
+          {contact.ownerId && !options.owners.some(({ id }) => id === contact.ownerId)
+            && <option value={contact.ownerId}>{contact.owner}</option>}
+          {options.owners.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select></label>
+      </div>
+      <div className="admin-actions"><button type="submit" disabled={busy}>Save relationship</button></div>
+    </form>
+  );
   return <div className="admin-form crm-contact-workspace">
     {notice && <p role="status">{notice}</p>}
     {state.error && <p role="alert">{state.error}</p>}
     {!selectedInquiry && <p>{inquiryId ? 'This inquiry could not be found.' : 'No inquiries yet.'}</p>}
     {selectedInquiry && <InquiryCard inquiry={selectedInquiry} profile={profile} directEdit={directEdit} busy={busy}
-      onLog={(channel) => save('POST', '/inquiries/' + selectedInquiry.id + '/responded', { channel })} />}
-    {selectedInquiry && <CrmAiPanel key={selectedInquiry.id} inquiryId={selectedInquiry.id} aiConsent={selectedInquiry.aiUseConsent} canEdit={directEdit} csrfToken={csrfToken}
-      onSent={() => { setReload((n) => n + 1); onChange(); }} />}
+      onLog={(channel) => save('POST', '/inquiries/' + selectedInquiry.id + '/responded', { channel })}>
+      {assignment}
+    </InquiryCard>}
+    {!selectedInquiry && assignment}
     {directEdit && <div className="admin-actions">
       <button type="button" aria-expanded={editing} aria-controls={editId}
         onClick={() => setEditing((previous) => !previous)}>Edit contact</button>
@@ -278,30 +302,7 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
           <ProfileFields profile={profile} supportsSecondaryEmail={options.supportsSecondaryEmail} />
           <div className="admin-actions"><button type="submit" disabled={busy}>Save profile</button></div>
         </form>}
-        <form className="admin-form crm-assignment" key={'relationship-' + contact.revision} onSubmit={(event) => submit(event, 'PATCH', '',
-          ({ status, owner }) => ({ status, ownerId: owner ? Number(owner) : null, revision: contact.revision }))}>
-          <fieldset><legend>Relationship and assignment</legend>
-            <div className="editor-fields">
-              <fieldset className="crm-status-choices">
-                <legend>Relationship status</legend>
-                <div className="crm-status-options">
-                  {options.statuses.filter((status) => status !== 'Partner/Donor' || status === contact.status)
-                    .map((status) => <label key={status}>
-                      <input type="radio" name="status" value={status} defaultChecked={status === contact.status} required />
-                      <span>{status}</span>
-                    </label>)}
-                </div>
-              </fieldset>
-              <label>Staff member responsible<select name="owner" defaultValue={contact.ownerId ?? ''}>
-                <option value="">Unassigned</option>
-                {contact.ownerId && !options.owners.some(({ id }) => id === contact.ownerId)
-                  && <option value={contact.ownerId}>{contact.owner}</option>}
-                {options.owners.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-              </select></label>
-            </div>
-          </fieldset>
-          <div className="admin-actions"><button type="submit" disabled={busy}>Save relationship</button></div>
-        </form>
+
         {options.canExport && <button type="button" disabled={busy} onClick={() => {
           const archived = !contact.archivedAt;
           if (window.confirm(archived ? 'Archive this contact? Its inquiry history will be retained.' : 'Restore this contact to the active directory?')) {
@@ -360,7 +361,7 @@ function ContactWorkspace({ contact, inquiryId, options, onChange, helperMode, c
         <h4>Staff notes</h4>
         {!notes.length && <p>No staff notes yet.</p>}
         {notes.map((note) => <div key={note.id}>
-          <p><strong>{note.author}</strong> · {note.text}</p>
+          <p className="crm-note-text"><strong>{note.author}</strong> · {note.text}</p>
           {directEdit && (note.authoredByYou || options.canExport) && <details>
             <summary>Edit note</summary>
             <form className="admin-form" key={note.revision}
@@ -418,6 +419,7 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
   const [offset, setOffset] = useState(0);
   const [message, setMessage] = useState('');
   const [archived, setArchived] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [createMessage, setCreateMessage] = useState('');
@@ -544,9 +546,10 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
           }}>Clear filters</button>}
         </div>
       </form>}
-      {directory && options && <details className="crm-disclosure crm-filters">
-        <summary><strong>Filters</strong>{filterCount > 0 && <small>{filterCount} applied</small>}</summary>
-        <div className="crm-disclosure-body">
+      {directory && options && <section className="crm-filters">
+        <button type="button" aria-expanded={filtersOpen} aria-controls="crm-directory-filters"
+          onClick={() => setFiltersOpen(!filtersOpen)}>Filters{filterCount > 0 ? ` (${filterCount})` : ''}</button>
+        <div className="crm-disclosure-body" id="crm-directory-filters" hidden={!filtersOpen}>
           <div className="admin-form editor-fields">
             {[
               ['type', 'Inquiry type', options.types.map((value) => [value, label(value)])],
@@ -559,26 +562,25 @@ export function CrmContacts({ contactId, inquiryId, helperMode, csrfToken }) {
             }}><option value="">All</option>{choices.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>)}
           </div>
         </div>
-      </details>}
+      </section>}
       {(message || !contacts) && <p role="status">{message || (directory ? 'Loading contacts…' : 'Loading contact…')}</p>}
       {contacts?.length === 0 && <p>{directory ? 'No contacts match these filters.' : 'This contact could not be found.'}</p>}
       {directory && contacts?.length > 0 && <div className="crm-directory-scroll" role="region" aria-label="Contact directory results" tabIndex={0}>
         <table className="crm-directory-table">
           <thead><tr><th scope="col">Contact</th><th scope="col">Relationship</th><th scope="col">Owner</th><th scope="col">Follow-up</th></tr></thead>
           <tbody>{contacts.map((item) => <tr key={item.id}>
-            <th scope="row"><AdminNavigationButton to={'#crm/' + item.id}>{item.name}</AdminNavigationButton><small>{item.email}</small></th>
+            <th scope="row"><AdminNavigationButton to={'#crm/' + item.id}>{item.name}</AdminNavigationButton><small>{item.email}</small>{item.phone && <small>{item.phone}</small>}</th>
             <td>{item.status}{item.archivedAt && <small>Archived</small>}</td>
             <td>{item.owner ?? 'Unassigned'}</td>
-            <td>{item.unansweredCount > 0 ? <QueueNotification as="span"
-              className={`admin-pill${item.overdueCount ? ' crm-overdue' : ''}`}
-              count={item.overdueCount || item.unansweredCount} countLabel={item.overdueCount ? 'overdue' : 'unanswered'}>
-              {item.overdueCount ? 'Overdue' : 'Awaiting reply'}
-            </QueueNotification> : item.inquiryCount > 0 ? 'All answered' : 'No inquiries'}</td>
+            <td>{item.unansweredCount > 0
+              ? <span className={`admin-pill${item.overdueCount ? ' crm-overdue' : ''}`}>{item.overdueCount ? 'Overdue' : 'Awaiting reply'}</span>
+              : item.inquiryCount > 0 ? 'All answered' : 'No inquiries'}</td>
           </tr>)}</tbody>
         </table>
       </div>}
       {contact && <>
         <p className="crm-contact-summary"><span>{contact.email}</span>
+          {contact.phone && <span>{contact.phone}</span>}
           <span>{directoryCategories.find(([value]) => value === contact.category)?.[1]}</span>
           <span><strong>Relationship</strong> {contact.status}</span>
           <span><strong>Owner</strong> {contact.owner ?? 'Unassigned'}</span>
