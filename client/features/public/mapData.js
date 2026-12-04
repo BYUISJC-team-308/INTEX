@@ -1,4 +1,10 @@
 // Defensive display filter. The server must still enforce publication and consent.
+export function publicPillarLabel(pillar) {
+  if (pillar === 'Basic Human Needs') return 'Clean water & shelter';
+  if (pillar === 'Job Creation') return 'Job creation';
+  return pillar;
+}
+
 export function publicMarkersFromResponse(payload) {
   if (!payload || !Array.isArray(payload.entries)) return [];
   return payload.entries.filter((entry) =>

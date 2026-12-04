@@ -72,7 +72,7 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
         <img
           data-preview-field="about.title-card.photo"
           src={titlePhoto !== defaultTitlePhoto ? titlePhoto : content('about.title-card.approved-photo') || titlePhoto}
-          alt=<PageCopy fieldId="about.title-card.photo-description" />
+          alt={content('about.title-card.photo-description')}
           loading="eager"
           decoding="async"
         />
@@ -113,7 +113,7 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
               fieldId={aboutPhotoFields.founders}
               src={peoplePhoto}
               fallbackSrc="/assets/banners/wash-tank-884.webp"
-              alt=<PageCopy fieldId="about.founders.4" />
+              alt={content('about.founders.4')}
               focal={content('about.founders.focal') || 'center 45%'}
               className="srca-about__photo"
             />
@@ -172,7 +172,7 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
                   fieldId={aboutPhotoFields.education}
                   src={educationPhoto}
                   fallbackSrc="/assets/banners/businesses-cafe-844.webp"
-                  alt=<PageCopy fieldId="work.education.16" />
+                  alt={content('work.education.16')}
                   focal={content('work.education.focal') || 'center 45%'}
                   className="srca-about__photo"
                 />
@@ -210,7 +210,7 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
                   fieldId={aboutPhotoFields.water}
                   src={waterPhoto}
                   fallbackSrc="/assets/about/water.webp"
-                  alt=<PageCopy fieldId="work.water.14" />
+                  alt={content('work.water.14')}
                   focal={content('work.water.focal') || 'center 60%'}
                   className="srca-about__photo"
                 />
@@ -250,7 +250,7 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
                   fieldId={aboutPhotoFields.jobs}
                   src={jobsPhoto}
                   fallbackSrc="/assets/about/jobs.webp"
-                  alt=<PageCopy fieldId="work.jobs.10" />
+                  alt={content('work.jobs.10')}
                   focal={content('work.jobs.focal') || 'center 45%'}
                   className="srca-about__photo"
                 />
@@ -280,7 +280,7 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
           <p className="srca-about__eyebrow">Get involved</p>
           <h2 id="contact-callout-heading"><PageCopy fieldId="about.closing-callout.1" /></h2>
           <p><PageCopy fieldId="about.closing-callout.2" /></p>
-          <a href=<PageCopy fieldId="about.closing-callout.4" /> onClick={(event) => link(event, content('about.closing-callout.4'))}>
+          <a href={content('about.closing-callout.4')} onClick={(event) => link(event, content('about.closing-callout.4'))}>
             <PageCopy fieldId="about.closing-callout.3" /> →
           </a>
         </div>
