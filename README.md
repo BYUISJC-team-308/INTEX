@@ -2,6 +2,12 @@
 
 PERN foundation for the Solomon Rise & Care Association project. The released INTEX brief is the product source of truth. The three application areas share one React build and one Express deployment.
 
+## SRCA logos
+
+| Full color | Monochrome variants |
+| --- | --- |
+| <img src="docs/brand/srca-logo-color.jpg" width="220" alt="Full-color Solomon Rise &amp; Care Association logo"> | <img src="docs/brand/srca-logo-monochrome.jpg" width="320" alt="Black-on-white and white-on-navy Solomon Rise &amp; Care Association logo variants"> |
+
 ## Live sites and reviewer access
 
 The public website and staff workspace use separate URLs:
