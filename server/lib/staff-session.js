@@ -54,11 +54,25 @@ export function readStaffSessionCookie(header) {
   return TOKEN_PATTERN.test(token) ? token : null;
 }
 
-export function createStaffSessionStore(pool) {
+export function createStaffSessionStore(pool, temporaryTa) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('A database pool is required');
   return {
-    // Call only after a trusted provider has verified the subject and MFA.
-    async issue({ subject, sessionActive, mfaComplete }) {
+    // The TA account is issued only by its separate provider and expires at the grant deadline.
+    async issue({ subject, sessionActive, mfaComplete, temporaryTa: isTa }) {
+      if (isTa === true && validSubject(subject) && sessionActive === true) {
+        if (subject !== temporaryTa?.subject) return null;
+        const token = randomBytes(32).toString('base64url');
+        const { rowCount } = await pool.query(`
+          INSERT INTO staff_session (token_hash, auth_subject, mfa_completed_at, expires_at)
+          SELECT $1, auth_subject, NULL,
+            LEAST($3::timestamptz, clock_timestamp() + interval '8 hours')
+          FROM staff_user
+          WHERE auth_subject = $2 AND access_role = 'admin' AND is_super_admin IS NOT TRUE
+            AND $3::timestamptz > statement_timestamp() + interval '1 second'
+          RETURNING token_hash
+        `, [tokenHash(token), subject, temporaryTa.expiresAt]);
+        return rowCount === 1 ? token : null;
+      }
       if (!validSubject(subject) || sessionActive !== true || mfaComplete !== true) {
         throw new TypeError('An active MFA-complete identity is required');
       }
@@ -74,13 +88,14 @@ export function createStaffSessionStore(pool) {
     async verify(token) {
       if (typeof token !== 'string' || !TOKEN_PATTERN.test(token)) return null;
       const { rows } = await pool.query(`
-        SELECT auth_subject FROM staff_session
-        WHERE token_hash = $1 AND revoked_at IS NULL
-          AND expires_at > clock_timestamp() AND mfa_completed_at IS NOT NULL
-      `, [tokenHash(token)]);
-      return rows.length === 1 ? {
-        subject: rows[0].auth_subject, sessionActive: true, mfaComplete: true,
-      } : null;
+        SELECT auth_subject, mfa_completed_at IS NOT NULL AS mfa_complete FROM staff_session
+        WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > clock_timestamp()
+          AND (mfa_completed_at IS NOT NULL
+            OR (auth_subject = $2 AND $3::timestamptz > clock_timestamp()))
+      `, [tokenHash(token), temporaryTa?.subject, temporaryTa?.expiresAt]);
+      if (rows.length !== 1) return null;
+      const { auth_subject: subject, mfa_complete: mfaComplete } = rows[0];
+      return { subject, sessionActive: true, ...(mfaComplete ? { mfaComplete } : { temporaryTa: true }) };
     },
     async revoke(token) {
       if (typeof token !== 'string' || !TOKEN_PATTERN.test(token)) return false;

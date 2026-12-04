@@ -70,11 +70,35 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
     redirectUri: env.COGNITO_REDIRECT_URI,
   });
 
+  const temporaryTa = env.INTEX_TEMPORARY_TA_ACCESS
+    ? JSON.parse(env.INTEX_TEMPORARY_TA_ACCESS) : null;
+  let temporaryTaProvider;
+  if (temporaryTa) {
+    const expiresAt = Date.parse(temporaryTa.expiresAt);
+    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(temporaryTa.subject)
+      || !Number.isFinite(expiresAt) || new Date(expiresAt).toISOString() !== temporaryTa.expiresAt
+      || expiresAt > Date.now() + 7 * 86_400_000
+      || temporaryTa.userPoolId === env.COGNITO_USER_POOL_ID
+      || temporaryTa.domain === env.COGNITO_DOMAIN) {
+      throw new TypeError('TA access requires a separate pool and a grant of at most seven days');
+    }
+    if (expiresAt > Date.now()) {
+      temporaryTaProvider = createCognitoStaffProvider({
+        userPoolId: temporaryTa.userPoolId,
+        clientId: temporaryTa.clientId,
+        domain: temporaryTa.domain,
+        redirectUri: new URL('/api/auth/ta/callback', origin).toString(),
+        temporaryTaSubject: temporaryTa.subject,
+      });
+    }
+  }
+
   options.staffAuth = {
     pool,
     origin,
     csrfSecret,
-    sessionStore: createStaffSessionStore(pool),
+    sessionStore: createStaffSessionStore(pool, temporaryTa),
+    temporaryTaProvider,
     oauthStore: createStaffOauthStore(pool),
     loginLimiter: createStaffLoginRateLimiter(pool),
     provider,

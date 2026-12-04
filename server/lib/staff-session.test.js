@@ -76,3 +76,24 @@ test('PostgreSQL sessions expire, revoke and never store a raw bearer token', {
   await pool.query('UPDATE staff_user SET access_role = NULL WHERE auth_subject = $1', [subject]);
   assert.equal(await store.issue({ subject, sessionActive: true, mfaComplete: true }), null);
 });
+
+test('disabling TA access denies a TA session without affecting email-MFA sessions', async () => {
+  const token = 't'.repeat(43);
+  const subject = 'temporary-subject';
+  const expiresAt = '2026-12-11T00:00:00.000Z';
+  let mfaComplete = false;
+  const pool = {
+    async query(_sql, [, configuredSubject, deadline]) {
+      return { rows: mfaComplete || (configuredSubject === subject && deadline === expiresAt)
+        ? [{ auth_subject: subject, mfa_complete: mfaComplete }] : [] };
+    },
+  };
+  const disabled = createStaffSessionStore(pool);
+  const enabled = createStaffSessionStore(pool, { subject, expiresAt });
+  assert.equal(await disabled.issue({ subject, sessionActive: true, temporaryTa: true }), null);
+  assert.equal(await enabled.issue({ subject: 'someone-else', sessionActive: true, temporaryTa: true }), null);
+  assert.deepEqual(await enabled.verify(token), { subject, sessionActive: true, temporaryTa: true });
+  assert.equal(await disabled.verify(token), null);
+  mfaComplete = true;
+  assert.deepEqual(await disabled.verify(token), { subject, sessionActive: true, mfaComplete: true });
+});

@@ -1,5 +1,9 @@
 # Status
 
+## Temporary TA sign-in
+
+Added an opt-in sign-in on the live admin application for a single Cognito subject and a fixed deadline of up to seven days. Activation requires migration 039, the separate Cognito pool and a mapped admin account. Production staff sign-in continues to require email MFA.
+
 ## Super Admin permissions
 
 Verified Super Admins inherit Admin permissions even when their stored role is Editor or Viewer. The staff identity regression test covers the Admin guard, the verified Super Admin flag, and the MFA requirement.
