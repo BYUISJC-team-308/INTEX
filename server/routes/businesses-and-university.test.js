@@ -12,6 +12,7 @@ import {
   planUniversityApplicationNotifications,
   validateUniversityApplication,
 } from '../lib/university-application.js';
+import { parseProjectNumericId } from './university.js';
 
 function validApplicationPayload(overrides = {}) {
   return {
@@ -283,4 +284,14 @@ test('university application endpoint enforces rate limiting (429), limiter erro
   });
   assert.equal(replay.status, 200);
   assert.deepEqual(await replay.json(), { received: true, replay: true });
+});
+
+test('parseProjectNumericId resolves numeric IDs and synthesized problem-<id> slugs', () => {
+  assert.equal(parseProjectNumericId('1'), 1);
+  assert.equal(parseProjectNumericId('problem-1'), 1);
+  assert.equal(parseProjectNumericId('PROBLEM-42'), 42);
+  assert.equal(parseProjectNumericId('solar-pump-guide'), null);
+  assert.equal(parseProjectNumericId('problem-0'), null);
+  assert.equal(parseProjectNumericId('problem-2147483648'), null);
+  assert.equal(parseProjectNumericId(''), null);
 });

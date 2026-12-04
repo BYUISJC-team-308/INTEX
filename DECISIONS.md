@@ -634,6 +634,11 @@ Lot requested that only an existing admin may approve a new staff or admin accou
 - Provide `/demo` as a time-limited, read-only view of fictional preview records only. It must not call protected production APIs or expose authenticated-only sections.
 - Close the route automatically after December 5, 2026 at 11:59 p.m. MST and mark it `noindex, nofollow` in both HTML metadata and HTTP headers.
 
+## University project fallback slugs — December 3, 2026
+
+- When an open university project has no stored slug, the public list exposes the stable fallback `problem-<integer id>`.
+- Public project reads and applications must resolve that same fallback to the underlying PostgreSQL integer key. Reject zero, nonnumeric, and out-of-range values before the database cast.
+
 ## Team merge permissions — December 2, 2026
 
 - Any teammate with repository write access may merge a ready PR or enable squash auto-merge, including workflow, script, dependency, and deployment changes. No separate Lot approval or mandatory AI review is needed.
