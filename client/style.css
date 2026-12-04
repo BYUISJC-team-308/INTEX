@@ -65,6 +65,7 @@ h2 { font-size: clamp(1.55rem, 3vw, 2.2rem); letter-spacing: -.035em; line-heigh
 }
 .app-shell--admin .site-header button { cursor: pointer; font: inherit; }
 .app-shell--admin .site-header > .src-brand { padding: 0; border: 0; background: transparent; }
+.app-shell--admin .src-brand__logo { display: block; height: 3.25rem; width: auto; object-fit: contain; }
 .app-shell--admin .site-header nav button {
   padding: .55rem .7rem; border: 1px solid var(--color-border); border-radius: .5rem;
   background: var(--color-surface); font-weight: 650; font-size: .9rem;

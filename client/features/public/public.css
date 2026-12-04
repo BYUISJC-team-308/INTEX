@@ -507,9 +507,10 @@ html.src-public-active body {
 
 .src-brand__logo {
   display: block;
-  height: 2.55rem;
+  height: 3.25rem;
   width: auto;
   max-width: 13.5rem;
+  object-fit: contain;
 }
 
 .src-brand__fallback {

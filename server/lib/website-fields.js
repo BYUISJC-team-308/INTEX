@@ -579,7 +579,7 @@ export const publicContent = {
     ],
     "header": [
       { id: "shared.header.1", label: "Header CTA button", kind: "text", value: "Get in contact" },
-      { id: "shared.header.logo", label: "Site logo", kind: "photo", value: "/assets/brand/logo.svg" },
+      { id: "shared.header.logo", label: "Site logo", kind: "photo", value: "/assets/brand/logo-color.png" },
       { id: "shared.header.nav-home", label: "Home navigation label", kind: "text", value: "Home" },
       { id: "shared.header.nav-about", label: "About navigation label", kind: "text", value: "About" },
       { id: "shared.header.nav-updates", label: "Updates navigation label", kind: "text", value: "Updates" },
