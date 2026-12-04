@@ -2,7 +2,7 @@
 
 ## Client-language public page revision — December 3, 2026
 
-Use the client-provided SR&C Company Profile as the wording source for public mission, values, and program descriptions. Keep **Basic human needs** as the product's umbrella pillar so public copy matches the shared three-pillar taxonomy, and explain it with the profile's named areas: clean water and sanitation, housing repair and home improvement, and humanitarian assistance. Describe food support as humanitarian food assistance rather than implying an undefined recurring benefit. Use only publishable photos from the central consent registry; the About education chapter may use the confirmed classroom image from the Education folder.
+Use the client presentation **Solomon Rise & Care - BYU IS Students** as the current wording source for public mission, focus areas, program totals, who the organization serves, Orchard Charities funding, and the job-first model. Present the three public focus areas exactly as **Education**, **Clean water & shelter**, and **Job creation**. Explain food support with the presentation's eligibility language rather than implying an undefined recurring benefit. Use only publishable photos from the central consent registry; the About education chapter may use the confirmed classroom image from the Education folder.
 
 ## Windows verification and Android launcher
 

@@ -57,7 +57,7 @@ export function App() {
     </main>
     <footer className="site-footer">
       <span>Solomon Rise &amp; Care Association</span>
-      <span>Education · Basic human needs · Job creation</span>
+      <span>Education · Clean water &amp; shelter · Job creation</span>
     </footer>
   </div>;
 }

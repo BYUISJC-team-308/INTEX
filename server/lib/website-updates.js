@@ -328,7 +328,7 @@ We are also setting up two six-month pilot businesses that ${ORG_SHORT_NAME} own
 
 ## Safe homes and steady local crews
 
-Local ${ORG_SHORT_NAME} crews repair and rebuild homes for widows, elderly community members, and single parents, reinforcing roofs and framing against cyclones and other disasters. Alongside shelter repairs, ${ORG_SHORT_NAME} program data records humanitarian food assistance for 65 widows and single mothers.
+Local ${ORG_SHORT_NAME} crews repair and rebuild homes for widows, elderly community members, and single parents, reinforcing roofs and framing against cyclones and other disasters. Alongside shelter repairs, ${ORG_SHORT_NAME} program data records food support for 65 widows and single mothers who have no way to earn a living and no family able to help.
 
 Hiring local builders to complete each repair keeps skills and paychecks in the community while helping families stay safe at home.`,
     coverImageUrl: null,

@@ -2,7 +2,7 @@
 
 ## Client-language public page revision — December 3, 2026
 
-The Home, About, and Updates defaults now use wording grounded in the client-provided SR&C Company Profile. The three-pillar presentation uses **Education**, **Basic human needs**, and **Job creation**, while the Basic human needs copy names the profile's actual program areas: clean water and sanitation, housing repair and home improvement, and humanitarian assistance. The About education chapter uses the consent-confirmed classroom photo from the Education folder. The public metrics line shows only its date, the impact-map heading omits the summary boxes and explanatory subtitle, and the three About pillar summaries no longer repeat program-data source notes.
+The Home, About, and Updates defaults now follow the client presentation **Solomon Rise & Care - BYU IS Students**. The three public focus areas are **Education**, **Clean water & shelter**, and **Job creation**. The Home and About copy uses the presentation's mission, who-we-serve, needs-assessment, Orchard Charities, food-support, and job-first language. The About education chapter uses the consent-confirmed classroom photo from the Education folder. The public metrics line shows only its date, the impact-map heading omits the summary boxes and explanatory subtitle, and the three About focus-area summaries no longer repeat program-data source notes.
 
 ## Android offline report revisions
 
