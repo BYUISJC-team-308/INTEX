@@ -141,7 +141,9 @@ test('Home intro copy stays aligned with the client presentation', () => {
 
 test('public footer links to admin sign in, omits other staff links, and robots.txt omits /admin and /field', () => {
   const layout = readFileSync(new URL('../public/PublicLayout.jsx', import.meta.url), 'utf8');
-  assert.match(layout, /href="\/admin">Admin sign in<\/a>/);
+  assert.match(layout, /Part of our team\?/);
+  assert.match(layout, /className="src-footer__staff-link" href="\/admin"/);
+  assert.match(layout, /Go to admin sign in/);
   assert.doesNotMatch(layout, /href="\/field"/);
   const footerBlock = layout.slice(layout.indexOf('FOOTER_EXPLORE_ITEMS'), layout.indexOf('];', layout.indexOf('FOOTER_EXPLORE_ITEMS')));
   assert.doesNotMatch(footerBlock, /\/businesses/);
