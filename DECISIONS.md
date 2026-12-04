@@ -1,5 +1,10 @@
 # Decisions
 
+## Enable University Projects Admin Tab & Public Intake (S3/C2) — December 3, 2026
+
+- Restored the **University projects** (`#university` -> `UniversityBoard`) tab in `client/features/admin/AdminApp.jsx` so staff/admins can manage open projects, rubrics, application scoring/approval (`S3`), and approved-team milestones/progress/funding releases (`C2`).
+- Added `INTEX_ENABLE_UNIVERSITY=true` opt-in wiring in `server/lib/runtime-config.js` (requiring `INTEX_ENABLE_STAFF_AUTH=true` and reusing the shared PostgreSQL inquiry rate limiter for public student applications).
+
 ## Client-language public page revision — December 3, 2026
 
 Use the client presentation **Solomon Rise & Care - BYU IS Students** as the current wording source for public mission, focus areas, program totals, who the organization serves, Orchard Charities funding, and the job-first model. Present the three public focus areas exactly as **Education**, **Clean water & shelter**, and **Job creation**. Explain food support with the presentation's eligibility language rather than implying an undefined recurring benefit. Use only publishable photos from the central consent registry; the About education chapter may use the confirmed classroom image from the Education folder.

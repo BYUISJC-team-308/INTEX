@@ -41,9 +41,10 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
   const websiteContentEnabled = isEnabled(env.INTEX_ENABLE_WEBSITE_CONTENT);
   const websiteStoriesEnabled = isEnabled(env.INTEX_ENABLE_WEBSITE_STORIES);
   const staffInvitesEnabled = isEnabled(env.INTEX_ENABLE_STAFF_INVITES);
+  const universityEnabled = isEnabled(env.INTEX_ENABLE_UNIVERSITY);
 
-  if (!staffAuthEnabled && (fieldReviewEnabled || crmEnabled || websiteContentEnabled || websiteStoriesEnabled || staffInvitesEnabled)) {
-    throw new TypeError('INTEX_ENABLE_STAFF_AUTH=true is required before enabling field review, CRM, website pages, or website stories');
+  if (!staffAuthEnabled && (fieldReviewEnabled || crmEnabled || websiteContentEnabled || websiteStoriesEnabled || staffInvitesEnabled || universityEnabled)) {
+    throw new TypeError('INTEX_ENABLE_STAFF_AUTH=true is required before enabling field review, CRM, website pages, website stories, or university projects');
   }
 
   const inquiryOptions = createInquiryRuntimeOptions(env, getDatabase);
@@ -103,6 +104,16 @@ export function createRuntimeAppOptions(env = process.env, { getDatabase = datab
 
   if (websiteStoriesEnabled) {
     options.websiteStories = { pool };
+  }
+
+  if (universityEnabled) {
+    const rateLimiter = options.crm?.rateLimiter ?? null;
+    options.university = {
+      pool,
+      intakeEnabled: Boolean(rateLimiter),
+      rateLimiter,
+      nodeEnv: env.NODE_ENV,
+    };
   }
 
   return options;

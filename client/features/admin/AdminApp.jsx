@@ -7,6 +7,7 @@ import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { KeyResults } from './KeyResults.jsx';
 import { StaffInvites } from './StaffInvites.jsx';
+import { UniversityBoard } from './UniversityBoard.jsx';
 import { staffDate } from './staffDates.js';
 import { QueueNotification } from './QueueNotification.jsx';
 import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
@@ -17,6 +18,7 @@ const sections = [
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
   ['crm', 'CRM'],
+  ['university', 'University projects'],
   ['staff', 'Staff accounts'],
 ];
 
@@ -138,6 +140,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
     </>)}
+    {section === 'university' && !preview && !rehearsal && <UniversityBoard csrfToken={csrfToken} />}
     {section === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
   </section>;
 }
