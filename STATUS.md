@@ -1,5 +1,9 @@
 # Status
 
+## New SR&C Brand Logos Across Public, Admin & Field — December 3, 2026
+
+Added `/assets/brand/logo-color.png` and `/assets/brand/logo-white.png` and wired `/assets/brand/logo-color.png` across the public header (`PublicLayout.jsx`, `website-fields.js`), admin header (`client/App.jsx`), and field download page (`client/field/index.html`, `service-worker.js`). Unit tests (`133 pass, 0 fail, 12 skipped`) and `vite build` pass.
+
 ## SR&C display name correction — December 3, 2026
 
 The shared organization short name and remaining hardcoded web, field download, and Android preview labels now use `SR&C`. The published page-copy normalization is an operational release step after the new build reaches production.

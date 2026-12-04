@@ -1,5 +1,9 @@
 # Decisions
 
+## New SR&C Brand Logos Across Public, Admin & Field — December 3, 2026
+
+- Added transparent, tight-cropped `client/public/assets/brand/logo-color.png` (and `logo-white.png`) from the approved logo files and updated `shared.header.logo` (`server/lib/website-fields.js`), `PublicLayout.jsx`, `client/App.jsx` (admin header), `client/field/index.html`, and `client/public/field/service-worker.js` to use `/assets/brand/logo-color.png` with proportional `.src-brand__logo` sizing.
+
 ## December 3, 2026 — Use SR&C as the displayed organization shorthand
 
 - Use `SR&C` in public, staff, and Field Notes UI. Keep lowercase internal storage keys and CSS identifiers stable. Normalize saved website copy after deployment so previously published text matches the source.

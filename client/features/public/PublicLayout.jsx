@@ -215,8 +215,8 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
                 src={content("shared.header.logo")}
                 data-preview-field="shared.header.logo"
                 alt="Solomon Rise & Care Association"
-                width="216"
-                height="46"
+                width="56"
+                height="59"
                 onError={() => setLogoFailed(true)}
               />
             ) : (

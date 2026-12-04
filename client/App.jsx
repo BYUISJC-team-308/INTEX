@@ -38,7 +38,7 @@ export function App() {
     <button type="button" className="skip-link" onClick={() => document.getElementById('main')?.focus()}>Skip to content</button>
     <header className="site-header">
       <AdminNavigationButton className="src-brand" to="/admin" aria-label="Staff workspace home">
-        <img className="src-brand__logo" src="/assets/brand/logo.svg" alt="Solomon Rise &amp; Care Association" width="216" height="46" />
+        <img className="src-brand__logo" src="/assets/brand/logo-color.png" alt="Solomon Rise &amp; Care Association" width="56" height="59" />
       </AdminNavigationButton>
       {staffHeader === 'welcome' && <nav aria-label="Field app download">
         <AdminNavigationButton className="staff-download-link" to="/field/#android-install">

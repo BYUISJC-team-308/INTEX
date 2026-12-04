@@ -1,7 +1,7 @@
 const cacheName = 'srca-field-shell-v1';
 const start = '/field/';
 const assets = [
-  '/field/manifest.webmanifest', '/field/icon-192.png', '/field/icon-512.png', '/assets/brand/logo.svg', '/assets/brand/favicon.svg',
+  '/field/manifest.webmanifest', '/field/icon-192.png', '/field/icon-512.png', '/assets/brand/logo-color.png', '/assets/brand/favicon.svg',
 ];
 
 self.addEventListener('install', (event) => {
