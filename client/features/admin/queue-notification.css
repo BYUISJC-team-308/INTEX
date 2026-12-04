@@ -18,8 +18,8 @@
   box-sizing: border-box;
   border: 2px solid var(--color-surface);
   border-radius: 50%;
-  background: #b12b3c;
-  color: #fff;
+  background: var(--color-error);
+  color: var(--color-surface);
   font-size: .72rem;
   font-weight: 800;
   line-height: 1;

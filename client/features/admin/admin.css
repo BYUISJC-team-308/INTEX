@@ -725,3 +725,103 @@
   background: var(--color-surface-2);
 }
 .crm-status-options input:is([type="radio"], [type="checkbox"]) { inline-size: auto; margin: 0; }
+
+/* Shared SRCA brand theme ---------------------------------------------------
+   The public site is the visual source of truth for every staff surface. */
+.app-shell--admin {
+  background: radial-gradient(ellipse at 85% 0%, var(--color-green-soft), transparent 52%), var(--color-bg);
+}
+.admin-home {
+  --admin-border: var(--color-border);
+  --admin-muted: var(--color-text-muted);
+  --admin-surface-alt: var(--color-bg);
+}
+.admin-welcome-intro {
+  color: var(--color-bg);
+  background: linear-gradient(135deg, rgb(18 40 76 / 95%), rgb(35 99 62 / 90%)), url('/assets/about/islands.webp') center / cover;
+}
+.admin-welcome-intro .admin-kicker,
+.admin-intro .admin-kicker { color: var(--color-gold); }
+.admin-home .admin-welcome-intro h1,
+.admin-home .admin-intro h1,
+.admin-intro .admin-preview-notice :is(h2, strong) { color: var(--color-surface); }
+.admin-home .admin-intro {
+  color: var(--color-surface);
+  background: linear-gradient(112deg, var(--color-navy) 35%, var(--color-green-700));
+  box-shadow: 0 15px 35px rgb(18 40 76 / 18%);
+}
+.admin-intro::before {
+  background: repeating-radial-gradient(ellipse at 108% -38%, transparent 0 21px, var(--color-gold) 22px 23px, transparent 24px 40px);
+}
+.admin-intro .admin-preview-notice {
+  background: rgb(18 40 76 / 72%);
+  color: var(--color-bg);
+}
+.admin-intro .admin-session-identity small { color: var(--color-green-soft); }
+.admin-home .admin-nav {
+  background: var(--color-surface-2);
+  border-color: var(--color-border);
+}
+.admin-home .admin-nav button:hover,
+.crm-disclosure > summary:hover,
+.admin-directory details:nth-of-type(even) { background: var(--color-bg); border-color: var(--color-border); }
+.admin-home .admin-panel { box-shadow: var(--shadow-card); }
+.admin-queue-card { border-top-color: var(--color-green); }
+.admin-home .admin-subnav button[aria-pressed=true] {
+  background: var(--color-green-soft);
+  border-color: var(--color-green);
+  color: var(--color-green-700);
+}
+.admin-bulk,
+.admin-filter-bar,
+.crm-contact-summary,
+.crm-directory-table thead,
+.crm-disclosure[open] > summary,
+.admin-key-result { background: var(--color-green-soft); border-color: var(--color-border); }
+.crm-inquiry-detail { border-color: var(--pill-border); }
+.admin-home .crm-answered { background: var(--color-green-soft); color: var(--color-green-700); }
+.admin-home .crm-overdue { background: var(--color-gold-soft); color: var(--color-gold-700); }
+.admin-okra { border-top-color: var(--color-gold); }
+.admin-key-result progress { accent-color: var(--color-green); }
+.admin-home button.workspace-helper-trigger { background: var(--color-green-700); box-shadow: 0 5px 16px rgb(18 40 76 / 20%); }
+.workspace-helper-trigger span { border-color: var(--pill-border); }
+.workspace-helper-panel,
+.admin-profile-popover,
+.staff-role-option { background: var(--color-surface); color: var(--color-text); }
+.admin-profile-avatar { background: var(--color-surface); color: var(--color-navy); }
+.admin-profile-detail span { color: var(--color-text-muted); }
+.admin-profile-detail small { color: var(--color-green-700); }
+.staff-toast { background: var(--color-green-700); }
+.staff-toast--danger { background: var(--color-error); }
+.staff-filter-admin,
+.staff-role-pill--admin { background: var(--color-navy-soft); color: var(--color-navy); border-color: var(--color-navy-700); }
+.staff-filter-admin.is-active { background: var(--color-navy); color: var(--color-surface); border-color: var(--color-navy); }
+.staff-filter-staff,
+.staff-role-pill--staff { background: var(--color-green-soft); color: var(--color-green-700); border-color: var(--color-green); }
+.staff-filter-staff.is-active { background: var(--color-green-700); color: var(--color-surface); border-color: var(--color-green-700); }
+.staff-role-pill--super { background: var(--color-gold-soft); color: var(--color-gold-700); border-color: var(--color-gold); }
+.staff-role-dot--admin { background: var(--color-navy); }
+.staff-role-dot--staff { background: var(--color-green); }
+.staff-role-dot--super { background: var(--color-gold); }
+.staff-table thead th,
+.staff-table tbody tr:hover { background: var(--color-bg); }
+.staff-you-tag { background: var(--color-surface-2); color: var(--color-navy); }
+.staff-role-option:hover:not(:disabled) { background: var(--color-bg); }
+.staff-role-option--staff.is-selected {
+  background: var(--color-green-soft); border-color: var(--color-green); color: var(--color-green-700);
+  box-shadow: 0 0 0 1px rgb(46 125 79 / 20%);
+}
+.staff-role-option--staff.is-selected .staff-role-option-text small,
+.staff-role-option--staff.is-selected .staff-role-check { color: var(--color-green-700); }
+.staff-role-option--admin.is-selected {
+  background: var(--color-navy-soft); border-color: var(--color-navy); color: var(--color-navy);
+  box-shadow: 0 0 0 1px rgb(18 40 76 / 20%);
+}
+.staff-role-option--admin.is-selected .staff-role-option-text small,
+.staff-role-option--admin.is-selected .staff-role-check { color: var(--color-navy-700); }
+.staff-role-option--super.is-selected {
+  background: var(--color-gold-soft); border-color: var(--color-gold); color: var(--color-gold-700);
+  box-shadow: 0 0 0 1px rgb(226 168 46 / 25%);
+}
+.staff-role-option--super.is-selected .staff-role-option-text small,
+.staff-role-option--super.is-selected .staff-role-check { color: var(--color-gold-700); }

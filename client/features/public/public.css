@@ -13,13 +13,17 @@
   --color-surface-2: #E6DFCC;   /* subtle sand alternating bands */
   --color-navy: #12284C;        /* authority headings & dark bands */
   --color-navy-700: #1B3A6B;    /* hover / secondary dark navy */
+  --color-navy-soft: #E8ECF3;   /* low-emphasis navy surface */
   --color-green: #2E7D4F;       /* living green labels / success */
   --color-green-700: #23633E;   /* darker green ensuring >=5.8:1 AA on sand panels */
+  --color-green-soft: #E7F0EA;  /* low-emphasis success and staff surface */
   --pill-bg: #E3EFE8;           /* unified soft brand-green pill background (A8) */
   --pill-border: #B3D4C0;       /* unified brand-green pill border (A8) */
   --pill-text: #1B4D32;         /* >=7.5:1 AAA green text on --pill-bg (A8) */
   --card-accent: var(--color-green); /* unified green card accent (A8) */
   --color-gold: #E2A82E;        /* hopeful accent: text on dark navy only (8.1:1 AAA) */
+  --color-gold-700: #765200;    /* accessible gold text on light surfaces */
+  --color-gold-soft: #F8EBCB;   /* low-emphasis gold surface */
   --color-text: #1B2433;        /* primary body text */
   --color-text-muted: #5B6575;  /* secondary body & captions (>=4.65:1 AA on sand) */
   --color-border: #D9D2BE;      /* warm hairline rules */

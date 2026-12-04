@@ -4,6 +4,12 @@
 
 The public Accountability page uses the approved SR&C Company Profile supplied in the shared Google Drive. It publishes a local copy of the three-page profile without assigning it an unsupported publication date, summarizes only its stated accounting and expenditure-approval practices, identifies its registration reference and committee decision process, and explicitly lists the annual report, audited figures, spending totals, constitution, bylaws, and separate governance records that were not provided. The page and footer link no longer depend on Drive permissions.
 
+## Shared product color and UI theme — December 3, 2026
+
+Admin, Website Content, the Field Notes download page, and the Expo Android app now follow the public website's cream/navy/green/gold system. Shared soft navy, green, and gold tokens replace the older gray-green, bright blue, and purple surfaces; Admin cards, navigation, role controls, editor states, warnings, and notifications use the common brand palette. Field Notes uses the public typography, card, button, border, and focus treatment, while the Android app adds serif display headings, navy primary actions, green status states, gold step accents, and cream/white cards.
+
+Local verification passed `npm run docs:check`, all 136 runnable web/server tests (12 database integration tests skipped by their documented environment gates), `npm run build`, Expo lint, TypeScript `--noEmit`, and an Expo web export. Browser review at desktop width confirmed the Admin overview and Field Notes download page render with the shared theme. Production deploy and a new Android APK/EAS release remain release verification steps after merge.
+
 ## S11 offline edit conflicts — December 3, 2026
 
 Added `db/migrations/037_mobile_report_conflicts.sql` (applied to `intex-postgres-r12` via SSM command `5291f105-7557-42ad-ac80-293107938fd3` with `intex_app` grants), conflict capture in `POST /api/field/reports`, admin conflict listing/resolution endpoints in `server/routes/field-review.js`, the side-by-side **Offline edit conflicts** UI in `client/features/admin/FieldReports.jsx`, and `409` conflict status handling in `field-app-expo/src/app/index.tsx`. Route tests (`node --test server/routes/mobile-reports.test.js`), `npm run docs:check`, and `npm run build` pass.
