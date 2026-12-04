@@ -71,19 +71,53 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: clamp(27rem, 62vh, 42rem);
-  padding-block: clamp(1.25rem, 2.5vw, 2rem) 0;
+  justify-content: flex-start;
+  padding-block: 0;
   /* Base layer: solid brand navy + gentle navy-to-deep-blue gradient fallback */
   background-color: var(--color-navy);
   background-image: linear-gradient(135deg, #12284C 0%, #173461 52%, #1E4668 100%);
   color: var(--color-surface);
 }
 
-.src-hero__media {
+/* Softly blurred ambient backdrop fills left/right margins on wide/short screens
+   so the centered sharp photo never stretches into an ultra-wide crop that slices faces. */
+.src-hero__ambient {
   position: absolute;
   inset: 0;
   z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  display: none;
+  background-color: var(--color-navy);
+}
+
+.src-hero__ambient img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(26px) saturate(1.15) brightness(0.68);
+  opacity: 0.74;
+  transform: scale(1.1);
+  display: block;
+}
+
+/* Mobile-first stage: shows the full 4:3 group photo with zero horizontal or vertical cropping,
+   and places the headline cleanly below the photo so no faces are covered on small screens. */
+.src-hero__stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.src-hero__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  z-index: 1;
+  overflow: hidden;
   pointer-events: none;
   background-color: var(--color-navy);
 }
@@ -117,10 +151,10 @@
 
 .src-hero__poster img,
 .src-hero__video {
-  filter: saturate(1.08) contrast(1.03);
+  filter: saturate(1.06) contrast(1.02);
 }
 
-/* Keep the photo completely vivid and unfiltered; text sits inside .src-hero__copy--card on the right. */
+/* Keep the photo completely vivid and unfiltered; text sits inside .src-hero__copy--card. */
 .src-hero__scrim,
 .src-hero--scrim-soft .src-hero__scrim,
 .src-hero--scrim-strong .src-hero__scrim {
@@ -134,9 +168,8 @@
 .src-hero__content {
   position: relative;
   z-index: 3;
-  display: flex;
-  justify-content: flex-end;
-  padding-bottom: clamp(0.85rem, 2vw, 1.5rem);
+  width: 100%;
+  padding: 1rem 1rem 1.25rem;
 }
 
 .src-hero__copy {
@@ -144,18 +177,18 @@
 }
 
 .src-hero__copy--card {
-  max-width: 16.5rem;
-  padding: clamp(1rem, 2.2vw, 1.35rem) clamp(1.1rem, 2.4vw, 1.5rem);
-  border-radius: var(--radius-lg, 14px);
-  background: rgba(18, 40, 76, 0.76);
-  border: 1px solid rgba(245, 241, 230, 0.22);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 14px 32px rgba(8, 18, 36, 0.34);
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 
 .src-hero__copy--card h1 {
   margin: 0;
-  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  font-size: clamp(1.5rem, 5vw, 2.15rem);
   line-height: 1.15;
 }
 
@@ -190,8 +223,9 @@
 
 .src-hero__wave {
   position: relative;
-  z-index: 3;
+  z-index: 4;
   margin-top: 0;
+  pointer-events: none;
 }
 
 .src-hero__wave .src-wave-divider {
@@ -201,8 +235,8 @@
 /* Pause / play toggle — visible only once video playback is active */
 .src-hero__control {
   position: absolute;
-  inset-inline-start: max(1rem, calc((100% - var(--max-width)) / 2 + 1rem));
-  inset-block-end: clamp(2.4rem, 5.5vw, 3.85rem);
+  inset-inline-start: 1rem;
+  inset-block-end: 1rem;
   z-index: 4;
   display: inline-flex;
   align-items: center;
@@ -231,10 +265,59 @@
   border-color: var(--color-gold);
 }
 
-@media (max-width: 640px) {
-  /* Reserve space at bottom-right so mobile hero buttons never collide with the pause control */
+/* Tablet, laptop, desktop, & ultrawide: lock the sharp hero photo to a safe 16:9 aspect ratio
+   bounded by viewport height so 1366x768, 1440x900, 1536x864, 1920x1080, and 2560x1440 displays
+   all keep every person's head and the front seated children cleanly inside the frame. */
+@media (min-width: 640px) {
+  .src-hero__ambient {
+    display: block;
+  }
+
+  .src-hero__stage {
+    width: min(100%, calc(min(74svh, 42rem) * 1.7778));
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    box-shadow: 0 22px 54px rgba(8, 18, 36, 0.42);
+  }
+
+  .src-hero__media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
   .src-hero__content {
-    padding-bottom: 4.5rem;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: clamp(1rem, 2.2vw, 1.75rem);
+  }
+
+  .src-hero__copy--card {
+    max-width: clamp(13.5rem, 22vw, 16.5rem);
+    padding: clamp(0.9rem, 1.8vw, 1.3rem) clamp(1rem, 2vw, 1.45rem);
+    border-radius: var(--radius-lg, 14px);
+    background: rgba(18, 40, 76, 0.78);
+    border: 1px solid rgba(245, 241, 230, 0.22);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 14px 32px rgba(8, 18, 36, 0.34);
+  }
+
+  .src-hero__copy--card h1 {
+    font-size: clamp(1.35rem, 2.2vw, 2.05rem);
+  }
+
+  .src-hero__control {
+    inset-inline-start: 1.25rem;
+    inset-block-end: 2.75rem;
+  }
+
+  .src-hero__wave {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -1px;
   }
 }
 

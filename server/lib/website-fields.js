@@ -45,7 +45,7 @@ export const publicContent = {
       { id: "home.home-hero.7", label: "Secondary link destination", kind: "link", value: "/contact?from=home" },
       { id: "home.home-hero.8", label: "Upload homepage background photo", kind: "photo", value: "" },
       { id: "home.home-hero.backdrop", label: "Hero backdrop image", kind: "text", options: APPROVED_BANNER_OPTIONS, hint: "Shown immediately and used as fallback when video is unavailable.", value: "/assets/home/hero-outdoor-group.jpg" },
-      { id: "home.home-hero.focal", label: "Hero photo focal point", kind: "text", options: FOCAL_POINT_OPTIONS, hint: "Keeps people centered across desktop, tablet, and phone widths.", value: "center 60%" },
+      { id: "home.home-hero.focal", label: "Hero photo focal point", kind: "text", options: FOCAL_POINT_OPTIONS, hint: "Keeps people centered across desktop, tablet, and phone widths.", value: "center 50%" },
       { id: "home.home-hero.scrim", label: "Hero overlay contrast", kind: "text", options: SCRIM_OPTIONS, hint: "Maintains AA text legibility over the hero photo.", value: "standard" },
       { id: "home.home-hero.9", label: "Backdrop photo description (alt text)", kind: "text", hint: "Describe what is visible in the hero photo.", value: "Community members, children, and local leaders standing and sitting together beneath a coastal tree by the ocean in the Solomon Islands" },
       { id: "home.home-hero.10", label: "Photo caption", kind: "text", hint: "Optional caption (hidden when empty).", value: "" },
