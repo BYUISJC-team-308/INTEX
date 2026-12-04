@@ -432,6 +432,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken, preview
   const location = (report) => options.cities.find(({ key }) => key === report.cityKey)?.name;
   const selectedCount = wholeQueue?.length ?? selected.length;
   const showMobileQueue = Boolean(queue || mobileQueue?.reports?.length);
+  const canReviewMobile = mobileQueue?.canReview ?? queue?.canReview;
   const emptyMessages = {
     pending: 'No web reports are waiting for review.',
     past: 'No past reports yet.',
@@ -527,12 +528,12 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken, preview
       onAttach={(event) => attach(event, form.report)}
       onCancel={() => setForm(null)} onSave={(body) => send(form.report ? 'PATCH' : 'POST',
         form.report ? '/' + form.report.id : '', body, 'Report saved as Pending.')} />}
-    {isPending && <MobileConflictQueue conflicts={mobileConflicts} canReview={queue?.canReview}
+    {isPending && <MobileConflictQueue conflicts={mobileConflicts} canReview={canReviewMobile}
       disabled={busy || loading || Boolean(form)}
       onResolve={(conflictId, choice) => send('POST', `/mobile/conflicts/${conflictId}/resolve`,
         { choice }, choice === 'use_incoming' ? 'Updated report with incoming offline version.' : 'Kept existing report version.')} />}
     {showMobileQueue && <MobileReportQueue page={mobileQueue} offset={mobileOffset}
-      loading={mobileLoading} onPage={setMobileOffset} canReview={mobileQueue?.canReview ?? queue?.canReview}
+      loading={mobileLoading} onPage={setMobileOffset} canReview={canReviewMobile}
       disabled={busy || mobileLoading || Boolean(form)} past={!isPending}
       onReview={(id, decision) => send('POST', '/mobile/' + encodeURIComponent(id) + '/review',
         { decision }, decision === 'approved' ? 'Report approved.' : 'Report denied.', true)} />}
