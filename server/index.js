@@ -135,6 +135,7 @@ export function createApp({ fieldReview, crm, businesses, university, updates, s
   }
   app.use('/api/public/updates', createPublicUpdatesRouter({
     pool: updatesPool,
+    storyPool: verifyStories ? websiteStories.pool : null,
     fallbackStore: sharedUpdatesStore,
   }));
   const verifyUpdates = updates?.verifyStaff || verifyStaff;

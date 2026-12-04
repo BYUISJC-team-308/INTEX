@@ -3,16 +3,19 @@ import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import {
   parseUpdateBlocks,
+  storyUpdateSummary,
   tokenizeInlineFormatting,
 } from '../../../server/lib/website-updates.js';
 import { resolvePublicPhoto } from '../../../server/lib/photo-library.js';
+import { StoryImage } from './Stories.jsx';
+import { publicRoutes } from './publicRoutes.js';
 import './updates.css';
 
 export function usePublishedUpdates(locationKey) {
   const [updates, setUpdates] = useState([]);
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/public/updates?page=1', { signal: controller.signal, cache: 'no-store' })
+    fetch('/api/public/updates?page=1&includePosts=0', { signal: controller.signal, cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((result) => {
         if (!controller.signal.aborted) setUpdates(Array.isArray(result?.updates) ? result.updates : []);
@@ -92,6 +95,11 @@ export function SafeUpdateBody({ body, onNavigate }) {
 
 function UpdateCoverThumb({ coverImage, featured = false }) {
   if (!coverImage?.url) return null;
+  if (coverImage.storyImage) return (
+    <div className={`src-update-row__media${featured ? ' src-update-row__media--featured' : ''}`}>
+      <StoryImage image={coverImage.storyImage} cover />
+    </div>
+  );
   const photo = resolvePublicPhoto(coverImage.url, '/assets/banners/wash-tank-884.webp');
   const style = { objectPosition: coverImage.focal || photo.defaultFocal || 'center 50%' };
   const webpSrcSet = photo.src800 ? `${photo.src800} 800w, ${photo.src} ${photo.width}w` : undefined;
@@ -118,7 +126,7 @@ function UpdateCoverThumb({ coverImage, featured = false }) {
 
 export function UpdateListRow({ update, onNavigate, featured = false, titleAs: Title = 'h3' }) {
   const hasImage = Boolean(update.coverImage?.url);
-  const href = `/updates/${update.slug}`;
+  const href = update.storyId ? '/updates?story=' + encodeURIComponent(update.storyId) : `/updates/${update.slug}`;
   return (
     <article
       className={`src-update-row${hasImage ? ' src-update-row--with-image' : ' src-update-row--text-only'}${featured ? ' src-update-row--featured' : ''}`}
@@ -170,15 +178,27 @@ export function AboutRecentUpdates({ updates = [], onNavigate }) {
   );
 }
 
-export function UpdatesListPage({ onNavigate }) {
+export function UpdatesListPage({ onNavigate, localPosts }) {
   const content = usePublicContent();
   const [page, setPage] = useState(1);
   const [feed, setFeed] = useState({ loading: true, updates: [], total: 0, totalPages: 1 });
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/public/updates?page=${page}`, { signal: controller.signal, cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
+    function fetchPage(pageNumber) {
+      return fetch(`/api/public/updates?page=${pageNumber}${localPosts?.length ? '&includePosts=0' : ''}`,
+        { signal: controller.signal, cache: 'no-store' }).then((res) => (res.ok ? res.json() : null));
+    }
+    async function list() {
+      if (!localPosts?.length) return fetchPage(page);
+      const first = await fetchPage(1);
+      const rest = await Promise.all(Array.from({ length: Math.max(0, (first?.totalPages ?? 1) - 1) },
+        (_, index) => fetchPage(index + 2)));
+      const combined = [first, ...rest].flatMap((entry) => entry?.updates ?? []).concat(localPosts.map(storyUpdateSummary))
+        .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
+      return { updates: combined.slice((page - 1) * 10, page * 10), totalPages: Math.max(1, Math.ceil(combined.length / 10)) };
+    }
+    list()
       .then((data) => {
         if (controller.signal.aborted) return;
         setFeed({
@@ -192,7 +212,7 @@ export function UpdatesListPage({ onNavigate }) {
         if (!controller.signal.aborted) setFeed({ loading: false, updates: [], total: 0, totalPages: 1 });
       });
     return () => controller.abort();
-  }, [page]);
+  }, [page, localPosts]);
 
   const banner = resolveBannerProps(content, 'updates', {
     image: 'graphic:brand-watermark',
@@ -317,7 +337,27 @@ export function UpdateDetailPage({ slug, onNavigate }) {
     );
   }
 
-  const { update } = state;
+  return <UpdateArticle update={state.update} onNavigate={onNavigate} />;
+}
+
+export function StoryUpdateDetail({ post, publishedAt, onNavigate, back }) {
+  const destination = Object.hasOwn(publicRoutes, post.linkPage) ? publicRoutes[post.linkPage].path : null;
+  return <UpdateArticle update={{ title: post.title, body: post.body, publishedAt }} onNavigate={onNavigate}
+    back={back} lead={<>
+      {post.demo && <p className="story-demo-note">Fictional demo story</p>}
+      {(post.location || post.beneficiaries) && <dl className="story-facts">
+        {post.location && <div><dt>Where it happened</dt><dd>{post.location}</dd></div>}
+        {post.beneficiaries && <div><dt>Who it helped</dt><dd>{post.beneficiaries}</dd></div>}
+      </dl>}
+      {post.images?.[0] && <figure className="src-update-detail__figure"><StoryImage image={post.images[0]} /></figure>}
+    </>}>
+    {post.images?.slice(1).map((image) => <StoryImage image={image} key={image.id} />)}
+    {post.linkLabel && destination && <a className="src-link" href={destination}
+      onClick={(event) => onNavigate?.(event, destination)}>{post.linkLabel}</a>}
+  </UpdateArticle>;
+}
+
+function UpdateArticle({ update, onNavigate, back, lead, children }) {
   const photo = update.coverImage?.url
     ? resolvePublicPhoto(update.coverImage.url, '/assets/banners/wash-tank-884.webp')
     : null;
@@ -325,11 +365,11 @@ export function UpdateDetailPage({ slug, onNavigate }) {
   return (
     <section className="src-band src-band--cream">
       <div className="src-container src-measure">
-        <p className="src-subpage-back">
+        {back ?? <p className="src-subpage-back">
           <a className="src-link" href="/updates" onClick={(e) => onNavigate(e, '/updates')}>
             ← All updates
           </a>
-        </p>
+        </p>}
         <article className="src-update-detail">
           <header className="src-update-detail__header">
             <div className="src-update-row__meta">
@@ -359,7 +399,9 @@ export function UpdateDetailPage({ slug, onNavigate }) {
             </figure>
           )}
 
+          {lead}
           <SafeUpdateBody body={update.body} onNavigate={onNavigate} />
+          {children}
         </article>
       </div>
     </section>

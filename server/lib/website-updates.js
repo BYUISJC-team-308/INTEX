@@ -525,3 +525,12 @@ export function toPublicUpdate(record) {
     publishedAt: record.publishedAt,
   };
 }
+
+export function storyUpdateSummary({ id, post, publishedAt }) {
+  const cover = post.images?.[0];
+  return {
+    storyId: id, slug: 'story-' + id, title: post.title, excerpt: buildAutoExcerpt(post.body),
+    publishedAt: publishedAt ? new Date(publishedAt).toISOString() : null,
+    coverImage: cover ? { url: cover.src, alt: cover.alt, storyImage: cover } : null,
+  };
+}

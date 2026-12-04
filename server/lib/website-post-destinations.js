@@ -1,5 +1,5 @@
 export const postDestinations = {
-  blog: { tab: 'Blog posts', label: 'About', page: 'about', path: '/about', anchor: 'stories', heading: 'Project stories' },
+  blog: { tab: 'Blog posts', label: 'Updates', page: 'updates', path: '/updates' },
   business: { tab: 'Business posts', label: 'Businesses', page: 'businesses', path: '/businesses', anchor: 'business-posts', heading: 'Business updates' },
   university: { tab: 'University open-ended problems', label: 'University Projects', page: 'university', path: '/university-projects', anchor: 'open-ended-problems', heading: 'Open-ended problems' },
 };

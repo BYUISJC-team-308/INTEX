@@ -2,9 +2,11 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { createAuditEvent } from '../lib/audit-event.js';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
+import { readPublishedStories } from './website-stories.js';
 import {
   SAMPLE_UPDATES,
   createInMemoryUpdatesStore,
+  storyUpdateSummary,
   toPublicUpdate,
   updatePublishIssue,
   validateUpdateDraft,
@@ -69,7 +71,7 @@ async function tableExists(pool) {
   }
 }
 
-export function createPublicUpdatesRouter({ pool = null, fallbackStore = createInMemoryUpdatesStore() } = {}) {
+export function createPublicUpdatesRouter({ pool = null, storyPool = null, fallbackStore = createInMemoryUpdatesStore() } = {}) {
   const router = Router();
   router.use(noStore);
 
@@ -77,28 +79,39 @@ export function createPublicUpdatesRouter({ pool = null, fallbackStore = createI
     const page = POSITIVE_INT.test(String(req.query.page || '')) ? Number(req.query.page) : 1;
     const pageSize = 10;
     try {
-      if (await tableExists(pool)) {
+      const hasTable = await tableExists(pool);
+      const stories = storyPool && req.query.includePosts !== '0'
+        ? await readPublishedStories(storyPool, 'blog') : [];
+      if (!hasTable && stories.length === 0) return res.json(fallbackStore.listPublic({ page, pageSize }));
+
+      const fallback = !hasTable ? fallbackStore.listPublic({ pageSize: Number.MAX_SAFE_INTEGER }).updates : [];
+      let classicTotal = fallback.length;
+      if (hasTable) {
         await ensureSampleUpdatesSeeded(pool);
-        const { rows: [{ total }] } = await pool.query(
+        const { rows: [count] } = await pool.query(
           "SELECT count(*)::int AS total FROM website_update WHERE status = 'published'"
         );
-        const totalPages = Math.max(1, Math.ceil(total / pageSize));
-        const safePage = Math.min(Math.max(1, page), totalPages);
-        const offset = (safePage - 1) * pageSize;
+        classicTotal = count.total;
+      }
+      const total = classicTotal + stories.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const safePage = Math.min(Math.max(1, page), totalPages);
+      const offset = (safePage - 1) * pageSize;
+      // Each story can move a classic update back one place in the combined list.
+      const start = hasTable ? Math.max(0, offset - stories.length) : 0;
+      let updates = fallback;
+      if (hasTable) {
         const { rows } = await pool.query(
           `SELECT * FROM website_update WHERE status = 'published'
-           ORDER BY published_at DESC, update_id DESC LIMIT $1 OFFSET $2`,
-          [pageSize, offset]
+           ORDER BY published_at DESC NULLS LAST, update_id DESC LIMIT $1 OFFSET $2`,
+          [offset + pageSize - start, start]
         );
-        return res.json({
-          available: true,
-          updates: rows.map(mapDbRow).map(toPublicUpdate),
-          total,
-          page: safePage,
-          totalPages,
-        });
+        updates = rows.map(mapDbRow).map(toPublicUpdate);
       }
-      return res.json(fallbackStore.listPublic({ page, pageSize }));
+      const pageStart = offset - start;
+      const combined = [...updates, ...stories.map(storyUpdateSummary)]
+        .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
+      return res.json({ available: true, updates: combined.slice(pageStart, pageStart + pageSize), total, page: safePage, totalPages });
     } catch {
       return res.status(503).json({ error: 'updates_unavailable' });
     }

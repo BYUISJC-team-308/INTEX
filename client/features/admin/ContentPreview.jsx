@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PublicPage } from '../public/PublicApp.jsx';
 import { PublicContentProvider } from '../public/PublicContent.jsx';
 import { PublicLayout } from '../public/PublicLayout.jsx';
-import { usePublishedUpdates } from '../public/UpdatesPages.jsx';
+import { StoryUpdateDetail, usePublishedUpdates } from '../public/UpdatesPages.jsx';
 import { StoryArticle } from '../public/Stories.jsx';
 import { businessProfileNames, editablePublicContent, publicContent } from '../public/publicContent.js';
 import { publicRoutes } from '../public/publicRoutes.js';
@@ -161,7 +161,7 @@ export default function ContentPreview() {
   const selectedPageDraft = pageDraftId && listPageDrafts(sharedMode ? shared?.namedDrafts : preview.pageDrafts, olderChanges)
     .find(({ id }) => id === pageDraftId);
   const posts = (content?.posts ?? []).map((entry) => ({
-    id: entry.id, post: entry.id === postDraftId ? entry.draft?.value : entry.published,
+    id: entry.id, publishedAt: entry.publishedAt, post: entry.id === postDraftId ? entry.draft?.value : entry.published,
   })).filter(({ post }) => post);
   const evidenceIds = [...new Set(posts.map(({ post }) => post.sourceReportId).filter(Number.isSafeInteger))].sort().join(',');
   useEffect(() => {
@@ -288,19 +288,20 @@ export default function ContentPreview() {
   }
   const visiblePosts = sharedMode ? [] : posts.filter(({ post }) => !post.sourceReportId || reportAccess[post.sourceReportId]);
   const article = sharedStory ? databaseDraft : visiblePosts.find(({ id }) => id === articleId)?.post;
+  const backToContent = <AdminNavigationButton className="src-btn src-btn--light"
+    to="/admin#website-content">Back to Website Content</AdminNavigationButton>;
 
   return <div ref={previewRoot} className={live ? 'content-render-preview content-render-preview--live' : 'content-render-preview'}>
     {!live && (showPageDrafts || postDraftId) && <p role="status">Draft preview{selectedPageDraft ? ' · ' + selectedPageDraft.name : ''}</p>}
     {publishedPostId && !postDraftId && <p role="status">Published in this browser’s preview</p>}
     <PublicContentProvider changes={changes}>
       {articleId ? <PublicLayout currentPath={publicRoutes[page].path} onNavigate={() => {}}>
-        <section className="src-band src-band--sand"><div className="src-container">
-          {article ? <StoryArticle post={article}
-            back={<AdminNavigationButton className="src-btn src-btn--light" to="/admin#website-content">Back to Website Content</AdminNavigationButton>} />
-            : <p>This story is unavailable in this preview.</p>}
-        </div></section>
+        {page === 'updates' && article ? <StoryUpdateDetail post={article} back={backToContent} /> :
+          <section className="src-band src-band--sand"><div className="src-container">
+            {article ? <StoryArticle post={article} back={backToContent} /> : <p>This story is unavailable in this preview.</p>}
+          </div></section>}
       </PublicLayout> : <PublicPage currentPath={page === 'businesses' && businessSlug ? `/businesses/${businessSlug}` : publicRoutes[page].path} locationKey={page} navigate={navigate}
-        stories={visiblePosts} updates={updates} selectedStoryId={selectedStoryId} allowHiddenPages />}
+        stories={visiblePosts} updates={updates} selectedStoryId={selectedStoryId} localStories={!sharedMode} allowHiddenPages />}
     </PublicContentProvider>
   </div>;
 }

@@ -66,10 +66,12 @@ test('shared stories keep drafts and consent private, and publish one current ve
     body: data === undefined ? undefined : JSON.stringify(data),
   });
   const feed = async () => (await call('/api/public/stories')).json();
+  const updates = async (query = '') => (await call('/api/public/updates' + query)).json();
   const photoRoute = '/api/public/stories/' + id + '/photos/' + photoId;
   assert.equal((await call(api)).status, 401);
   assert.equal((await call(path + '/draft', 'story-editor', 'PUT', { story })).status, 201);
   assert.equal((await feed()).stories.some((record) => record.id === id), false);
+  assert.equal((await updates()).updates.some((record) => record.storyId === id), false);
   assert.equal((await call(photoRoute)).status, 404);
   assert.equal((await call(path + '/draft')).status, 401);
   assert.equal((await call(path + '/draft', 'story-other')).status, 403);
@@ -91,6 +93,13 @@ test('shared stories keep drafts and consent private, and publish one current ve
   assert.equal(published.consent, undefined);
   assert.equal(JSON.stringify(published).includes('Private guardian'), false);
   assert.equal(JSON.stringify(published).includes('Private story approver'), false);
+  const { updates: updateRows } = await updates();
+  const update = updateRows.find((record) => record.storyId === id);
+  assert.equal(update.title, story.title);
+  assert.equal(update.coverImage.url, photoRoute);
+  assert.equal(JSON.stringify(update).includes('Private guardian'), false);
+  assert.deepEqual(updateRows.map((record) => record.publishedAt), updateRows.map((record) => record.publishedAt).sort().reverse());
+  assert.equal((await updates('?includePosts=0')).updates.some((record) => record.storyId === id), false);
   const image = await call(photoRoute);
   assert.equal(image.headers.get('cache-control'), 'no-store');
   assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes);
@@ -102,6 +111,7 @@ test('shared stories keep drafts and consent private, and publish one current ve
   assert.deepEqual((await (await call(path + '/draft', 'story-admin')).json()).story.images, []);
   assert.equal((await call(path, 'story-admin', 'DELETE', { revision: 5, withdrawal: true })).status, 200);
   assert.equal((await feed()).stories.some((record) => record.id === id), false);
+  assert.equal((await updates()).updates.some((record) => record.storyId === id), false);
   assert.equal((await call(path + '/publish', 'story-admin', 'POST', { revision: 5 })).status, 409);
   const audit = await pool.query(`
     SELECT event->>'action' AS action FROM staff_audit_event
