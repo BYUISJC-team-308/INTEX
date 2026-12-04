@@ -97,3 +97,9 @@ test('unknown API paths do not return the public app shell', async () => {
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: 'not_found' });
 });
+
+test('the removed judge demo redirects to the temporary reviewer sign-in', async () => {
+  const response = await fetch(base + '/demo', { redirect: 'manual' });
+  assert.equal(response.status, 308);
+  assert.equal(response.headers.get('location'), '/review');
+});

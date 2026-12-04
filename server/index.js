@@ -246,6 +246,7 @@ export function createApp({ fieldReview, crm, businesses, university, updates, s
     if (req.path.endsWith('/')) return next();
     return res.redirect(308, '/field/');
   });
+  app.get('/demo', (_req, res) => res.redirect(308, '/review'));
   app.use(express.static(clientDist));
   app.get('/{*path}', (_req, res) => res.sendFile('index.html', { root: clientDist }));
   return app;
