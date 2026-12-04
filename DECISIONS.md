@@ -1,5 +1,9 @@
 # Decisions
 
+## Illustrative impact-map photos — December 3, 2026
+
+For the client presentation, keep map locations, totals and activity notes sourced from approved field reports. When a report has no eligible image, show a program-matched photo from the existing publishable client photo library with a visible **Illustrative** badge and a caption stating that it is not tied to the selected report. Never inject fallback photos into the public API or represent them as report evidence. A consent-approved report photo automatically replaces the illustrative image.
+
 ## Field report photo review
 
 Show uploaded photos inline in staff review. Limit Field Notes photo access to admins with the existing consent checks. Staff attach photos to pending reports through Edit report, and the editor uses the saved revision returned by the attachment endpoint so it can reject stale edits.

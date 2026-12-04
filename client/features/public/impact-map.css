@@ -18,7 +18,9 @@
 .impact-map-card-label { margin: 0; color: var(--color-green-700); font-size: .74rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
 .impact-map-verified { margin: 0 0 .85rem; color: var(--color-green-700); font-weight: 700; }
 .impact-map-photo { margin: -.25rem -.25rem 1rem; }
+.impact-map-photo-frame { position: relative; overflow: hidden; border-radius: .7rem; background: var(--pill-bg); }
 .impact-map-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .7rem; object-fit: cover; }
+.impact-map-photo-frame > span { position: absolute; inset: .65rem auto auto .65rem; padding: .3rem .55rem; border: 1px solid rgba(255,255,255,.72); border-radius: 999px; background: rgba(18,40,76,.88); color: white; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .impact-map-photo figcaption { margin-top: .35rem; color: var(--color-text-muted); font-size: .76rem; }
 .impact-map-pills { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: 0 0 1rem; padding: 0; }
 .impact-map-pills li { padding: .28rem .55rem; border-radius: 999px; background: var(--pill-bg); color: var(--pill-text); font-size: .76rem; font-weight: 700; }
