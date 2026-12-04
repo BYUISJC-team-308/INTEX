@@ -167,8 +167,36 @@ export function createMobileReportRouter(pool, verifyStaff, { requireOwner = fal
         && Number(row.photo_count) === report.photoCount
         && isDeepStrictEqual(row.payload, report.payload);
       if (!sameContent) {
-        await client.query('ROLLBACK');
-        return res.status(409).json({ error: 'report_id_conflict' });
+        let conflictId = null;
+        let conflictRecorded = false;
+        try {
+          await client.query('SAVEPOINT sp_mobile_conflict');
+          const insertedConflict = await client.query(
+            `INSERT INTO mobile_field_report_conflict
+              (report_id, incoming_recorder_sub, incoming_client_created_at, incoming_project, incoming_community,
+               incoming_visit_date, incoming_pillar, incoming_entry_type, incoming_payload, incoming_photo_count)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10)
+             RETURNING conflict_id`,
+            [report.id, actor, report.createdAt, report.project, report.community, report.visitDate, report.pillar, report.entryType, JSON.stringify(report.payload), report.photoCount],
+          );
+          conflictId = insertedConflict?.rows?.[0]?.conflict_id ?? null;
+          if (conflictId !== null) {
+            await writeAudit(client, report.id, actor, 'report_conflict_recorded');
+            conflictRecorded = true;
+          }
+          await client.query('RELEASE SAVEPOINT sp_mobile_conflict');
+        } catch (conflictError) {
+          await client.query('ROLLBACK TO SAVEPOINT sp_mobile_conflict').catch(() => {});
+          if (conflictError?.code && !['42P01', '23514'].includes(conflictError.code)) {
+            throw conflictError;
+          }
+        }
+        if (conflictRecorded) {
+          await client.query('COMMIT');
+        } else {
+          await client.query('ROLLBACK');
+        }
+        return res.status(409).json({ error: 'report_id_conflict', conflictRecorded, conflictId });
       }
 
       await writeAudit(client, report.id, actor, 'report_sync_replayed');

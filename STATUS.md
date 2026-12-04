@@ -1,5 +1,9 @@
 # Status
 
+## S11 offline edit conflicts — December 3, 2026
+
+Added `db/migrations/036_mobile_report_conflicts.sql`, conflict capture in `POST /api/field/reports`, admin conflict listing/resolution endpoints in `server/routes/field-review.js`, the side-by-side **Offline edit conflicts** UI in `client/features/admin/FieldReports.jsx`, and `409` conflict status handling in `field-app-expo/src/app/index.tsx`. Route tests (`node --test server/routes/mobile-reports.test.js`), `npm run docs:check`, and `npm run build` pass; applying migration `036` to `intex-postgres-r12` and live hosted verification remain pending.
+
 ## SR&C display name correction — December 3, 2026
 
 The shared organization short name and remaining hardcoded web, field download, and Android preview labels now use `SR&C`. The published page-copy normalization is an operational release step after the new build reaches production.

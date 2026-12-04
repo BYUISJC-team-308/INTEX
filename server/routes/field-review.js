@@ -168,6 +168,110 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
     });
   });
 
+  router.get('/reports/mobile/conflicts', readReports, async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!mobilePool) return res.json({ conflicts: [] });
+    try {
+      const { rows } = await mobilePool.query(`
+        SELECT c.conflict_id AS "conflictId", c.report_id AS "reportId", c.received_at AS "receivedAt",
+               m.project AS "existingProject", m.community AS "existingCommunity",
+               m.visit_date::text AS "existingVisitDate", m.pillar AS "existingPillar",
+               m.entry_type AS "existingEntryType", m.photo_count AS "existingPhotoCount",
+               m.payload->>'notes' AS "existingNotes", m.payload->>'peopleServed' AS "existingPeopleServed",
+               m.payload->>'employees' AS "existingEmployees", m.payload->>'hours' AS "existingHours",
+               m.payload->>'revenue' AS "existingRevenue", m.review_status AS "existingStatus",
+               c.incoming_project AS "incomingProject", c.incoming_community AS "incomingCommunity",
+               c.incoming_visit_date::text AS "incomingVisitDate", c.incoming_pillar AS "incomingPillar",
+               c.incoming_entry_type AS "incomingEntryType", c.incoming_photo_count AS "incomingPhotoCount",
+               c.incoming_payload->>'notes' AS "incomingNotes", c.incoming_payload->>'peopleServed' AS "incomingPeopleServed",
+               c.incoming_payload->>'employees' AS "incomingEmployees", c.incoming_payload->>'hours' AS "incomingHours",
+               c.incoming_payload->>'revenue' AS "incomingRevenue"
+        FROM mobile_field_report_conflict c
+        JOIN mobile_field_reports m ON m.id = c.report_id
+        WHERE c.status = 'open'
+        ORDER BY c.received_at DESC, c.conflict_id DESC
+        LIMIT 25
+      `);
+      return res.json({ conflicts: rows });
+    } catch (error) {
+      if (error?.code === '42P01') return res.json({ conflicts: [] });
+      throw error;
+    }
+  });
+
+  router.post('/reports/mobile/conflicts/:conflictId/resolve', manageReports, async (req, res) => {
+    if (!mobilePool) return res.status(404).json({ error: 'mobile_review_unavailable' });
+    const conflictId = Number(req.params.conflictId);
+    const { choice } = req.body ?? {};
+    if (!positiveId(conflictId) || !['keep_existing', 'use_incoming'].includes(choice)) {
+      return res.status(400).json({ error: 'invalid_conflict_resolution' });
+    }
+
+    const { staffId } = getVerifiedStaff(res);
+    const client = await pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const { rows: [conflict] } = await client.query(`
+        SELECT conflict_id, report_id, incoming_client_created_at, incoming_project, incoming_community,
+               incoming_visit_date, incoming_pillar, incoming_entry_type, incoming_payload, incoming_photo_count, status
+        FROM mobile_field_report_conflict WHERE conflict_id = $1 FOR UPDATE
+      `, [conflictId]);
+      if (!conflict) return res.status(404).json({ error: 'conflict_not_found' });
+      if (conflict.status !== 'open') return res.status(409).json({ error: 'conflict_already_resolved' });
+
+      const { rows: [report] } = await client.query(
+        'SELECT id, review_status FROM mobile_field_reports WHERE id = $1 FOR UPDATE',
+        [conflict.report_id],
+      );
+      if (!report) return res.status(404).json({ error: 'mobile_report_not_found' });
+
+      if (choice === 'use_incoming') {
+        const { rows: [linked] } = await client.query(
+          'SELECT field_entry_id FROM field_entry WHERE mobile_report_id = $1',
+          [conflict.report_id],
+        );
+        if (linked || report.review_status !== 'pending') {
+          return res.status(409).json({ error: 'report_unavailable_for_review' });
+        }
+        await client.query(`
+          UPDATE mobile_field_reports
+          SET client_created_at = $2, project = $3, community = $4, visit_date = $5,
+              pillar = $6, entry_type = $7, payload = $8::jsonb, photo_count = $9,
+              updated_at = clock_timestamp()
+          WHERE id = $1
+        `, [
+          conflict.report_id, conflict.incoming_client_created_at, conflict.incoming_project,
+          conflict.incoming_community, conflict.incoming_visit_date, conflict.incoming_pillar,
+          conflict.incoming_entry_type, JSON.stringify(conflict.incoming_payload), conflict.incoming_photo_count,
+        ]);
+      }
+
+      const nextStatus = choice === 'use_incoming' ? 'resolved_incoming' : 'resolved_existing';
+      await client.query(`
+        UPDATE mobile_field_report_conflict
+        SET status = $2, resolved_by_staff_id = $3, resolved_at = clock_timestamp()
+        WHERE conflict_id = $1
+      `, [conflictId, nextStatus, staffId]);
+
+      await createStaffAuditStore(client).record({
+        requestId: randomUUID(), actorId: staffId, surface: 'admin',
+        action: 'report.mobile_conflict_resolve', targetType: 'mobile_field_report_conflict',
+        targetId: String(conflictId), outcome: 'allowed',
+      });
+
+      await client.query('COMMIT');
+      committed = true;
+      return res.json({ conflictId, status: nextStatus, reportId: conflict.report_id });
+    } finally {
+      try {
+        if (!committed) await client.query('ROLLBACK');
+      } finally {
+        client.release();
+      }
+    }
+  });
+
   async function handleMobileReport(req, res, decision) {
     if (!mobilePool) return res.status(404).json({ error: 'mobile_review_unavailable' });
     const { id } = req.params;

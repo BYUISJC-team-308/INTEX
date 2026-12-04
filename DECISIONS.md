@@ -1,5 +1,10 @@
 # Decisions
 
+## December 3, 2026 — S11 offline edit conflicts
+
+- When `POST /api/field/reports` receives a conflicting payload or different staff owner for an existing report ID, record the incoming submission in `mobile_field_report_conflict` (`db/migrations/036_mobile_report_conflicts.sql`) and audit it before returning `409 report_id_conflict` (with a savepoint fallback when migration `036` is not yet installed).
+- Admins resolve open conflicts side-by-side in `/admin` (`GET /api/admin/reports/mobile/conflicts` and `POST /api/admin/reports/mobile/conflicts/:conflictId/resolve` with `keep_existing` or `use_incoming`), recording a `report.mobile_conflict_resolve` audit event. The Expo app marks `409` responses as `conflict` (`Conflict sent to admin review`).
+
 ## December 3, 2026 — Use SR&C as the displayed organization shorthand
 
 - Use `SR&C` in public, staff, and Field Notes UI. Keep lowercase internal storage keys and CSS identifiers stable. Normalize saved website copy after deployment so previously published text matches the source.

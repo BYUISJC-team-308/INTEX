@@ -26,7 +26,7 @@ import { entryTypes, fieldLabels, localReportDate, metricFields, metrics, photoL
 import type { EntryType, Pillar } from '../../../server/lib/report-fields.mjs';
 
 type ReviewStatus = 'pending' | 'approved' | 'rejected';
-type SyncStatus = 'pending' | 'syncing' | 'synced' | 'local-only' | 'blocked';
+type SyncStatus = 'pending' | 'syncing' | 'synced' | 'local-only' | 'blocked' | 'conflict';
 type PhotosStatus = 'pending' | 'uploaded' | 'none' | 'local-only';
 type Photo = { uri: string; fileName: string | null; names: string };
 const emptyMetrics = { peopleServed: '', employees: '', hours: '', revenue: '' };
@@ -268,6 +268,10 @@ export default function FieldReportScreen() {
           break;
         }
         if (response.status >= 500 || response.status === 429) break;
+        if (response.status === 409) {
+          await db.runAsync("UPDATE field_reports SET sync_status = 'conflict' WHERE id = ?", report.id);
+          continue;
+        }
         if (!response.ok) {
           await db.runAsync("UPDATE field_reports SET sync_status = 'blocked' WHERE id = ?", report.id);
           continue;
@@ -571,6 +575,7 @@ export default function FieldReportScreen() {
               <Text style={styles.reportStatus} selectable>{historyTab === 'synced' ? 'In team database'
                 : report.syncStatus === 'synced' ? 'Report received'
                 : report.syncStatus === 'local-only' ? 'Saved on this device'
+                : report.syncStatus === 'conflict' ? 'Conflict sent to admin review'
                 : report.syncStatus === 'blocked' ? 'Saved locally · sync needs attention' : 'Waiting to sync'}</Text>
             </View>
           </View>
