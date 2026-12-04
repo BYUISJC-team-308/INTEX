@@ -2,7 +2,19 @@
 
 ## S11 offline edit conflicts — December 3, 2026
 
-Added `db/migrations/036_mobile_report_conflicts.sql`, conflict capture in `POST /api/field/reports`, admin conflict listing/resolution endpoints in `server/routes/field-review.js`, the side-by-side **Offline edit conflicts** UI in `client/features/admin/FieldReports.jsx`, and `409` conflict status handling in `field-app-expo/src/app/index.tsx`. Route tests (`node --test server/routes/mobile-reports.test.js`), `npm run docs:check`, and `npm run build` pass; applying migration `036` to `intex-postgres-r12` and live hosted verification remain pending.
+Added `db/migrations/037_mobile_report_conflicts.sql` (applied to `intex-postgres-r12` via SSM command `5291f105-7557-42ad-ac80-293107938fd3` with `intex_app` grants), conflict capture in `POST /api/field/reports`, admin conflict listing/resolution endpoints in `server/routes/field-review.js`, the side-by-side **Offline edit conflicts** UI in `client/features/admin/FieldReports.jsx`, and `409` conflict status handling in `field-app-expo/src/app/index.tsx`. Route tests (`node --test server/routes/mobile-reports.test.js`), `npm run docs:check`, and `npm run build` pass.
+
+## Public cookie notice — December 3, 2026
+
+Public pages now explain that secure cookies are used only for staff sign-in and that the public site has no advertising or analytics cookies. The accessible notice links to the existing privacy policy and remembers dismissal in browser-local storage without adding a tracking or consent cookie.
+
+## CRM inquiry workspace and filtering
+
+Added inquiry-type filters in the follow-up queue, a Filters control in the directory, readable inquiry text, phone numbers on contact records, and a bottom-left response action. Relationship and staff assignment controls sit below inquiry facts. Removed the CRM AI and newsletter drafting panels. Fictional contacts and reserved phone numbers are confined to rehearsal fixtures. Migration 036 enables separate Partner and Donor choices and is independent of the rest of the CRM release.
+
+## New SR&C Brand Logos Across Public, Admin & Field — December 3, 2026
+
+Added `/assets/brand/logo-color.png` and `/assets/brand/logo-white.png` and wired `/assets/brand/logo-color.png` across the public header (`PublicLayout.jsx`, `website-fields.js`), admin header (`client/App.jsx`), and field download page (`client/field/index.html`, `service-worker.js`). Unit tests (`133 pass, 0 fail, 12 skipped`) and `vite build` pass.
 
 ## SR&C display name correction — December 3, 2026
 

@@ -11,6 +11,10 @@ END $$;
 
 SELECT pg_advisory_xact_lock(40713, hashtext('crm-rehearsal-fixture'));
 
+-- This smoke-test contact exists only after a local R11 rehearsal.
+UPDATE supporter SET full_name = 'Avery Cole', phone = '+12085550108'
+WHERE email = 'r11-check@example.test';
+
 INSERT INTO country_state (country, state_province)
 VALUES ('United States', 'Idaho'), ('Solomon Islands', 'Guadalcanal')
 ON CONFLICT (country, state_province) DO NOTHING;
@@ -21,21 +25,21 @@ INSERT INTO organization (organization_name, org_category) VALUES
   ('Demo Harbour Repair Cooperative', 'Business')
 ON CONFLICT (organization_name) DO NOTHING;
 
-WITH samples (email, full_name, country, region, owner_subject, status) AS (
+WITH samples (email, full_name, phone, country, region, owner_subject, status) AS (
   VALUES
-    ('crm-donor@example.test', 'Demo Donor', 'United States', 'Idaho', NULL, 'New'),
-    ('crm-funder@example.test', 'Demo Foundation Liaison', 'Solomon Islands', 'Guadalcanal', 'rehearsal-staff', 'Contacted'),
-    ('crm-university@example.test', 'Demo University Coordinator', 'Solomon Islands', 'Guadalcanal', 'rehearsal-staff', 'In conversation'),
-    ('crm-business@example.test', 'Demo Business Partner', 'Solomon Islands', 'Guadalcanal', 'rehearsal-admin', 'Partner/Donor'),
-    ('crm-mentor@example.test', 'Demo Volunteer Mentor', 'United States', 'Idaho', NULL, 'New'),
-    ('crm-other@example.test', 'Demo General Contact', 'United States', 'Idaho', 'rehearsal-admin', 'Closed')
+    ('crm-donor@example.test', 'Nora Bennett', '+12085550101', 'United States', 'Idaho', NULL, 'New'),
+    ('crm-funder@example.test', 'Elliot Mercer', '+12085550102', 'Solomon Islands', 'Guadalcanal', 'rehearsal-staff', 'Contacted'),
+    ('crm-university@example.test', 'Leah Palmer', '+12085550103', 'Solomon Islands', 'Guadalcanal', 'rehearsal-staff', 'In conversation'),
+    ('crm-business@example.test', 'Miles Sutton', '+12085550104', 'Solomon Islands', 'Guadalcanal', 'rehearsal-admin', 'Partner/Donor'),
+    ('crm-mentor@example.test', 'Clara Hayes', '+12085550105', 'United States', 'Idaho', NULL, 'New'),
+    ('crm-other@example.test', 'Owen Foster', '+12085550106', 'United States', 'Idaho', 'rehearsal-admin', 'Closed')
 )
-INSERT INTO supporter (email, full_name, location_id, owner_staff_id, crm_status)
-SELECT s.email, s.full_name, l.location_id, u.staff_user_id, s.status
+INSERT INTO supporter (email, full_name, phone, location_id, owner_staff_id, crm_status)
+SELECT s.email, s.full_name, s.phone, l.location_id, u.staff_user_id, s.status
 FROM samples s
 JOIN country_state l ON (l.country, l.state_province) = (s.country, s.region)
 LEFT JOIN staff_user u ON u.auth_subject = s.owner_subject
-ON CONFLICT (email) DO NOTHING;
+ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone;
 
 WITH samples (key, email, type, org, role, days_ago, replied, message, source, pillar, support, giving_range, program, newsletter) AS (
   VALUES
@@ -45,10 +49,10 @@ WITH samples (key, email, type, org, role, days_ago, replied, message, source, p
     ('donor-2', 'crm-donor@example.test', 'donor', NULL, NULL, 1, false,
       'I could also mentor a team that is learning to plan a small business.',
       '/contact', 'Job Creation', 'mentoring', 'exploring', NULL, true),
-    ('funder-1', 'crm-funder@example.test', 'funder', 'Demo Island Learning Fund', 'Grants liaison', 10, true,
+    ('funder-1', 'crm-funder@example.test', 'funder', 'Demo Island Learning Fund', 'Grants liaison', 10, false,
       'Could you share the reporting requirements for a clean-water grant?',
       '/contact', 'Basic Human Needs', 'funding', '5k_25k', NULL, false),
-    ('university-1', 'crm-university@example.test', 'university', 'Demo Pacific Technical College', 'Faculty adviser', 8, true,
+    ('university-1', 'crm-university@example.test', 'university', 'Demo Pacific Technical College', 'Faculty adviser', 8, false,
       'Our design students can help prototype a water-tank maintenance checklist.',
       '/get-involved', 'Basic Human Needs', 'student projects', NULL, 'Community Engineering', false),
     ('business-1', 'crm-business@example.test', 'business', 'Demo Harbour Repair Cooperative', 'Operations lead', 6, true,
@@ -94,8 +98,13 @@ WHERE s.email = 'crm-university@example.test' AND u.auth_subject = 'rehearsal-st
   AND NOT EXISTS (SELECT 1 FROM supporter_note n WHERE n.supporter_id = s.supporter_id
     AND n.note_text = 'Demo note: agreed to send a checklist outline before discussing a pilot.');
 
-INSERT INTO supporter_contact (supporter_id, contact_name, contact_email, contact_role)
-SELECT s.supporter_id, 'Demo Workshop Coordinator', 'crm-workshop@example.test', 'Workshop coordinator'
+UPDATE supporter_contact c SET contact_name = 'Iris Morgan', contact_phone = '+12085550107'
+FROM supporter s
+WHERE c.supporter_id = s.supporter_id AND s.email = 'crm-business@example.test'
+  AND c.contact_email = 'crm-workshop@example.test';
+
+INSERT INTO supporter_contact (supporter_id, contact_name, contact_email, contact_role, contact_phone)
+SELECT s.supporter_id, 'Iris Morgan', 'crm-workshop@example.test', 'Workshop coordinator', '+12085550107'
 FROM supporter s WHERE s.email = 'crm-business@example.test'
   AND NOT EXISTS (SELECT 1 FROM supporter_contact c WHERE c.supporter_id = s.supporter_id
     AND c.contact_email = 'crm-workshop@example.test');

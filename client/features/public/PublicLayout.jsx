@@ -1,6 +1,7 @@
 import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { hasAccountabilityContent } from './AccountabilityPage.jsx';
+import { CookieNotice } from './CookieNotice.jsx';
 
 const NAV_ITEMS = [
   { path: '/', field: 'shared.header.nav-home' },
@@ -215,8 +216,8 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
                 src={content("shared.header.logo")}
                 data-preview-field="shared.header.logo"
                 alt="Solomon Rise & Care Association"
-                width="216"
-                height="46"
+                width="56"
+                height="59"
                 onError={() => setLogoFailed(true)}
               />
             ) : (
@@ -357,6 +358,7 @@ export function PublicLayout({ currentPath, onNavigate, hasPublishedUpdates = fa
           </div>
         </div>
       </footer>
+      <CookieNotice onNavigate={onNavigate} />
     </div>
   );
 }

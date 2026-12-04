@@ -507,9 +507,10 @@ html.src-public-active body {
 
 .src-brand__logo {
   display: block;
-  height: 2.55rem;
+  height: 3.25rem;
   width: auto;
   max-width: 13.5rem;
+  object-fit: contain;
 }
 
 .src-brand__fallback {
@@ -1529,6 +1530,49 @@ html.src-public-active body {
   animation: src-spin 650ms linear infinite;
 }
 
+.src-cookie-notice {
+  position: fixed;
+  z-index: 1000;
+  inset-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: var(--space-2);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 32px rgba(18, 40, 76, 0.2);
+}
+
+.src-cookie-notice__title,
+.src-cookie-notice__copy {
+  margin: 0;
+}
+
+.src-cookie-notice__title {
+  font-weight: 700;
+  color: var(--color-navy);
+}
+
+.src-cookie-notice__copy {
+  margin-top: 0.25rem;
+  font-size: 0.94rem;
+}
+
+.src-cookie-notice__copy a {
+  color: var(--color-green-700);
+  font-weight: 700;
+}
+
+.src-cookie-notice__button {
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
 @keyframes src-spin {
   to { transform: rotate(360deg); }
 }
@@ -1609,6 +1653,16 @@ html.src-public-active body {
 
   .src-footer__grid {
     grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 0.8fr));
+  }
+
+  .src-cookie-notice {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .src-cookie-notice__button {
+    align-self: center;
   }
 }
 
