@@ -136,8 +136,7 @@
   z-index: 3;
   display: flex;
   justify-content: flex-end;
-  /* Extra bottom clearance keeps the card above the pause/play control */
-  padding-bottom: clamp(3.5rem, 6.5vw, 4.5rem);
+  padding-bottom: clamp(0.85rem, 2vw, 1.5rem);
 }
 
 .src-hero__copy {
@@ -202,7 +201,7 @@
 /* Pause / play toggle — visible only once video playback is active */
 .src-hero__control {
   position: absolute;
-  inset-inline-end: max(1rem, calc((100% - var(--max-width)) / 2 + 1rem));
+  inset-inline-start: max(1rem, calc((100% - var(--max-width)) / 2 + 1rem));
   inset-block-end: clamp(2.4rem, 5.5vw, 3.85rem);
   z-index: 4;
   display: inline-flex;
