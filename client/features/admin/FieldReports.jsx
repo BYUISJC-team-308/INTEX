@@ -298,7 +298,7 @@ function MobileReportQueue({ page, offset, loading, onPage, canReview, disabled,
   </section>;
 }
 
-export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
+export function FieldReports({ samples, initialDraft, onPost, csrfToken, preview = false }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
@@ -316,6 +316,10 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
   const [wholeQueue, setWholeQueue] = useState(null);
 
   useEffect(() => {
+    if (preview) {
+      setLoading(false);
+      return undefined;
+    }
     const controller = new AbortController();
     const config = { signal: controller.signal };
     async function load() {
@@ -340,9 +344,15 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
     }
     load();
     return () => controller.abort();
-  }, [reload, view, sort, offset]);
+  }, [preview, reload, view, sort, offset]);
 
   useEffect(() => {
+    if (preview) {
+      setMobileQueue(null);
+      setMobileConflicts([]);
+      setMobileLoading(false);
+      return undefined;
+    }
     const controller = new AbortController();
     setMobileLoading(true);
     fetch(endpoint + '/mobile?' + new URLSearchParams({ offset: mobileOffset, view }), { signal: controller.signal })
@@ -362,7 +372,7 @@ export function FieldReports({ samples, initialDraft, onPost, csrfToken }) {
       setMobileConflicts([]);
     }
     return () => controller.abort();
-  }, [mobileOffset, reload, view]);
+  }, [preview, mobileOffset, reload, view]);
 
   function changeList(nextView, nextSort = 'recent', nextOffset = 0) {
     setLoading(true);

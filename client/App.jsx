@@ -4,11 +4,13 @@ import { PublicApp } from './features/public/PublicApp.jsx';
 
 const StaffSignIn = lazy(() => import('./features/admin/StaffSignIn.jsx'));
 const ContentPreview = lazy(() => import('./features/admin/ContentPreview.jsx'));
+const JudgePreview = lazy(() => import('./features/admin/JudgePreview.jsx'));
 
 export function App() {
   const path = window.location.pathname;
   const [staffHeader, setStaffHeader] = useState(null);
-  const isInternalArea = path === '/admin' || path.startsWith('/admin/') || path === '/field' || path.startsWith('/field/');
+  const isJudgeDemo = path === '/demo';
+  const isInternalArea = isJudgeDemo || path === '/admin' || path.startsWith('/admin/') || path === '/field' || path.startsWith('/field/');
 
   useEffect(() => {
     const existing = document.querySelector('meta[name="robots"]');
@@ -25,7 +27,7 @@ export function App() {
   if (path === '/admin/content-preview') {
     return <Suspense fallback={<p role="status">Loading page preview…</p>}><ContentPreview /></Suspense>;
   }
-  const area = path === '/admin' || path.startsWith('/admin/') ? 'admin'
+  const area = isJudgeDemo ? 'demo' : path === '/admin' || path.startsWith('/admin/') ? 'admin'
     : path === '/field' || path.startsWith('/field/') ? 'field' : 'public';
 
   // The PWA has its own entry point and offline shell. Keep staff navigation on /admin.
@@ -49,10 +51,13 @@ export function App() {
         <AdminNavigationButton to="/admin" aria-current="page">Staff admin</AdminNavigationButton>
         <AdminNavigationButton to="/field/">Field app</AdminNavigationButton>
       </nav>}
+      {area === 'demo' && <nav aria-label="Demo navigation">
+        <AdminNavigationButton to="/">Public website</AdminNavigationButton>
+      </nav>}
     </header>
     <main id="main" tabIndex={-1}>
       <Suspense fallback={<p className="section" role="status">Loading staff access…</p>}>
-        <StaffSignIn onHeaderChange={setStaffHeader} />
+        {area === 'demo' ? <JudgePreview /> : <StaffSignIn onHeaderChange={setStaffHeader} />}
       </Suspense>
     </main>
     <footer className="site-footer">
