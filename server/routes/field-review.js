@@ -178,12 +178,14 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
         SELECT c.conflict_id AS "conflictId", c.report_id AS "reportId", c.received_at AS "receivedAt",
                m.project AS "existingProject", m.community AS "existingCommunity",
                m.visit_date::text AS "existingVisitDate", m.pillar AS "existingPillar",
+               m.payload->>'otherPillar' AS "existingOtherPillar",
                m.entry_type AS "existingEntryType", m.photo_count AS "existingPhotoCount",
                m.payload->>'notes' AS "existingNotes", m.payload->>'peopleServed' AS "existingPeopleServed",
                m.payload->>'employees' AS "existingEmployees", m.payload->>'hours' AS "existingHours",
                m.payload->>'revenue' AS "existingRevenue", m.review_status AS "existingStatus",
                c.incoming_project AS "incomingProject", c.incoming_community AS "incomingCommunity",
                c.incoming_visit_date::text AS "incomingVisitDate", c.incoming_pillar AS "incomingPillar",
+               c.incoming_payload->>'otherPillar' AS "incomingOtherPillar",
                c.incoming_entry_type AS "incomingEntryType", c.incoming_photo_count AS "incomingPhotoCount",
                c.incoming_payload->>'notes' AS "incomingNotes", c.incoming_payload->>'peopleServed' AS "incomingPeopleServed",
                c.incoming_payload->>'employees' AS "incomingEmployees", c.incoming_payload->>'hours' AS "incomingHours",
@@ -252,7 +254,8 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
       const nextStatus = choice === 'use_incoming' ? 'resolved_incoming' : 'resolved_existing';
       await client.query(`
         UPDATE mobile_field_report_conflict
-        SET status = $2, resolved_by_staff_id = $3, resolved_at = clock_timestamp()
+        SET status = $2, resolved_by_staff_id = (SELECT staff_user_id FROM staff_user WHERE auth_subject = $3),
+            resolved_at = clock_timestamp()
         WHERE conflict_id = $1
       `, [conflictId, nextStatus, staffId]);
 

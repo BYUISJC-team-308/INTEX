@@ -1,5 +1,9 @@
 # Status
 
+## Android offline report revisions
+
+Signed-in Android staff can download their own pending reports by ID before going offline. Edits to visit details, notes, and metrics are queued in SQLite and sync against the downloaded revision. Stale edits reach the existing admin conflict queue, and retrying a saved edit reuses its receipt. Preview and device acceptance are tracked under S11.
+
 ## Illustrative impact-map photos — December 3, 2026
 
 The public impact map can now demonstrate the intended photo-rich experience before every report has its own publishable image. Missing report photos use program-matched, client-provided images already marked publishable in the central photo registry. Each fallback is visibly labeled **Illustrative** and says it is not tied to the selected report; approved report photos still take priority and verified map data is unchanged.

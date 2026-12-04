@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { apiUrl } from '@/auth/cognito';
 import { useStaffAuth } from '@/auth/useStaffAuth';
+import { OfflineReportEdits } from '@/components/OfflineReportEdits';
 import { colors, radius, size, spacing, type } from '@/theme';
 import { entryTypes, fieldLabels, localReportDate, metricFields, metrics, photoLimit, pillars, reportFormError, reportSchemaVersion } from '../../../server/lib/report-fields.mjs';
 import type { EntryType, Pillar } from '../../../server/lib/report-fields.mjs';
@@ -540,6 +541,8 @@ export default function FieldReportScreen() {
         </View> : null}
         {feedback ? <View style={[styles.feedback, feedback.tone === 'error' ? styles.feedbackError : feedback.tone === 'success' ? styles.feedbackSuccess : styles.feedbackInfo]}><Text style={styles.feedbackText} selectable>{feedback.text}</Text></View> : null}
         {isSignedIn ? <>
+        {staffSubject ? <OfflineReportEdits key={staffSubject} owner={staffSubject}
+          online={online} getAccessToken={getAccessToken} /> : null}
         <View style={styles.queueHeader}>
           <View><Text style={styles.eyebrow} selectable>THIS DEVICE</Text><Text style={styles.queueTitle} selectable>Saved reports</Text></View>
         </View>

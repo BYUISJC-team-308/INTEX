@@ -20,6 +20,15 @@ const initializeDatabase = async (db: SQLiteDatabase) => {
       synced_at INTEGER,
       owner_id TEXT
     );
+    CREATE TABLE IF NOT EXISTS field_report_edits (
+      owner_id TEXT NOT NULL,
+      report_id TEXT NOT NULL,
+      snapshot TEXT NOT NULL,
+      draft TEXT,
+      operation_id TEXT,
+      edit_status TEXT,
+      PRIMARY KEY (owner_id, report_id)
+    );
   `);
 
   const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(field_reports)');

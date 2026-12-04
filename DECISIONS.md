@@ -1,5 +1,9 @@
 # Decisions
 
+## Offline Android report editing
+
+Android downloads an editable snapshot of an owned report by ID. The server exposes only editable fields and the content revision. Pending, unlinked reports can be edited while preserving entry type, location evidence, photos, and consent. A PostgreSQL row lock serializes edits. A receipt keyed by report and operation ID preserves the result across reconnects. The revision advances on content changes, including when an admin chooses an incoming version.
+
 ## Illustrative impact-map photos — December 3, 2026
 
 For the client presentation, keep map locations, totals and activity notes sourced from approved field reports. When a report has no eligible image, show a program-matched photo from the existing publishable client photo library with a visible **Illustrative** badge and a caption stating that it is not tied to the selected report. Never inject fallback photos into the public API or represent them as report evidence. A consent-approved report photo automatically replaces the illustrative image.

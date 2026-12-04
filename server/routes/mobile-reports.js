@@ -1,6 +1,7 @@
 import { raw, Router } from 'express';
 import { isDeepStrictEqual } from 'node:util';
 import { getVerifiedStaff, requireStaffRoles } from '../lib/staff-access.js';
+import { registerMobileReportEdits } from './mobile-report-edits.js';
 import { entryTypes, metricFields, photoLimit, pillars, reportFormError, reportSchemaVersion } from '../lib/report-fields.mjs';
 
 const allowedPillars = new Set([...pillars, 'Community development']);
@@ -96,6 +97,7 @@ async function writeAudit(client, reportId, actorSub, action) {
 
 export function createMobileReportRouter(pool, verifyStaff, { requireOwner = false } = {}) {
   const router = Router();
+  if (!requireOwner) registerMobileReportEdits(router, pool, verifyStaff, normalizeReport, writeAudit);
   router.put('/reports/:id/photos/:position', verifyStaff, requireStaffRoles('editor', 'admin'),
     raw({ type: ['image/jpeg', 'image/png'], limit: 921600, inflate: false }), async (req, res) => {
       const { id, position } = req.params;
