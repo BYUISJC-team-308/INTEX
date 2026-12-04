@@ -38,7 +38,7 @@ test('all responses include standard security headers and HSTS behind HTTPS prox
   assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
 });
 
-test('internal admin and field routes emit X-Robots-Tag noindex, and only /field permits geolocation', async (t) => {
+test('internal admin, demo, and field routes emit X-Robots-Tag noindex, and only /field permits geolocation', async (t) => {
   const app = await listen();
   t.after(app.close);
 
@@ -50,6 +50,11 @@ test('internal admin and field routes emit X-Robots-Tag noindex, and only /field
   const previewRes = await app.fetch('/admin/content-preview');
   assert.equal(previewRes.headers.get('x-robots-tag'), 'noindex, nofollow');
   assert.equal(previewRes.headers.get('x-frame-options'), 'SAMEORIGIN');
+
+  const demoRes = await app.fetch('/demo');
+  assert.equal(demoRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.equal(demoRes.headers.get('x-frame-options'), 'DENY');
+  assert.match(demoRes.headers.get('permissions-policy'), /geolocation=\(\)/);
 
   const fieldRes = await app.fetch('/field');
   assert.equal(fieldRes.headers.get('x-robots-tag'), 'noindex, nofollow');

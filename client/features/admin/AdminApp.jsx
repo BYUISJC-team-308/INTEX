@@ -28,6 +28,15 @@ const reports = [
   { id: 'FR-101', title: 'Workshop attendance', location: 'Honiara', date: 'Nov 30', status: 'Approved', notes: 'The attendance summary was reviewed and approved.' },
 ];
 
+const previewMetrics = { pending: 2, approved: 1 };
+const previewInquiryQueue = {
+  awaiting: 2,
+  inquiries: [
+    { contactId: 1, id: 1, name: 'Nora Bennett', count: 1, type: 'Donor', submittedAt: '2026-12-03T08:00:00Z' },
+    { contactId: 2, id: 2, name: 'Leah Palmer', count: 1, type: 'University', submittedAt: '2026-12-02T08:00:00Z' },
+  ],
+};
+
 function getRoute() {
   const [section, id, inquiry] = window.location.hash.slice(1).split('/');
   const contactId = section === 'crm' && /^[1-9]\d{0,9}$/.test(id ?? '') ? Number(id) : null;
@@ -49,16 +58,17 @@ async function loadOverviewCard(url, signal, setResult) {
   }
 }
 
-function Overview({ isAdmin, csrfToken }) {
-  const [metrics, setMetrics] = useState();
-  const [inquiryQueue, setInquiryQueue] = useState();
+function Overview({ isAdmin, csrfToken, preview = false }) {
+  const [metrics, setMetrics] = useState(preview ? previewMetrics : undefined);
+  const [inquiryQueue, setInquiryQueue] = useState(preview ? previewInquiryQueue : undefined);
   useEffect(() => {
+    if (preview) return undefined;
     const controller = new AbortController();
     // Read only the counts here so the overview never fetches staff notes or consent records.
     loadOverviewCard('/api/admin/reports/metrics', controller.signal, setMetrics);
     loadOverviewCard('/api/admin/crm/inquiries/new', controller.signal, setInquiryQueue);
     return () => controller.abort();
-  }, []);
+  }, [preview]);
   return <>
     <div className="admin-section-heading">
       <h2>Overview</h2>
@@ -94,7 +104,10 @@ function Overview({ isAdmin, csrfToken }) {
         </div>
       </section>
     </div>
-    <KeyResults canManage={isAdmin} csrfToken={csrfToken} />
+    {preview ? <section className="admin-panel" aria-labelledby="demo-okr-title">
+      <h3 id="demo-okr-title">Objectives &amp; key results</h3>
+      <p>Fictional preview data only. Live objectives are not loaded in this workspace.</p>
+    </section> : <KeyResults canManage={isAdmin} csrfToken={csrfToken} />}
   </>;
 }
 
@@ -102,6 +115,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
   const [{ section, contactId, inquiryId, crmDirectory }, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState(null);
   const isAdmin = role === 'admin';
+  const activeSection = preview && !['overview', 'field-reports', 'crm'].includes(section) ? 'overview' : section;
 
   useEffect(() => {
     function syncSection() { setRoute(getRoute()); }
@@ -120,15 +134,16 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">
-      {sections.filter(([id]) => id !== 'staff' || (isAdmin && !preview && !rehearsal)).map(([id, label]) => <AdminNavigationButton key={id} to={`#${id}`} onClick={() => setHandoff(null)}
-        aria-current={section === id ? 'location' : undefined}>{label}</AdminNavigationButton>)}
+      {sections.filter(([id]) => preview ? ['overview', 'field-reports', 'crm'].includes(id)
+        : id !== 'staff' || (isAdmin && !rehearsal)).map(([id, label]) => <AdminNavigationButton key={id} to={`#${id}`} onClick={() => setHandoff(null)}
+        aria-current={activeSection === id ? 'location' : undefined}>{label}</AdminNavigationButton>)}
     </nav>
-    {section === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} />}
-    {section === 'field-reports' && <FieldReports samples={preview ? reports : undefined} csrfToken={csrfToken} onPost={preparePost} />}
-    {section === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
+    {activeSection === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} preview={preview} />}
+    {activeSection === 'field-reports' && <FieldReports samples={preview ? reports : undefined} preview={preview} csrfToken={csrfToken} onPost={preparePost} />}
+    {activeSection === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
       allowLocalPagePreview={preview || rehearsal}
       refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.data} />}
-    {section === 'crm' && (preview ? <CrmPreview /> : <>
+    {activeSection === 'crm' && (preview ? <CrmPreview /> : <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
       <nav className="crm-views" aria-label="CRM views">
         <AdminNavigationButton className="crm-button" to="#crm" aria-current={!crmDirectory && !contactId ? 'page' : undefined}
@@ -140,7 +155,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
     </>)}
-    {section === 'university' && !preview && !rehearsal && <UniversityBoard csrfToken={csrfToken} />}
-    {section === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
+    {activeSection === 'university' && !preview && !rehearsal && <UniversityBoard csrfToken={csrfToken} />}
+    {activeSection === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
   </section>;
 }
