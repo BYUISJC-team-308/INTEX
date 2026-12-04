@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createApp } from './index.js';
-import { publicMarkersFromResponse } from '../client/features/public/mapData.js';
+import { publicMarkersFromResponse, publicPillarLabel } from '../client/features/public/mapData.js';
 
 let server;
 let base;
@@ -60,6 +60,12 @@ test('map display filter rejects private or withdrawn fixtures', () => {
   }]);
   assert.equal(publicMarkersFromResponse({ entries: [{ ...approved, photoConsentGranted: false }] })[0].photoUrl, null);
   assert.equal(publicMarkersFromResponse({ entries: [{ ...approved, id: 'eastern-temotu', longitude: 169.9 }] }).length, 1);
+});
+
+test('map uses the client presentation names for public focus areas', () => {
+  assert.equal(publicPillarLabel('Basic Human Needs'), 'Clean water & shelter');
+  assert.equal(publicPillarLabel('Education'), 'Education');
+  assert.equal(publicPillarLabel('Job Creation'), 'Job creation');
 });
 
 test('staff and field API areas stay closed before authentication is integrated', async () => {

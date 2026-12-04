@@ -4,6 +4,8 @@
 
 The Home, About, and Updates defaults now follow the client presentation **Solomon Rise & Care - BYU IS Students**. The three public focus areas are **Education**, **Clean water & shelter**, and **Job creation**. The Home and About copy uses the presentation's mission, who-we-serve, needs-assessment, Orchard Charities, food-support, and job-first language. The About education chapter uses the consent-confirmed classroom photo from the Education folder. The public metrics line shows only its date, the impact-map heading omits the summary boxes and explanatory subtitle, and the three About focus-area summaries no longer repeat program-data source notes.
 
+A full live-route crawl also aligned the map's public display labels, corrected About link and image attributes, removed visible business-photo placeholders, and reconciled the public photo credits with the classroom image now in use.
+
 ## Android offline report revisions
 
 Signed-in Android staff can download their own pending reports by ID before going offline. Edits to visit details, notes, and metrics are queued in SQLite and sync against the downloaded revision. Stale edits reach the existing admin conflict queue, and retrying a saved edit reuses its receipt. Preview and device acceptance are tracked under S11.

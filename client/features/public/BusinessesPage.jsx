@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import { PageBanner, resolveBannerProps } from './PageBanner.jsx';
 import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
-import { PhotoPlaceholder, SoftCtaBand } from './PublicLayout.jsx';
+import { SoftCtaBand } from './PublicLayout.jsx';
 import './businesses-university.css';
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -225,6 +225,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
   const profilePhotoField = `businesses.profile.${business.slug}.photo`;
   const profilePhoto = content(profilePhotoField);
   const profilePhotoAlt = content(profilePhotoField + '-alt')?.trim() || business.photos[0]?.alt || business.name;
+  const hasProfilePhotos = Boolean(profilePhoto || business.photos.length > 0);
   const banner = resolveBannerProps(content, 'businesses', {
     uploadField: `businesses.profile.${business.slug}.banner-upload`,
     image: '/assets/banners/businesses-cafe-844.webp',
@@ -256,7 +257,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
 
       <section className="src-band src-band--cream" aria-label={`${business.name} profile details`}>
         <div className="src-container">
-          <div className="src-pillar-split">
+          <div className={`src-pillar-split${hasProfilePhotos ? '' : ' src-pillar-split--single'}`}>
             <div>
               <div className="src-meta-row">
                 <span className={statusBadgeClass(business.status)}>{business.statusLabel}</span>
@@ -362,9 +363,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
               )}
             </div>
 
-            <div>
-              {profilePhoto || business.photos.length > 0 ? (
-                <>
+            {hasProfilePhotos && <div>
                 {profilePhoto && <figure className="src-figure">
                   <img className="src-photo-slot src-photo-replacement" src={profilePhoto} alt={profilePhotoAlt}
                     data-preview-field={profilePhotoField} loading="lazy" />
@@ -381,17 +380,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
                     {photo.caption && <figcaption className="src-figcaption">{photo.caption}</figcaption>}
                   </figure>
                 ))}
-                </>
-              ) : (
-                <div data-preview-field={profilePhotoField}><PhotoPlaceholder
-                  token={`[BUSINESS_PHOTO_${business.slug.toUpperCase().replace(/-/g, '_')}]`}
-                  title={business.name}
-                  description={`Approved workplace photo for ${business.name} once the pilot is active (consent record required)`}
-                  caption="Photo pending confirmed pilot launch and recorded consent ID."
-                  aspect="4:3"
-                /></div>
-              )}
-            </div>
+            </div>}
           </div>
         </div>
       </section>

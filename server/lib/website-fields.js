@@ -158,7 +158,7 @@ export const publicContent = {
   about: {
     "meta": [
       { id: "about.meta.title", label: "Browser page title", kind: "text", value: "About Us | Solomon Rise & Care Association" },
-      { id: "about.meta.description", label: "Search description", kind: "multiline", value: "How Solomon Rise & Care supports education, safe homes, clean water, humanitarian assistance, and local employment across the Solomon Islands." },
+      { id: "about.meta.description", label: "Search description", kind: "multiline", value: "How Solomon Rise & Care supports education, clean water and shelter, and job creation across the Solomon Islands." },
     ],
     "about-title-card": [
       { id: "about.title-card.label", label: "Label above the headline", kind: "text", value: "Solomon Islands" },
@@ -453,7 +453,7 @@ export const publicContent = {
   updates: {
     "meta": [
       { id: "updates.meta.title", label: "Browser page title", kind: "text", value: "Updates | Notes from Our Honiara Team — Solomon Rise & Care" },
-      { id: "updates.meta.description", label: "Search description", kind: "multiline", value: "Program notes and updates from the Solomon Rise & Care Association team in Honiara on clean water, education, home repairs, and local workplaces." },
+      { id: "updates.meta.description", label: "Search description", kind: "multiline", value: "Recent developments from Solomon Rise & Care Association in education, clean water and shelter, and job creation across the Solomon Islands." },
     ],
     "banner": [
       { id: "updates.banner.image", label: "Banner image or graphic", kind: "text", options: APPROVED_BANNER_OPTIONS, value: "graphic:brand-watermark" },
@@ -518,7 +518,7 @@ export const publicContent = {
     ],
     "money": [
       { id: "accountability.money.heading", label: "Financial summary heading (optional)", kind: "text", value: "Where funds go" },
-      { id: "accountability.money.body", label: "Where funds go summary (optional)", kind: "multiline", hint: "Page and footer link stay hidden publicly until this or at least one document is filled in.", value: "SR&C directs resources to education support, housing repairs and home improvement, clean water and sanitation, and humanitarian assistance. Its 2026 company profile says the organization uses cash-based accounting, submits monthly reports to donors and authorities, and reviews and approves all expenditures. The profile does not include a public spending breakdown or audited financial figures, so none are presented here." },
+      { id: "accountability.money.body", label: "Where funds go summary (optional)", kind: "multiline", hint: "Page and footer link stay hidden publicly until this or at least one document is filled in.", value: "The client presentation says SR&C has been funded mainly by Orchard Charities to date, with plans to expand the donor base and generate revenue through SR&C-owned businesses. Resources support education, clean water and shelter, and job creation. The materials provided do not include a public spending breakdown or audited financial figures, so none are presented here." },
     ],
     "docs": [
       { id: "accountability.docs.1-title", label: "Document 1 title (optional)", kind: "text", hint: "Leave empty to hide.", value: "SR&C Company Profile" },
