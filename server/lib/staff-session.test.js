@@ -73,6 +73,24 @@ test('PostgreSQL sessions expire, revoke and never store a raw bearer token', {
         expires_at = clock_timestamp() - interval '1 hour'
     WHERE auth_subject = $1`, [subject]);
   assert.equal(await store.verify(expiring), null);
+  await pool.query("UPDATE staff_user SET access_role = 'admin' WHERE auth_subject = $1", [subject]);
+  const expiresAt = new Date(Date.now() + 60_000).toISOString();
+  const temporaryStore = createStaffSessionStore(pool, { subject, expiresAt });
+  const temporaryToken = await temporaryStore.issue({ subject, sessionActive: true, temporaryTa: true });
+  assert.deepEqual(await temporaryStore.verify(temporaryToken), {
+    subject, sessionActive: true, temporaryTa: true,
+  });
+  assert.equal(await store.verify(temporaryToken), null);
+  const elapsedStore = createStaffSessionStore(pool, { subject, expiresAt: '2000-01-01T00:00:00.000Z' });
+  assert.equal(await elapsedStore.verify(temporaryToken), null);
+  assert.equal(await elapsedStore.issue({ subject, sessionActive: true, temporaryTa: true }), null);
+  const [temporaryRow] = (await pool.query(
+    'SELECT expires_at, mfa_completed_at FROM staff_session WHERE auth_subject = $1 AND mfa_completed_at IS NULL',
+    [subject],
+  )).rows;
+  assert.equal(temporaryRow.expires_at.toISOString(), expiresAt);
+  assert.equal(temporaryRow.mfa_completed_at, null);
+
   await pool.query('UPDATE staff_user SET access_role = NULL WHERE auth_subject = $1', [subject]);
   assert.equal(await store.issue({ subject, sessionActive: true, mfaComplete: true }), null);
 });
