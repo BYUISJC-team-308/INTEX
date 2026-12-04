@@ -15,6 +15,7 @@ test('an Android report enters staff review once and its decision is returned on
   const pool = new pg.Pool({ connectionString });
   const suffix = randomUUID();
   const recorder = 'android-test-' + suffix;
+  const projectName = 'Fictional Android Project ' + randomUUID();
   let role;
   const server = createApp({
     fieldReview: {
@@ -42,7 +43,7 @@ test('an Android report enters staff review once and its decision is returned on
     INSERT INTO project_or_business (project_name, entity_kind, pillar_id)
     SELECT $1, 'Project', pillar_id FROM pillar WHERE pillar_name = 'Education'
     RETURNING project_id AS "projectId", pillar_id AS "pillarId"
-  `, ['Fictional Android Project ' + suffix]);
+  `, [projectName]);
   const mapping = { ...project, cityKey: 'honiara' };
   const base = 'http://127.0.0.1:' + server.address().port;
   const request = (route, body, method = body ? 'POST' : 'GET') => fetch(base + '/api/' + route, {
@@ -239,7 +240,7 @@ test('an Android report enters staff review once and its decision is returned on
   assert.equal((await mobileReview(legacy, { decision: 'rejected', reason: 'Consent missing.' })).status, 200);
 
   const automatic = {
-    ...visit, id: randomUUID(), project: ('Fictional Android Project ' + suffix).toUpperCase(), community: 'Honiara',
+    ...visit, id: randomUUID(), project: projectName.toUpperCase(), community: 'Honiara',
   };
   const privateApproval = { ...automatic, id: randomUUID(), community: 'Unlisted community' };
   const deniedWithoutReason = { ...automatic, id: randomUUID() };

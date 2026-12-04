@@ -55,7 +55,7 @@ const lines = [
   '',
 ];
 const expected = lines.join('\n');
-const actual = fs.existsSync(output) ? fs.readFileSync(output, 'utf8') : '';
+const actual = fs.existsSync(output) ? fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') : '';
 if (process.argv.includes('--check')) {
   if (actual !== expected) {
     console.error('Project map is out of date. Run npm run docs:sync and commit docs/PROJECT_MAP.md.');
