@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { APPROVED_BANNER_OPTIONS } from '../../../server/lib/website-fields.js';
 import { findForbiddenOrgAbbreviations, ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
@@ -197,8 +197,11 @@ test('approved banner selector excludes photos of children, and public headlines
   assert.equal(byId.get('home.home-hero.2'), 'Rising together in the Solomon Islands.');
   assert.doesNotMatch(byId.get('home.closing-callout.2'), /\bour schools\b/i);
   assert.doesNotMatch(byId.get('about.meta.description'), /\bin schools\b/i);
-  assert.equal(byId.get('accountability.money.body'), '');
-  assert.equal(byId.get('accountability.docs.1-title'), '');
+  assert.match(byId.get('accountability.money.body'), /cash-based accounting/);
+  assert.equal(byId.get('accountability.docs.1-title'), 'SR&C Company Profile');
+  assert.equal(byId.get('accountability.docs.1-url'), '/assets/srca-company-profile-2026.pdf');
+  assert.ok(existsSync(new URL('../../public/assets/srca-company-profile-2026.pdf', import.meta.url)));
+  assert.match(byId.get('accountability.availability.body'), /do not include an annual report/);
 
   const homeJsx = readFileSync(new URL('../public/HomePage.jsx', import.meta.url), 'utf8');
   const waterIdx = homeJsx.indexOf("type: 'water'");

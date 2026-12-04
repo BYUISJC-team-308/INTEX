@@ -1,5 +1,9 @@
 # Status
 
+## Accountability page — December 3, 2026
+
+The public Accountability page uses the approved SR&C Company Profile supplied in the shared Google Drive. It publishes a local copy of the three-page profile without assigning it an unsupported publication date, summarizes only its stated accounting and expenditure-approval practices, identifies its registration reference and committee decision process, and explicitly lists the annual report, audited figures, spending totals, constitution, bylaws, and separate governance records that were not provided. The page and footer link no longer depend on Drive permissions.
+
 ## S11 offline edit conflicts — December 3, 2026
 
 Added `db/migrations/037_mobile_report_conflicts.sql` (applied to `intex-postgres-r12` via SSM command `5291f105-7557-42ad-ac80-293107938fd3` with `intex_app` grants), conflict capture in `POST /api/field/reports`, admin conflict listing/resolution endpoints in `server/routes/field-review.js`, the side-by-side **Offline edit conflicts** UI in `client/features/admin/FieldReports.jsx`, and `409` conflict status handling in `field-app-expo/src/app/index.tsx`. Route tests (`node --test server/routes/mobile-reports.test.js`), `npm run docs:check`, and `npm run build` pass.
