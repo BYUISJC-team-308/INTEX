@@ -31,3 +31,11 @@ test('the staff account control is a keyboard-safe disclosure, not a partial ARI
   assert.match(staff, /aria-controls="staff-account-popover"/);
   assert.doesNotMatch(staff, /role="menu(?:item)?"/);
 });
+
+test('signed-out staff can email Lot to request an admin invitation', () => {
+  const staff = source('../admin/StaffSignIn.jsx');
+
+  assert.match(staff, /const accessRequestEmail = 'lotstarr@gmail\.com'/);
+  assert.match(staff, /mailto:\$\{accessRequestEmail\}/);
+  assert.match(staff, /Lot will review your request before granting access to the admin site\./);
+});
