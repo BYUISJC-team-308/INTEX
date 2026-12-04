@@ -22,7 +22,7 @@ export const PHOTO_LIBRARY = [
     src: '/assets/home/hero-outdoor-group.jpg',
     label: `Outdoor community group under coastal tree (${ORG_SHORT_NAME} photo)`,
     defaultAlt: 'Community members, children, and local leaders standing and sitting together beneath a coastal tree by the ocean in the Solomon Islands',
-    defaultFocal: 'center 50%',
+    defaultFocal: 'center 60%',
     width: 1024,
     height: 768,
     source: `${ORG_SHORT_NAME} (client-provided)`,

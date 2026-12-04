@@ -125,18 +125,21 @@ test('Home intro copy stays aligned with the client presentation', () => {
   );
   assert.equal(
     byId.get('home.home-intro.3'),
-    'Solomon Rise & Care uplifts families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.'
+    "Solomon Rise & Care began in Honiara in 2025, serving members of The Church of Jesus Christ of Latter-day Saints and others in the community as local Church leaders direct. We're a young organization, and we're grateful for every family who has welcomed us in and taught us lessons along the way."
   );
   assert.equal(
     byId.get('home.home-intro.4'),
-    'We serve members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct. Local Church leaders, Relief Society sisters, and ministering visits identify the families most in need.'
+    "The families here in the Solomon Islands work hard. Still, school fees can be more than a family can manage, many homes don't have clean water, and there aren't enough jobs for all the young people who need one."
   );
   assert.equal(
     byId.get('home.home-intro.5'),
-    'Our work focuses on education, clean water and shelter, and job creation. After learning from more than 600 microloans, our new model is '
+    'After working with more than 600 families through small business microloans, we learned what truly sets people up to succeed: the steady experience of a job comes before running a business of your own. That insight shaped our model today—'
   );
   assert.equal(byId.get('home.home-intro.7'), 'a job first, then a business.');
-  assert.equal(byId.get('home.home-intro.6'), '');
+  assert.equal(
+    byId.get('home.home-intro.6'),
+    ' Alongside education, clean water, and shelter, we’re building a stronger foundation for a place and people we love.'
+  );
 });
 
 test('public footer links to admin sign in, omits other staff links, and robots.txt omits /admin and /field', () => {
