@@ -61,6 +61,10 @@ function observeEditableSections(root, page, businessSlug) {
   }));
   const fieldTargets = new Map(pages.flatMap((key) => Object.entries(editablePublicContent[key])
     .flatMap(([section, fields]) => fields.map(({ id }) => [id, { page: key, section, fieldId: id }]))));
+  if (pages.includes('about')) {
+    const id = 'updates.updates-intro.read';
+    fieldTargets.set(id, { page: 'updates', section: 'updates-intro', fieldId: id });
+  }
   const regions = new Map();
 
   function refresh() {

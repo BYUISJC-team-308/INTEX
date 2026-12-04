@@ -194,7 +194,7 @@ export function ImpactMap() {
             </div>}
           </aside>
         </div>
-        <p className="impact-map-note">Pins use community-level locations, never private household coordinates. Photos marked illustrative are presentation examples, not evidence from the selected report. Map © OpenStreetMap contributors.</p>
+        <p className="impact-map-note"><PageCopy fieldId="home.map.note" /> Map © OpenStreetMap contributors.</p>
       </section>
     </div>
   </div>;

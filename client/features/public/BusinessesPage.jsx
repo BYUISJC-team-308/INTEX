@@ -237,9 +237,9 @@ export function BusinessDetailPage({ slug, onNavigate }) {
     <>
       <PageBanner
         headingId="business-detail-heading"
-        copyFields={{ subtitle: `businesses.profile.${business.slug}.summary` }}
+        copyFields={{ title: `businesses.profile.${business.slug}.title`, subtitle: `businesses.profile.${business.slug}.summary` }}
         eyebrow={business.pillar}
-        title={business.name}
+        title={content(`businesses.profile.${business.slug}.title`) || business.name}
         subtitle={content(`businesses.profile.${business.slug}.summary`) || business.summary}
         backLink={
           <a
@@ -297,7 +297,7 @@ export function BusinessDetailPage({ slug, onNavigate }) {
               </dl>
 
               <div className="src-detail-section">
-                <h2>Progress toward self-sustaining</h2>
+                <h2><PageCopy fieldId="businesses.businesses-intro.profile-progress" /></h2>
                 {progress.stageCode === 'paused' ? (
                   <p>
                     <strong>Paused:</strong> {progress.stageDescription}
@@ -345,13 +345,13 @@ export function BusinessDetailPage({ slug, onNavigate }) {
               </div>
 
               <div className="src-detail-section src-prose">
-                <h2>How it fits “a job first, then a business”</h2>
+                <h2><PageCopy fieldId="businesses.businesses-intro.profile-fit" /></h2>
                 <p><PageCopy fieldId={`businesses.profile.${business.slug}.how-it-works`} fallback={business.howItWorks} /></p>
               </div>
 
               {business.updates.length > 0 && (
                 <div className="src-detail-section">
-                  <h2>Approved updates</h2>
+                  <h2><PageCopy fieldId="businesses.businesses-intro.profile-approved" /></h2>
                   <ul className="src-plain-list">
                     {business.updates.map((item, idx) => (
                       <li key={`${item.date}-${idx}`}>
@@ -386,10 +386,10 @@ export function BusinessDetailPage({ slug, onNavigate }) {
       </section>
 
       <SoftCtaBand
-        eyebrow="Work with our team"
-        heading="Connect with our Honiara team."
-        body="Write to our team in Honiara if you have local business experience or want to learn how this pilot is progressing."
-        buttonLabel="Get in contact"
+        eyebrow={<PageCopy fieldId="businesses.businesses-intro.cta-eyebrow" />}
+        heading={<PageCopy fieldId="businesses.businesses-intro.cta-heading" />}
+        body={<PageCopy fieldId="businesses.businesses-intro.profile-callout" />}
+        buttonLabel={<PageCopy fieldId="businesses.businesses-intro.cta-button" />}
         href={`/contact?type=business&from=business-${business.slug}`}
         onNavigate={onNavigate}
       />

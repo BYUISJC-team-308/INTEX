@@ -166,7 +166,7 @@ export function AboutRecentUpdates({ updates = [], onNavigate }) {
         <div className="src-updates-header">
           <h2 id="about-updates-heading"><PageCopy fieldId="about.updates.heading" fallback="Recent updates" /></h2>
           <a className="src-link" href="/updates" onClick={(e) => onNavigate(e, '/updates')}>
-            View all updates →
+            <PageCopy fieldId="about.updates.all" />
           </a>
         </div>
         <div className="src-updates-list">

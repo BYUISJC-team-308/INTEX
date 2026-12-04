@@ -54,8 +54,7 @@ export function PrivacyPage({ onNavigate }) {
             <p>
               {contactEmail ? (
                 <>
-                  To ask what information we hold about you, request a correction, or ask us to delete your details,
-                  email <a className="src-link" data-preview-field="privacy.policy.contact-email" href={`mailto:${contactEmail}`}>{contactEmail}</a> or{' '}
+                  <PageCopy fieldId="privacy.policy.intro-email" /> <a className="src-link" data-preview-field="privacy.policy.contact-email" href={`mailto:${contactEmail}`}>{contactEmail}</a> or{' '}
                   <a
                     className="src-link"
                     href="/contact?from=privacy"
@@ -66,8 +65,7 @@ export function PrivacyPage({ onNavigate }) {
                 </>
               ) : (
                 <>
-                  To ask what information we hold about you, request a correction, or ask us to delete your details,
-                  please{' '}
+                  <PageCopy fieldId="privacy.policy.intro-please" />{' '}
                   <a
                     className="src-link"
                     href="/contact?from=privacy"
