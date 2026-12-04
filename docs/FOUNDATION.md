@@ -35,7 +35,8 @@ Field draft on device
 Only approved reports may supply public results. A pending, rejected, or withdrawn report must never appear in the public API. The default `GET /api/public/overview` returns `{ status: "awaiting_approved_reports", asOf: null, metrics: [] }`. When field review and its database are configured, it calculates approved, consent-eligible visit count, people served, and hours logged with an `asOf` activity date; it does not use manually entered headline totals.
 
 The M6 map uses `GET /api/public/map`. When field review is configured, the server returns town pins with
-approved, consent-eligible activities. The default entry point returns the empty state. See the
+approved, consent-eligible activities, project and pillar labels, report counts and an optional approved photo.
+The public photo route rechecks report, image and guardian consent on every request. The default entry point returns the empty state. See the
 [public map contract](PUBLIC_MAP_CONTRACT.md).
 
 ## Boundaries to keep

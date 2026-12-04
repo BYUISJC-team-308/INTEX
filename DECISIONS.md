@@ -6,6 +6,10 @@
 - Keep semantic states recognizable inside that palette. Admin roles use navy, staff roles use green, super-admin roles use gold, and destructive actions retain the shared error red.
 - Use the public site's serif display treatment for headings and the sans-serif treatment for controls and body copy. The browser Field Notes landing and Android app use the same palette, rounded cards, borders, spacing, and focus treatment without changing authentication, permissions, report sync, or other workflows.
 
+## Professional impact map — December 3, 2026
+
+Use approved field reports rather than mock impact pins. Group reports at town-level catalog coordinates, expose only reviewed summaries, dates, public project and pillar labels, and show one optional report photo only while report-level, photo-level and guardian consent remain active. Never publish submitted GPS or private notes. The public map uses branded count markers, program filters, verified totals and an accessible location list.
+
 ## December 3, 2026 — S11 offline edit conflicts
 
 - When `POST /api/field/reports` receives a conflicting payload or different staff owner for an existing report ID, record the incoming submission in `mobile_field_report_conflict` (`db/migrations/037_mobile_report_conflicts.sql`) and audit it before returning `409 report_id_conflict` (with a savepoint fallback when migration `037` is not yet installed).

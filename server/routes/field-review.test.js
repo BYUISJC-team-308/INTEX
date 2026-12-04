@@ -99,7 +99,9 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.deepEqual(firstMap.entries, [{
     id: 'honiara', title: 'Honiara', latitude: -9.433, longitude: 159.95, status: 'approved',
     visibility: 'public', consentGranted: true, locationPrecision: 'community',
-    activities: [{ summary: 'Installed a public rainwater tank.', date: feature.date }],
+    reportCount: 1, pillars: ['Basic Human Needs', 'Education'],
+    activities: [{ summary: 'Installed a public rainwater tank.', date: feature.date,
+      project: report.project, pillars: ['Basic Human Needs', 'Education'] }],
   }]);
   assert.deepEqual((await pillars()).pillars, {
     education: [{ summary: 'Installed a public rainwater tank.', date: feature.date }],
@@ -117,7 +119,10 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal((await overview()).metrics.find((metric) => metric.key === 'hours-logged').value, 2.5);
   const auki = (await map()).entries[0];
   assert.equal(auki.id, 'auki');
-  assert.deepEqual(auki.activities, [{ summary: 'Project visit', date: feature.date }]);
+  assert.equal(auki.reportCount, 1);
+  assert.deepEqual(auki.pillars, ['Basic Human Needs', 'Education']);
+  assert.deepEqual(auki.activities, [{ summary: 'Project visit', date: feature.date,
+    project: report.project, pillars: ['Basic Human Needs', 'Education'] }]);
 
   const photos = await pool.query(`
     INSERT INTO entry_photo (field_entry_id, photo_url) VALUES ($1, 'fixture-1.jpg'), ($1, 'fixture-2.jpg')
@@ -172,7 +177,8 @@ test('field reports persist through creation, review, edits and deletion with ro
 
   const story = await send('POST', '', { ...feature, type: 'story', cityKey: 'gizo', metrics: [{ id: peopleServed, value: 3 }], clientEntryId: randomUUID() })
     .then((res) => res.json());
-  const photo = (await pool.query("INSERT INTO entry_photo (field_entry_id, photo_url) VALUES ($1, 'sample-story.png') RETURNING photo_id", [story.id])).rows[0];
+  const photo = (await pool.query(`INSERT INTO entry_photo (field_entry_id, photo_url, inline_jpeg)
+    VALUES ($1, 'sample-story.jpg', decode('ffd8ffe000104a46494600010100000100010000ffd9', 'hex')) RETURNING photo_id`, [story.id])).rows[0];
   const consent = { person: 'Fictional participant', minor: true, guardian: '', guardianConsent: false, given: true, date: '2026-11-29' };
   const consentRoute = '/' + story.id + '/consents';
   assert.equal((await send('POST', consentRoute, { ...consent, photoId: photo.photo_id })).status, 400);
@@ -181,11 +187,18 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal((await send('POST', consentRoute, { ...consent, minor: false, photoId: null })).status, 201);
   assert.equal((await approveAnother(story, 'Community education story.')).status, 200);
   assert.equal((await overview()).metrics.find((metric) => metric.key === 'people-served').value, 3);
-  assert.ok((await map()).entries.some((entry) => entry.id === 'gizo'));
+  const publicGizo = (await map()).entries.find((entry) => entry.id === 'gizo');
+  assert.equal(publicGizo.photoConsentGranted, true);
+  assert.equal(publicGizo.photoUrl, `/media/public/field-reports/${story.id}/photos/${photo.photo_id}.jpg`);
+  const publicPhoto = await fetch(base + publicGizo.photoUrl);
+  assert.equal(publicPhoto.status, 200);
+  assert.equal(publicPhoto.headers.get('content-type'), 'image/jpeg');
+  assert.equal(publicPhoto.headers.get('cache-control'), 'no-store');
   const storyReport = (await queue()).reports.find((record) => record.id === story.id);
   const grant = storyReport.consents.find((record) => record.photoId === photo.photo_id);
   role = 'editor';
   assert.equal((await send('POST', consentRoute + '/' + grant.id + '/withdraw', {})).status, 204);
+  assert.equal((await fetch(base + publicGizo.photoUrl)).status, 404);
   role = 'admin';
   assert.ok(!(await pillars()).pillars.education.some((item) => item.summary === 'Community education story.'));
   assert.ok(!(await overview()).metrics.some((metric) => metric.key === 'people-served'));

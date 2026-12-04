@@ -7,7 +7,7 @@ import { adminRouter } from './routes/admin.js';
 import { fieldRouter } from './routes/field.js';
 import { createMobileReportRouter } from './routes/mobile-reports.js';
 import { createFieldReviewRouter } from './routes/field-review.js';
-import { readApprovedFieldMap, readApprovedPillarResults, readApprovedVisitMetric } from './lib/public-field-reports.js';
+import { readApprovedFieldMap, readApprovedFieldPhoto, readApprovedPillarResults, readApprovedVisitMetric } from './lib/public-field-reports.js';
 import { createCrmRouter, createInquiryRouter } from './routes/crm.js';
 import { createPublicBusinessesRouter, createStaffBusinessesRouter } from './routes/businesses.js';
 import { createInMemoryBusinessesStore } from './lib/admin-catalog-stores.js';
@@ -178,6 +178,16 @@ export function createApp({ fieldReview, crm, businesses, university, updates, s
     app.get('/api/public/map', async (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.json(await readApprovedFieldMap(fieldReview.pool));
+    });
+    app.get('/media/public/field-reports/:entryId/photos/:photoId.jpg', async (req, res) => {
+      const entryId = Number(req.params.entryId);
+      const photoId = Number(req.params.photoId);
+      if (!Number.isInteger(entryId) || entryId < 1 || !Number.isInteger(photoId) || photoId < 1) {
+        return res.status(404).end();
+      }
+      const image = await readApprovedFieldPhoto(fieldReview.pool, entryId, photoId);
+      if (!image) return res.status(404).end();
+      return res.set('Cache-Control', 'no-store').type('image/jpeg').send(image);
     });
     app.get('/api/public/pillars', async (_req, res) => {
       res.set('Cache-Control', 'no-store');
