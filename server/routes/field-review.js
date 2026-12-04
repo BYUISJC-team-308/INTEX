@@ -494,7 +494,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
   });
 
   router.get('/reports/metrics', readReports, async (_req, res) => {
-    // Return staff-only aggregates without report details. Matched Android reports are counted in field_entry.
+    // The staff dashboard needs queue totals only. Count linked Android reports through field_entry to avoid double-counting.
     const { rows: [counts] } = await pool.query(`
       SELECT count(*) FILTER (WHERE review_status = 'pending')::integer AS pending,
              count(*) FILTER (WHERE review_status = 'approved')::integer AS approved
@@ -505,6 +505,7 @@ export function createFieldReviewRouter(pool, verifyStaff, { mobilePool } = {}) 
         const { rows: [mobile] } = await mobilePool.query(mobilePendingQuery);
         counts.pending += mobile.pending;
       } catch {
+        // Keep the staff-entered totals visible when the Android inbox cannot be queried.
         counts.mobileUnavailable = true;
       }
     }

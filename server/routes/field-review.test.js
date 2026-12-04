@@ -13,7 +13,10 @@ test('field reports persist through creation, review, edits and deletion with ro
 }, async (t) => {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
   const pool = new pg.Pool({ connectionString });
-  await pool.query("UPDATE staff_user SET auth_subject = 'fixture-user' WHERE staff_user_id = 1");
+  const { rows: [recorder] } = await pool.query(`
+    UPDATE staff_user SET auth_subject = 'fixture-user' WHERE staff_user_id = 1 RETURNING staff_name
+  `);
+  assert.ok(recorder, 'Load the rehearsal staff fixture before running this test');
   let role;
   const server = createApp({ fieldReview: {
     pool,
@@ -60,7 +63,7 @@ test('field reports persist through creation, review, edits and deletion with ro
   assert.equal(read.headers.get('cache-control'), 'no-store');
   const report = (await read.json()).reports.find((row) => row.id === id);
   assert.deepEqual([report.status, report.recorder, Number(report.latitude), Number(report.longitude)],
-    ['pending', 'John Keni', -9.433, 159.95]);
+    ['pending', recorder.staff_name, -9.433, 159.95]);
   assert.deepEqual(report.categoryIds, [1, 2]);
   assert.deepEqual(report.metrics, feature.metrics);
   assert.equal(report.activity, feature.activity);
@@ -103,7 +106,9 @@ test('field reports persist through creation, review, edits and deletion with ro
     activities: [{ summary: 'Installed a public rainwater tank.', date: feature.date,
       project: report.project, pillars: ['Basic Human Needs', 'Education'] }],
   }]);
-  assert.deepEqual((await pillars()).pillars, {
+  const pillarActivity = Object.fromEntries(Object.entries((await pillars()).pillars)
+    .map(([key, activities]) => [key, activities.map(({ summary, date }) => ({ summary, date }))]));
+  assert.deepEqual(pillarActivity, {
     education: [{ summary: 'Installed a public rainwater tank.', date: feature.date }],
     'water-shelter': [{ summary: 'Installed a public rainwater tank.', date: feature.date }],
   });

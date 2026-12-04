@@ -83,6 +83,7 @@ export function ImpactMap() {
       });
       map.fitBounds(SOLOMON_BOUNDS);
       L.control.zoom({ position: 'bottomright' }).addTo(map);
+      // OpenStreetMap supplies basemap tiles. Report markers come from our consent-filtered API.
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         maxZoom: 14,
