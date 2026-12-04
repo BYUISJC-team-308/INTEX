@@ -78,7 +78,7 @@ export function WebsiteContentForm({ item, value, busy, shared, onChange, onClos
     <fieldset className="editor-form-fields" disabled={reading || busy}>
       {chooseDestination ? <label>Post type
         <select value={destination} onChange={(event) => set('destination', event.target.value)}>
-          {Object.entries(postDestinations).map(([id, { tab, label }]) =>
+          {Object.entries(postDestinations).filter(([id]) => id !== 'university').map(([id, { tab, label }]) =>
             <option key={id} value={id}>{tab} · {label}</option>)}
         </select>
       </label> : <p>Destination: <strong>{postDestinations[destination].label}</strong></p>}

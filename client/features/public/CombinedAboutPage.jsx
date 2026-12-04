@@ -49,7 +49,7 @@ function LibraryPhoto({ src, fallbackSrc, alt, focal = 'center 50%', className =
   );
 }
 
-export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }) {
+export function CombinedAboutPage({ onNavigate, updatesSection = null }) {
   const content = usePublicContent();
   const link = (event, href) => onNavigate(event, href);
   const context = [
@@ -273,7 +273,6 @@ export function CombinedAboutPage({ onNavigate, stories, updatesSection = null }
       </section>
 
       {updatesSection}
-      {stories}
 
       <section id="sr-contact" className="srca-about__section srca-about__cta" aria-labelledby="contact-callout-heading">
         <div className="srca-about__inner">

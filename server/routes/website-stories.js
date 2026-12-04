@@ -171,12 +171,9 @@ export function createWebsiteStoryRouter(pool, verifyStaff) {
   return router;
 }
 
-export function createPublicStoryRouter(pool) {
-  const router = Router();
-  router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
-  router.get('/', async (_req, res) => {
-    const { rows } = await pool.query(`
-      SELECT s.story_id AS id, jsonb_build_object(
+export async function readPublishedStories(pool, destination = null) {
+  const { rows } = await pool.query(`
+      SELECT s.story_id AS id, s.published_at AS "publishedAt", jsonb_build_object(
         'title', published->'title', 'body', published->'body', 'location', published->'location',
         'beneficiaries', published->'beneficiaries', 'linkPage', published->'linkPage',
         'linkLabel', published->'linkLabel', 'demo', published->'demo',
@@ -187,10 +184,16 @@ export function createPublicStoryRouter(pool) {
             ELSE '/api/public/stories/' || s.story_id || '/photos/' || (image->>'id') END)) ORDER BY position), '[]')
           FROM jsonb_array_elements(s.published->'images') WITH ORDINALITY AS photos(image, position))
       ) AS post FROM website_story s WHERE published IS NOT NULL AND NOT published ? 'sourceReportId'
+        AND ($1::text IS NULL OR coalesce(published->>'destination', 'blog') = $1)
       ORDER BY published_at DESC, story_id
-    `);
-    return res.json({ available: true, stories: rows });
-  });
+  `, [destination]);
+  return rows;
+}
+
+export function createPublicStoryRouter(pool) {
+  const router = Router();
+  router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  router.get('/', async (_req, res) => res.json({ available: true, stories: await readPublishedStories(pool) }));
   router.get('/:id/photos/:photoId', async (req, res) => {
     if (!isStoryId(req.params.id) || !isStoryId(req.params.photoId)) return res.sendStatus(404);
     const { rows } = await pool.query(`

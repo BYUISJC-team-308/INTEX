@@ -1,5 +1,9 @@
 # Decisions
 
+## University Projects and public updates
+
+Keep university project management in Website Content, with the current applications, rubrics, milestones, and funding workflows. New editorial posts use the Updates or Businesses destination. The Updates feed combines approved blog posts with existing public updates by publication date and preserves existing story links.
+
 ## Temporary password-only TA sign-in
 
 Use an invite-only Cognito pool separate from the staff pool for the instructor-approved grading period. The live web app accepts only the configured TA subject and enforces the same fixed deadline for logins and active sessions. The staff pool and field sign-in still require MFA. The temporary account cannot administer staff access.

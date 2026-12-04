@@ -8,8 +8,6 @@ import { FieldReports } from './FieldReports.jsx';
 import { KeyResults } from './KeyResults.jsx';
 import { StaffInvites } from './StaffInvites.jsx';
 import { StaffAccountsPreview } from './StaffAccountsPreview.jsx';
-import { UniversityBoard } from './UniversityBoard.jsx';
-import { UniversityPreview } from './UniversityPreview.jsx';
 import { staffDate } from './staffDates.js';
 import { QueueNotification } from './QueueNotification.jsx';
 import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
@@ -20,7 +18,6 @@ const sections = [
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
   ['crm', 'CRM'],
-  ['university', 'University projects'],
   ['staff', 'Staff accounts'],
 ];
 
@@ -46,9 +43,11 @@ const previewKeyResults = [
 
 function getRoute() {
   const [section, id, inquiry] = window.location.hash.slice(1).split('/');
+  const universityProjects = section === 'university' || (section === 'website-content' && id === 'university');
   const contactId = section === 'crm' && /^[1-9]\d{0,9}$/.test(id ?? '') ? Number(id) : null;
   return {
-    section: sections.some(([key]) => key === section) ? section : 'overview',
+    section: universityProjects ? 'website-content' : sections.some(([key]) => key === section) ? section : 'overview',
+    universityProjects,
     contactId,
     inquiryId: contactId && /^[1-9]\d{0,9}$/.test(inquiry ?? '') ? Number(inquiry) : null,
     crmDirectory: section === 'crm' && id === 'contacts',
@@ -127,7 +126,7 @@ function Overview({ isAdmin, csrfToken, preview = false }) {
 }
 
 export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount, previewControls, csrfToken, preview = false, rehearsal = false }) {
-  const [{ section, contactId, inquiryId, crmDirectory }, setRoute] = useState(getRoute);
+  const [{ section, contactId, inquiryId, crmDirectory, universityProjects }, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState(null);
   const isAdmin = role === 'admin';
   const activeSection = section;
@@ -156,6 +155,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
     {activeSection === 'field-reports' && <FieldReports samples={preview ? reports : undefined} preview={preview} csrfToken={csrfToken} onPost={preparePost} />}
     {activeSection === 'website-content' && <WebsiteContent key={handoff?.id} role={role} actor={actor}
       allowLocalPagePreview={preview || rehearsal}
+      universityProjects={universityProjects} universityPreview={preview} allowUniversityBoard={!rehearsal}
       refreshAccount={refreshAccount} csrfToken={csrfToken} initialPost={handoff?.data} />}
     {activeSection === 'crm' && (preview ? <CrmPreview /> : <>
       <div className="admin-section-heading"><h2>CRM</h2></div>
@@ -169,7 +169,6 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
     </>)}
-    {activeSection === 'university' && (preview ? <UniversityPreview /> : !rehearsal && <UniversityBoard csrfToken={csrfToken} />)}
     {activeSection === 'staff' && isAdmin && (preview ? <StaffAccountsPreview /> : !rehearsal && <StaffInvites csrfToken={csrfToken} />)}
   </section>;
 }

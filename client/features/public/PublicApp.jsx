@@ -14,7 +14,7 @@ import {
 import { CreditsPage } from './CreditsPage.jsx';
 import { PrivacyPage } from './PrivacyPage.jsx';
 import { AccountabilityPage, hasAccountabilityContent } from './AccountabilityPage.jsx';
-import { AboutRecentUpdates, UpdateDetailPage, UpdatesListPage, usePublishedUpdates } from './UpdatesPages.jsx';
+import { AboutRecentUpdates, StoryUpdateDetail, UpdateDetailPage, UpdatesListPage, usePublishedUpdates } from './UpdatesPages.jsx';
 import { ImpactMap } from './ImpactMap.jsx';
 import { publicRoutes } from './publicRoutes.js';
 import { PublicContentProvider, usePublicContent } from './PublicContent.jsx';
@@ -77,12 +77,12 @@ function RouteDocumentMeta({ currentPath }) {
   return null;
 }
 
-export function PublicPage({ currentPath, locationKey, navigate, stories = [], updates = [], selectedStoryId, allowHiddenPages = false }) {
+export function PublicPage({ currentPath, locationKey, navigate, stories = [], updates = [], selectedStoryId,
+  storiesLoading = false, localStories = false, allowHiddenPages = false }) {
   const content = usePublicContent();
   const accountabilityVisible = allowHiddenPages || hasAccountabilityContent(content);
   const resolvedPath = currentPath === '/accountability' && !accountabilityVisible ? '/' : currentPath;
-  const destination = resolvedPath === '/about' || resolvedPath === '/our-work' ? 'blog'
-    : resolvedPath === '/businesses' ? 'business' : resolvedPath === '/university-projects' ? 'university' : null;
+  const destination = resolvedPath === '/businesses' ? 'business' : resolvedPath === '/university-projects' ? 'university' : null;
   const pagePosts = destination ? stories.filter(({ post }) => postDestination(post) === destination) : [];
   const storySection = destination && (pagePosts.length > 0 || selectedStoryId)
     ? <StorySection posts={pagePosts} selectedId={selectedStoryId} navigate={navigate} destination={destination} /> : null;
@@ -93,8 +93,12 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], u
     ? resolvedPath.slice('/university-projects/'.length)
     : null;
   const updateSlug = resolvedPath.startsWith('/updates/') ? resolvedPath.slice('/updates/'.length) : null;
+  const selectedUpdate = selectedStoryId && stories.find(({ id, post }) => id === selectedStoryId && postDestination(post) === 'blog');
+  const localPosts = React.useMemo(() => localStories ? stories.filter(({ post }) => postDestination(post) === 'blog') : undefined,
+    [localStories, stories]);
   const impactMapSection = <ImpactMap />;
-  return <PublicLayout currentPath={resolvedPath} onNavigate={navigate} hasPublishedUpdates={updates.length > 0}>
+  return <PublicLayout currentPath={resolvedPath} onNavigate={navigate}
+    hasPublishedUpdates={updates.length > 0 || stories.some(({ post }) => postDestination(post) === 'blog')}>
     <RouteDocumentMeta currentPath={resolvedPath} />
     {resolvedPath === '/' && (
       <HomePage
@@ -104,13 +108,18 @@ export function PublicPage({ currentPath, locationKey, navigate, stories = [], u
       />
     )}
     {(resolvedPath === '/about' || resolvedPath === '/our-work') &&
-      <CombinedAboutPage key={locationKey} onNavigate={navigate} stories={storySection} updatesSection={updatesSection} />}
+      <CombinedAboutPage key={locationKey} onNavigate={navigate} updatesSection={updatesSection} />}
     {resolvedPath === '/businesses' && <BusinessesPage key={locationKey} onNavigate={navigate} businessPosts={storySection} />}
     {businessSlug && <BusinessDetailPage key={locationKey} slug={businessSlug} onNavigate={navigate} />}
     {resolvedPath === '/university-projects' && <UniversityBoardPage key={locationKey} onNavigate={navigate} editorialProblems={storySection} />}
     {isUniversityApply && <UniversityApplyPage key={locationKey} onNavigate={navigate} />}
     {universitySlug && <UniversityProjectDetailPage key={locationKey} slug={universitySlug} onNavigate={navigate} />}
-    {resolvedPath === '/updates' && <UpdatesListPage key={locationKey} onNavigate={navigate} />}
+    {resolvedPath === '/updates' && (!selectedStoryId ? <UpdatesListPage key={locationKey} onNavigate={navigate} localPosts={localPosts} /> : selectedUpdate
+      ? <StoryUpdateDetail post={selectedUpdate.post} publishedAt={selectedUpdate.publishedAt} onNavigate={navigate} />
+      : <section className="src-band"><div className="src-container">
+        <p role="status">{storiesLoading ? 'Loading update…' : 'This update is no longer available.'}</p>
+        <a className="src-link" href="/updates" onClick={(event) => navigate(event, '/updates')}>All updates</a>
+      </div></section>)}
     {updateSlug && <UpdateDetailPage key={locationKey} slug={updateSlug} onNavigate={navigate} />}
     {resolvedPath === '/contact' && <ContactPage key={locationKey} onNavigate={navigate} />}
     {resolvedPath === '/accountability' && accountabilityVisible && <AccountabilityPage key={locationKey} onNavigate={navigate} />}
@@ -125,7 +134,7 @@ function localPublishedStories() {
     // Report-linked stories can contain private report media and are reviewed in the staff preview.
     .filter(({ published }) => published && !published.sourceReportId)
     .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
-    .map(({ id, published }) => ({ id, post: published }));
+    .map(({ id, published, publishedAt }) => ({ id, post: published, publishedAt }));
 }
 
 export function PublicApp() {
@@ -139,8 +148,8 @@ export function PublicApp() {
 
   const currentPath = normalizePublicPath(window.location.pathname);
   useEffect(() => {
-    if (currentPath !== '/' || !new URLSearchParams(window.location.search).has('story')) return;
-    const next = '/about' + window.location.search + '#stories';
+    if (!['/', '/about', '/our-work'].includes(currentPath) || !new URLSearchParams(window.location.search).has('story')) return;
+    const next = '/updates' + window.location.search;
     window.history.replaceState(null, '', next);
     setLocationKey(next);
   }, [currentPath, locationKey]);
@@ -153,8 +162,7 @@ export function PublicApp() {
     setLocationKey(next);
   }, []);
   const publishedUpdates = usePublishedUpdates(locationKey);
-  const selectedStoryId = storyFeed
-    ? new URLSearchParams(window.location.search).get('story') : null;
+  const selectedStoryId = new URLSearchParams(window.location.search).get('story');
 
   useEffect(() => {
     let request;
@@ -307,6 +315,7 @@ export function PublicApp() {
   }, []);
 
   return <PublicContentProvider changes={published}>
-    <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} stories={stories} updates={publishedUpdates} selectedStoryId={selectedStoryId} />
+    <PublicPage currentPath={currentPath} locationKey={locationKey} navigate={navigate} stories={stories} updates={publishedUpdates}
+      selectedStoryId={selectedStoryId} storiesLoading={!storyFeed} localStories={storyFeed?.local} />
   </PublicContentProvider>;
 }

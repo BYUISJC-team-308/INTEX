@@ -8,6 +8,8 @@ import { HomepagePosts } from './HomepagePosts.jsx';
 import { QueueNotification } from './QueueNotification.jsx';
 import { ContentHistory } from './ContentHistory.jsx';
 import { PageDraftQueue } from './PageDraftQueue.jsx';
+import { UniversityBoard } from './UniversityBoard.jsx';
+import { UniversityPreview } from './UniversityPreview.jsx';
 import { mergeDraftChanges, namedPageDraftIssue } from '../../../server/lib/website-drafts.js';
 import { listPageDrafts, loadContentPreview, nextContentVersion, previewKey, restoredContentVersion, reviewLocalPageDrafts, saveContentPreview } from './contentPreviewStore.js';
 import { staffJsonHeaders } from './staffRequests.js';
@@ -226,10 +228,11 @@ function FormattedCopyField({ field, value, onChange }) {
   </div>;
 }
 
-export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfToken, allowLocalPagePreview = false }) {
+export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfToken, allowLocalPagePreview = false,
+  universityProjects = false, universityPreview = false, allowUniversityBoard = true }) {
   const [page, setPage] = useState('home');
   const [section, setSection] = useState('home-hero');
-  const [mode, setMode] = useState(initialPost || !canPublishWebsite(role) ? 'make-post' : 'edit');
+  const [editorMode, setEditorMode] = useState(initialPost || !canPublishWebsite(role) ? 'make-post' : 'edit');
   const [saved, setSaved] = useState(loadContentPreview);
   const [working, setWorking] = useState({});
   const [permissions, setPermissions] = useState({});
@@ -247,7 +250,9 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const editorHeading = useRef(null);
   const editorForm = useRef(null);
   const canPublish = canPublishWebsite(role);
-  const postMode = ['make-post', 'edit-posts', 'posts-review'].includes(mode) ? mode : !canPublish ? 'make-post' : null;
+  const canOpenUniversity = universityPreview || (allowUniversityBoard && canEditWebsite(role));
+  const mode = universityProjects ? 'university' : editorMode;
+  const postMode = ['make-post', 'edit-posts', 'posts-review'].includes(mode) ? mode : null;
   const canEdit = canPublish && (Boolean(shared) || localPagePreview);
   const groups = editablePublicContent[page];
   const fields = groups[section];
@@ -264,6 +269,11 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   const drafts = listPageDrafts(shared ? shared.namedDrafts : saved.pageDrafts, legacyDraft);
   const pageLabel = pageChoices[page].label;
   const postDraftCount = (sharedPosts === null ? saved.posts : sharedPosts ?? []).filter((item) => item.draft).length;
+
+  function setMode(next) {
+    setEditorMode(next);
+    if (universityProjects) window.location.hash = 'website-content';
+  }
 
   useEffect(() => {
     if (!previewSelection) return;
@@ -554,8 +564,8 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
   return <div className="site-editor">
     <div className="admin-section-heading admin-heading-with-action">
       <div><h2>Website Content</h2><p>{canPublish
-        ? 'Edit website pages and review posts before publishing.'
-        : 'Draft posts for an admin to review.'}</p></div>
+        ? 'Edit website pages, review posts, and manage university projects.'
+        : canOpenUniversity ? 'Draft posts and manage university projects.' : 'Draft posts for an admin to review.'}</p></div>
     </div>
     <div className="editor-toolbar content-mode" role="group" aria-label="Content tools">
       {canPublish && <>
@@ -581,8 +591,16 @@ export function WebsiteContent({ role, actor, refreshAccount, initialPost, csrfT
       {canPublish &&
       <QueueNotification count={postDraftCount} aria-pressed={mode === 'posts-review'} disabled={editing || saving}
         onClick={() => setMode('posts-review')}>Review post drafts</QueueNotification>}
+      {canOpenUniversity && <button type="button" aria-pressed={universityProjects} disabled={editing || saving}
+        onClick={() => { setNotice(''); window.location.hash = 'website-content/university'; }}>University Projects</button>}
     </div>
     <section className="content-edit-board" aria-label="Editor workspace">
+    {universityProjects && (universityPreview ? <UniversityPreview /> : canOpenUniversity ? (
+      <UniversityBoard role={role} csrfToken={csrfToken} onEditPage={canEdit ? () => {
+        selectPage('university');
+        setMode('edit');
+      } : undefined} />
+    ) : <p>University Projects is available to staff editors and admins with shared access.</p>)}
     {canPublish && mode === 'edit' && !canEdit && <p role="status">{checkingShared
       ? 'Checking page content storage…'
       : 'Shared page editing is unavailable. Refresh to try again.'}</p>}

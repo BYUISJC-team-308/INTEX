@@ -1,5 +1,9 @@
 # Status
 
+## Website Content navigation and updates feed
+
+University Projects is available through Website Content and old admin links still work. Blog posts use the existing Updates layout and share its newest-first feed. Business posts keep their destination and existing university posts remain available.
+
 ## Temporary TA sign-in
 
 Added an opt-in sign-in on the live admin application for a single Cognito subject and a fixed deadline of up to seven days. Activation requires migration 039, the separate Cognito pool and a mapped admin account. Production staff sign-in continues to require email MFA.

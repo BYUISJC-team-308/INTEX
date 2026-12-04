@@ -232,7 +232,7 @@ function ApplicationQueue({ problemId, canApprove, csrfToken }) {
   </>;
 }
 
-export function UniversityBoard({ role = 'admin', csrfToken }) {
+export function UniversityBoard({ role, csrfToken, onEditPage }) {
   const [board, setBoard] = useState(null);
   const [tab, setTab] = useState('problems');
   const [rubrics, setRubrics] = useState([]);
@@ -301,7 +301,7 @@ export function UniversityBoard({ role = 'admin', csrfToken }) {
       <button type="button" className="crm-button" aria-pressed={tab === 'rubrics'} onClick={() => setTab('rubrics')}>
         Review rubrics
       </button>
-      <a className="crm-button" href="#website-content">Edit page content →</a>
+      {onEditPage && <button type="button" className="crm-button" onClick={onEditPage}>Edit university page</button>}
     </nav>
 
     {tab === 'rubrics' && (
