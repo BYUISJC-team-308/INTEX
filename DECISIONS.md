@@ -1,5 +1,11 @@
 # Decisions
 
+## December 3, 2026 — Shared public, Admin, and Field Notes theme
+
+- Treat the public website as the visual source of truth across the product: warm cream page backgrounds, white elevated cards, navy headings and primary actions, green success/staff accents, and gold highlights.
+- Keep semantic states recognizable inside that palette. Admin roles use navy, staff roles use green, super-admin roles use gold, and destructive actions retain the shared error red.
+- Use the public site's serif display treatment for headings and the sans-serif treatment for controls and body copy. The browser Field Notes landing and Android app use the same palette, rounded cards, borders, spacing, and focus treatment without changing authentication, permissions, report sync, or other workflows.
+
 ## December 3, 2026 — S11 offline edit conflicts
 
 - When `POST /api/field/reports` receives a conflicting payload or different staff owner for an existing report ID, record the incoming submission in `mobile_field_report_conflict` (`db/migrations/037_mobile_report_conflicts.sql`) and audit it before returning `409 report_id_conflict` (with a savepoint fallback when migration `037` is not yet installed).
