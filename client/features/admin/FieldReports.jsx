@@ -196,11 +196,12 @@ function ReportReviewActions({ disabled, waitingForPhotos = false, onReview }) {
   </>;
 }
 
-function ConflictVersionCard({ heading, project, community, visitDate, pillar, entryType, notes, peopleServed, employees, hours, revenue }) {
+function ConflictVersionCard({ heading, project, community, visitDate, pillar, otherPillar, entryType, notes, peopleServed, employees, hours, revenue }) {
   return <div className="admin-detail" style={{ padding: '0.75rem' }}>
     <p><strong>{heading}</strong></p>
     <p><strong>Project</strong> {project} · <strong>Community</strong> {community}</p>
     <p><strong>Visit date</strong> {visitDate} · <strong>Type</strong> {entryType} · <strong>Pillar</strong> {pillar}</p>
+    {pillar === 'Other' && otherPillar && <p><strong>Other pillar</strong> {otherPillar}</p>}
     {notes && <p><strong>Notes</strong> {notes}</p>}
     {peopleServed && <p><strong>People served</strong> {peopleServed}</p>}
     {employees && <p><strong>Employees</strong> {employees}</p>}
@@ -227,6 +228,7 @@ function MobileConflictQueue({ conflicts, canReview, disabled, onResolve }) {
           community={conflict.existingCommunity}
           visitDate={conflict.existingVisitDate}
           pillar={conflict.existingPillar}
+          otherPillar={conflict.existingOtherPillar}
           entryType={conflict.existingEntryType}
           notes={conflict.existingNotes}
           peopleServed={conflict.existingPeopleServed}
@@ -240,6 +242,7 @@ function MobileConflictQueue({ conflicts, canReview, disabled, onResolve }) {
           community={conflict.incomingCommunity}
           visitDate={conflict.incomingVisitDate}
           pillar={conflict.incomingPillar}
+          otherPillar={conflict.incomingOtherPillar}
           entryType={conflict.incomingEntryType}
           notes={conflict.incomingNotes}
           peopleServed={conflict.incomingPeopleServed}

@@ -53,6 +53,7 @@ Staff sign-in requires a development or standalone Android build because Expo Go
 ## Android preview checks
 
 - Sign in, open a new report, disconnect and save a fictional entry. Restart the app to check local persistence. Reconnect and find the same report ID in staff review.
+- For S11, install the same preview on two devices and sign in with the account that created a fictional pending report. Download that report by ID on both devices. Go offline, save different notes on each device, and reconnect the devices one at a time. Verify the first edit syncs and the second is sent for admin review. Use the incoming version in Admin and verify that the second device's **Check conflict resolution** retrieves the chosen version.
 - Set `EXPO_PUBLIC_CHECK_EMAIL_MFA=true` to display whether the sign-in and refreshed sessions contain the expected MFA claims and Cognito scope. Leave it unset in regular builds.
 
 Connectivity research and its current product implications are in [`docs/connectivity-research.md`](docs/connectivity-research.md).

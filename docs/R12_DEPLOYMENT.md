@@ -18,6 +18,8 @@ The Beanstalk target group checks `/api/health`. Only the load balancer can reac
 
 ## Release and rollback order
 
+Android offline editing requires migration `038_mobile_report_revisions.sql` before the matching API release. Apply it using the controlled database operator connection. Confirm `intex_app` can select and insert rows in `mobile_field_report_edit_receipt`. If the default privileges did not cover the new table, use `GRANT SELECT, INSERT ON mobile_field_report_edit_receipt TO intex_app`.
+
 1. Confirm `intex-r12-vpc` is `UPDATE_COMPLETE`, the new Beanstalk environment is Ready/Green, and both ALB targets are healthy. Confirm the new database is available, Multi-AZ, private, has a managed password secret and a successful `/api/db-health` through the new environment.
 2. Probe the new ALB without changing public DNS: `curl --noproxy '*' --connect-to intex.3-08.is404.net:443:awseb--AWSEB-5h5twbV9ihza-243955688.us-west-2.elb.amazonaws.com:443 https://intex.3-08.is404.net/api/health`. Check `/`, `/admin`, `/field`, TLS verification, the port 80 redirect, and database health.
 3. The reviewed GitHub deployment workflow targets `intex-r12-production` and probes the new ALB over HTTPS. On December 2, after adding narrow `s3:PutObject` (embedded extensions), `s3:GetBucketPolicy`, `ec2:DescribeLaunchTemplates`, and R12 `autoscaling:SuspendProcesses`/`ResumeProcesses` permissions to `intex-github-deploy`, `Run 46934740390` and PR #56 (`8fd7740`) deployed cleanly to `intex-r12-production` (`Ready`/`Green`/`Ok`, two healthy targets).
