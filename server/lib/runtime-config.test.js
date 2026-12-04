@@ -137,3 +137,22 @@ test('staff invitations remain off until explicitly enabled with staff authentic
   assert.equal(options.staffInvites.pool, mockPool);
   assert.equal(typeof options.staffInvites.invite, 'function');
 });
+
+test('university board and public intake opt in via INTEX_ENABLE_UNIVERSITY with staff auth', () => {
+  assert.throws(
+    () => createRuntimeAppOptions({ INTEX_ENABLE_UNIVERSITY: 'true' }, { getDatabase: () => mockPool }),
+    /INTEX_ENABLE_STAFF_AUTH=true is required/,
+  );
+  const options = createRuntimeAppOptions(
+    {
+      ...validStaffEnv,
+      INTEX_ENABLE_CRM_INTAKE: 'true',
+      INTEX_ENABLE_UNIVERSITY: 'true',
+      INQUIRY_RATE_LIMIT_KEY: 'r'.repeat(32),
+    },
+    { getDatabase: () => mockPool },
+  );
+  assert.equal(options.university.pool, mockPool);
+  assert.equal(options.university.intakeEnabled, true);
+  assert.equal(typeof options.university.rateLimiter.consume, 'function');
+});
