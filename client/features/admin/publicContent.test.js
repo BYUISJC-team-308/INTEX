@@ -113,7 +113,7 @@ test('no bracketed all-caps placeholder or coming-soon apology appears in public
   }
 });
 
-test('Home intro copy stays aligned with the client profile', () => {
+test('Home intro copy stays aligned with the client presentation', () => {
   const byId = new Map(catalog.map((f) => [f.id, f.value]));
   assert.equal(
     byId.get('shared.identity.mission'),
@@ -121,21 +121,18 @@ test('Home intro copy stays aligned with the client profile', () => {
   );
   assert.equal(
     byId.get('home.home-intro.3'),
-    "Solomon Rise & Care began in the Solomon Islands in 2025 to bridge the gap between need and opportunity, helping families build lives of dignity, faith, and self-reliance."
+    'Solomon Rise & Care uplifts families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.'
   );
   assert.equal(
     byId.get('home.home-intro.4'),
-    'We serve vulnerable families and communities through educational support, housing repair and home improvement, clean water and sanitation, and humanitarian assistance.'
+    'We serve members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct. Local Church leaders, Relief Society sisters, and ministering visits identify the families most in need.'
   );
   assert.equal(
     byId.get('home.home-intro.5'),
-    'Our work is guided by faith in action, compassion, integrity, self-reliance, and family-centred support. Together, we strengthen communities through '
+    'Our work focuses on education, clean water and shelter, and job creation. After learning from more than 600 microloans, our new model is '
   );
-  assert.equal(byId.get('home.home-intro.7'), 'faith, service, and sustainable change');
-  assert.equal(
-    byId.get('home.home-intro.6'),
-    ', one family at a time.'
-  );
+  assert.equal(byId.get('home.home-intro.7'), 'a job first, then a business.');
+  assert.equal(byId.get('home.home-intro.6'), '');
 });
 
 test('public footer omits businesses, university projects, and staff links; robots.txt omits /admin and /field', () => {

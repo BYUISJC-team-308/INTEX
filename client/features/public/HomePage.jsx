@@ -135,7 +135,7 @@ export function HomePage({ onNavigate, impactMap = null }) {
         { key: 'wash_stations', title: 'WASH stations built', label: 'Water tank, toilet, shower, and sink at members’ homes', fieldId: 'home.home-metrics.wash-stations' },
         { key: 'children_supported', title: 'Children and youth in school', label: 'Nursery through Form 7 school fees and supplies', fieldId: 'home.home-metrics.children-school' },
         { key: 'employees', title: 'Local employees', label: `Working on ${ORG_SHORT_NAME} crews and programs in Honiara`, fieldId: 'home.home-metrics.local-employees' },
-        { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving humanitarian food assistance', fieldId: 'home.home-metrics.food-support' },
+        { key: 'food_support', title: 'Widows and single mothers', label: 'Receiving food support', fieldId: 'home.home-metrics.food-support' },
         { key: 'microloans', title: 'Microloans made', label: 'Small business loans that led to our job-first model', fieldId: 'home.home-metrics.microloans' },
       ]
         .flatMap((item) => {
