@@ -231,8 +231,6 @@
 .admin-intro .admin-session-identity small { color: #c7ddd8; font-size: .78rem; }
 .admin-intro .admin-session button { flex: none; }
 .admin-intro .admin-session p { flex-basis: 100%; margin: 0; color: #fff; text-align: right; }
-.admin-field-install { margin-bottom: 1rem; }
-.admin-field-install h3 { margin: 0; }
 .admin-home .admin-nav {
   display: flex; flex-wrap: wrap; gap: .5rem; padding: .55rem;
   background: #e3ede8; border-color: #cedbd2;

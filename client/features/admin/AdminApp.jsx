@@ -5,9 +5,6 @@ import { CrmContacts } from './CrmContacts.jsx';
 import { CrmFollowUps } from './CrmFollowUps.jsx';
 import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
-import { UniversityBoard } from './UniversityBoard.jsx';
-import { BusinessesAdmin } from './BusinessesAdmin.jsx';
-import { UpdatesAdmin } from './UpdatesAdmin.jsx';
 import { KeyResults } from './KeyResults.jsx';
 import { StaffInvites } from './StaffInvites.jsx';
 import { AiNewsletterPanel } from './AiNewsletterPanel.jsx';
@@ -20,9 +17,6 @@ const sections = [
   ['overview', 'Overview'],
   ['field-reports', 'Field Reports'],
   ['website-content', 'Website Content'],
-  ['businesses', 'Businesses'],
-  ['university', 'University'],
-  ['updates', 'Updates'],
   ['crm', 'CRM'],
   ['staff', 'Staff accounts'],
 ];
@@ -37,7 +31,7 @@ function getRoute() {
   const [section, id, inquiry] = window.location.hash.slice(1).split('/');
   const contactId = section === 'crm' && /^[1-9]\d{0,9}$/.test(id ?? '') ? Number(id) : null;
   return {
-    section: section === 'university' || sections.some(([key]) => key === section) ? section : 'overview',
+    section: sections.some(([key]) => key === section) ? section : 'overview',
     contactId,
     inquiryId: contactId && /^[1-9]\d{0,9}$/.test(inquiry ?? '') ? Number(inquiry) : null,
     crmDirectory: section === 'crm' && id === 'contacts',
@@ -103,10 +97,6 @@ function Overview({ isAdmin, csrfToken }) {
         </div>
       </section>
     </div>
-    <section className="admin-panel admin-field-install" aria-labelledby="admin-field-install-heading">
-      <h3 id="admin-field-install-heading">Android field app</h3>
-      <p>On an Android phone, open the <AdminNavigationButton to="/field">Field app download page</AdminNavigationButton> and install the staff testing APK. Open Field Notes and sign in with your invited staff email and verification code.</p>
-    </section>
     <KeyResults canManage={isAdmin} csrfToken={csrfToken} />
   </>;
 }
@@ -154,9 +144,6 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         : <CrmFollowUps />}
       {isAdmin && <AiNewsletterPanel csrfToken={csrfToken} />}
     </>)}
-    {section === 'businesses' && <BusinessesAdmin role={role} csrfToken={csrfToken} preview={preview} />}
-    {section === 'updates' && <UpdatesAdmin role={role} csrfToken={csrfToken} preview={preview} />}
-    {section === 'university' && <UniversityBoard role={role} csrfToken={csrfToken} />}
     {section === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
   </section>;
 }
