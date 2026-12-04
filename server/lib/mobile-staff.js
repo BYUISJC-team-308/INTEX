@@ -31,6 +31,7 @@ export function createMobileStaffVerifier({ userPoolId, clientId, accessVerifier
       return null;
     }
 
+    // GetUser checks the current enrollment against the same subject in the verified access token.
     let user;
     try {
       user = await lookupUser(token);

@@ -279,6 +279,7 @@ export default function FieldReportScreen() {
         }
         const result: { report?: { id?: string; review_status?: ReviewStatus; uploaded?: number[] } } = await response.json();
         if (result.report?.id !== report.id) break;
+        // Resume at the first unconfirmed slot so retries use less data and preserve the original report ID.
         let complete = true;
         for (const [index, uri] of photoUris.entries()) {
           if (result.report.uploaded?.includes(index + 1)) continue;
@@ -421,6 +422,7 @@ export default function FieldReportScreen() {
     try {
       const createdAt = Date.now();
       const id = `${createdAt}-${Math.random().toString(36).slice(2, 8)}`;
+      // Copy picker files into durable app storage before SQLite records their paths for offline retry.
       const photoUris = photos.map((photo, index) => {
         photoDirectory ??= new Directory(Paths.document, 'field-photos', id);
         photoDirectory.create({ intermediates: true, idempotent: true });
