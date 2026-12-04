@@ -1,5 +1,9 @@
 # Status
 
+## Enable University Projects Admin Tab & Public Intake (S3/C2) — December 3, 2026
+
+Restored `UniversityBoard` (`#university`) in `AdminApp.jsx` and wired `INTEX_ENABLE_UNIVERSITY` in `server/lib/runtime-config.js` (with unit test coverage in `runtime-config.test.js`) so both `/admin#university` and `/university-projects` operate end-to-end for `S3` (rubric scoring & approval) and `C2` (milestone tracking & funding releases).
+
 ## Client-language public page revision — December 3, 2026
 
 The Home, About, and Updates defaults now follow the client presentation **Solomon Rise & Care - BYU IS Students**. The three public focus areas are **Education**, **Clean water & shelter**, and **Job creation**. The Home and About copy uses the presentation's mission, who-we-serve, needs-assessment, Orchard Charities, food-support, and job-first language. The About education chapter uses the consent-confirmed classroom photo from the Education folder. The public metrics line shows only its date, the impact-map heading omits the summary boxes and explanatory subtitle, and the three About focus-area summaries no longer repeat program-data source notes.
