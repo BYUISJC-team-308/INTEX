@@ -2,7 +2,7 @@ import { PageCopy, usePublicContent } from './PublicContent.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import './impact-map.css';
-import { publicMarkersFromResponse } from './mapData.js';
+import { publicMarkersFromResponse, publicPillarLabel } from './mapData.js';
 import { illustrativeMapPhoto } from './mapPhotos.js';
 import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
 
@@ -146,7 +146,7 @@ export function ImpactMap() {
         {pillars.length > 1 && <div className="impact-map-filters" aria-label="Filter map by program area">
           <button type="button" aria-pressed={activePillar === 'all'} onClick={() => setActivePillar('all')}>All work</button>
           {pillars.map((pillar) => <button key={pillar} type="button" aria-pressed={activePillar === pillar}
-            onClick={() => setActivePillar(pillar)}>{pillar}</button>)}
+            onClick={() => setActivePillar(pillar)}>{publicPillarLabel(pillar)}</button>)}
         </div>}
 
         <div className="impact-map-layout">
@@ -175,7 +175,7 @@ export function ImpactMap() {
               <h3>{selected.title}</h3>
               <p className="impact-map-verified">✓ {selected.reportCount} verified {selected.reportCount === 1 ? 'report' : 'reports'}</p>
               {selected.pillars.length > 0 && <ul className="impact-map-pills" aria-label="Program areas">
-                {selected.pillars.map((pillar) => <li key={pillar}>{pillar}</li>)}
+                {selected.pillars.map((pillar) => <li key={pillar}>{publicPillarLabel(pillar)}</li>)}
               </ul>}
               <ol className="impact-map-activities">{selected.activities.map(({ summary, date, project }, index) => <li key={`${date}-${index}`}>
                 <p>{summary}</p>

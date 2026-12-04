@@ -91,6 +91,7 @@ test('the Home introduction combines previous copy and saves as one formatted fi
 
 test('every About title card field stays available in the page editor', () => {
   const rendered = readFileSync(new URL('../public/CombinedAboutPage.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(rendered, /=\s*<PageCopy/, 'PageCopy elements cannot be used as href or alt attribute values');
   const edited = new Set(Object.values(editablePublicContent.about).flat().map(({ id }) => id));
   for (const [, id] of rendered.matchAll(/content\(['"](about\.title-card\.[^'"]+)['"]\)/g)) {
     assert.ok(edited.has(id), `About title card field ${id} is missing from the editor`);
@@ -111,6 +112,9 @@ test('no bracketed all-caps placeholder or coming-soon apology appears in public
     assert.doesNotMatch(jsx, bracketToken, `${name}.jsx contains a bracketed placeholder`);
     assert.doesNotMatch(jsx, comingSoon, `${name}.jsx contains a coming-soon/apology string`);
   }
+
+  const businesses = readFileSync(new URL('../public/BusinessesPage.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(businesses, /PhotoPlaceholder/, 'Business profiles must hide missing photos instead of showing placeholders');
 });
 
 test('Home intro copy stays aligned with the client presentation', () => {
@@ -194,7 +198,7 @@ test('approved banner selector excludes photos of children, and public headlines
   assert.equal(byId.get('home.home-hero.2'), 'Rising together in the Solomon Islands.');
   assert.doesNotMatch(byId.get('home.closing-callout.2'), /\bour schools\b/i);
   assert.doesNotMatch(byId.get('about.meta.description'), /\bin schools\b/i);
-  assert.match(byId.get('accountability.money.body'), /cash-based accounting/);
+  assert.match(byId.get('accountability.money.body'), /Orchard Charities/);
   assert.equal(byId.get('accountability.docs.1-title'), 'SR&C Company Profile');
   assert.equal(byId.get('accountability.docs.1-url'), '/assets/srca-company-profile-2026.pdf');
   assert.ok(existsSync(new URL('../../public/assets/srca-company-profile-2026.pdf', import.meta.url)));
