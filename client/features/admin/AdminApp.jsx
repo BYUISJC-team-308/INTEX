@@ -7,7 +7,9 @@ import { CrmPreview } from './CrmPreview.jsx';
 import { FieldReports } from './FieldReports.jsx';
 import { KeyResults } from './KeyResults.jsx';
 import { StaffInvites } from './StaffInvites.jsx';
+import { StaffAccountsPreview } from './StaffAccountsPreview.jsx';
 import { UniversityBoard } from './UniversityBoard.jsx';
+import { UniversityPreview } from './UniversityPreview.jsx';
 import { staffDate } from './staffDates.js';
 import { QueueNotification } from './QueueNotification.jsx';
 import { ORG_SHORT_NAME } from '../../../server/lib/org-brand.js';
@@ -36,6 +38,11 @@ const previewInquiryQueue = {
     { contactId: 2, id: 2, name: 'Leah Palmer', count: 1, type: 'University', submittedAt: '2026-12-02T08:00:00Z' },
   ],
 };
+const previewKeyResults = [
+  { title: 'Approved field reports reviewed', progress: 6, target: 10, detail: 'Approved report count · 2026-01-01 to 2026-12-31' },
+  { title: 'People served across verified visits', progress: 74, target: 100, detail: 'People Served · 2026-01-01 to 2026-12-31' },
+  { title: 'Field crew hours logged', progress: 13, target: 40, detail: 'Hours Logged · 2026-01-01 to 2026-12-31' },
+];
 
 function getRoute() {
   const [section, id, inquiry] = window.location.hash.slice(1).split('/');
@@ -104,9 +111,17 @@ function Overview({ isAdmin, csrfToken, preview = false }) {
         </div>
       </section>
     </div>
-    {preview ? <section className="admin-panel" aria-labelledby="demo-okr-title">
-      <h3 id="demo-okr-title">Objectives &amp; key results</h3>
-      <p>Fictional preview data only. Live objectives are not loaded in this workspace.</p>
+    {preview ? <section className="admin-panel admin-okra" aria-labelledby="preview-okr-title">
+      <h3 id="preview-okr-title">Objectives &amp; key results</h3>
+      <p>Reviewer snapshot of the selected 2026 key results.</p>
+      <section className="admin-okr-group">
+        <h4>Verified {ORG_SHORT_NAME} impact &amp; field reporting</h4>
+        <div className="admin-two-column">{previewKeyResults.map((item) => <article className="admin-key-result" key={item.title}>
+          <div className="admin-panel-heading"><strong>{item.title}</strong><span>{item.progress} / {item.target}</span></div>
+          <progress aria-label={item.title} value={item.progress} max={item.target} />
+          <small>{item.detail}</small>
+        </article>)}</div>
+      </section>
     </section> : <KeyResults canManage={isAdmin} csrfToken={csrfToken} />}
   </>;
 }
@@ -115,7 +130,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
   const [{ section, contactId, inquiryId, crmDirectory }, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState(null);
   const isAdmin = role === 'admin';
-  const activeSection = preview && !['overview', 'field-reports', 'crm'].includes(section) ? 'overview' : section;
+  const activeSection = section;
 
   useEffect(() => {
     function syncSection() { setRoute(getRoute()); }
@@ -134,8 +149,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
       {previewControls}
     </header>
     <nav className="admin-nav" aria-label="Admin sections">
-      {sections.filter(([id]) => preview ? ['overview', 'field-reports', 'crm'].includes(id)
-        : id !== 'staff' || (isAdmin && !rehearsal)).map(([id, label]) => <AdminNavigationButton key={id} to={`#${id}`} onClick={() => setHandoff(null)}
+      {sections.filter(([id]) => preview || id !== 'staff' || (isAdmin && !rehearsal)).map(([id, label]) => <AdminNavigationButton key={id} to={`#${id}`} onClick={() => setHandoff(null)}
         aria-current={activeSection === id ? 'location' : undefined}>{label}</AdminNavigationButton>)}
     </nav>
     {activeSection === 'overview' && <Overview isAdmin={isAdmin} csrfToken={csrfToken} preview={preview} />}
@@ -155,7 +169,7 @@ export function AdminApp({ role, actor = 'local-preview-' + role, refreshAccount
         ? <CrmContacts contactId={contactId} inquiryId={inquiryId} csrfToken={csrfToken} />
         : <CrmFollowUps />}
     </>)}
-    {activeSection === 'university' && !preview && !rehearsal && <UniversityBoard csrfToken={csrfToken} />}
-    {activeSection === 'staff' && isAdmin && !preview && !rehearsal && <StaffInvites csrfToken={csrfToken} />}
+    {activeSection === 'university' && (preview ? <UniversityPreview /> : !rehearsal && <UniversityBoard csrfToken={csrfToken} />)}
+    {activeSection === 'staff' && isAdmin && (preview ? <StaffAccountsPreview /> : !rehearsal && <StaffInvites csrfToken={csrfToken} />)}
   </section>;
 }

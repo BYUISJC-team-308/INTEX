@@ -52,19 +52,19 @@ export default function ReviewerSignIn() {
         <button className="admin-primary" type="submit">Sign in</button>
       </form>
       {message && <p role="alert">{message}</p>}
-      <p><small>This account is read-only and uses fictional presentation data.</small></p>
+      <p><small>This account uses fictional presentation data. Website edits stay only in this browser.</small></p>
     </section>;
   }
 
   const previewControls = <section className="admin-preview-notice" aria-labelledby="reviewer-title">
     <h2 id="reviewer-title">Reviewer workspace</h2>
-    <p>Read-only fictional data. No production staff, CRM, or field-report records are loaded.</p>
+    <p>Fictional review data. Website edits stay in this browser; no production records are loaded.</p>
     <button type="button" onClick={() => {
       try { window.sessionStorage.removeItem(REVIEWER_SESSION_KEY); } catch { /* memory state still closes */ }
       setSignedIn(false);
     }}>Sign out</button>
   </section>;
 
-  return <AdminApp role="viewer" actor="temporary-reviewer" preview previewControls={previewControls}
-    refreshAccount={async () => ({ role: 'viewer' })} />;
+  return <AdminApp role="admin" actor="temporary-reviewer" preview previewControls={previewControls}
+    refreshAccount={async () => ({ role: 'admin' })} />;
 }
