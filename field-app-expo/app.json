@@ -12,8 +12,9 @@
     },
     "android": {
       "package": "com.solomonrisecare.fieldnotes",
+      "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#12284C",
+        "backgroundColor": "#F5F1E6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
