@@ -16,6 +16,7 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(connectionString).hostname));
   const pool = new pg.Pool({ connectionString });
   await pool.query(readFileSync(new URL('../../db/migrations/011_inquiry_rate_attempts.sql', import.meta.url), 'utf8'));
+  await pool.query(readFileSync(new URL('../../db/migrations/036_crm_workflow.sql', import.meta.url), 'utf8'));
   let testRole;
   let testActor = 'test-staff';
   const peer = 'crm-peer-' + randomUUID();
@@ -120,6 +121,26 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
     assert.deepEqual(await (await search(query)).json(), { contacts: [], next: null });
   }
   assert.equal((await search({ search: ['unexpected'] })).status, 400);
+  assert.equal((await search({ category: 'unexpected' })).status, 400);
+  const individual = await search({ search: email, category: 'individuals' }).then((res) => res.json());
+  assert.ok(individual.contacts.length > 0);
+  assert.ok(individual.contacts.every(({ category }) => category === 'individuals'));
+  const investorEmail = 'investor+' + email;
+  const universityEmail = 'university+' + email;
+  for (const [type, address, category] of [
+    ['funder', investorEmail, 'investors'],
+    ['university', universityEmail, 'organizations'],
+  ]) {
+    assert.equal((await submit({
+      ...person, email: address, inquiry_type: type, organization_name: 'Sample Organization',
+      organization_role: 'Coordinator', university_program: 'Water and sanitation',
+    })).status, 201);
+    const matching = await search({ search: address, category }).then((res) => res.json());
+    assert.equal(matching.contacts[0]?.email, address);
+    assert.equal(matching.contacts[0]?.category, category);
+    const excluded = await search({ search: address, category: 'individuals' }).then((res) => res.json());
+    assert.deepEqual(excluded.contacts, []);
+  }
   await pool.query("UPDATE staff_user SET auth_subject = 'test-staff' WHERE staff_user_id = 1");
   await pool.query(`
     UPDATE inquiry SET submitted_at = '2026-11-20 03:00:00+00'
@@ -143,7 +164,7 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.equal((await call('POST', route + '/notes', { text: 'Sample internal follow-up' })).status, 201);
   assert.equal((await call('POST', route + '/additional-contacts', { name: 'Sample secondary contact', email: 'SECOND@EXAMPLE.ORG' })).status, 201);
   let revision = contact.revision;
-  for (const status of ['Contacted', 'In conversation', 'Partner/Donor', 'Closed', 'New']) {
+  for (const status of ['Contacted', 'In conversation', 'Partner/Donor', 'Partner', 'Donor', 'Closed', 'New']) {
     const update = await call('PATCH', route, { ownerId: 1, status, revision });
     assert.equal(update.status, 200);
     revision = (await update.json()).revision;
@@ -215,7 +236,7 @@ test('PostgreSQL links normalized repeat emails and keeps inquiry records privat
   assert.equal((await call('POST', '/export', {})).status, 403);
   testRole = 'admin';
   await pool.query("UPDATE supporter SET full_name = '=1+1' WHERE supporter_id = $1", [id]);
-  const exported = await call('POST', '/export', { status: 'New', owner: '1', pillar: '1', type: 'donor', search: email });
+  const exported = await call('POST', '/export', { status: 'New', owner: '1', pillar: '1', type: 'donor', category: 'individuals', search: email });
   assert.equal(exported.status, 200);
   const csv = await exported.text();
   assert.match(csv, /"'=1\+1"/);

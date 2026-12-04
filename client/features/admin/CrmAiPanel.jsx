@@ -5,7 +5,7 @@ const TYPES = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 
 const VALUE_HINTS = ['amount-stated', 'in-kind', 'interest', 'not-applicable', 'unknown'];
 const QUEUES = ['fundraising', 'partnerships', 'field', 'general', 'spam-review'];
 
-export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
+export function CrmAiPanel({ inquiryId, aiConsent, canEdit, csrfToken, onSent }) {
   const [status, setStatus] = useState(null);
   const [state, setState] = useState({ triageProposals: [], replyDrafts: [] });
   const [busy, setBusy] = useState(false);
@@ -21,7 +21,8 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
         fetch('/api/admin/ai/status'),
         fetch(`/api/admin/ai/inquiries/${inquiryId}`),
       ]);
-      if (statusRes.ok) setStatus(await statusRes.json());
+      if (!statusRes.ok || !inquiryRes.ok) throw new Error('AI assistance could not load.');
+      setStatus(await statusRes.json());
       if (inquiryRes.ok) {
         const data = await inquiryRes.json();
         setState(data);
@@ -30,7 +31,8 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
         setDraftEdits(edits);
       }
     } catch {
-      setNotice('AI suggestion unavailable.');
+      setStatus(null);
+      setNotice('AI assistance could not load. Use the contact’s reply controls to continue.');
     }
   }
 
@@ -52,7 +54,7 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
         if (data.manualFallback || data.error === 'ai_unavailable' || data.error === 'ai_timeout') {
           setNotice('AI suggestion unavailable. Continue with the manual CRM workflow.');
         } else if (data.error === 'ai_consent_required') {
-          setNotice('AI assistance blocked: inquiry lacks active AI-use consent (S13).');
+          setNotice('This contact has no active AI-assistance consent for this inquiry.');
         } else {
           setNotice(data.error || 'Action could not be completed.');
         }
@@ -60,6 +62,9 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
       }
       await load();
       return data;
+    } catch {
+      setNotice('AI assistance could not connect. Try again or reply using your email app.');
+      return null;
     } finally {
       setBusy(false);
     }
@@ -67,6 +72,7 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
 
   const latestTriage = state.triageProposals?.[0] ?? null;
   const latestDraft = state.replyDrafts?.[0] ?? null;
+  const unsaved = Boolean(latestDraft && (draftEdits[latestDraft.id] ?? latestDraft.text) !== latestDraft.text);
 
   return (
     <>
@@ -93,12 +99,15 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
             <dd>If Bedrock is unavailable or times out, manual CRM triage and reply controls stay fully usable.</dd>
           </div>
         </dl>
-        {status && !status.enabled && (
-          <p>AI assistance is currently disabled in this environment. Use the manual CRM controls above.</p>
+        {status && (!status.enabled || !status.providerConfigured) && (
+          <p>AI generation is unavailable. You can still reply using your email app.</p>
+        )}
+        {status?.enabled && status.providerConfigured && !aiConsent && (
+          <p>This inquiry has no active AI-assistance consent. Use the reply controls above.</p>
         )}
         {notice && <p role="status">{notice}</p>}
 
-        {canEdit && status?.enabled && (
+        {canEdit && aiConsent && status?.enabled && status.providerConfigured && (
           <div className="admin-actions">
             <button type="button" disabled={busy} onClick={() => postJson(`/inquiries/${inquiryId}/triage`)}>
               Suggest triage
@@ -203,15 +212,15 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => postJson(`/drafts/${latestDraft.id}`, { text: draftEdits[latestDraft.id] ?? latestDraft.text }, 'PATCH')}
+                  onClick={() => postJson(`/drafts/${latestDraft.id}`, { text: draftEdits[latestDraft.id] ?? latestDraft.text, revision: latestDraft.revision }, 'PATCH')}
                 >
                   Save draft edits
                 </button>
                 {latestDraft.status === 'pending_review' && (
                   <button
                     type="button"
-                    disabled={busy}
-                    onClick={() => postJson(`/drafts/${latestDraft.id}/approve`, { confirmed: true })}
+                    disabled={busy || unsaved}
+                    onClick={() => postJson(`/drafts/${latestDraft.id}/approve`, { confirmed: true, revision: latestDraft.revision })}
                   >
                     Approve exact draft
                   </button>
@@ -220,7 +229,7 @@ export function CrmAiPanel({ inquiryId, canEdit, csrfToken, onSent }) {
                   <button
                     type="button"
                     className="admin-primary"
-                    disabled={busy}
+                    disabled={busy || unsaved}
                     onClick={async () => {
                       const res = await postJson(`/drafts/${latestDraft.id}/send`);
                       if (res?.sent && onSent) onSent();

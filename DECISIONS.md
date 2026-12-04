@@ -1,5 +1,11 @@
 # Decisions
 
+## CRM directory and donor updates
+
+Classify directory contacts by their latest inquiry. Institutional funders appear under Investors & funders, business and university contacts appear under Organizations & universities, and donors, volunteers, other and newly created contacts appear under Individuals. Category filters apply in PostgreSQL before pagination and CSV export. Keep one relationship status per contact and preserve the combined Partner/Donor status on existing records when adding separate Partner and Donor options.
+
+Website inquiry labels and funding choices are shared with the CRM display. Save internal notes directly and keep previously submitted note drafts available for review. AI still requires inquiry consent and a configured provider. Admins can also save a newsletter template from eligible approved public summaries without calling an AI provider. Template drafts use the same revision-specific review workflow as AI drafts.
+
 ## December 3, 2026 — Use SR&C as the displayed organization shorthand
 
 - Use `SR&C` in public, staff, and Field Notes UI. Keep lowercase internal storage keys and CSS identifiers stable. Normalize saved website copy after deployment so previously published text matches the source.

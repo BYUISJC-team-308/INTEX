@@ -662,3 +662,22 @@
 }
 .staff-role-option--super.is-selected .staff-role-option-text small,
 .staff-role-option--super.is-selected .staff-role-check { color: #6d28d9; }
+
+.crm-category-tabs { margin-block: var(--space-2); }
+.crm-status-choices { min-inline-size: 0; }
+.crm-status-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.admin .crm-status-options label,
+.crm-status-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--color-line, #d6d9d2);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+.crm-status-options label:has(:checked) {
+  border-color: var(--color-navy);
+  background: var(--color-surface-2);
+}
+.crm-status-options input[type="radio"] { inline-size: auto; margin: 0; }

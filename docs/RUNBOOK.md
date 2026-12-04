@@ -82,7 +82,7 @@ Admins edit drafts privately in `/admin#website-content`, preview changes, and p
 
 In **Field Reports**, open a pending entry and confirm approval or rejection. Use **Past reports** to filter Approved and Rejected entries. The visit date and submission timestamp are separate. Matched Android entries show the original sync time.
 
-In **CRM → Contact directory**, search by name or primary email and combine the search with filters. Open a profile to manage **Related contacts**. Admins can export the filtered active directory. Exports are recorded in the audit log.
+In **CRM → Contact directory**, choose Individuals, Investors & funders, or Organizations & universities. Search by name or primary email and combine the search with filters. Use **Reply by email** on a consented inquiry to open your email app, and choose **Log response** after replying. Use **Save note** for internal notes. Migration 036 enables separate Partner and Donor statuses and saved donor update templates. Open a profile to manage **Related contacts**. Admins can export the filtered active directory. Exports are recorded in the audit log.
 
 | Public page | Editable in Admin → Website Content & Dedicated Managers | Not editable here (and why) |
 | --- | --- | --- |

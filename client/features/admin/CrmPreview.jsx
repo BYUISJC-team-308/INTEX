@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { directoryCategories } from './CrmContacts.jsx';
 
 const contacts = [
   {
-    name: 'Demo Donor', email: 'crm-donor@example.test', status: 'New', owner: 'Unassigned',
+    category: 'individuals', name: 'Demo Donor', email: 'crm-donor@example.test', status: 'New', owner: 'Unassigned',
     inquiries: [
       { type: 'Donor', pillar: 'Job Creation', support: 'Mentoring', givingRange: 'Still exploring',
         message: 'I could mentor a team that is learning to plan a small business.',
@@ -13,7 +14,7 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo Foundation Liaison', email: 'crm-funder@example.test', status: 'Contacted', owner: 'Demo Staff',
+    category: 'investors', name: 'Demo Foundation Liaison', email: 'crm-funder@example.test', status: 'Contacted', owner: 'Demo Staff',
     inquiries: [
       { type: 'Funder', pillar: 'Basic Human Needs', support: 'Funding', givingRange: '$5,000 to $25,000',
         organization: 'Demo Island Learning Fund', role: 'Grants liaison',
@@ -22,7 +23,7 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo University Coordinator', email: 'crm-university@example.test', status: 'In conversation', owner: 'Demo Staff',
+    category: 'organizations', name: 'Demo University Coordinator', email: 'crm-university@example.test', status: 'In conversation', owner: 'Demo Staff',
     note: 'Agreed to send a checklist outline before discussing a pilot.',
     inquiries: [
       { type: 'University', pillar: 'Basic Human Needs', support: 'Student projects', program: 'Community Engineering',
@@ -32,7 +33,7 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo Business Partner', email: 'crm-business@example.test', status: 'Partner/Donor', owner: 'Demo Admin',
+    category: 'organizations', name: 'Demo Business Partner', email: 'crm-business@example.test', status: 'Partner', owner: 'Demo Admin',
     additionalContact: 'Demo Workshop Coordinator · crm-workshop@example.test',
     inquiries: [
       { type: 'Business', pillar: 'Job Creation', support: 'In-kind',
@@ -42,7 +43,7 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo Volunteer Mentor', email: 'crm-mentor@example.test', status: 'New', owner: 'Unassigned',
+    category: 'individuals', name: 'Demo Volunteer Mentor', email: 'crm-mentor@example.test', status: 'New', owner: 'Unassigned',
     inquiries: [
       { type: 'Volunteer/mentor', pillar: 'Education', support: 'Expertise',
         message: 'I can volunteer to review introductory lessons for adult learners.',
@@ -50,7 +51,7 @@ const contacts = [
     ],
   },
   {
-    name: 'Demo General Contact', email: 'crm-other@example.test', status: 'Closed', owner: 'Demo Admin',
+    category: 'individuals', name: 'Demo General Contact', email: 'crm-other@example.test', status: 'Closed', owner: 'Demo Admin',
     inquiries: [
       { type: 'Other', pillar: 'Education', support: 'Expertise',
         message: 'Where can I find public information about education projects?',
@@ -66,12 +67,13 @@ const choices = [
   ['pillar', 'Pillar', [...new Set(inquiries.map((inquiry) => inquiry.pillar))]],
   ['owner', 'Owner', [...new Set(contacts.map((contact) => contact.owner))]],
 ];
-const emptyFilters = { type: '', status: '', pillar: '', owner: '' };
+const emptyFilters = { category: '', type: '', status: '', pillar: '', owner: '' };
 
 export function CrmPreview() {
   const [filters, setFilters] = useState(emptyFilters);
   const matches = contacts.filter((contact) =>
-    (!filters.status || contact.status === filters.status)
+    (!filters.category || contact.category === filters.category)
+    && (!filters.status || contact.status === filters.status)
     && (!filters.owner || contact.owner === filters.owner)
     && contact.inquiries.some((inquiry) =>
       (!filters.type || inquiry.type === filters.type)
@@ -83,7 +85,11 @@ export function CrmPreview() {
       <p>Read-only demo with fictional contacts and inquiries.</p>
     </div>
     <section className="admin-panel" aria-labelledby="crm-preview-contacts">
-      <h3 id="crm-preview-contacts">Contacts</h3>
+      <h3 id="crm-preview-contacts">Contact directory</h3>
+      <div className="admin-subnav crm-category-tabs" role="group" aria-label="Contact categories">
+        {directoryCategories.map(([value, name]) => <button type="button" key={value} aria-pressed={filters.category === value}
+          onClick={() => setFilters({ ...filters, category: value, type: '' })}>{name}</button>)}
+      </div>
       <div className="admin-form admin-crm-filters">
         {choices.map(([key, label, values]) => <label key={key}>
           {label}

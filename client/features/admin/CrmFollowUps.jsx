@@ -1,3 +1,4 @@
+import { inquiryLabels } from '../public/inquiryLabels.js';
 import { AdminNavigationButton } from './AdminNavigationButton.jsx';
 import { useEffect, useState } from 'react';
 import { QueueNotification } from './QueueNotification.jsx';
@@ -54,7 +55,7 @@ export function CrmFollowUps() {
     <ul className="admin-rows crm-follow-up-rows">
       {result?.inquiries.map((inquiry) => <li key={inquiry.id}>
         <AdminNavigationButton className="admin-inquiry-link" to={`#crm/${inquiry.contactId}/${inquiry.id}`}>
-          <span><strong>{inquiry.name}</strong><small>{inquiry.type} inquiry · {inquiry.owner ?? 'Unassigned'}</small></span>
+          <span><strong>{inquiry.name}</strong><small>{inquiryLabels[inquiry.type] ?? inquiry.type} · {inquiry.owner ?? 'Unassigned'}</small></span>
           <span><span className={`admin-pill${inquiry.overdue ? ' crm-overdue' : ''}`}>
             {inquiry.overdue ? 'Overdue' : 'Awaiting reply'}
           </span><small>Due <time dateTime={inquiry.dueAt}>{dueDate.format(new Date(inquiry.dueAt))}</time> Solomon Islands time</small></span>

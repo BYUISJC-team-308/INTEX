@@ -1,5 +1,9 @@
 # Status
 
+## CRM meeting follow-up
+
+The CRM branch adds categorized contact views, visible relationship options, a prominent email reply action, direct note saving, and a donor update template that can be drafted when Bedrock is unavailable. Apply migration 036 before rolling out the separate Partner and Donor statuses and the saved newsletter template. Verify the production AI connection separately.
+
 ## SR&C display name correction — December 3, 2026
 
 The shared organization short name and remaining hardcoded web, field download, and Android preview labels now use `SR&C`. The published page-copy normalization is an operational release step after the new build reaches production.
