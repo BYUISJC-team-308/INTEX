@@ -1,5 +1,9 @@
 # Status
 
+## Client-language public page revision — December 3, 2026
+
+The Home, About, and Updates defaults now use wording grounded in the client-provided SR&C Company Profile. The three-pillar presentation uses **Education**, **Basic human needs**, and **Job creation**, while the Basic human needs copy names the profile's actual program areas: clean water and sanitation, housing repair and home improvement, and humanitarian assistance. The About education chapter uses the consent-confirmed classroom photo from the Education folder. The public metrics line shows only its date, the impact-map heading omits the summary boxes and explanatory subtitle, and the three About pillar summaries no longer repeat program-data source notes.
+
 ## Android offline report revisions
 
 Signed-in Android staff can download their own pending reports by ID before going offline. Edits to visit details, notes, and metrics are queued in SQLite and sync against the downloaded revision. Stale edits reach the existing admin conflict queue, and retrying a saved edit reuses its receipt. Preview and device acceptance are tracked under S11.

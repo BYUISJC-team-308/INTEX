@@ -1,5 +1,9 @@
 # Decisions
 
+## Client-language public page revision — December 3, 2026
+
+Use the client-provided SR&C Company Profile as the wording source for public mission, values, and program descriptions. Keep **Basic human needs** as the product's umbrella pillar so public copy matches the shared three-pillar taxonomy, and explain it with the profile's named areas: clean water and sanitation, housing repair and home improvement, and humanitarian assistance. Describe food support as humanitarian food assistance rather than implying an undefined recurring benefit. Use only publishable photos from the central consent registry; the About education chapter may use the confirmed classroom image from the Education folder.
+
 ## Windows verification and Android launcher
 
 Intercept the Bedrock runner's subprocess only inside its test. This exercises the CLI argument and payload contract without relying on an executable shell fixture. Compare the generated project map after normalizing checkout line endings. The field-review tests use the current rehearsal staff fixture and independent identifiers for private Android data and public project names.
